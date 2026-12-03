@@ -44,6 +44,8 @@ const ZOOM_FINE = 0.005
 const ZOOM_COARSE = 0.05
 const PAN_FINE = 1
 const PAN_COARSE = 5
+/** Distance max (px écran) pour attraper un coin. */
+const CORNER_HIT_PX = 40
 
 const CORNER_KEYS: Array<{ key: FrameCornerKey; label: string }> = [
   { key: 'tl', label: 'Coin haut gauche' },
@@ -90,10 +92,6 @@ function NudgeRow({
   )
 }
 
-/**
- * Convertit un point écran vers les coords 0–1 du calque photo
- * (qui a transform: translate(pan) scale(zoom), origine au centre).
- */
 function clientToArtPoint(
   clientX: number,
   clientY: number,
@@ -106,23 +104,79 @@ function clientToArtPoint(
   const ox = stage.width / 2
   const oy = stage.height / 2
   const safeZoom = zoom || 1
-  const lx = (sx - pan.x - ox) / safeZoom + ox
-  const ly = (sy - pan.y - oy) / safeZoom + oy
   return {
-    x: lx / stage.width,
-    y: ly / stage.height,
+    x: ((sx - pan.x - ox) / safeZoom + ox) / stage.width,
+    y: ((sy - pan.y - oy) / safeZoom + oy) / stage.height,
   }
 }
 
-type ActiveDrag =
-  | { kind: 'pan'; pointerId: number; startX: number; startY: number; panX: number; panY: number; fine: boolean }
-  | { kind: 'corner'; pointerId: number; key: FrameCornerKey }
-  | {
-      kind: 'frame'
-      pointerId: number
-      start: FramePoint
-      origin: FrameCorners
+function artToClientPoint(
+  point: FramePoint,
+  stage: DOMRect,
+  pan: { x: number; y: number },
+  zoom: number,
+): { x: number; y: number } {
+  const ox = stage.width / 2
+  const oy = stage.height / 2
+  const lx = point.x * stage.width
+  const ly = point.y * stage.height
+  const safeZoom = zoom || 1
+  return {
+    x: stage.left + (lx - ox) * safeZoom + ox + pan.x,
+    y: stage.top + (ly - oy) * safeZoom + oy + pan.y,
+  }
+}
+
+function nearestCorner(
+  clientX: number,
+  clientY: number,
+  frame: FrameCorners,
+  stage: DOMRect,
+  pan: { x: number; y: number },
+  zoom: number,
+): FrameCornerKey | null {
+  let best: FrameCornerKey | null = null
+  let bestDist = CORNER_HIT_PX
+  for (const { key } of CORNER_KEYS) {
+    const screen = artToClientPoint(frame[key], stage, pan, zoom)
+    const dist = Math.hypot(screen.x - clientX, screen.y - clientY)
+    if (dist <= bestDist) {
+      bestDist = dist
+      best = key
     }
+  }
+  return best
+}
+
+/** Point dans le quadrilatère (ray casting). */
+function pointInFrame(point: FramePoint, frame: FrameCorners): boolean {
+  const poly = [frame.tl, frame.tr, frame.br, frame.bl]
+  let inside = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x
+    const yi = poly[i].y
+    const xj = poly[j].x
+    const yj = poly[j].y
+    const intersect =
+      yi > point.y !== yj > point.y &&
+      point.x < ((xj - xi) * (point.y - yi)) / (yj - yi + Number.EPSILON) + xi
+    if (intersect) inside = !inside
+  }
+  return inside
+}
+
+type ActiveDrag =
+  | {
+      kind: 'pan'
+      pointerId: number
+      startX: number
+      startY: number
+      panX: number
+      panY: number
+      fine: boolean
+    }
+  | { kind: 'corner'; pointerId: number; key: FrameCornerKey }
+  | { kind: 'frame'; pointerId: number; start: FramePoint; origin: FrameCorners }
 
 export function CenteringWorkbench({
   side,
@@ -138,24 +192,23 @@ export function CenteringWorkbench({
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [editMode, setEditMode] = useState<EditMode>('photo')
-  /** Cadre affiché (mise à jour locale pendant le drag, puis enregistré au relâchement). */
   const [liveFrame, setLiveFrame] = useState(frame)
+  const [activeCorner, setActiveCorner] = useState<FrameCornerKey | null>(null)
 
   const stageRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<ActiveDrag | null>(null)
   const liveFrameRef = useRef(liveFrame)
   const panRef = useRef(pan)
   const zoomRef = useRef(zoom)
+  const onFrameChangeRef = useRef(onFrameChange)
 
   liveFrameRef.current = liveFrame
   panRef.current = pan
   zoomRef.current = zoom
+  onFrameChangeRef.current = onFrameChange
 
-  // Sync depuis le parent seulement hors drag.
   useEffect(() => {
-    if (!dragRef.current || dragRef.current.kind === 'pan') {
-      setLiveFrame(frame)
-    }
+    if (!dragRef.current) setLiveFrame(frame)
   }, [frame])
 
   const measure = useMemo(() => measureCentering(insets, side), [insets, side])
@@ -169,8 +222,9 @@ export function CenteringWorkbench({
   }
 
   function commitFrame(next: FrameCorners) {
+    liveFrameRef.current = next
     setLiveFrame(next)
-    onFrameChange(next)
+    onFrameChangeRef.current(next)
   }
 
   useEffect(() => {
@@ -187,12 +241,14 @@ export function CenteringWorkbench({
     return () => el.removeEventListener('wheel', onWheel)
   }, [image])
 
+  // Drag 100 % géré au niveau fenêtre (fiable avec zoom/transforms).
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       const drag = dragRef.current
       if (!drag || drag.pointerId !== e.pointerId) return
-      const stage = stageRef.current?.getBoundingClientRect()
-      if (!stage) return
+      const stageEl = stageRef.current
+      if (!stageEl) return
+      const stage = stageEl.getBoundingClientRect()
 
       if (drag.kind === 'pan') {
         const scale = drag.fine || e.altKey || e.shiftKey ? 0.2 : 1
@@ -218,20 +274,19 @@ export function CenteringWorkbench({
         return
       }
 
-      if (drag.kind === 'frame') {
-        const next = moveFrame(drag.origin, point.x - drag.start.x, point.y - drag.start.y)
-        liveFrameRef.current = next
-        setLiveFrame(next)
-      }
+      const next = moveFrame(drag.origin, point.x - drag.start.x, point.y - drag.start.y)
+      liveFrameRef.current = next
+      setLiveFrame(next)
     }
 
     const onUp = (e: PointerEvent) => {
       const drag = dragRef.current
       if (!drag || drag.pointerId !== e.pointerId) return
       if (drag.kind === 'corner' || drag.kind === 'frame') {
-        onFrameChange(cloneFrame(liveFrameRef.current))
+        onFrameChangeRef.current(cloneFrame(liveFrameRef.current))
       }
       dragRef.current = null
+      setActiveCorner(null)
     }
 
     window.addEventListener('pointermove', onMove)
@@ -242,9 +297,61 @@ export function CenteringWorkbench({
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
     }
-  }, [onFrameChange])
+  }, [])
 
-  function startPan(e: ReactPointerEvent) {
+  function onStagePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (e.button !== 0) return
+    const stageEl = stageRef.current
+    if (!stageEl) return
+    const stage = stageEl.getBoundingClientRect()
+
+    if (editMode === 'photo') {
+      dragRef.current = {
+        kind: 'pan',
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+        fine: e.altKey || e.shiftKey,
+      }
+      return
+    }
+
+    // Mode coins : détection par distance écran (les pastilles sont purement visuelles).
+    const corner = nearestCorner(
+      e.clientX,
+      e.clientY,
+      liveFrameRef.current,
+      stage,
+      panRef.current,
+      zoomRef.current,
+    )
+    if (corner) {
+      e.preventDefault()
+      setActiveCorner(corner)
+      dragRef.current = { kind: 'corner', pointerId: e.pointerId, key: corner }
+      return
+    }
+
+    const point = clientToArtPoint(
+      e.clientX,
+      e.clientY,
+      stage,
+      panRef.current,
+      zoomRef.current,
+    )
+    if (pointInFrame(point, liveFrameRef.current)) {
+      e.preventDefault()
+      dragRef.current = {
+        kind: 'frame',
+        pointerId: e.pointerId,
+        start: point,
+        origin: cloneFrame(liveFrameRef.current),
+      }
+      return
+    }
+
     dragRef.current = {
       kind: 'pan',
       pointerId: e.pointerId,
@@ -253,37 +360,6 @@ export function CenteringWorkbench({
       panX: panRef.current.x,
       panY: panRef.current.y,
       fine: e.altKey || e.shiftKey,
-    }
-  }
-
-  function onStagePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
-    if (e.button !== 0) return
-    const target = e.target as HTMLElement
-    if (target.closest('[data-frame-handle], [data-frame-move]')) return
-    // En mode coins : on ne déplace la photo que hors du cadre (fond sombre).
-    if (editMode === 'corners' && target.closest('[data-frame-move]')) return
-    startPan(e)
-  }
-
-  function onCornerPointerDown(key: FrameCornerKey, e: ReactPointerEvent<HTMLButtonElement>) {
-    if (e.button !== 0 || editMode !== 'corners') return
-    e.preventDefault()
-    e.stopPropagation()
-    dragRef.current = { kind: 'corner', pointerId: e.pointerId, key }
-  }
-
-  function onFrameMovePointerDown(e: ReactPointerEvent<SVGPolygonElement>) {
-    if (e.button !== 0 || editMode !== 'corners') return
-    e.preventDefault()
-    e.stopPropagation()
-    const stage = stageRef.current?.getBoundingClientRect()
-    if (!stage) return
-    const point = clientToArtPoint(e.clientX, e.clientY, stage, panRef.current, zoomRef.current)
-    dragRef.current = {
-      kind: 'frame',
-      pointerId: e.pointerId,
-      start: point,
-      origin: cloneFrame(liveFrameRef.current),
     }
   }
 
@@ -309,8 +385,8 @@ export function CenteringWorkbench({
       <header className="pregrade-panel-head">
         <h2>{title}</h2>
         <p>
-          D’abord place la photo (zoom / glisser). Ensuite règle les 4 coins : le cadre reste collé
-          à la photo.
+          1) Place la photo. 2) Clique « Régler les coins », puis tire près de chaque pastille jaune
+          (sur le coin de la carte).
         </p>
       </header>
 
@@ -329,6 +405,7 @@ export function CenteringWorkbench({
                 className={editMode === 'photo' ? 'is-on' : undefined}
                 onClick={() => {
                   dragRef.current = null
+                  setActiveCorner(null)
                   setEditMode('photo')
                 }}
               >
@@ -341,6 +418,7 @@ export function CenteringWorkbench({
                 className={editMode === 'corners' ? 'is-on' : undefined}
                 onClick={() => {
                   dragRef.current = null
+                  setActiveCorner(null)
                   setEditMode('corners')
                 }}
               >
@@ -366,7 +444,6 @@ export function CenteringWorkbench({
               >
                 <img src={image} alt="" draggable={false} />
 
-                {/* Cadre collé à la photo : suit zoom + déplacement */}
                 <svg
                   className="pregrade-frame-svg"
                   viewBox="0 0 100 100"
@@ -378,38 +455,32 @@ export function CenteringWorkbench({
                     fillRule="evenodd"
                     d={`M0 0 H100 V100 H0 Z ${outerPath}`}
                   />
-                  <polygon
-                    className="pregrade-frame-outer"
-                    points={outerPoints}
-                    data-frame-move="1"
-                    onPointerDown={onFrameMovePointerDown}
-                  />
+                  <polygon className="pregrade-frame-outer" points={outerPoints} />
                   <polygon className="pregrade-frame-inner" points={innerPoints} />
                 </svg>
 
                 {CORNER_KEYS.map(({ key, label }) => (
-                  <button
+                  <span
                     key={key}
-                    type="button"
-                    className="pregrade-frame-handle"
-                    data-frame-handle={key}
-                    aria-label={label}
+                    className={
+                      activeCorner === key
+                        ? 'pregrade-frame-handle is-active'
+                        : 'pregrade-frame-handle'
+                    }
+                    aria-hidden="true"
                     title={label}
-                    disabled={editMode !== 'corners'}
-                    tabIndex={editMode === 'corners' ? 0 : -1}
                     style={{
                       left: `${liveFrame[key].x * 100}%`,
                       top: `${liveFrame[key].y * 100}%`,
                     }}
-                    onPointerDown={(e) => onCornerPointerDown(key, e)}
                   />
                 ))}
               </div>
 
               <p className="pregrade-stage-hint">
                 {editMode === 'photo'
-                  ? 'Glisse et zoome pour bien cadrer la carte, puis passe à « Régler les coins »'
-                  : 'Tire chaque point jaune sur un coin réel de la carte'}
+                  ? 'Glisse et zoome la photo, puis passe à « Régler les coins »'
+                  : 'Attrape une pastille jaune (ou juste à côté) et tire-la sur le coin de la carte'}
               </p>
             </div>
           </div>
