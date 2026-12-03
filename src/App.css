@@ -4493,15 +4493,19 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-center-layout {
+  --pregrade-stage-h: min(68vh, calc(100vh - 6.5rem));
   display: grid;
-  grid-template-columns: minmax(0, 2.4fr) minmax(220px, 0.55fr);
-  gap: 0.85rem;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 310px);
+  gap: 0.75rem;
+  align-items: start;
 }
 
 .pregrade-stage {
-  position: relative;
-  min-height: min(78vh, 860px);
-  height: min(78vh, 860px);
+  position: sticky;
+  top: 0.65rem;
+  z-index: 2;
+  height: var(--pregrade-stage-h);
+  min-height: 380px;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background:
@@ -4527,11 +4531,9 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-stage-art img {
-  /* Remplit presque le cadre de mesure (même ratio) : moins de noir inutilisé. */
-  width: min(94%, calc((min(78vh, 860px) - 24px) * 5 / 7));
-  height: auto;
-  max-height: calc(100% - 24px);
-  aspect-ratio: 5 / 7;
+  width: auto;
+  height: calc(100% - 20px);
+  max-width: calc(100% - 20px);
   object-fit: contain;
   user-select: none;
   pointer-events: none;
@@ -4541,14 +4543,34 @@ button.tile-set-label.is-link:hover {
   position: absolute;
   left: 50%;
   top: 50%;
-  height: calc(100% - 24px);
+  height: calc(100% - 20px);
   width: auto;
-  max-width: calc(100% - 24px);
+  max-width: calc(100% - 20px);
   aspect-ratio: 5 / 7;
   transform: translate(-50%, -50%);
   border: 1px solid rgba(240, 194, 75, 0.85);
   box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.28);
   pointer-events: none;
+}
+
+.pregrade-center-controls {
+  display: grid;
+  gap: 0.55rem;
+  align-content: start;
+  height: var(--pregrade-stage-h);
+  min-height: 380px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.2rem;
+}
+
+.pregrade-borders-box {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.65rem 0.7rem;
+  border-radius: 14px;
+  border: 1px solid rgba(240, 194, 75, 0.35);
+  background: rgba(240, 194, 75, 0.06);
 }
 
 .pregrade-stage-inset {
@@ -4590,12 +4612,6 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-guide-b {
   bottom: 0;
-}
-
-.pregrade-center-controls {
-  display: grid;
-  gap: 0.65rem;
-  align-content: start;
 }
 
 .pregrade-ratio-card {
@@ -4880,13 +4896,15 @@ button.tile-set-label.is-link:hover {
   min-width: 0;
 }
 
-.pregrade-inspect-tabs {
+.pregrade-inspect-tabs,
+.pregrade-inspect-faces {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
 }
 
-.pregrade-inspect-tabs button {
+.pregrade-inspect-tabs button,
+.pregrade-inspect-faces button {
   padding: 0.4rem 0.75rem;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -4897,9 +4915,18 @@ button.tile-set-label.is-link:hover {
   font-size: 0.82rem;
 }
 
-.pregrade-inspect-tabs button.is-on {
+.pregrade-inspect-tabs button.is-on,
+.pregrade-inspect-faces button.is-on {
   border-color: rgba(61, 214, 198, 0.5);
   background: rgba(61, 214, 198, 0.14);
+}
+
+.pregrade-inspect-faces button em {
+  margin-left: 0.35rem;
+  font-style: normal;
+  font-size: 0.72rem;
+  color: #f07178;
+  font-weight: 700;
 }
 
 .pregrade-zone-grid {
@@ -5054,22 +5081,20 @@ button.tile-set-label.is-link:hover {
 
 @media (max-width: 860px) {
   .pregrade-center-layout {
+    --pregrade-stage-h: min(58vh, 520px);
     grid-template-columns: 1fr;
   }
 
   .pregrade-stage {
-    min-height: min(70vh, 640px);
-    height: min(70vh, 640px);
+    position: relative;
+    top: auto;
   }
 
-  .pregrade-stage-art img {
-    width: min(94%, calc((min(70vh, 640px) - 20px) * 5 / 7));
-    max-height: calc(100% - 20px);
-  }
-
-  .pregrade-stage-frame {
-    height: calc(100% - 20px);
-    max-width: calc(100% - 20px);
+  .pregrade-center-controls {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
   }
 
   .pregrade-inspect {

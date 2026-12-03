@@ -11,6 +11,8 @@ import {
 import type { CenteringMeasure, CriterionScore } from '../../utils/pregrade/types'
 import {
   ZONE_DEFS,
+  zonesForGroup,
+  type ZoneFace,
   type ZoneGroup,
   type ZoneId,
   type ZoneScoreMap,
@@ -35,6 +37,11 @@ const GROUPS: Array<{ id: ZoneGroup; label: string }> = [
   { id: 'corners', label: 'Coins' },
   { id: 'edges', label: 'Tranches' },
   { id: 'surface', label: 'Surface' },
+]
+
+const FACES: Array<{ id: ZoneFace; label: string }> = [
+  { id: 'front', label: 'Recto' },
+  { id: 'back', label: 'Verso' },
 ]
 
 function ZoneCrop({
@@ -80,17 +87,15 @@ export function InspectionStudio({
   estimatedGrade,
 }: Props) {
   const [group, setGroup] = useState<ZoneGroup>('corners')
-  const [activeId, setActiveId] = useState<ZoneId>('corner-tl')
+  const [face, setFace] = useState<ZoneFace>('front')
+  const [activeId, setActiveId] = useState<ZoneId>('front-corner-tl')
 
-  const groupZones = useMemo(
-    () => ZONE_DEFS.filter((z) => z.group === group),
-    [group],
-  )
+  const groupZones = useMemo(() => zonesForGroup(group, face), [group, face])
 
   const active = ZONE_DEFS.find((z) => z.id === activeId) ?? groupZones[0]
   const activeScore = zones[active.id]
-  const preferredImage =
-    active.preferredSide === 'back' ? backImage || frontImage : frontImage || backImage
+  const preferredImage = active.face === 'back' ? backImage || frontImage : frontImage || backImage
+  const faceImage = face === 'back' ? backImage : frontImage
 
   const potential = potentialGrade(
     [centering, corners.grade, edges.grade, surface.grade],
@@ -117,7 +122,13 @@ export function InspectionStudio({
 
   function selectGroup(next: ZoneGroup) {
     setGroup(next)
-    const first = ZONE_DEFS.find((z) => z.group === next)
+    const first = zonesForGroup(next, face)[0]
+    if (first) setActiveId(first.id)
+  }
+
+  function selectFace(next: ZoneFace) {
+    setFace(next)
+    const first = zonesForGroup(group, next)[0]
     if (first) setActiveId(first.id)
   }
 
@@ -126,8 +137,8 @@ export function InspectionStudio({
       <header className="pregrade-panel-head">
         <h2>4. Inspection & compte rendu</h2>
         <p>
-          À gauche : gros plans indépendants (coins, tranches, surface). À droite : le compte rendu
-          se met à jour tout seul selon tes notes et le centrage mesuré.
+          Coins, tranches et surface : tu notes le recto et le verso séparément. Le compte rendu à
+          droite se met à jour tout seul.
         </p>
       </header>
 
@@ -148,80 +159,94 @@ export function InspectionStudio({
             ))}
           </div>
 
-          {!preferredImage ? (
-            <p className="pregrade-empty">Importe le recto et le verso pour inspecter les zones.</p>
+          <div className="pregrade-inspect-faces" role="tablist" aria-label="Face">
+            {FACES.map((row) => (
+              <button
+                key={row.id}
+                type="button"
+                role="tab"
+                aria-selected={face === row.id}
+                className={face === row.id ? 'is-on' : undefined}
+                onClick={() => selectFace(row.id)}
+              >
+                {row.label}
+                {!((row.id === 'front' ? frontImage : backImage)) ? (
+                  <em>manquant</em>
+                ) : null}
+              </button>
+            ))}
+          </div>
+
+          {!faceImage ? (
+            <p className="pregrade-empty">
+              Importe d’abord la photo {face === 'front' ? 'recto' : 'verso'} pour inspecter cette
+              face.
+            </p>
           ) : (
             <>
               <div className="pregrade-zone-grid">
-                {groupZones.map((zone) => {
-                  const img =
-                    zone.preferredSide === 'back'
-                      ? backImage || frontImage
-                      : frontImage || backImage
-                  if (!img) return null
-                  return (
-                    <button
-                      key={zone.id}
-                      type="button"
-                      className={
-                        activeId === zone.id
-                          ? 'pregrade-zone-thumb is-on'
-                          : 'pregrade-zone-thumb'
-                      }
-                      onClick={() => setActiveId(zone.id)}
-                    >
-                      <ZoneCrop
-                        image={img}
-                        position={zone.position}
-                        origin={zone.origin}
-                        scale={zone.scale}
-                        label={zone.label}
-                      />
-                      <span>
-                        {zone.label}
-                        <em>{formatGrade(zones[zone.id].grade)}</em>
-                      </span>
-                    </button>
-                  )
-                })}
+                {groupZones.map((zone) => (
+                  <button
+                    key={zone.id}
+                    type="button"
+                    className={
+                      activeId === zone.id ? 'pregrade-zone-thumb is-on' : 'pregrade-zone-thumb'
+                    }
+                    onClick={() => setActiveId(zone.id)}
+                  >
+                    <ZoneCrop
+                      image={faceImage}
+                      position={zone.position}
+                      origin={zone.origin}
+                      scale={zone.scale}
+                      label={zone.label}
+                    />
+                    <span>
+                      {zone.shortLabel}
+                      <em>{formatGrade(zones[zone.id].grade)}</em>
+                    </span>
+                  </button>
+                ))}
               </div>
 
-              <div className="pregrade-zone-focus">
-                <ZoneCrop
-                  image={preferredImage}
-                  position={active.position}
-                  origin={active.origin}
-                  scale={active.scale * 1.15}
-                  label={active.label}
-                />
-                <div className="pregrade-zone-meta">
-                  <strong>{active.label}</strong>
-                  <label className="pregrade-field">
-                    Note de la zone
-                    <select
-                      value={activeScore.grade}
-                      onChange={(e) =>
-                        patchZone(active.id, { grade: Number(e.target.value) })
-                      }
-                    >
-                      {GRADE_STEPS.map((n) => (
-                        <option key={n} value={n}>
-                          {formatGrade(n)}/10
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="pregrade-field">
-                    Observation
-                    <textarea
-                      rows={3}
-                      value={activeScore.note}
-                      onChange={(e) => patchZone(active.id, { note: e.target.value })}
-                      placeholder="Ex. micro-blanchiment sur la pointe…"
-                    />
-                  </label>
+              {preferredImage ? (
+                <div className="pregrade-zone-focus">
+                  <ZoneCrop
+                    image={preferredImage}
+                    position={active.position}
+                    origin={active.origin}
+                    scale={active.scale * 1.15}
+                    label={active.label}
+                  />
+                  <div className="pregrade-zone-meta">
+                    <strong>{active.label}</strong>
+                    <label className="pregrade-field">
+                      Note de la zone
+                      <select
+                        value={activeScore.grade}
+                        onChange={(e) =>
+                          patchZone(active.id, { grade: Number(e.target.value) })
+                        }
+                      >
+                        {GRADE_STEPS.map((n) => (
+                          <option key={n} value={n}>
+                            {formatGrade(n)}/10
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="pregrade-field">
+                      Observation
+                      <textarea
+                        rows={3}
+                        value={activeScore.note}
+                        onChange={(e) => patchZone(active.id, { note: e.target.value })}
+                        placeholder="Ex. micro-blanchiment sur la pointe…"
+                      />
+                    </label>
+                  </div>
                 </div>
-              </div>
+              ) : null}
             </>
           )}
         </div>

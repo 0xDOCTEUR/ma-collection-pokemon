@@ -154,8 +154,8 @@ export function CenteringWorkbench({
       <header className="pregrade-panel-head">
         <h2>{title}</h2>
         <p>
-          Grande zone de travail : molette pour zoomer (sans faire défiler la page ; Alt = très
-          fin), glisser pour déplacer (Maj/Alt = lent), ou les curseurs à droite.
+          La carte reste visible à gauche pendant que tu règles les bordures à droite. Molette =
+          zoom (Alt = très fin), glisser = déplacer.
         </p>
       </header>
 
@@ -213,8 +213,45 @@ export function CenteringWorkbench({
               </div>
             </div>
 
+            <div className="pregrade-borders-box">
+              <span className="stat-label">Bordures (réglage principal)</span>
+              {(
+                [
+                  ['left', 'Bordure gauche'],
+                  ['right', 'Bordure droite'],
+                  ['top', 'Bordure haut'],
+                  ['bottom', 'Bordure bas'],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="pregrade-slider">
+                  <span>
+                    {label}
+                    <em>{(insets[key] * 100).toFixed(1)}%</em>
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={35}
+                    step={0.1}
+                    value={insets[key] * 100}
+                    onChange={(e) => setInset(key, Number(e.target.value) / 100)}
+                  />
+                </label>
+              ))}
+              <label className="pregrade-field">
+                Sous-note centrage ({side === 'front' ? 'recto' : 'verso'})
+                <select value={grade} onChange={(e) => onGradeChange(Number(e.target.value))}>
+                  {GRADE_STEPS.map((n) => (
+                    <option key={n} value={n}>
+                      {formatGrade(n)}/10
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
             <div className="pregrade-view-box">
-              <span className="stat-label">Vue précise</span>
+              <span className="stat-label">Vue (zoom / décalage)</span>
 
               <label className="pregrade-slider">
                 <span>
@@ -344,41 +381,6 @@ export function CenteringWorkbench({
                 />
               </div>
             </div>
-
-            {(
-              [
-                ['left', 'Bordure gauche'],
-                ['right', 'Bordure droite'],
-                ['top', 'Bordure haut'],
-                ['bottom', 'Bordure bas'],
-              ] as const
-            ).map(([key, label]) => (
-              <label key={key} className="pregrade-slider">
-                <span>
-                  {label}
-                  <em>{(insets[key] * 100).toFixed(1)}%</em>
-                </span>
-                <input
-                  type="range"
-                  min={1}
-                  max={35}
-                  step={0.1}
-                  value={insets[key] * 100}
-                  onChange={(e) => setInset(key, Number(e.target.value) / 100)}
-                />
-              </label>
-            ))}
-
-            <label className="pregrade-field">
-              Sous-note centrage ({side === 'front' ? 'recto' : 'verso'}) — auto depuis la mesure
-              <select value={grade} onChange={(e) => onGradeChange(Number(e.target.value))}>
-                {GRADE_STEPS.map((n) => (
-                  <option key={n} value={n}>
-                    {formatGrade(n)}/10
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
         </div>
       )}

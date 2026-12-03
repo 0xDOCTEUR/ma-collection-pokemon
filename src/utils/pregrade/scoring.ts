@@ -197,7 +197,18 @@ export function criteriaFromZones(zones: ZoneScoreMap): {
           : null
     })
     .filter(Boolean)
-  const surface = zones.surface
+  const surfaceIds = ZONE_DEFS.filter((z) => z.group === 'surface').map((z) => z.id)
+  const surfaceNotes = surfaceIds
+    .map((id) => {
+      const z = ZONE_DEFS.find((row) => row.id === id)!
+      const score = zones[id]
+      return score.note.trim()
+        ? `${z.label} : ${score.note.trim()}`
+        : score.grade < 10
+          ? `${z.label} : ${formatGrade(score.grade)}/10`
+          : null
+    })
+    .filter(Boolean)
 
   return {
     corners: {
@@ -209,8 +220,8 @@ export function criteriaFromZones(zones: ZoneScoreMap): {
       note: edgeNotes.join(' · '),
     },
     surface: {
-      grade: surface.grade,
-      note: surface.note,
+      grade: roundToHalf(averageZoneGrades(surfaceIds, zones)),
+      note: surfaceNotes.join(' · '),
     },
   }
 }
