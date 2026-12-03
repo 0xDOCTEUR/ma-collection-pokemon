@@ -81,14 +81,74 @@ function isFramePoint(value: unknown): value is FramePoint {
   )
 }
 
-export function normalizeFrame(raw?: Partial<FrameCorners> | null): FrameCorners {
-  if (!raw) return { ...DEFAULT_FRAME, tl: { ...DEFAULT_FRAME.tl }, tr: { ...DEFAULT_FRAME.tr }, br: { ...DEFAULT_FRAME.br }, bl: { ...DEFAULT_FRAME.bl } }
+export function cloneDefaultFrame(): FrameCorners {
   return {
+    tl: { ...DEFAULT_FRAME.tl },
+    tr: { ...DEFAULT_FRAME.tr },
+    br: { ...DEFAULT_FRAME.br },
+    bl: { ...DEFAULT_FRAME.bl },
+  }
+}
+
+/** Cadre trop plat / écrasé (ex. brouillon corrompu) → inutilisable. */
+export function isDegenerateFrame(frame: FrameCorners): boolean {
+  const xs = [frame.tl.x, frame.tr.x, frame.br.x, frame.bl.x]
+  const ys = [frame.tl.y, frame.tr.y, frame.br.y, frame.bl.y]
+  return Math.max(...xs) - Math.min(...xs) < 0.18 || Math.max(...ys) - Math.min(...ys) < 0.22
+}
+
+export function normalizeFrame(raw?: Partial<FrameCorners> | null): FrameCorners {
+  if (!raw) return cloneDefaultFrame()
+  const next = {
     tl: clampFramePoint(isFramePoint(raw.tl) ? raw.tl : DEFAULT_FRAME.tl),
     tr: clampFramePoint(isFramePoint(raw.tr) ? raw.tr : DEFAULT_FRAME.tr),
     br: clampFramePoint(isFramePoint(raw.br) ? raw.br : DEFAULT_FRAME.br),
     bl: clampFramePoint(isFramePoint(raw.bl) ? raw.bl : DEFAULT_FRAME.bl),
   }
+  return isDegenerateFrame(next) ? cloneDefaultFrame() : next
+}
+
+export type FrameEdgeKey = 'top' | 'right' | 'bottom' | 'left'
+
+/** Déplace un côté entier (pour agrandir/réduire facilement). */
+export function setFrameEdge(
+  frame: FrameCorners,
+  edge: FrameEdgeKey,
+  point: FramePoint,
+): FrameCorners {
+  if (edge === 'top') {
+    return {
+      ...frame,
+      tl: clampFramePoint({ x: frame.tl.x, y: point.y }),
+      tr: clampFramePoint({ x: frame.tr.x, y: point.y }),
+    }
+  }
+  if (edge === 'bottom') {
+    return {
+      ...frame,
+      bl: clampFramePoint({ x: frame.bl.x, y: point.y }),
+      br: clampFramePoint({ x: frame.br.x, y: point.y }),
+    }
+  }
+  if (edge === 'left') {
+    return {
+      ...frame,
+      tl: clampFramePoint({ x: point.x, y: frame.tl.y }),
+      bl: clampFramePoint({ x: point.x, y: frame.bl.y }),
+    }
+  }
+  return {
+    ...frame,
+    tr: clampFramePoint({ x: point.x, y: frame.tr.y }),
+    br: clampFramePoint({ x: point.x, y: frame.br.y }),
+  }
+}
+
+export function frameEdgeMidpoint(frame: FrameCorners, edge: FrameEdgeKey): FramePoint {
+  if (edge === 'top') return { x: (frame.tl.x + frame.tr.x) / 2, y: (frame.tl.y + frame.tr.y) / 2 }
+  if (edge === 'bottom') return { x: (frame.bl.x + frame.br.x) / 2, y: (frame.bl.y + frame.br.y) / 2 }
+  if (edge === 'left') return { x: (frame.tl.x + frame.bl.x) / 2, y: (frame.tl.y + frame.bl.y) / 2 }
+  return { x: (frame.tr.x + frame.br.x) / 2, y: (frame.tr.y + frame.br.y) / 2 }
 }
 
 export function cloneFrame(frame: FrameCorners): FrameCorners {

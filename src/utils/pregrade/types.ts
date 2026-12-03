@@ -111,12 +111,12 @@ export const DEFAULT_INSETS: BorderInsets = {
   bottom: 0.08,
 }
 
-/** Cadre centré ~ratio carte 5/7 dans la zone de travail. */
+/** Cadre large (~carte) dans la zone de travail. */
 export const DEFAULT_FRAME: FrameCorners = {
-  tl: { x: 0.29, y: 0.04 },
-  tr: { x: 0.71, y: 0.04 },
-  br: { x: 0.71, y: 0.96 },
-  bl: { x: 0.29, y: 0.96 },
+  tl: { x: 0.16, y: 0.03 },
+  tr: { x: 0.84, y: 0.03 },
+  br: { x: 0.84, y: 0.97 },
+  bl: { x: 0.16, y: 0.97 },
 }
 
 export const DEFAULT_IDENTITY: CardIdentity = {

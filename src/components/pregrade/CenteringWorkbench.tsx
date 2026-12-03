@@ -8,6 +8,7 @@ import {
 import {
   clampInset,
   cloneFrame,
+  frameEdgeMidpoint,
   frameToSvgPath,
   frameToSvgPoints,
   innerFrameCorners,
@@ -15,7 +16,9 @@ import {
   moveFrame,
   normalizeFrame,
   setFrameCorner,
+  setFrameEdge,
   type FrameCornerKey,
+  type FrameEdgeKey,
 } from '../../utils/pregrade/centering'
 import { formatGrade, GRADE_STEPS } from '../../utils/pregrade/scoring'
 import type {
@@ -50,6 +53,13 @@ const CORNER_KEYS: Array<{ key: FrameCornerKey; label: string }> = [
   { key: 'tr', label: 'Haut droit' },
   { key: 'br', label: 'Bas droit' },
   { key: 'bl', label: 'Bas gauche' },
+]
+
+const EDGE_KEYS: Array<{ key: FrameEdgeKey; label: string }> = [
+  { key: 'top', label: 'Bord haut' },
+  { key: 'right', label: 'Bord droit' },
+  { key: 'bottom', label: 'Bord bas' },
+  { key: 'left', label: 'Bord gauche' },
 ]
 
 function clampZoom(value: number): number {
@@ -107,6 +117,7 @@ type DragState =
       fine: boolean
     }
   | { type: 'corner'; pointerId: number; key: FrameCornerKey }
+  | { type: 'edge'; pointerId: number; key: FrameEdgeKey }
   | {
       type: 'frame'
       pointerId: number
@@ -127,8 +138,9 @@ export function CenteringWorkbench({
 }: Props) {
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
-  const [liveFrame, setLiveFrame] = useState(() => cloneFrame(frame))
-  const [draggingKey, setDraggingKey] = useState<FrameCornerKey | null>(null)
+  const [liveFrame, setLiveFrame] = useState(() => normalizeFrame(frame))
+  const [draggingCorner, setDraggingCorner] = useState<FrameCornerKey | null>(null)
+  const [draggingEdge, setDraggingEdge] = useState<FrameEdgeKey | null>(null)
 
   const stageRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
@@ -139,7 +151,7 @@ export function CenteringWorkbench({
 
   // Sync externe → local seulement au repos.
   useEffect(() => {
-    if (!dragRef.current) setLiveFrame(cloneFrame(frame))
+    if (!dragRef.current) setLiveFrame(normalizeFrame(frame))
   }, [frame])
 
   const measure = useMemo(() => measureCentering(insets, side), [insets, side])
@@ -188,17 +200,18 @@ export function CenteringWorkbench({
   function endDrag(pointerId: number) {
     const drag = dragRef.current
     if (!drag || drag.pointerId !== pointerId) return
-    if (drag.type === 'corner' || drag.type === 'frame') {
+    if (drag.type === 'corner' || drag.type === 'edge' || drag.type === 'frame') {
       pushFrame(frameRef.current, true)
     }
     dragRef.current = null
-    setDraggingKey(null)
+    setDraggingCorner(null)
+    setDraggingEdge(null)
   }
 
   function onStagePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return
     // Laisser les poignées gérer leur propre drag.
-    if ((e.target as HTMLElement).closest('[data-corner]')) return
+    if ((e.target as HTMLElement).closest('[data-corner], [data-edge]')) return
 
     const stage = stageRef.current?.getBoundingClientRect()
     if (!stage) return
@@ -261,7 +274,7 @@ export function CenteringWorkbench({
   }
 
   function onStagePointerUp(e: ReactPointerEvent<HTMLDivElement>) {
-    if (dragRef.current?.type === 'corner') return
+    if (dragRef.current?.type === 'corner' || dragRef.current?.type === 'edge') return
     endDrag(e.pointerId)
     try {
       e.currentTarget.releasePointerCapture(e.pointerId)
@@ -275,7 +288,7 @@ export function CenteringWorkbench({
     e.preventDefault()
     e.stopPropagation()
     dragRef.current = { type: 'corner', pointerId: e.pointerId, key }
-    setDraggingKey(key)
+    setDraggingCorner(key)
     e.currentTarget.setPointerCapture(e.pointerId)
   }
 
@@ -289,6 +302,33 @@ export function CenteringWorkbench({
   }
 
   function onCornerPointerUp(e: ReactPointerEvent<HTMLButtonElement>) {
+    endDrag(e.pointerId)
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function onEdgePointerDown(key: FrameEdgeKey, e: ReactPointerEvent<HTMLButtonElement>) {
+    if (e.button !== 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    dragRef.current = { type: 'edge', pointerId: e.pointerId, key }
+    setDraggingEdge(key)
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  function onEdgePointerMove(e: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current
+    if (!drag || drag.type !== 'edge' || drag.pointerId !== e.pointerId) return
+    const stage = stageRef.current?.getBoundingClientRect()
+    if (!stage) return
+    const point = pointerToStage(e.clientX, e.clientY, stage)
+    pushFrame(setFrameEdge(frameRef.current, drag.key, point))
+  }
+
+  function onEdgePointerUp(e: ReactPointerEvent<HTMLButtonElement>) {
     endDrag(e.pointerId)
     try {
       e.currentTarget.releasePointerCapture(e.pointerId)
@@ -324,8 +364,8 @@ export function CenteringWorkbench({
       <header className="pregrade-panel-head">
         <h2>{title}</h2>
         <p>
-          Glisse la photo pour la placer. Puis tire les <strong>4 pastilles jaunes</strong> sur les
-          coins de la carte (ou utilise les boutons ± à droite).
+          Place la photo, puis agrandis le cadre jaune : tire les <strong>gros coins</strong> ou les
+          <strong> bords</strong> (carrés) jusqu’aux bords de la carte.
         </p>
       </header>
 
@@ -368,13 +408,39 @@ export function CenteringWorkbench({
                 <polygon className="pregrade-frame-inner" points={innerPoints} />
               </svg>
 
+              {EDGE_KEYS.map(({ key, label }) => {
+                const mid = frameEdgeMidpoint(liveFrame, key)
+                return (
+                  <button
+                    key={`edge-${key}`}
+                    type="button"
+                    data-edge={key}
+                    className={
+                      draggingEdge === key
+                        ? 'pregrade-frame-edge is-active'
+                        : 'pregrade-frame-edge'
+                    }
+                    aria-label={label}
+                    title={`${label} — tirer pour agrandir`}
+                    style={{
+                      left: `${mid.x * 100}%`,
+                      top: `${mid.y * 100}%`,
+                    }}
+                    onPointerDown={(e) => onEdgePointerDown(key, e)}
+                    onPointerMove={onEdgePointerMove}
+                    onPointerUp={onEdgePointerUp}
+                    onPointerCancel={onEdgePointerUp}
+                  />
+                )
+              })}
+
               {CORNER_KEYS.map(({ key, label }) => (
                 <button
                   key={key}
                   type="button"
                   data-corner={key}
                   className={
-                    draggingKey === key
+                    draggingCorner === key
                       ? 'pregrade-frame-handle is-active'
                       : 'pregrade-frame-handle'
                   }
@@ -391,9 +457,15 @@ export function CenteringWorkbench({
                 />
               ))}
 
+              <div className="pregrade-stage-toolbar">
+                <button type="button" className="btn ghost" onClick={resetFrame}>
+                  Cadre grand
+                </button>
+              </div>
+
               <p className="pregrade-stage-hint">
-                Pastilles jaunes = coins du cadre · molette = zoom · Maj+glisser dans le cadre =
-                déplacer tout le cadre
+                Cercles = coins · carrés = bords pour agrandir · « Cadre grand » remet un grand
+                rectangle
               </p>
             </div>
           </div>
