@@ -4494,13 +4494,14 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-center-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.8fr);
+  grid-template-columns: minmax(0, 1.85fr) minmax(240px, 0.7fr);
   gap: 0.9rem;
 }
 
 .pregrade-stage {
   position: relative;
-  min-height: 360px;
+  min-height: min(72vh, 720px);
+  height: min(72vh, 720px);
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background:
@@ -4508,6 +4509,7 @@ button.tile-set-label.is-link:hover {
     #070a0f;
   overflow: hidden;
   touch-action: none;
+  overscroll-behavior: contain;
   cursor: grab;
 }
 
@@ -4525,8 +4527,10 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-stage-art img {
-  max-width: 78%;
-  max-height: 88%;
+  width: auto;
+  height: auto;
+  max-width: 96%;
+  max-height: 96%;
   object-fit: contain;
   user-select: none;
   pointer-events: none;
@@ -4536,7 +4540,7 @@ button.tile-set-label.is-link:hover {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(52%, 220px);
+  width: min(78%, 420px);
   aspect-ratio: 5 / 7;
   transform: translate(-50%, -50%);
   border: 1px solid rgba(240, 194, 75, 0.85);
@@ -5051,7 +5055,16 @@ button.tile-set-label.is-link:hover {
   }
 
   .pregrade-stage {
-    min-height: 300px;
+    min-height: min(62vh, 560px);
+    height: min(62vh, 560px);
+  }
+
+  .pregrade-stage-frame {
+    width: min(86%, 320px);
+  }
+
+  .pregrade-center-layout {
+    grid-template-columns: 1fr;
   }
 
   .pregrade-inspect {

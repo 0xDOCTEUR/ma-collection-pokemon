@@ -1,9 +1,9 @@
 import {
+  useEffect,
   useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
-  type WheelEvent,
 } from 'react'
 import { clampInset, measureCentering } from '../../utils/pregrade/centering'
 import { formatGrade, GRADE_STEPS } from '../../utils/pregrade/scoring'
@@ -19,15 +19,16 @@ interface Props {
   onGradeChange: (grade: number) => void
 }
 
-const ZOOM_MIN = 0.25
-const ZOOM_MAX = 8
-const ZOOM_FINE = 0.01
+const ZOOM_MIN = 0.2
+const ZOOM_MAX = 12
+/** Pas très fin (centième de zoom). */
+const ZOOM_FINE = 0.005
 const ZOOM_COARSE = 0.05
 const PAN_FINE = 1
 const PAN_COARSE = 5
 
 function clampZoom(value: number): number {
-  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100))
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 1000) / 1000))
 }
 
 function NudgeRow({
@@ -73,6 +74,7 @@ export function CenteringWorkbench({
 }: Props) {
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
+  const stageRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{
     x: number
     y: number
@@ -87,13 +89,20 @@ export function CenteringWorkbench({
     setZoom((z) => clampZoom(z + delta))
   }
 
-  function onWheel(e: WheelEvent<HTMLDivElement>) {
-    e.preventDefault()
-    // Alt = très fin ; sinon pas à pas précis.
-    const step = e.altKey ? ZOOM_FINE : e.shiftKey ? ZOOM_COARSE : 0.02
-    const direction = e.deltaY > 0 ? -1 : 1
-    bumpZoom(direction * step)
-  }
+  // Listener non-passif : empêche le scroll de la page pendant le zoom molette.
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      const step = e.altKey ? ZOOM_FINE : e.shiftKey ? ZOOM_COARSE : 0.015
+      const direction = e.deltaY > 0 ? -1 : 1
+      setZoom((z) => clampZoom(z + direction * step))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [image])
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return
@@ -145,8 +154,8 @@ export function CenteringWorkbench({
       <header className="pregrade-panel-head">
         <h2>{title}</h2>
         <p>
-          Zoom et déplacement précis : molette (Alt = très fin), glisser (Maj/Alt = lent), ou les
-          curseurs et boutons à droite. Puis règle les 4 bordures.
+          Grande zone de travail : molette pour zoomer (sans faire défiler la page ; Alt = très
+          fin), glisser pour déplacer (Maj/Alt = lent), ou les curseurs à droite.
         </p>
       </header>
 
@@ -157,8 +166,8 @@ export function CenteringWorkbench({
       ) : (
         <div className="pregrade-center-layout">
           <div
+            ref={stageRef}
             className="pregrade-stage"
-            onWheel={onWheel}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
@@ -210,7 +219,7 @@ export function CenteringWorkbench({
               <label className="pregrade-slider">
                 <span>
                   Zoom
-                  <em>{zoom.toFixed(2)}×</em>
+                  <em>{zoom.toFixed(3)}×</em>
                 </span>
                 <input
                   type="range"
