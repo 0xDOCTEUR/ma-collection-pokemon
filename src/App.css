@@ -5011,6 +5011,10 @@ button.tile-set-label.is-link:hover {
   background-repeat: no-repeat;
 }
 
+.pregrade-inspect-zoom {
+  margin: 0.15rem 0 0.1rem;
+}
+
 .pregrade-zone-focus {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
@@ -5018,9 +5022,28 @@ button.tile-set-label.is-link:hover {
   align-items: stretch;
 }
 
-.pregrade-zone-focus .pregrade-zone-crop {
+.pregrade-zone-focus-crop {
+  position: relative;
+  min-width: 0;
+}
+
+.pregrade-zone-focus-crop .pregrade-zone-crop {
   aspect-ratio: 5 / 6;
-  min-height: 220px;
+  min-height: 260px;
+  border: 1px solid rgba(240, 194, 75, 0.35);
+}
+
+.pregrade-zone-focus-hint {
+  position: absolute;
+  left: 0.45rem;
+  bottom: 0.45rem;
+  margin: 0;
+  padding: 0.2rem 0.45rem;
+  border-radius: 8px;
+  background: rgba(7, 10, 15, 0.75);
+  color: rgba(244, 241, 236, 0.85);
+  font-size: 0.68rem;
+  pointer-events: none;
 }
 
 .pregrade-zone-meta {

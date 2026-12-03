@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   buildVerdictText,
   formatGrade,
@@ -100,12 +100,30 @@ export function InspectionStudio({
   const [group, setGroup] = useState<ZoneGroup>('corners')
   const [face, setFace] = useState<ZoneFace>('front')
   const [activeId, setActiveId] = useState<ZoneId>('front-corner-tl')
+  /** Multiplicateur de zoom sur les gros plans (1 = normal, 4 = très serré). */
+  const [inspectZoom, setInspectZoom] = useState(1.6)
+  const focusCropRef = useRef<HTMLDivElement>(null)
 
   const groupZones = useMemo(() => zonesForGroup(group, face), [group, face])
   const active = ZONE_DEFS.find((z) => z.id === activeId) ?? groupZones[0]
   const activeScore = zones[active.id]
   const faceImage = face === 'back' ? backImage : frontImage
   const faceFrame = face === 'back' ? backFrame : frontFrame
+  const thumbZoom = (base: number) => base * Math.min(inspectZoom, 2.4)
+  const focusZoom = active.zoom * inspectZoom
+
+  useEffect(() => {
+    const el = focusCropRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      const step = e.shiftKey ? 0.25 : 0.12
+      setInspectZoom((z) => Math.min(5, Math.max(1, Math.round((z + (e.deltaY > 0 ? -step : step)) * 100) / 100)))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [faceImage, activeId])
 
   const potential = potentialGrade(
     [centering, corners.grade, edges.grade, surface.grade],
@@ -193,6 +211,21 @@ export function InspectionStudio({
             </p>
           ) : (
             <>
+              <label className="pregrade-slider pregrade-inspect-zoom">
+                <span>
+                  Zoom inspection
+                  <em>{inspectZoom.toFixed(2)}×</em>
+                </span>
+                <input
+                  type="range"
+                  min={1}
+                  max={5}
+                  step={0.05}
+                  value={inspectZoom}
+                  onChange={(e) => setInspectZoom(Number(e.target.value))}
+                />
+              </label>
+
               <div className={group === 'surface' ? 'pregrade-zone-grid is-surface' : 'pregrade-zone-grid'}>
                 {groupZones.map((zone) => {
                   const focus = focusForZone(zone, faceFrame)
@@ -208,7 +241,7 @@ export function InspectionStudio({
                       <ZoneCrop
                         image={faceImage}
                         focus={focus}
-                        zoom={zone.zoom}
+                        zoom={thumbZoom(zone.zoom)}
                         label={zone.label}
                       />
                       <span>
@@ -221,12 +254,15 @@ export function InspectionStudio({
               </div>
 
               <div className="pregrade-zone-focus">
-                <ZoneCrop
-                  image={faceImage}
-                  focus={focusForZone(active, faceFrame)}
-                  zoom={active.zoom * 1.25}
-                  label={active.label}
-                />
+                <div ref={focusCropRef} className="pregrade-zone-focus-crop">
+                  <ZoneCrop
+                    image={faceImage}
+                    focus={focusForZone(active, faceFrame)}
+                    zoom={focusZoom}
+                    label={active.label}
+                  />
+                  <p className="pregrade-zone-focus-hint">Molette ici = zoom</p>
+                </div>
                 <div className="pregrade-zone-meta">
                   <strong>{active.label}</strong>
                   <label className="pregrade-field">
@@ -252,7 +288,7 @@ export function InspectionStudio({
                     />
                   </label>
                   <p className="pregrade-center-tip">
-                    Astuce : un bon cadre en étape 3 améliore ces gros plans.
+                    Monte le zoom pour bien voir le coin. Un bon cadre en étape 3 aide aussi.
                   </p>
                 </div>
               </div>
