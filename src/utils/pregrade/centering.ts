@@ -1,4 +1,11 @@
-import type { BorderInsets, CenteringMeasure, PreGradeSide } from './types'
+import type {
+  BorderInsets,
+  CenteringMeasure,
+  FrameCorners,
+  FramePoint,
+  PreGradeSide,
+} from './types'
+import { DEFAULT_FRAME } from './types'
 
 /** Transforme deux bordures en ratio type 55/45 (le plus large en premier). */
 export function borderPairToRatio(a: number, b: number): { major: number; minor: number } {
@@ -55,4 +62,115 @@ export function measureCentering(insets: BorderInsets, side: PreGradeSide): Cent
 
 export function clampInset(value: number): number {
   return Math.min(0.35, Math.max(0.01, value))
+}
+
+export function clampFrameCoord(value: number): number {
+  return Math.min(0.98, Math.max(0.02, Math.round(value * 1000) / 1000))
+}
+
+export function clampFramePoint(point: FramePoint): FramePoint {
+  return { x: clampFrameCoord(point.x), y: clampFrameCoord(point.y) }
+}
+
+function isFramePoint(value: unknown): value is FramePoint {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    typeof (value as FramePoint).x === 'number' &&
+    typeof (value as FramePoint).y === 'number'
+  )
+}
+
+export function normalizeFrame(raw?: Partial<FrameCorners> | null): FrameCorners {
+  if (!raw) return { ...DEFAULT_FRAME, tl: { ...DEFAULT_FRAME.tl }, tr: { ...DEFAULT_FRAME.tr }, br: { ...DEFAULT_FRAME.br }, bl: { ...DEFAULT_FRAME.bl } }
+  return {
+    tl: clampFramePoint(isFramePoint(raw.tl) ? raw.tl : DEFAULT_FRAME.tl),
+    tr: clampFramePoint(isFramePoint(raw.tr) ? raw.tr : DEFAULT_FRAME.tr),
+    br: clampFramePoint(isFramePoint(raw.br) ? raw.br : DEFAULT_FRAME.br),
+    bl: clampFramePoint(isFramePoint(raw.bl) ? raw.bl : DEFAULT_FRAME.bl),
+  }
+}
+
+export function cloneFrame(frame: FrameCorners): FrameCorners {
+  return {
+    tl: { ...frame.tl },
+    tr: { ...frame.tr },
+    br: { ...frame.br },
+    bl: { ...frame.bl },
+  }
+}
+
+function lerpPoint(a: FramePoint, b: FramePoint, t: number): FramePoint {
+  return {
+    x: a.x + (b.x - a.x) * t,
+    y: a.y + (b.y - a.y) * t,
+  }
+}
+
+/** Mappe une coordonnée UV (0–1) dans le quadrilatère de la carte. */
+export function frameBilinear(frame: FrameCorners, u: number, v: number): FramePoint {
+  const top = lerpPoint(frame.tl, frame.tr, u)
+  const bottom = lerpPoint(frame.bl, frame.br, u)
+  return lerpPoint(top, bottom, v)
+}
+
+/** Contour intérieur (zone imprimée) à partir des bordures. */
+export function innerFrameCorners(frame: FrameCorners, insets: BorderInsets): FrameCorners {
+  return {
+    tl: frameBilinear(frame, insets.left, insets.top),
+    tr: frameBilinear(frame, 1 - insets.right, insets.top),
+    br: frameBilinear(frame, 1 - insets.right, 1 - insets.bottom),
+    bl: frameBilinear(frame, insets.left, 1 - insets.bottom),
+  }
+}
+
+export function frameToSvgPoints(frame: FrameCorners): string {
+  return [frame.tl, frame.tr, frame.br, frame.bl]
+    .map((p) => `${(p.x * 100).toFixed(2)},${(p.y * 100).toFixed(2)}`)
+    .join(' ')
+}
+
+/** Contour pour un trou evenodd (assombrir hors carte). */
+export function frameToSvgPath(frame: FrameCorners): string {
+  const pts = [frame.tl, frame.tr, frame.br, frame.bl].map(
+    (p) => `${(p.x * 100).toFixed(2)} ${(p.y * 100).toFixed(2)}`,
+  )
+  return `M${pts[0]} L${pts[1]} L${pts[2]} L${pts[3]} Z`
+}
+
+export function moveFrame(frame: FrameCorners, dx: number, dy: number): FrameCorners {
+  const moved = {
+    tl: { x: frame.tl.x + dx, y: frame.tl.y + dy },
+    tr: { x: frame.tr.x + dx, y: frame.tr.y + dy },
+    br: { x: frame.br.x + dx, y: frame.br.y + dy },
+    bl: { x: frame.bl.x + dx, y: frame.bl.y + dy },
+  }
+  const xs = [moved.tl.x, moved.tr.x, moved.br.x, moved.bl.x]
+  const ys = [moved.tl.y, moved.tr.y, moved.br.y, moved.bl.y]
+  const minX = Math.min(...xs)
+  const maxX = Math.max(...xs)
+  const minY = Math.min(...ys)
+  const maxY = Math.max(...ys)
+  let ox = 0
+  let oy = 0
+  if (minX < 0.02) ox = 0.02 - minX
+  if (maxX > 0.98) ox = 0.98 - maxX
+  if (minY < 0.02) oy = 0.02 - minY
+  if (maxY > 0.98) oy = 0.98 - maxY
+  return {
+    tl: clampFramePoint({ x: moved.tl.x + ox, y: moved.tl.y + oy }),
+    tr: clampFramePoint({ x: moved.tr.x + ox, y: moved.tr.y + oy }),
+    br: clampFramePoint({ x: moved.br.x + ox, y: moved.br.y + oy }),
+    bl: clampFramePoint({ x: moved.bl.x + ox, y: moved.bl.y + oy }),
+  }
+}
+
+export type FrameCornerKey = keyof FrameCorners
+
+export function setFrameCorner(
+  frame: FrameCorners,
+  key: FrameCornerKey,
+  point: FramePoint,
+): FrameCorners {
+  return { ...frame, [key]: clampFramePoint(point) }
 }

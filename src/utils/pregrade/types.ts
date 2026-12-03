@@ -29,6 +29,23 @@ export interface BorderInsets {
   bottom: number
 }
 
+/** Point normalisé dans la zone de travail (0–1). */
+export interface FramePoint {
+  x: number
+  y: number
+}
+
+/**
+ * Cadre jaune de la carte, défini par ses 4 coins (ordre horaire).
+ * Permet d’épouser une photo de travers / pas parfaitement à plat.
+ */
+export interface FrameCorners {
+  tl: FramePoint
+  tr: FramePoint
+  br: FramePoint
+  bl: FramePoint
+}
+
 export interface CenteringMeasure {
   /** Ratio gauche/droite normalisé à 100, ex. { major: 55, minor: 45 }. */
   lr: { major: number; minor: number }
@@ -61,6 +78,10 @@ export interface PreGradeDraft {
   backImage: string | null
   frontInsets: BorderInsets
   backInsets: BorderInsets
+  /** Contour jaune recto (4 coins). */
+  frontFrame: FrameCorners
+  /** Contour jaune verso (4 coins). */
+  backFrame: FrameCorners
   centeringFront: number
   centeringBack: number
   corners: CriterionScore
@@ -88,6 +109,14 @@ export const DEFAULT_INSETS: BorderInsets = {
   right: 0.08,
   top: 0.08,
   bottom: 0.08,
+}
+
+/** Cadre centré ~ratio carte 5/7 dans la zone de travail. */
+export const DEFAULT_FRAME: FrameCorners = {
+  tl: { x: 0.29, y: 0.04 },
+  tr: { x: 0.71, y: 0.04 },
+  br: { x: 0.71, y: 0.96 },
+  bl: { x: 0.29, y: 0.96 },
 }
 
 export const DEFAULT_IDENTITY: CardIdentity = {

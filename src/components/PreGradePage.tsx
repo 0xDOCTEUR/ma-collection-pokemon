@@ -206,11 +206,13 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
         title="3a. Centrage recto"
         image={draft.frontImage}
         insets={draft.frontInsets}
+        frame={draft.frontFrame}
         grade={draft.centeringFront}
         onInsetsChange={(frontInsets) => {
           const m = measureCentering(frontInsets, 'front')
           patch({ frontInsets, centeringFront: m.suggestedGrade })
         }}
+        onFrameChange={(frontFrame) => patch({ frontFrame })}
         onGradeChange={(centeringFront) => patch({ centeringFront })}
       />
 
@@ -219,11 +221,13 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
         title="3b. Centrage verso"
         image={draft.backImage}
         insets={draft.backInsets}
+        frame={draft.backFrame}
         grade={draft.centeringBack}
         onInsetsChange={(backInsets) => {
           const m = measureCentering(backInsets, 'back')
           patch({ backInsets, centeringBack: m.suggestedGrade })
         }}
+        onFrameChange={(backFrame) => patch({ backFrame })}
         onGradeChange={(centeringBack) => patch({ centeringBack })}
       />
 

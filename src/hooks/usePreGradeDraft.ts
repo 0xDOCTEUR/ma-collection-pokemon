@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { DEFAULT_FEES } from '../utils/pregrade/fees'
 import { emptyCriterion } from '../utils/pregrade/scoring'
+import { normalizeFrame } from '../utils/pregrade/centering'
 import {
+  DEFAULT_FRAME,
   DEFAULT_IDENTITY,
   DEFAULT_INSETS,
   DEFAULT_MARKET,
@@ -9,6 +11,7 @@ import {
   type CardIdentity,
   type CriterionScore,
   type FeeConfig,
+  type FrameCorners,
   type MarketPrices,
   type PreGradeDraft,
 } from '../utils/pregrade/types'
@@ -25,6 +28,8 @@ function createEmptyDraft(): PreGradeDraft {
     backImage: null,
     frontInsets: { ...DEFAULT_INSETS },
     backInsets: { ...DEFAULT_INSETS },
+    frontFrame: normalizeFrame(DEFAULT_FRAME),
+    backFrame: normalizeFrame(DEFAULT_FRAME),
     centeringFront: 10,
     centeringBack: 10,
     corners: emptyCriterion(10),
@@ -59,6 +64,8 @@ export function usePreGradeDraft() {
       identity: { ...DEFAULT_IDENTITY, ...stored.identity },
       frontInsets: { ...DEFAULT_INSETS, ...stored.frontInsets },
       backInsets: { ...DEFAULT_INSETS, ...stored.backInsets },
+      frontFrame: normalizeFrame(stored.frontFrame as FrameCorners | undefined),
+      backFrame: normalizeFrame(stored.backFrame as FrameCorners | undefined),
       market: { ...DEFAULT_MARKET, ...stored.market },
       fees: { ...DEFAULT_FEES, ...stored.fees },
       corners: stored.corners ?? emptyCriterion(10),
