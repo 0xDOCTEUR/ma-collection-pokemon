@@ -4594,6 +4594,8 @@ button.tile-set-label.is-link:hover {
   object-fit: contain;
   user-select: none;
   pointer-events: none;
+  position: relative;
+  z-index: 1;
 }
 
 .pregrade-frame-svg {
@@ -4637,19 +4639,21 @@ button.tile-set-label.is-link:hover {
 .pregrade-frame-handle {
   position: absolute;
   z-index: 4;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   margin: 0;
   border: 2px solid #0b1018;
   border-radius: 50%;
   background: #f0c24b;
   box-shadow: 0 0 0 1px rgba(240, 194, 75, 0.55);
-  transform: translate(-50%, -50%);
+  /* Taille visuelle constante malgré le zoom du calque photo. */
+  transform: translate(-50%, -50%) scale(calc(1 / var(--pregrade-zoom, 1)));
+  transform-origin: center center;
   cursor: grab;
   touch-action: none;
   pointer-events: none;
-  opacity: 0.35;
+  opacity: 0.4;
 }
 
 .pregrade-stage.is-corners-mode .pregrade-frame-handle {
