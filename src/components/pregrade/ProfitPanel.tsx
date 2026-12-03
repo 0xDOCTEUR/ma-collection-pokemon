@@ -1,5 +1,5 @@
 import { FEE_TIERS, feesForTier } from '../../utils/pregrade/fees'
-import { computeProfit, finalGrade, riskForGrade, riskLabel } from '../../utils/pregrade/scoring'
+import { computeProfit, formatGrade, riskForGrade, riskLabel } from '../../utils/pregrade/scoring'
 import type { FeeConfig, MarketPrices, PreGradeDraft } from '../../utils/pregrade/types'
 
 function money(n: number | null | undefined): string {
@@ -13,20 +13,13 @@ function money(n: number | null | undefined): string {
 
 interface Props {
   draft: PreGradeDraft
+  estimatedGrade: number
   onMarketChange: (market: MarketPrices) => void
   onFeesChange: (fees: FeeConfig) => void
 }
 
-export function ProfitPanel({ draft, onMarketChange, onFeesChange }: Props) {
-  const grade = finalGrade(
-    draft.centeringFront,
-    draft.corners.grade,
-    draft.edges.grade,
-    draft.surface.grade,
-  )
-  // Le verso compte pour l’info, mais la note finale suit le min des 4 critères « officiels »
-  // (centrage = min recto/verso déjà appliqué côté page si besoin). Ici centeringFront est
-  // déjà le min recto/verso passé par la page.
+export function ProfitPanel({ draft, estimatedGrade, onMarketChange, onFeesChange }: Props) {
+  const grade = estimatedGrade
   const profit = computeProfit({
     purchasePrice: draft.identity.purchasePrice,
     fees: draft.fees,
@@ -53,7 +46,7 @@ export function ProfitPanel({ draft, onMarketChange, onFeesChange }: Props) {
       <div className={`pregrade-summary risk-${risk}`}>
         <div>
           <span className="stat-label">Note estimée</span>
-          <strong>{grade}/10</strong>
+          <strong>{formatGrade(grade)}/10</strong>
           <small>{riskLabel(risk)}</small>
         </div>
         <div>

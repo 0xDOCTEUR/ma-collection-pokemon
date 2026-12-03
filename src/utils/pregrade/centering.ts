@@ -16,20 +16,23 @@ export function formatRatio(pair: { major: number; minor: number }): string {
 }
 
 /**
- * Sous-note centrage PSA (simplifiée).
- * Recto : 55/45 → 10, 60/40 → 9, 65/35 → 8, 70/30 → 7, 75/25 → 6, sinon plus bas.
- * Verso : plus tolérant (75/25 peut encore viser 10).
+ * Sous-note centrage PSA (avec demi-points).
+ * Recto : ≤55/45 → 10, proche limite → 9,5, 60/40 → 9, etc.
+ * Verso : plus tolérant (≤75/25 → 10).
  */
 export function gradeFromWorstRatio(worstMajor: number, side: PreGradeSide): number {
   if (side === 'back') {
     if (worstMajor <= 75) return 10
+    if (worstMajor <= 78) return 9.5
     if (worstMajor <= 80) return 9
     if (worstMajor <= 85) return 8
     if (worstMajor <= 90) return 7
     return 6
   }
   if (worstMajor <= 55) return 10
+  if (worstMajor <= 57) return 9.5
   if (worstMajor <= 60) return 9
+  if (worstMajor <= 62) return 8.5
   if (worstMajor <= 65) return 8
   if (worstMajor <= 70) return 7
   if (worstMajor <= 75) return 6

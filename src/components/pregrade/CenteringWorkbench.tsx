@@ -6,6 +6,7 @@ import {
   type WheelEvent,
 } from 'react'
 import { clampInset, measureCentering } from '../../utils/pregrade/centering'
+import { formatGrade, GRADE_STEPS } from '../../utils/pregrade/scoring'
 import type { BorderInsets, PreGradeSide } from '../../utils/pregrade/types'
 
 interface Props {
@@ -360,11 +361,11 @@ export function CenteringWorkbench({
             ))}
 
             <label className="pregrade-field">
-              Sous-note centrage ({side === 'front' ? 'recto' : 'verso'})
+              Sous-note centrage ({side === 'front' ? 'recto' : 'verso'}) — auto depuis la mesure
               <select value={grade} onChange={(e) => onGradeChange(Number(e.target.value))}>
-                {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
+                {GRADE_STEPS.map((n) => (
                   <option key={n} value={n}>
-                    {n}/10
+                    {formatGrade(n)}/10
                   </option>
                 ))}
               </select>

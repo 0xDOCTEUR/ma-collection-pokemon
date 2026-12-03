@@ -1,3 +1,5 @@
+import type { ZoneScoreMap } from './zones'
+
 export type PreGradeLanguage = 'fr' | 'en' | 'ja' | 'de' | 'es' | 'it' | 'other'
 
 export type PreGradeSide = 'front' | 'back'
@@ -64,6 +66,8 @@ export interface PreGradeDraft {
   corners: CriterionScore
   edges: CriterionScore
   surface: CriterionScore
+  /** Notes par zone (coins / tranches / surface) pour l’inspection. */
+  zones: ZoneScoreMap
   market: MarketPrices
   fees: FeeConfig
   updatedAt: string

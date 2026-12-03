@@ -3,11 +3,17 @@ import { usePreGradeDraft } from '../hooks/usePreGradeDraft'
 import { fetchPsaPrices } from '../utils/advicePrice'
 import { measureCentering } from '../utils/pregrade/centering'
 import { downloadPreGradePdf } from '../utils/pregrade/reportPdf'
-import { finalGrade } from '../utils/pregrade/scoring'
+import {
+  criteriaFromZones,
+  finalGrade,
+  formatGrade,
+  potentialGrade,
+} from '../utils/pregrade/scoring'
 import { toEur, type PsaHuntData } from '../utils/psaHunt'
+import type { ZoneScoreMap } from '../utils/pregrade/zones'
 import { CardIdentityForm } from './pregrade/CardIdentityForm'
 import { CenteringWorkbench } from './pregrade/CenteringWorkbench'
-import { CriteriaPanel } from './pregrade/CriteriaPanel'
+import { InspectionStudio } from './pregrade/InspectionStudio'
 import { PhotoImport } from './pregrade/PhotoImport'
 import { ProfitPanel } from './pregrade/ProfitPanel'
 
@@ -16,15 +22,7 @@ interface Props {
 }
 
 export function PreGradePage({ hunt }: Props) {
-  const {
-    draft,
-    patch,
-    setIdentity,
-    setCriterion,
-    setMarket,
-    setFees,
-    reset,
-  } = usePreGradeDraft()
+  const { draft, patch, setIdentity, setMarket, setFees, reset } = usePreGradeDraft()
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
 
@@ -37,7 +35,6 @@ export function PreGradePage({ hunt }: Props) {
     [draft.backInsets],
   )
 
-  /** Centrage retenu pour la note finale = pire entre recto et verso. */
   const centeringForFinal = Math.min(draft.centeringFront, draft.centeringBack)
   const estimatedGrade = finalGrade(
     centeringForFinal,
@@ -45,10 +42,23 @@ export function PreGradePage({ hunt }: Props) {
     draft.edges.grade,
     draft.surface.grade,
   )
+  const potential = potentialGrade(
+    [centeringForFinal, draft.corners.grade, draft.edges.grade, draft.surface.grade],
+    estimatedGrade,
+  )
+
+  function applyZones(zones: ZoneScoreMap) {
+    const derived = criteriaFromZones(zones)
+    patch({
+      zones,
+      corners: derived.corners,
+      edges: derived.edges,
+      surface: derived.surface,
+    })
+  }
 
   async function fillPricesFromCatalog(catalogId?: string) {
     if (!catalogId || !hunt) return
-    // catalogId format from suggestions: `${set.id}:${number}:${name}`
     const [setId, number] = catalogId.split(':')
     const card = hunt.cards.find(
       (row) => row.set.id === setId && String(row.number) === String(number),
@@ -80,14 +90,15 @@ export function PreGradePage({ hunt }: Props) {
     setExporting(true)
     setExportError(null)
     try {
-      const draftForPdf = {
-        ...draft,
-        centeringFront: centeringForFinal,
-      }
       await downloadPreGradePdf({
-        draft: draftForPdf,
+        draft: {
+          ...draft,
+          centeringFront: centeringForFinal,
+        },
         frontMeasure,
         backMeasure,
+        estimatedGrade,
+        potentialGrade: potential,
       })
     } catch {
       setExportError('Impossible de générer le PDF. Réessaie.')
@@ -103,14 +114,19 @@ export function PreGradePage({ hunt }: Props) {
           <p className="stat-label">Pré-gradation PSA</p>
           <h1>Rapport d’expertise avant envoi</h1>
           <p className="pregrade-hero-lead">
-            Photos recto/verso, centrage manuel au zoom, 4 critères, rentabilité nette et PDF.
-            Estimation indicative — ce n’est pas une note officielle PSA.
+            Centrage mesuré, inspection zone par zone, note recalculée automatiquement, rentabilité
+            et PDF. Estimation indicative — pas une note officielle PSA.
           </p>
         </div>
         <div className="pregrade-hero-actions">
           <div className="pregrade-hero-grade">
             <span className="stat-label">Note estimée</span>
-            <strong>{estimatedGrade}/10</strong>
+            <strong>
+              {formatGrade(estimatedGrade)}
+              {potential ? (
+                <small className="pregrade-hero-pot"> · pot. {formatGrade(potential)}</small>
+              ) : null}
+            </strong>
           </div>
           <button type="button" className="btn primary" onClick={handleExport} disabled={exporting}>
             {exporting ? 'PDF…' : 'Exporter le PDF'}
@@ -165,11 +181,19 @@ export function PreGradePage({ hunt }: Props) {
         onGradeChange={(centeringBack) => patch({ centeringBack })}
       />
 
-      <CriteriaPanel
+      <InspectionStudio
+        frontImage={draft.frontImage}
+        backImage={draft.backImage}
+        zones={draft.zones}
+        onZonesChange={applyZones}
+        centering={centeringForFinal}
         corners={draft.corners}
         edges={draft.edges}
         surface={draft.surface}
-        onChange={setCriterion}
+        frontMeasure={frontMeasure}
+        backMeasure={backMeasure}
+        cardName={draft.identity.name}
+        estimatedGrade={estimatedGrade}
       />
 
       <ProfitPanel
@@ -177,6 +201,7 @@ export function PreGradePage({ hunt }: Props) {
           ...draft,
           centeringFront: centeringForFinal,
         }}
+        estimatedGrade={estimatedGrade}
         onMarketChange={setMarket}
         onFeesChange={setFees}
       />

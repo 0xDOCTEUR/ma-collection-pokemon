@@ -12,6 +12,7 @@ import {
   type MarketPrices,
   type PreGradeDraft,
 } from '../utils/pregrade/types'
+import { defaultZoneScores, type ZoneScoreMap } from '../utils/pregrade/zones'
 
 const STORAGE_KEY = 'pokedoc-pregrade-draft-v1'
 
@@ -29,6 +30,7 @@ function createEmptyDraft(): PreGradeDraft {
     corners: emptyCriterion(10),
     edges: emptyCriterion(10),
     surface: emptyCriterion(10),
+    zones: defaultZoneScores(),
     market: { ...DEFAULT_MARKET },
     fees: { ...DEFAULT_FEES },
     updatedAt: new Date().toISOString(),
@@ -62,6 +64,7 @@ export function usePreGradeDraft() {
       corners: stored.corners ?? emptyCriterion(10),
       edges: stored.edges ?? emptyCriterion(10),
       surface: stored.surface ?? emptyCriterion(10),
+      zones: { ...defaultZoneScores(), ...(stored.zones ?? {}) },
     }
   })
 
@@ -106,6 +109,10 @@ export function usePreGradeDraft() {
     patch({ fees })
   }, [patch])
 
+  const setZones = useCallback((zones: ZoneScoreMap) => {
+    patch({ zones })
+  }, [patch])
+
   const reset = useCallback(() => {
     setDraft(createEmptyDraft())
     try {
@@ -124,6 +131,7 @@ export function usePreGradeDraft() {
     setCriterion,
     setMarket,
     setFees,
+    setZones,
     reset,
   }
 }

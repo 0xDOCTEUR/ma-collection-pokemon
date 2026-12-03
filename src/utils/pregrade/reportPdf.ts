@@ -1,8 +1,14 @@
 import { jsPDF } from 'jspdf'
 import type { CenteringMeasure, PreGradeDraft } from './types'
-import { finalGrade, riskLabel, riskForGrade } from './scoring'
-import { computeProfit } from './scoring'
+import {
+  buildVerdictText,
+  computeProfit,
+  formatGrade,
+  riskForGrade,
+  riskLabel,
+} from './scoring'
 import { FEE_TIERS } from './fees'
+import { ZONE_DEFS } from './zones'
 
 function money(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return '—'
@@ -43,14 +49,11 @@ export async function downloadPreGradePdf(input: {
   draft: PreGradeDraft
   frontMeasure: CenteringMeasure
   backMeasure: CenteringMeasure
+  estimatedGrade: number
+  potentialGrade: number | null
 }): Promise<void> {
-  const { draft, frontMeasure, backMeasure } = input
-  const grade = finalGrade(
-    draft.centeringFront,
-    draft.corners.grade,
-    draft.edges.grade,
-    draft.surface.grade,
-  )
+  const { draft, frontMeasure, backMeasure, estimatedGrade, potentialGrade } = input
+  const grade = estimatedGrade
   const profit = computeProfit({
     purchasePrice: draft.identity.purchasePrice,
     fees: draft.fees,
@@ -58,52 +61,60 @@ export async function downloadPreGradePdf(input: {
     estimatedGrade: grade,
   })
   const tierLabel = FEE_TIERS.find((t) => t.id === draft.fees.tierId)?.label ?? 'Perso'
+  const verdict = buildVerdictText({
+    identityName: draft.identity.name,
+    estimated: grade,
+    potential: potentialGrade,
+    front: frontMeasure,
+    back: backMeasure,
+    corners: draft.corners,
+    edges: draft.edges,
+    surface: draft.surface,
+  })
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const pageW = doc.internal.pageSize.getWidth()
   let y = 16
 
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(18)
-  doc.text('POKEDOC — Rapport de pré-gradation', 14, y)
-  y += 8
+  doc.setFontSize(16)
+  doc.text('RAPPORT DE PRE-GRADATION · STANDARD PSA', 14, y)
+  y += 7
+  doc.setFontSize(13)
+  const title = `${draft.identity.name || 'Carte'} — ${draft.identity.number || '—'}`
+  doc.text(title, 14, y)
+  y += 6
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(10)
   doc.setTextColor(80)
   doc.text(
-    `Émis le ${new Date(draft.updatedAt).toLocaleString('fr-FR')} · Estimation indicative (pas une note PSA officielle)`,
+    `${draft.identity.setName || '—'} · ${draft.identity.rarity || '—'} · ${draft.identity.language}`,
     14,
     y,
   )
+  y += 5
+  doc.text(`Date d'expertise : ${new Date(draft.updatedAt).toLocaleDateString('fr-FR')}`, 14, y)
+  y += 7
   doc.setTextColor(0)
-  y += 10
-
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
-  doc.text('Identité de la carte', 14, y)
+  doc.setFontSize(11)
+  const verdictLine = potentialGrade
+    ? `Verdict estime : PSA ${formatGrade(grade)} — Potentiel PSA ${formatGrade(potentialGrade)}`
+    : `Verdict estime : PSA ${formatGrade(grade)}`
+  doc.text(verdictLine, 14, y)
   y += 6
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(10)
-  const idLines = [
-    `Nom : ${draft.identity.name || '—'}`,
-    `Numéro : ${draft.identity.number || '—'}`,
-    `Extension : ${draft.identity.setName || '—'}`,
-    `Rareté : ${draft.identity.rarity || '—'}`,
-    `Langue : ${draft.identity.language}`,
-    `Prix d’achat : ${money(draft.identity.purchasePrice)}`,
-  ]
-  for (const line of idLines) {
-    doc.text(line, 14, y)
-    y += 5
-  }
-  y += 4
+  doc.setFontSize(9)
+  const verdictSplit = doc.splitTextToSize(verdict, pageW - 28)
+  doc.text(verdictSplit, 14, y)
+  y += verdictSplit.length * 4.2 + 6
 
   const [frontData, backData] = await Promise.all([
     loadImageDataUrl(draft.frontImage),
     loadImageDataUrl(draft.backImage),
   ])
-  const thumbH = 42
-  const thumbW = 30
+  const thumbH = 40
+  const thumbW = 28
   if (frontData) {
     try {
       doc.addImage(frontData, 'JPEG', 14, y, thumbW, thumbH)
@@ -121,68 +132,103 @@ export async function downloadPreGradePdf(input: {
   if (frontData || backData) y += thumbH + 8
 
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
-  doc.text('Sous-notes PSA (estimation)', 14, y)
+  doc.setFontSize(11)
+  doc.text('Analyse detaillee — 4 criteres PSA', 14, y)
   y += 6
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(10)
+  doc.setFontSize(9)
+
   const rows: Array<[string, string]> = [
-    ['Centrage recto', `${draft.centeringFront}/10 · ${frontMeasure.label}`],
-    ['Centrage verso', `${draft.centeringBack}/10 · ${backMeasure.label}`],
-    ['Coins', `${draft.corners.grade}/10${draft.corners.note ? ` — ${draft.corners.note}` : ''}`],
-    ['Tranches', `${draft.edges.grade}/10${draft.edges.note ? ` — ${draft.edges.note}` : ''}`],
-    ['Surface', `${draft.surface.grade}/10${draft.surface.note ? ` — ${draft.surface.note}` : ''}`],
-    ['Note finale estimée', `${grade}/10 · ${riskLabel(riskForGrade(grade))}`],
+    [
+      'Centrage',
+      `${formatGrade(draft.centeringFront)}/10 · Recto ${frontMeasure.label} · Verso ${backMeasure.label}`,
+    ],
+    [
+      'Coins',
+      `${formatGrade(draft.corners.grade)}/10${draft.corners.note ? ` — ${draft.corners.note}` : ''}`,
+    ],
+    [
+      'Tranches',
+      `${formatGrade(draft.edges.grade)}/10${draft.edges.note ? ` — ${draft.edges.note}` : ''}`,
+    ],
+    [
+      'Surface',
+      `${formatGrade(draft.surface.grade)}/10${draft.surface.note ? ` — ${draft.surface.note}` : ''}`,
+    ],
+    [
+      'Note finale',
+      `PSA ${formatGrade(grade)} · ${riskLabel(riskForGrade(grade))}`,
+    ],
   ]
   for (const [label, value] of rows) {
+    if (y > 270) {
+      doc.addPage()
+      y = 16
+    }
     doc.setFont('helvetica', 'bold')
     doc.text(label, 14, y)
     doc.setFont('helvetica', 'normal')
-    const split = doc.splitTextToSize(value, pageW - 70)
-    doc.text(split, 60, y)
-    y += Math.max(5, split.length * 5)
+    const split = doc.splitTextToSize(value, pageW - 52)
+    doc.text(split, 42, y)
+    y += Math.max(5, split.length * 4.2)
   }
   y += 4
 
-  if (y > 240) {
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(11)
+  doc.text('Detail des zones inspectees', 14, y)
+  y += 5
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(8)
+  for (const zone of ZONE_DEFS) {
+    const score = draft.zones[zone.id]
+    if (!score) continue
+    if (y > 275) {
+      doc.addPage()
+      y = 16
+    }
+    const line = `${zone.label} : ${formatGrade(score.grade)}/10${score.note ? ` — ${score.note}` : ''}`
+    doc.text(doc.splitTextToSize(line, pageW - 28), 14, y)
+    y += score.note ? 8 : 4.5
+  }
+  y += 4
+
+  if (y > 230) {
     doc.addPage()
     y = 16
   }
 
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
-  doc.text('Rentabilité', 14, y)
+  doc.setFontSize(11)
+  doc.text('Valorisation & recommandation', 14, y)
   y += 6
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(10)
+  doc.setFontSize(9)
   const moneyLines = [
     `Service : ${tierLabel} · Gradation ${money(draft.fees.gradingFee)} · Envoi ${money(draft.fees.shippingFee)}`,
-    `Coût total (achat + frais) : ${money(profit.totalCost)}`,
-    `Côte brute estimée : ${money(draft.market.rawEur)}`,
-    `Côte PSA 8 / 9 / 10 : ${money(draft.market.psa8Eur)} / ${money(draft.market.psa9Eur)} / ${money(draft.market.psa10Eur)}`,
-    `Revente au grade estimé : ${money(profit.resaleAtGrade)}`,
-    `Résultat net : ${money(profit.netAtGrade)}`,
+    `Cout total (achat + frais) : ${money(profit.totalCost)}`,
+    `Cote brute : ${money(draft.market.rawEur)}`,
+    `Cote PSA 8 / 9 / 10 : ${money(draft.market.psa8Eur)} / ${money(draft.market.psa9Eur)} / ${money(draft.market.psa10Eur)}`,
+    `Revente au grade estime : ${money(profit.resaleAtGrade)}`,
+    `Resultat net : ${money(profit.netAtGrade)}`,
   ]
   for (const line of moneyLines) {
     doc.text(line, 14, y)
-    y += 5
+    y += 4.5
   }
-  y += 4
-
+  y += 3
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
   doc.text('Recommandation', 14, y)
-  y += 6
+  y += 5
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(10)
   const reco = doc.splitTextToSize(profit.recommendation, pageW - 28)
   doc.text(reco, 14, y)
-  y += reco.length * 5 + 8
+  y += reco.length * 4.2 + 8
 
-  doc.setFontSize(8)
+  doc.setFontSize(7)
   doc.setTextColor(120)
   doc.text(
-    'Document généré par POKEDOC. Les notes et prix sont des estimations personnelles, pas un avis PSA officiel.',
+    'Document POKEDOC. Notes et prix = estimations personnelles, pas un avis PSA / PCA / CGC officiel.',
     14,
     Math.min(y, 285),
   )
