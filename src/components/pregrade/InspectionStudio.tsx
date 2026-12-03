@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import {
   buildVerdictText,
   formatGrade,
@@ -18,6 +24,7 @@ import {
   ZONE_DEFS,
   focusForZone,
   zonesForGroup,
+  type ZoneDef,
   type ZoneFace,
   type ZoneGroup,
   type ZoneId,
@@ -52,33 +59,129 @@ const FACES: Array<{ id: ZoneFace; label: string }> = [
   { id: 'back', label: 'Verso' },
 ]
 
+const ZOOM_MIN = 1.2
+const ZOOM_MAX = 10
+
+type ViewState = { zoom: number; focus: FramePoint }
+
+function clampZoom(z: number): number {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100))
+}
+
+function clampFocus(p: FramePoint): FramePoint {
+  return {
+    x: Math.min(1, Math.max(0, p.x)),
+    y: Math.min(1, Math.max(0, p.y)),
+  }
+}
+
+/** Gros plan fiable via <img> (data URL OK) + object-position/origin. */
 function ZoneCrop({
   image,
   focus,
   zoom,
   label,
+  interactive,
+  onFocusChange,
+  onZoomChange,
 }: {
   image: string
   focus: FramePoint
   zoom: number
   label: string
+  interactive?: boolean
+  onFocusChange?: (next: FramePoint) => void
+  onZoomChange?: (next: number) => void
 }) {
-  // background-position en % place le point focus dans la tuile (avec size > 100%).
-  const size = Math.max(120, zoom * 100)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<{
+    id: number
+    x: number
+    y: number
+    focus: FramePoint
+  } | null>(null)
+
+  const pos = `${focus.x * 100}% ${focus.y * 100}%`
+
+  useEffect(() => {
+    if (!interactive) return
+    const el = rootRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      const step = e.shiftKey ? 0.35 : 0.18
+      onZoomChange?.(clampZoom(zoom + (e.deltaY > 0 ? -step : step)))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [interactive, zoom, onZoomChange])
+
+  function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!interactive || e.button !== 0) return
+    e.preventDefault()
+    dragRef.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      focus: { ...focus },
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current
+    if (!drag || drag.id !== e.pointerId || !rootRef.current) return
+    const rect = rootRef.current.getBoundingClientRect()
+    // Déplacer le focus dans le sens inverse du doigt (effet « loupe »).
+    const dx = (e.clientX - drag.x) / rect.width / zoom
+    const dy = (e.clientY - drag.y) / rect.height / zoom
+    onFocusChange?.(
+      clampFocus({
+        x: drag.focus.x - dx,
+        y: drag.focus.y - dy,
+      }),
+    )
+  }
+
+  function onPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
+    if (dragRef.current?.id === e.pointerId) dragRef.current = null
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {
+      /* ignore */
+    }
+  }
+
   return (
     <div
-      className="pregrade-zone-crop"
+      ref={rootRef}
+      className={interactive ? 'pregrade-zone-crop is-interactive' : 'pregrade-zone-crop'}
       title={label}
-      role="img"
-      aria-label={label}
-      style={{
-        backgroundImage: `url(${image})`,
-        backgroundRepeat: 'no-repeat',
-        backgroundSize: `${size}%`,
-        backgroundPosition: `${focus.x * 100}% ${focus.y * 100}%`,
-      }}
-    />
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+    >
+      <img
+        src={image}
+        alt={label}
+        draggable={false}
+        style={{
+          objectPosition: pos,
+          transform: `scale(${zoom})`,
+          transformOrigin: pos,
+        }}
+      />
+    </div>
   )
+}
+
+function defaultView(zone: ZoneDef, frame: FrameCorners): ViewState {
+  return {
+    zoom: zone.zoom,
+    focus: focusForZone(zone, frame),
+  }
 }
 
 export function InspectionStudio({
@@ -100,30 +203,24 @@ export function InspectionStudio({
   const [group, setGroup] = useState<ZoneGroup>('corners')
   const [face, setFace] = useState<ZoneFace>('front')
   const [activeId, setActiveId] = useState<ZoneId>('front-corner-tl')
-  /** Multiplicateur de zoom sur les gros plans (1 = normal, 4 = très serré). */
-  const [inspectZoom, setInspectZoom] = useState(1.6)
-  const focusCropRef = useRef<HTMLDivElement>(null)
+  const [views, setViews] = useState<Partial<Record<ZoneId, ViewState>>>({})
 
   const groupZones = useMemo(() => zonesForGroup(group, face), [group, face])
   const active = ZONE_DEFS.find((z) => z.id === activeId) ?? groupZones[0]
   const activeScore = zones[active.id]
   const faceImage = face === 'back' ? backImage : frontImage
   const faceFrame = face === 'back' ? backFrame : frontFrame
-  const thumbZoom = (base: number) => base * Math.min(inspectZoom, 2.4)
-  const focusZoom = active.zoom * inspectZoom
 
-  useEffect(() => {
-    const el = focusCropRef.current
-    if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-      const step = e.shiftKey ? 0.25 : 0.12
-      setInspectZoom((z) => Math.min(5, Math.max(1, Math.round((z + (e.deltaY > 0 ? -step : step)) * 100) / 100)))
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [faceImage, activeId])
+  function viewFor(zone: ZoneDef): ViewState {
+    return views[zone.id] ?? defaultView(zone, faceFrame)
+  }
+
+  function patchView(id: ZoneId, partial: Partial<ViewState>) {
+    setViews((prev) => {
+      const base = prev[id] ?? defaultView(ZONE_DEFS.find((z) => z.id === id)!, faceFrame)
+      return { ...prev, [id]: { ...base, ...partial } }
+    })
+  }
 
   const potential = potentialGrade(
     [centering, corners.grade, edges.grade, surface.grade],
@@ -160,14 +257,21 @@ export function InspectionStudio({
     if (first) setActiveId(first.id)
   }
 
+  function resetActiveView() {
+    const fresh = defaultView(active, faceFrame)
+    setViews((prev) => ({ ...prev, [active.id]: fresh }))
+  }
+
+  const activeView = viewFor(active)
+
   return (
     <section className="pregrade-panel">
       <header className="pregrade-panel-head">
         <div>
           <h2>4. Inspection coins / tranches / surface</h2>
           <p>
-            Gros plans selon le cadre de centrage. Clique une zone, note-la, le compte rendu se met
-            à jour.
+            Clique un coin, puis zoome (molette ou curseur) et glisse pour cadrer. Tu dois clairement
+            voir le coin de la carte.
           </p>
         </div>
       </header>
@@ -211,24 +315,13 @@ export function InspectionStudio({
             </p>
           ) : (
             <>
-              <label className="pregrade-slider pregrade-inspect-zoom">
-                <span>
-                  Zoom inspection
-                  <em>{inspectZoom.toFixed(2)}×</em>
-                </span>
-                <input
-                  type="range"
-                  min={1}
-                  max={5}
-                  step={0.05}
-                  value={inspectZoom}
-                  onChange={(e) => setInspectZoom(Number(e.target.value))}
-                />
-              </label>
-
-              <div className={group === 'surface' ? 'pregrade-zone-grid is-surface' : 'pregrade-zone-grid'}>
+              <div
+                className={
+                  group === 'surface' ? 'pregrade-zone-grid is-surface' : 'pregrade-zone-grid'
+                }
+              >
                 {groupZones.map((zone) => {
-                  const focus = focusForZone(zone, faceFrame)
+                  const view = viewFor(zone)
                   return (
                     <button
                       key={zone.id}
@@ -240,8 +333,8 @@ export function InspectionStudio({
                     >
                       <ZoneCrop
                         image={faceImage}
-                        focus={focus}
-                        zoom={thumbZoom(zone.zoom)}
+                        focus={view.focus}
+                        zoom={Math.min(view.zoom, 5)}
                         label={zone.label}
                       />
                       <span>
@@ -254,17 +347,44 @@ export function InspectionStudio({
               </div>
 
               <div className="pregrade-zone-focus">
-                <div ref={focusCropRef} className="pregrade-zone-focus-crop">
+                <div className="pregrade-zone-focus-crop">
                   <ZoneCrop
                     image={faceImage}
-                    focus={focusForZone(active, faceFrame)}
-                    zoom={focusZoom}
+                    focus={activeView.focus}
+                    zoom={activeView.zoom}
                     label={active.label}
+                    interactive
+                    onFocusChange={(focus) => patchView(active.id, { focus })}
+                    onZoomChange={(zoom) => patchView(active.id, { zoom })}
                   />
-                  <p className="pregrade-zone-focus-hint">Molette ici = zoom</p>
+                  <p className="pregrade-zone-focus-hint">Glisser = déplacer · molette = zoom</p>
                 </div>
                 <div className="pregrade-zone-meta">
                   <strong>{active.label}</strong>
+
+                  <label className="pregrade-slider">
+                    <span>
+                      Zoom
+                      <em>{activeView.zoom.toFixed(2)}×</em>
+                    </span>
+                    <input
+                      type="range"
+                      min={ZOOM_MIN}
+                      max={ZOOM_MAX}
+                      step={0.05}
+                      value={activeView.zoom}
+                      onChange={(e) =>
+                        patchView(active.id, { zoom: clampZoom(Number(e.target.value)) })
+                      }
+                    />
+                  </label>
+
+                  <div className="pregrade-inline-actions">
+                    <button type="button" className="btn ghost" onClick={resetActiveView}>
+                      Recadrer
+                    </button>
+                  </div>
+
                   <label className="pregrade-field">
                     Note de la zone
                     <select
@@ -287,9 +407,6 @@ export function InspectionStudio({
                       placeholder="Ex. micro-blanchiment sur la pointe…"
                     />
                   </label>
-                  <p className="pregrade-center-tip">
-                    Monte le zoom pour bien voir le coin. Un bon cadre en étape 3 aide aussi.
-                  </p>
                 </div>
               </div>
             </>

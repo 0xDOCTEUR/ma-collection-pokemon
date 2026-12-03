@@ -5007,17 +5007,32 @@ button.tile-set-label.is-link:hover {
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 10px;
-  background-color: #0a0e14;
-  background-repeat: no-repeat;
+  background: #10141c;
 }
 
-.pregrade-inspect-zoom {
-  margin: 0.15rem 0 0.1rem;
+.pregrade-zone-crop img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+.pregrade-zone-crop.is-interactive {
+  cursor: grab;
+  touch-action: none;
+  border: 1px solid rgba(240, 194, 75, 0.4);
+}
+
+.pregrade-zone-crop.is-interactive:active {
+  cursor: grabbing;
 }
 
 .pregrade-zone-focus {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   gap: 0.65rem;
   align-items: stretch;
 }
@@ -5029,8 +5044,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-zone-focus-crop .pregrade-zone-crop {
   aspect-ratio: 5 / 6;
-  min-height: 260px;
-  border: 1px solid rgba(240, 194, 75, 0.35);
+  min-height: 280px;
 }
 
 .pregrade-zone-focus-hint {
@@ -5040,8 +5054,8 @@ button.tile-set-label.is-link:hover {
   margin: 0;
   padding: 0.2rem 0.45rem;
   border-radius: 8px;
-  background: rgba(7, 10, 15, 0.75);
-  color: rgba(244, 241, 236, 0.85);
+  background: rgba(7, 10, 15, 0.78);
+  color: rgba(244, 241, 236, 0.88);
   font-size: 0.68rem;
   pointer-events: none;
 }
