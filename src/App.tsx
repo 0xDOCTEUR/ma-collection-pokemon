@@ -7,6 +7,7 @@ import { CustomLists } from './components/CustomLists'
 import { ExportPanel } from './components/ExportPanel'
 import { GlobalEstimate } from './components/GlobalEstimate'
 import { HomePage } from './components/HomePage'
+import { PreGradePage } from './components/PreGradePage'
 import { PokedocLogo } from './components/PokedocLogo'
 import { CardScan } from './components/CardScan'
 import { CatalogCardSheet } from './components/CatalogCardSheet'
@@ -99,7 +100,8 @@ function readInitialTab(): AppTab {
       savedTab === 'collection' ||
       savedTab === 'scan' ||
       savedTab === 'estimation' ||
-      savedTab === 'listes'
+      savedTab === 'listes' ||
+      savedTab === 'pregrade'
     ) {
       return savedTab
     }
@@ -738,6 +740,14 @@ export default function App() {
             Estimation
             <span className="tab-value">{money(globalOwnedValue)}</span>
           </button>
+          <span className="nav-sep" aria-hidden="true" />
+          <button
+            type="button"
+            className={tab === 'pregrade' ? 'tab active' : 'tab'}
+            onClick={() => setTab('pregrade')}
+          >
+            Pré-grade
+          </button>
         </nav>
       </header>
 
@@ -747,7 +757,10 @@ export default function App() {
           onOpenScan={() => setTab('scan')}
           onOpenLists={() => setTab('listes')}
           onOpenEstimate={() => setTab('estimation')}
+          onOpenPreGrade={() => setTab('pregrade')}
         />
+      ) : tab === 'pregrade' ? (
+        <PreGradePage hunt={hunt} />
       ) : tab === 'scan' ? (
         loading ? (
           <p className="state-msg">Chargement des séries pour le scan…</p>

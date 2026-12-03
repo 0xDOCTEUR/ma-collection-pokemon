@@ -8,6 +8,7 @@ interface Props {
   onOpenScan: () => void
   onOpenLists: () => void
   onOpenEstimate: () => void
+  onOpenPreGrade: () => void
 }
 
 export function HomePage({
@@ -15,6 +16,7 @@ export function HomePage({
   onOpenScan,
   onOpenLists,
   onOpenEstimate,
+  onOpenPreGrade,
 }: Props) {
   return (
     <div className="home">
@@ -72,6 +74,12 @@ export function HomePage({
             <button type="button" className="home-path" onClick={onOpenEstimate}>
               <span className="home-path-label">Estimation</span>
               <span className="home-path-desc">Vois la valeur de ce que tu possèdes.</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" className="home-path" onClick={onOpenPreGrade}>
+              <span className="home-path-label">Pré-grade</span>
+              <span className="home-path-desc">Évalue une carte avant envoi PSA.</span>
             </button>
           </li>
         </ul>
