@@ -40,6 +40,8 @@ interface Props {
 const ZOOM_MIN = 0.25
 const ZOOM_MAX = 8
 const CORNER_HIT_PX = 44
+const LOUPE_ZOOM = 3.4
+const LOUPE_SIZE = 168
 
 const CORNERS: FrameCornerKey[] = ['tl', 'tr', 'br', 'bl']
 
@@ -49,6 +51,7 @@ const CORNER_LABEL: Record<FrameCornerKey, string> = {
   br: 'bas droit',
   bl: 'bas gauche',
 }
+
 
 function clampZoom(value: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100))
@@ -109,6 +112,7 @@ export function CenteringWorkbench({
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [liveFrame, setLiveFrame] = useState(() => normalizeFrame(frame))
   const [activeCorner, setActiveCorner] = useState<FrameCornerKey | null>(null)
+  const [stageSize, setStageSize] = useState({ w: 1, h: 1 })
 
   const stageRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<Drag | null>(null)
@@ -121,6 +125,19 @@ export function CenteringWorkbench({
   useEffect(() => {
     if (!dragRef.current) setLiveFrame(normalizeFrame(frame))
   }, [frame])
+
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const sync = () => {
+      const rect = el.getBoundingClientRect()
+      setStageSize({ w: Math.max(1, rect.width), h: Math.max(1, rect.height) })
+    }
+    sync()
+    const ro = new ResizeObserver(sync)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [image])
 
   const measure = useMemo(() => measureCentering(insets, side), [insets, side])
   const inner = useMemo(() => innerFrameCorners(liveFrame, insets), [liveFrame, insets])
@@ -226,8 +243,8 @@ export function CenteringWorkbench({
         <div>
           <h2>{title}</h2>
           <p>
-            Molette = zoom · glisser = déplacer la photo · tirer près d’un coin jaune = régler le
-            cadre · curseurs = bordures.
+            Molette = zoom global · glisser = déplacer la photo · tenir un coin jaune = loupe pour
+            l’aligner précisément · curseurs = bordures.
           </p>
         </div>
       </header>
@@ -239,7 +256,11 @@ export function CenteringWorkbench({
       ) : (
         <div className="pregrade-center-layout">
           <div className="pregrade-stage-wrap">
-            <div ref={stageRef} className="pregrade-stage" onPointerDown={onPointerDown}>
+            <div
+              ref={stageRef}
+              className={activeCorner ? 'pregrade-stage is-corner-drag' : 'pregrade-stage'}
+              onPointerDown={onPointerDown}
+            >
               <div
                 className="pregrade-stage-art"
                 style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
@@ -277,6 +298,33 @@ export function CenteringWorkbench({
                   }}
                 />
               ))}
+
+              {activeCorner ? (
+                <div
+                  className={`pregrade-corner-loupe pregrade-corner-loupe-${activeCorner}`}
+                  aria-hidden="true"
+                >
+                  <div
+                    className="pregrade-corner-loupe-world"
+                    style={{
+                      width: stageSize.w,
+                      height: stageSize.h,
+                      transform: `translate(${LOUPE_SIZE / 2 - liveFrame[activeCorner].x * stageSize.w * LOUPE_ZOOM}px, ${LOUPE_SIZE / 2 - liveFrame[activeCorner].y * stageSize.h * LOUPE_ZOOM}px) scale(${LOUPE_ZOOM})`,
+                    }}
+                  >
+                    <div
+                      className="pregrade-stage-art"
+                      style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+                    >
+                      <img src={image} alt="" draggable={false} />
+                    </div>
+                  </div>
+                  <span className="pregrade-corner-loupe-cross" />
+                  <span className="pregrade-corner-loupe-label">
+                    {CORNER_LABEL[activeCorner]} · {LOUPE_ZOOM}×
+                  </span>
+                </div>
+              ) : null}
             </div>
           </div>
 
@@ -357,11 +405,12 @@ export function CenteringWorkbench({
 
             {activeCorner ? (
               <p className="pregrade-center-tip">
-                Coin {CORNER_LABEL[activeCorner]} : aligne la croix sur le coin de la carte.
+                Coin {CORNER_LABEL[activeCorner]} : la loupe montre le détail — aligne la croix sur
+                le coin exact de la carte.
               </p>
             ) : (
               <p className="pregrade-center-tip">
-                Approche le curseur d’un coin du cadre jaune (croix), puis tire.
+                Maintiens un coin du cadre jaune : une loupe apparaît pour le placer précisément.
               </p>
             )}
           </div>
