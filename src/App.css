@@ -4616,6 +4616,65 @@ button.tile-set-label.is-link:hover {
   margin-top: 0.35rem;
 }
 
+.pregrade-view-box {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(8, 12, 18, 0.4);
+}
+
+.pregrade-nudge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.pregrade-nudge-row > span {
+  flex: 1;
+  text-align: center;
+  font-weight: 650;
+  color: rgba(244, 241, 236, 0.85);
+}
+
+.pregrade-nudge {
+  min-width: 2rem;
+  padding: 0.28rem 0.4rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pregrade-nudge:hover {
+  border-color: rgba(61, 214, 198, 0.45);
+  background: rgba(61, 214, 198, 0.1);
+}
+
+.pregrade-nudge-with-num {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.pregrade-num {
+  width: 4.6rem;
+  padding: 0.32rem 0.4rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 12, 18, 0.8);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .pregrade-slider {
   display: grid;
   gap: 0.25rem;
