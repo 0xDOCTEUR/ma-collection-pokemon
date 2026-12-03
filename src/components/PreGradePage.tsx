@@ -234,6 +234,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
       <InspectionStudio
         frontImage={draft.frontImage}
         backImage={draft.backImage}
+        frontFrame={draft.frontFrame}
+        backFrame={draft.backFrame}
         zones={draft.zones}
         onZonesChange={applyZones}
         centering={centeringForFinal}

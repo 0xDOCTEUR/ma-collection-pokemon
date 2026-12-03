@@ -4997,19 +4997,18 @@ button.tile-set-label.is-link:hover {
   color: var(--gold);
 }
 
+.pregrade-zone-grid.is-surface {
+  grid-template-columns: 1fr;
+  max-width: 320px;
+}
+
 .pregrade-zone-crop {
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 10px;
-  background: #05070b;
-}
-
-.pregrade-zone-crop img {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  object-fit: cover;
+  background-color: #0a0e14;
+  background-repeat: no-repeat;
 }
 
 .pregrade-zone-focus {
