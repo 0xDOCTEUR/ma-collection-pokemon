@@ -4505,10 +4505,40 @@ button.tile-set-label.is-link:hover {
   align-items: start;
 }
 
-.pregrade-stage {
+.pregrade-stage-wrap {
   position: sticky;
   top: 0.65rem;
   z-index: 2;
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.pregrade-edit-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.pregrade-edit-modes button {
+  padding: 0.38rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.8rem;
+}
+
+.pregrade-edit-modes button.is-on {
+  color: var(--text);
+  border-color: rgba(61, 214, 198, 0.55);
+  background: rgba(61, 214, 198, 0.14);
+}
+
+.pregrade-stage {
+  position: relative;
   height: var(--pregrade-stage-h);
   min-height: 380px;
   border-radius: 16px;
@@ -4524,6 +4554,28 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-stage:active {
   cursor: grabbing;
+}
+
+.pregrade-stage.is-corners-mode {
+  cursor: default;
+  border-color: rgba(240, 194, 75, 0.45);
+}
+
+.pregrade-stage-hint {
+  position: absolute;
+  left: 0.65rem;
+  right: 0.65rem;
+  bottom: 0.55rem;
+  z-index: 5;
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  border-radius: 10px;
+  background: rgba(7, 10, 15, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(244, 241, 236, 0.88);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  pointer-events: none;
 }
 
 .pregrade-stage-art {
@@ -4564,6 +4616,10 @@ button.tile-set-label.is-link:hover {
   stroke: rgba(240, 194, 75, 0.95);
   stroke-width: 0.35;
   vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.pregrade-stage.is-corners-mode .pregrade-frame-outer {
   cursor: move;
   pointer-events: fill;
   touch-action: none;
@@ -4581,8 +4637,8 @@ button.tile-set-label.is-link:hover {
 .pregrade-frame-handle {
   position: absolute;
   z-index: 4;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   margin: 0;
   border: 2px solid #0b1018;
@@ -4592,7 +4648,17 @@ button.tile-set-label.is-link:hover {
   transform: translate(-50%, -50%);
   cursor: grab;
   touch-action: none;
+  pointer-events: none;
+  opacity: 0.35;
+}
+
+.pregrade-stage.is-corners-mode .pregrade-frame-handle {
   pointer-events: auto;
+  opacity: 1;
+}
+
+.pregrade-frame-handle:disabled {
+  cursor: default;
 }
 
 .pregrade-frame-handle:active {
@@ -5091,7 +5157,7 @@ button.tile-set-label.is-link:hover {
     grid-template-columns: 1fr;
   }
 
-  .pregrade-stage {
+  .pregrade-stage-wrap {
     position: relative;
     top: auto;
   }

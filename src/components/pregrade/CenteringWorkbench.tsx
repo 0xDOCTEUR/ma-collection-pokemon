@@ -52,6 +52,8 @@ const CORNER_KEYS: Array<{ key: FrameCornerKey; label: string }> = [
   { key: 'bl', label: 'Coin bas gauche' },
 ]
 
+type EditMode = 'photo' | 'corners'
+
 function clampZoom(value: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 1000) / 1000))
 }
@@ -90,18 +92,8 @@ function NudgeRow({
 
 type DragMode =
   | { kind: 'pan'; startX: number; startY: number; panX: number; panY: number; fine: boolean }
-  | {
-      kind: 'corner'
-      key: FrameCornerKey
-      pointerId: number
-    }
-  | {
-      kind: 'frame'
-      startX: number
-      startY: number
-      origin: FrameCorners
-      pointerId: number
-    }
+  | { kind: 'corner'; key: FrameCornerKey }
+  | { kind: 'frame'; startX: number; startY: number; origin: FrameCorners }
 
 export function CenteringWorkbench({
   side,
@@ -116,8 +108,14 @@ export function CenteringWorkbench({
 }: Props) {
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [editMode, setEditMode] = useState<EditMode>('photo')
   const stageRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragMode | null>(null)
+  const frameRef = useRef(frame)
+  const onFrameChangeRef = useRef(onFrameChange)
+
+  frameRef.current = frame
+  onFrameChangeRef.current = onFrameChange
 
   const measure = useMemo(() => measureCentering(insets, side), [insets, side])
   const inner = useMemo(() => innerFrameCorners(frame, insets), [frame, insets])
@@ -154,9 +152,50 @@ export function CenteringWorkbench({
     return () => el.removeEventListener('wheel', onWheel)
   }, [image])
 
+  // Écoute globale pendant le réglage des coins : la poignée bouge sous le doigt
+  // sans perdre le suivi (contrairement au pointercapture sur le bouton lui-même).
+  useEffect(() => {
+    if (editMode !== 'corners') return
+
+    const onMove = (e: PointerEvent) => {
+      const drag = dragRef.current
+      if (!drag) return
+      if (drag.kind === 'corner') {
+        const point = clientToStage(e.clientX, e.clientY)
+        if (!point) return
+        onFrameChangeRef.current(setFrameCorner(frameRef.current, drag.key, point))
+        return
+      }
+      if (drag.kind === 'frame') {
+        const point = clientToStage(e.clientX, e.clientY)
+        if (!point) return
+        onFrameChangeRef.current(
+          moveFrame(drag.origin, point.x - drag.startX, point.y - drag.startY),
+        )
+      }
+    }
+
+    const onUp = () => {
+      if (dragRef.current?.kind === 'corner' || dragRef.current?.kind === 'frame') {
+        dragRef.current = null
+      }
+    }
+
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
+  }, [editMode])
+
   function onStagePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return
-    if ((e.target as HTMLElement).closest('[data-frame-handle], [data-frame-move]')) return
+    if (editMode === 'corners') {
+      if ((e.target as HTMLElement).closest('[data-frame-handle], [data-frame-move]')) return
+    }
     dragRef.current = {
       kind: 'pan',
       startX: e.clientX,
@@ -190,35 +229,14 @@ export function CenteringWorkbench({
   }
 
   function onCornerPointerDown(key: FrameCornerKey, e: ReactPointerEvent<HTMLButtonElement>) {
-    if (e.button !== 0) return
+    if (e.button !== 0 || editMode !== 'corners') return
     e.stopPropagation()
     e.preventDefault()
-    dragRef.current = { kind: 'corner', key, pointerId: e.pointerId }
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
-
-  function onCornerPointerMove(e: ReactPointerEvent<HTMLButtonElement>) {
-    const drag = dragRef.current
-    if (!drag || drag.kind !== 'corner' || drag.pointerId !== e.pointerId) return
-    e.stopPropagation()
-    const point = clientToStage(e.clientX, e.clientY)
-    if (!point) return
-    onFrameChange(setFrameCorner(frame, drag.key, point))
-  }
-
-  function onCornerPointerUp(e: ReactPointerEvent<HTMLButtonElement>) {
-    if (dragRef.current?.kind === 'corner' && dragRef.current.pointerId === e.pointerId) {
-      dragRef.current = null
-    }
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId)
-    } catch {
-      /* ignore */
-    }
+    dragRef.current = { kind: 'corner', key }
   }
 
   function onFrameMovePointerDown(e: ReactPointerEvent<SVGPolygonElement>) {
-    if (e.button !== 0) return
+    if (e.button !== 0 || editMode !== 'corners') return
     e.stopPropagation()
     const point = clientToStage(e.clientX, e.clientY)
     if (!point) return
@@ -226,29 +244,7 @@ export function CenteringWorkbench({
       kind: 'frame',
       startX: point.x,
       startY: point.y,
-      origin: cloneFrame(frame),
-      pointerId: e.pointerId,
-    }
-    ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
-  }
-
-  function onFrameMovePointerMove(e: ReactPointerEvent<SVGPolygonElement>) {
-    const drag = dragRef.current
-    if (!drag || drag.kind !== 'frame' || drag.pointerId !== e.pointerId) return
-    e.stopPropagation()
-    const point = clientToStage(e.clientX, e.clientY)
-    if (!point) return
-    onFrameChange(moveFrame(drag.origin, point.x - drag.startX, point.y - drag.startY))
-  }
-
-  function onFrameMovePointerUp(e: ReactPointerEvent<SVGPolygonElement>) {
-    if (dragRef.current?.kind === 'frame' && dragRef.current.pointerId === e.pointerId) {
-      dragRef.current = null
-    }
-    try {
-      ;(e.currentTarget as Element).releasePointerCapture?.(e.pointerId)
-    } catch {
-      /* ignore */
+      origin: cloneFrame(frameRef.current),
     }
   }
 
@@ -274,8 +270,8 @@ export function CenteringWorkbench({
       <header className="pregrade-panel-head">
         <h2>{title}</h2>
         <p>
-          Place les 4 coins jaunes sur les coins de la carte (même si la photo est de travers). Puis
-          règle les bordures. Molette = zoom, glisser hors cadre = déplacer la photo.
+          Étape 1 : place et zoome la photo. Étape 2 : place les 4 coins jaunes sur la carte. Puis
+          règle les bordures.
         </p>
       </header>
 
@@ -285,64 +281,91 @@ export function CenteringWorkbench({
         </p>
       ) : (
         <div className="pregrade-center-layout">
-          <div
-            ref={stageRef}
-            className="pregrade-stage"
-            onPointerDown={onStagePointerDown}
-            onPointerMove={onStagePointerMove}
-            onPointerUp={onStagePointerUp}
-            onPointerCancel={onStagePointerUp}
-          >
-            <div
-              className="pregrade-stage-art"
-              style={{
-                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-              }}
-            >
-              <img src={image} alt="" draggable={false} />
+          <div className="pregrade-stage-wrap">
+            <div className="pregrade-edit-modes" role="tablist" aria-label="Mode de réglage">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={editMode === 'photo'}
+                className={editMode === 'photo' ? 'is-on' : undefined}
+                onClick={() => setEditMode('photo')}
+              >
+                1. Placer la photo
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={editMode === 'corners'}
+                className={editMode === 'corners' ? 'is-on' : undefined}
+                onClick={() => setEditMode('corners')}
+              >
+                2. Régler les coins
+              </button>
             </div>
 
-            <svg
-              className="pregrade-frame-svg"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              aria-hidden="true"
+            <div
+              ref={stageRef}
+              className={
+                editMode === 'photo' ? 'pregrade-stage is-photo-mode' : 'pregrade-stage is-corners-mode'
+              }
+              onPointerDown={onStagePointerDown}
+              onPointerMove={onStagePointerMove}
+              onPointerUp={onStagePointerUp}
+              onPointerCancel={onStagePointerUp}
             >
-              <path
-                className="pregrade-frame-dim"
-                fillRule="evenodd"
-                d={`M0 0 H100 V100 H0 Z ${outerPath}`}
-              />
-              <polygon
-                className="pregrade-frame-outer"
-                points={outerPoints}
-                data-frame-move="1"
-                onPointerDown={onFrameMovePointerDown}
-                onPointerMove={onFrameMovePointerMove}
-                onPointerUp={onFrameMovePointerUp}
-                onPointerCancel={onFrameMovePointerUp}
-              />
-              <polygon className="pregrade-frame-inner" points={innerPoints} />
-            </svg>
-
-            {CORNER_KEYS.map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                className={`pregrade-frame-handle pregrade-frame-handle-${key}`}
-                data-frame-handle={key}
-                aria-label={label}
-                title={label}
+              <div
+                className="pregrade-stage-art"
                 style={{
-                  left: `${frame[key].x * 100}%`,
-                  top: `${frame[key].y * 100}%`,
+                  transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
                 }}
-                onPointerDown={(e) => onCornerPointerDown(key, e)}
-                onPointerMove={onCornerPointerMove}
-                onPointerUp={onCornerPointerUp}
-                onPointerCancel={onCornerPointerUp}
-              />
-            ))}
+              >
+                <img src={image} alt="" draggable={false} />
+              </div>
+
+              <svg
+                className="pregrade-frame-svg"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  className="pregrade-frame-dim"
+                  fillRule="evenodd"
+                  d={`M0 0 H100 V100 H0 Z ${outerPath}`}
+                />
+                <polygon
+                  className="pregrade-frame-outer"
+                  points={outerPoints}
+                  data-frame-move="1"
+                  onPointerDown={onFrameMovePointerDown}
+                />
+                <polygon className="pregrade-frame-inner" points={innerPoints} />
+              </svg>
+
+              {CORNER_KEYS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`pregrade-frame-handle pregrade-frame-handle-${key}`}
+                  data-frame-handle={key}
+                  aria-label={label}
+                  title={label}
+                  disabled={editMode !== 'corners'}
+                  tabIndex={editMode === 'corners' ? 0 : -1}
+                  style={{
+                    left: `${frame[key].x * 100}%`,
+                    top: `${frame[key].y * 100}%`,
+                  }}
+                  onPointerDown={(e) => onCornerPointerDown(key, e)}
+                />
+              ))}
+
+              <p className="pregrade-stage-hint">
+                {editMode === 'photo'
+                  ? 'Glisse pour déplacer · molette pour zoomer · ensuite passe à « Régler les coins »'
+                  : 'Tire chaque point jaune sur un coin de la carte · glisse le cadre pour le bouger'}
+              </p>
+            </div>
           </div>
 
           <div className="pregrade-center-controls">
