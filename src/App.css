@@ -4556,11 +4556,6 @@ button.tile-set-label.is-link:hover {
   cursor: grabbing;
 }
 
-.pregrade-stage.is-corners-mode {
-  cursor: default;
-  border-color: rgba(240, 194, 75, 0.45);
-}
-
 .pregrade-stage-hint {
   position: absolute;
   left: 0.65rem;
@@ -4632,31 +4627,51 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-frame-handle {
   position: absolute;
-  z-index: 4;
-  width: 26px;
-  height: 26px;
-  border: 2px solid #0b1018;
+  z-index: 8;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  margin: 0;
+  border: 3px solid #0b1018;
   border-radius: 50%;
   background: #f0c24b;
-  box-shadow: 0 0 0 1px rgba(240, 194, 75, 0.55);
-  /* Pastille visuelle seulement : le drag se fait via la zone (hit-test). */
-  transform: translate(-50%, -50%) scale(calc(1 / var(--pregrade-zoom, 1)));
-  transform-origin: center center;
-  pointer-events: none;
-  opacity: 0.45;
+  box-shadow:
+    0 0 0 2px rgba(240, 194, 75, 0.7),
+    0 2px 10px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
 }
 
-.pregrade-stage.is-corners-mode .pregrade-frame-handle {
-  opacity: 1;
-}
-
+.pregrade-frame-handle:hover,
 .pregrade-frame-handle.is-active {
   background: #ffe08a;
-  box-shadow: 0 0 0 3px rgba(240, 194, 75, 0.45);
+  cursor: grabbing;
+  box-shadow:
+    0 0 0 3px rgba(255, 224, 138, 0.85),
+    0 2px 12px rgba(0, 0, 0, 0.5);
 }
 
-.pregrade-stage.is-corners-mode {
-  cursor: crosshair;
+.pregrade-corners-box {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.65rem 0.7rem;
+  border-radius: 14px;
+  border: 1px solid rgba(240, 194, 75, 0.35);
+  background: rgba(240, 194, 75, 0.06);
+}
+
+.pregrade-corner-nudge {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.pregrade-corner-nudge strong {
+  font-size: 0.78rem;
+  font-weight: 650;
 }
 
 .pregrade-center-controls {
