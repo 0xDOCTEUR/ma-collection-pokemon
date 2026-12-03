@@ -4631,11 +4631,9 @@ button.tile-set-label.is-link:hover {
   z-index: 8;
   padding: 0;
   margin: 0;
-  border: 3px solid #0b1018;
-  background: #f0c24b;
-  box-shadow:
-    0 0 0 2px rgba(240, 194, 75, 0.75),
-    0 2px 10px rgba(0, 0, 0, 0.45);
+  /* Anneau / cadre creux : le coin de la carte reste visible au centre. */
+  background: transparent;
+  box-shadow: none;
   transform: translate(-50%, -50%);
   cursor: grab;
   touch-action: none;
@@ -4643,41 +4641,59 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-frame-handle {
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
+  border: 2.5px solid #f0c24b;
+  outline: 1.5px solid rgba(7, 10, 15, 0.85);
+  outline-offset: 0;
 }
 
-/* Zone cliquable encore plus large autour du cercle. */
+/* Petite croix au centre pour viser le coin exact. */
+.pregrade-frame-handle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  background:
+    linear-gradient(#f0c24b, #f0c24b) center / 12px 2px no-repeat,
+    linear-gradient(#f0c24b, #f0c24b) center / 2px 12px no-repeat;
+  pointer-events: none;
+}
+
+/* Zone cliquable large, sans masquer le visuel. */
 .pregrade-frame-handle::before {
   content: '';
   position: absolute;
-  inset: -14px;
+  inset: -18px;
   border-radius: 50%;
 }
 
 .pregrade-frame-edge {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 2.5px solid #f0c24b;
+  outline: 1.5px solid rgba(7, 10, 15, 0.85);
 }
 
 .pregrade-frame-edge::before {
   content: '';
   position: absolute;
-  inset: -16px;
-  border-radius: 14px;
+  inset: -18px;
+  border-radius: 12px;
 }
 
 .pregrade-frame-handle:hover,
 .pregrade-frame-handle.is-active,
 .pregrade-frame-edge:hover,
 .pregrade-frame-edge.is-active {
-  background: #ffe08a;
+  border-color: #ffe08a;
   cursor: grabbing;
-  box-shadow:
-    0 0 0 4px rgba(255, 224, 138, 0.9),
-    0 2px 14px rgba(0, 0, 0, 0.55);
+  background: rgba(240, 194, 75, 0.12);
 }
 
 .pregrade-stage-toolbar {
