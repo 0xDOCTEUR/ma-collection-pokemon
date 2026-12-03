@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { usePreGradeDraft } from '../hooks/usePreGradeDraft'
 import { fetchPsaPrices } from '../utils/advicePrice'
+import { frenchCardName } from '../utils/generations'
 import { measureCentering } from '../utils/pregrade/centering'
 import { downloadPreGradePdf } from '../utils/pregrade/reportPdf'
 import {
@@ -9,8 +10,11 @@ import {
   formatGrade,
   potentialGrade,
 } from '../utils/pregrade/scoring'
+import type { CardIdentity, PreGradeLanguage } from '../utils/pregrade/types'
 import { toEur, type PsaHuntData } from '../utils/psaHunt'
+import type { ScanTarget } from '../utils/scanTargets'
 import type { ZoneScoreMap } from '../utils/pregrade/zones'
+import { CardScan } from './CardScan'
 import { CardIdentityForm } from './pregrade/CardIdentityForm'
 import { CenteringWorkbench } from './pregrade/CenteringWorkbench'
 import { InspectionStudio } from './pregrade/InspectionStudio'
@@ -19,12 +23,43 @@ import { ProfitPanel } from './pregrade/ProfitPanel'
 
 interface Props {
   hunt: PsaHuntData | null
+  scanTargets: ScanTarget[]
+  scanReady: boolean
 }
 
-export function PreGradePage({ hunt }: Props) {
+function languageFromScan(value: string): PreGradeLanguage {
+  if (
+    value === 'fr' ||
+    value === 'en' ||
+    value === 'ja' ||
+    value === 'de' ||
+    value === 'es' ||
+    value === 'it'
+  ) {
+    return value
+  }
+  return 'other'
+}
+
+function identityFromScan(target: ScanTarget, previous: CardIdentity): CardIdentity {
+  const printed =
+    target.printedTotal > 0 ? `${target.number}/${target.printedTotal}` : target.number
+  return {
+    ...previous,
+    name: frenchCardName(target.name),
+    number: printed,
+    setName: target.setLabel,
+    rarity: target.rarity || previous.rarity,
+    language: languageFromScan(target.language),
+    catalogId: `${target.setId}:${target.number}`,
+  }
+}
+
+export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
   const { draft, patch, setIdentity, setMarket, setFees, reset } = usePreGradeDraft()
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
+  const [scanOpen, setScanOpen] = useState(false)
 
   const frontMeasure = useMemo(
     () => measureCentering(draft.frontInsets, 'front'),
@@ -86,6 +121,16 @@ export function PreGradePage({ hunt }: Props) {
     }
   }
 
+  function applyScanResult(target: ScanTarget, previewUrl: string | null) {
+    const identity = identityFromScan(target, draft.identity)
+    patch({
+      identity,
+      ...(previewUrl && !draft.frontImage ? { frontImage: previewUrl } : {}),
+    })
+    setScanOpen(false)
+    void fillPricesFromCatalog(identity.catalogId)
+  }
+
   async function handleExport() {
     setExporting(true)
     setExportError(null)
@@ -143,6 +188,7 @@ export function PreGradePage({ hunt }: Props) {
         value={draft.identity}
         hunt={hunt}
         onChange={setIdentity}
+        onOpenScan={scanReady ? () => setScanOpen(true) : undefined}
         onPickCatalog={(item) => {
           void fillPricesFromCatalog(item.catalogId)
         }}
@@ -205,6 +251,18 @@ export function PreGradePage({ hunt }: Props) {
         onMarketChange={setMarket}
         onFeesChange={setFees}
       />
+
+      {scanOpen ? (
+        <CardScan
+          targets={scanTargets}
+          hideCondition
+          confirmLabel="Remplir l’identité"
+          onClose={() => setScanOpen(false)}
+          onConfirm={(target, _condition, meta) => {
+            applyScanResult(target, meta?.previewUrl ?? null)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

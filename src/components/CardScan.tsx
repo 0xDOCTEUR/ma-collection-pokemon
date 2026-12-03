@@ -17,12 +17,27 @@ interface Props {
   /** Mode page (onglet) : pas de bouton Fermer obligatoire. */
   embedded?: boolean
   onClose?: () => void
-  onConfirm: (target: ScanTarget, conditionId: LooseConditionId) => void
+  /** Masque le choix d’état (ex. remplissage d’identité Pré-grade). */
+  hideCondition?: boolean
+  /** Libellé du bouton de confirmation. */
+  confirmLabel?: string
+  onConfirm: (
+    target: ScanTarget,
+    conditionId: LooseConditionId,
+    meta?: { previewUrl: string | null },
+  ) => void
 }
 
 type Step = 'capture' | 'reading' | 'result' | 'error'
 
-export function CardScan({ targets, embedded = false, onClose, onConfirm }: Props) {
+export function CardScan({
+  targets,
+  embedded = false,
+  onClose,
+  hideCondition = false,
+  confirmLabel,
+  onConfirm,
+}: Props) {
   const titleId = useId()
   const videoRef = useRef<HTMLVideoElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -333,31 +348,36 @@ export function CardScan({ targets, embedded = false, onClose, onConfirm }: Prop
               </button>
             </div>
 
-            <div className="scan-condition">
-              <p className="stat-label">État estimé — à confirmer</p>
-              {conditionReason && <p className="muted">{conditionReason}</p>}
-              <div className="scan-condition-list">
-                {LOOSE_CONDITIONS.map((condition) => (
-                  <button
-                    key={condition.id}
-                    type="button"
-                    className={conditionId === condition.id ? 'chip active-owned' : 'chip'}
-                    onClick={() => setConditionId(condition.id)}
-                  >
-                    {condition.label}
-                  </button>
-                ))}
+            {!hideCondition && (
+              <div className="scan-condition">
+                <p className="stat-label">État estimé — à confirmer</p>
+                {conditionReason && <p className="muted">{conditionReason}</p>}
+                <div className="scan-condition-list">
+                  {LOOSE_CONDITIONS.map((condition) => (
+                    <button
+                      key={condition.id}
+                      type="button"
+                      className={conditionId === condition.id ? 'chip active-owned' : 'chip'}
+                      onClick={() => setConditionId(condition.id)}
+                    >
+                      {condition.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="scan-actions">
               <button
                 type="button"
                 className="btn primary"
                 disabled={!selected}
-                onClick={() => selected && onConfirm(selected, conditionId)}
+                onClick={() =>
+                  selected &&
+                  onConfirm(selected, conditionId, { previewUrl })
+                }
               >
-                Voir le prix pour {conditionLabel(conditionId)}
+                {confirmLabel ?? `Voir le prix pour ${conditionLabel(conditionId)}`}
               </button>
               <button
                 type="button"

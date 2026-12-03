@@ -19,9 +19,11 @@ interface Props {
   hunt: PsaHuntData | null
   onChange: (next: CardIdentity) => void
   onPickCatalog?: (item: { name: string; number: string; setName: string; catalogId?: string }) => void
+  /** Ouvre le scanner pour remplir automatiquement l’identité. */
+  onOpenScan?: () => void
 }
 
-export function CardIdentityForm({ value, hunt, onChange, onPickCatalog }: Props) {
+export function CardIdentityForm({ value, hunt, onChange, onPickCatalog, onOpenScan }: Props) {
   const [suggestIndex, setSuggestIndex] = useState(0)
   const suggestions = useMemo(
     () => buildPokemonSuggestions(hunt, value.name, 6),
@@ -35,8 +37,15 @@ export function CardIdentityForm({ value, hunt, onChange, onPickCatalog }: Props
   return (
     <section className="pregrade-panel">
       <header className="pregrade-panel-head">
-        <h2>1. Identité de la carte</h2>
-        <p>Nom, numéro, extension, rareté, langue et prix d’achat.</p>
+        <div>
+          <h2>1. Identité de la carte</h2>
+          <p>Nom, numéro, extension, rareté, langue et prix d’achat.</p>
+        </div>
+        {onOpenScan ? (
+          <button type="button" className="btn primary" onClick={onOpenScan}>
+            Scanner pour remplir
+          </button>
+        ) : null}
       </header>
 
       <div className="pregrade-form-grid">

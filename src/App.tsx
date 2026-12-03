@@ -760,7 +760,7 @@ export default function App() {
           onOpenPreGrade={() => setTab('pregrade')}
         />
       ) : tab === 'pregrade' ? (
-        <PreGradePage hunt={hunt} />
+        <PreGradePage hunt={hunt} scanTargets={scanTargets} scanReady={!loading} />
       ) : tab === 'scan' ? (
         loading ? (
           <p className="state-msg">Chargement des séries pour le scan…</p>
