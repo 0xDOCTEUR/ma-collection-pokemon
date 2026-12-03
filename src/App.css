@@ -5063,10 +5063,6 @@ button.tile-set-label.is-link:hover {
     width: min(86%, 320px);
   }
 
-  .pregrade-center-layout {
-    grid-template-columns: 1fr;
-  }
-
   .pregrade-inspect {
     grid-template-columns: 1fr;
   }
