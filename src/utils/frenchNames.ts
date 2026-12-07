@@ -897,11 +897,19 @@ export function matchesSearchText(haystack: string, query: string): boolean {
   const hay = searchKey(haystack)
   if (!hay) return false
   const hayCompact = hay.replace(/ /g, '')
-  return needles.some((needle) => {
-    const n = searchKey(needle)
-    if (!n) return false
-    if (hay.includes(n)) return true
-    const nCompact = n.replace(/ /g, '')
-    return Boolean(nCompact) && hayCompact.includes(nCompact)
-  })
+  if (
+    needles.some((needle) => {
+      const n = searchKey(needle)
+      if (!n) return false
+      if (hay.includes(n)) return true
+      const nCompact = n.replace(/ /g, '')
+      return Boolean(nCompact) && hayCompact.includes(nCompact)
+    })
+  ) {
+    return true
+  }
+  // « Lugia Brillant SM82 » doit coller même si le texte source a
+  // « Lugia Brillant Shining Lugia SM82 » (mots présents, pas forcément collés).
+  const tokens = searchKey(query).split(' ').filter(Boolean)
+  return tokens.length > 1 && tokens.every((token) => hay.includes(token))
 }
