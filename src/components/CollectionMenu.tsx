@@ -8,6 +8,10 @@ import {
 } from 'react'
 import { matchesSearchText } from '../utils/frenchNames'
 import { buildPokemonSuggestions } from '../utils/pokemonSuggest'
+import {
+  buildPokemonSuggestionsFromIndex,
+  type HuntSearchEntry,
+} from '../utils/huntSearchIndex'
 import { SERIES_ORDER, seriesLabel, type PsaHuntData } from '../utils/psaHunt'
 import type { CollectionSetInfo } from '../utils/collectionSets'
 import { SearchSuggest } from './SearchSuggest'
@@ -20,6 +24,7 @@ interface Props {
   isCollectionActive: boolean
   ownedCountBySet: Record<string, number>
   hunt?: PsaHuntData | null
+  huntSearchIndex?: HuntSearchEntry[]
   onSelectSet: (setId: string | 'all') => void
   onOpenCollection: () => void
   /** Lance la recherche globale avec un nom de Pokémon. */
@@ -35,6 +40,7 @@ export function CollectionMenu({
   isCollectionActive,
   ownedCountBySet,
   hunt = null,
+  huntSearchIndex,
   onSelectSet,
   onOpenCollection,
   onSearchPokemon,
@@ -79,8 +85,11 @@ export function CollectionMenu({
   const jaCount = useMemo(() => sets.filter((s) => s.language === 'ja').length, [sets])
 
   const pokemonSuggestions = useMemo(
-    () => buildPokemonSuggestions(hunt, deferredQuery, 8),
-    [hunt, deferredQuery],
+    () =>
+      huntSearchIndex
+        ? buildPokemonSuggestionsFromIndex(huntSearchIndex, deferredQuery, 8)
+        : buildPokemonSuggestions(hunt, deferredQuery, 8),
+    [hunt, huntSearchIndex, deferredQuery],
   )
 
   useEffect(() => {

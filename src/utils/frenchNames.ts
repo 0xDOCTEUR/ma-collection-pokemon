@@ -866,6 +866,32 @@ export function searchKey(value: string): string {
     .replace(/\s+/g, ' ')
 }
 
+/**
+ * Normalise un numéro de carte pour la recherche :
+ * 082 → 82, SM082 → sm82, TG01 → tg1
+ */
+export function normalizeCardNumberKey(value: string): string {
+  const raw = searchKey(value).replace(/ /g, '')
+  if (!raw) return ''
+  const match = raw.match(/^([a-z]*)0*(\d+)$/i)
+  if (!match) return raw
+  return `${match[1]}${Number.parseInt(match[2], 10)}`
+}
+
+function tokenMatchesHay(token: string, hay: string, hayTokens: string[]): boolean {
+  if (!token) return false
+  if (hay.includes(token)) return true
+  const normalized = normalizeCardNumberKey(token)
+  if (normalized && normalized !== token) {
+    if (hayTokens.some((part) => normalizeCardNumberKey(part) === normalized)) return true
+    // « 082 » doit aussi trouver « sm82 »
+    if (/^\d+$/.test(normalized) && hayTokens.some((part) => normalizeCardNumberKey(part).endsWith(normalized))) {
+      return true
+    }
+  }
+  return false
+}
+
 /** Le texte tapé, plus le nom anglais si un nom français a été reconnu. */
 export function searchNeedles(query: string): string[] {
   const folded = searchKey(query)
@@ -881,12 +907,17 @@ export function searchNeedles(query: string): string[] {
   }
   for (const part of folded.split(' ')) {
     const english = FRENCH_NAMES[part]
-    if (!english) continue
-    const englishKey = searchKey(english)
-    needles.add(englishKey)
-    // Remplace le mot français par l’anglais dans la requête complète.
-    needles.add(searchKey(folded.replace(new RegExp(`\\b${part}\\b`, 'g'), englishKey)))
+    if (english) {
+      const englishKey = searchKey(english)
+      needles.add(englishKey)
+      // Remplace le mot français par l’anglais dans la requête complète.
+      needles.add(searchKey(folded.replace(new RegExp(`\\b${part}\\b`, 'g'), englishKey)))
+    }
+    const num = normalizeCardNumberKey(part)
+    if (num && num !== part) needles.add(num)
   }
+  const compactNum = normalizeCardNumberKey(compact)
+  if (compactNum && compactNum !== compact) needles.add(compactNum)
   return [...needles]
 }
 
@@ -897,13 +928,15 @@ export function matchesSearchText(haystack: string, query: string): boolean {
   const hay = searchKey(haystack)
   if (!hay) return false
   const hayCompact = hay.replace(/ /g, '')
+  const hayTokens = hay.split(' ').filter(Boolean)
   if (
     needles.some((needle) => {
       const n = searchKey(needle)
       if (!n) return false
       if (hay.includes(n)) return true
       const nCompact = n.replace(/ /g, '')
-      return Boolean(nCompact) && hayCompact.includes(nCompact)
+      if (nCompact && hayCompact.includes(nCompact)) return true
+      return tokenMatchesHay(n, hay, hayTokens)
     })
   ) {
     return true
@@ -911,5 +944,6 @@ export function matchesSearchText(haystack: string, query: string): boolean {
   // « Lugia Brillant SM82 » doit coller même si le texte source a
   // « Lugia Brillant Shining Lugia SM82 » (mots présents, pas forcément collés).
   const tokens = searchKey(query).split(' ').filter(Boolean)
-  return tokens.length > 1 && tokens.every((token) => hay.includes(token))
+  if (tokens.length === 0) return false
+  return tokens.every((token) => tokenMatchesHay(token, hay, hayTokens))
 }

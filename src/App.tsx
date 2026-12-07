@@ -27,6 +27,7 @@ import { SETS, type AppTab } from './sets'
 import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from './types'
 import { matchesSearchText } from './utils/frenchNames'
 import { fetchTcgdexFrenchSet, type TcgdexFrenchCardInfo } from './utils/frenchSets'
+import { findHuntSetIds, getHuntSearchIndex } from './utils/huntSearchIndex'
 import { sortRarities } from './utils/rarity'
 import {
   latestCensusDate,
@@ -35,7 +36,6 @@ import {
   rankByPsa10,
   type PopulationFile,
 } from './utils/population'
-import { frenchCardName } from './utils/generations'
 import {
   cardPotential,
   loadPsaHunt,
@@ -262,6 +262,10 @@ export default function App() {
   }, [])
 
   const allCollectionSets = useMemo(() => buildAllCollectionSets(hunt), [hunt])
+  const huntSearchIndex = useMemo(
+    () => getHuntSearchIndex(hunt, HUNT_TO_COLLECTION_SET),
+    [hunt],
+  )
 
   const activeSet =
     isCollectionTab && selectedSetId !== 'all'
@@ -298,23 +302,9 @@ export default function App() {
   }, [collections])
 
   const globalSearchSetIds = useMemo(() => {
-    if (!isAllSets || !hunt || deferredQuery.trim().length < 2) return [] as string[]
-    const ids = new Set<string>()
-    const q = deferredQuery.trim()
-    for (const row of hunt.cards) {
-      if (row.set.language === 'fr') continue
-      const collectionSetId = HUNT_TO_COLLECTION_SET[row.set.id] ?? row.set.id
-      if (
-        matchesSearchText(
-          `${frenchCardName(row.name)} ${row.name} ${row.number} ${row.rarity} ${row.set.name} ${row.set.id}`,
-          q,
-        )
-      ) {
-        ids.add(collectionSetId)
-      }
-    }
-    return [...ids].slice(0, 50)
-  }, [isAllSets, hunt, deferredQuery])
+    if (!isAllSets || deferredQuery.trim().length < 2) return [] as string[]
+    return findHuntSetIds(huntSearchIndex, deferredQuery, 40)
+  }, [isAllSets, huntSearchIndex, deferredQuery])
 
   const tcgdexFrBySetRef = useRef(tcgdexFrBySet)
   tcgdexFrBySetRef.current = tcgdexFrBySet
@@ -448,9 +438,10 @@ export default function App() {
   const enriched = useMemo((): EnrichedCard[] => {
     if (isAllSets) {
       if (deferredQuery.trim().length < 2) return []
+      const setRank = new Map(globalSearchSetIds.map((id, index) => [id, index]))
       const rows: EnrichedCard[] = []
       for (const set of trackedSets) {
-        if (!globalSearchSetIds.includes(set.id)) continue
+        if (!setRank.has(set.id)) continue
         for (const card of allCardsBySet[set.id] ?? []) {
           if (
             !matchesSearchText(
@@ -469,10 +460,15 @@ export default function App() {
               ? getStatus(set.id, card.id, 'reverse')
               : ('missing' as CardStatus),
           })
-          if (rows.length >= 180) return rows
         }
       }
-      return rows
+      rows.sort((a, b) => {
+        const ra = setRank.get(a.setId) ?? 999
+        const rb = setRank.get(b.setId) ?? 999
+        if (ra !== rb) return ra - rb
+        return a.card.number.localeCompare(b.card.number, undefined, { numeric: true })
+      })
+      return rows.slice(0, 180)
     }
     if (!activeSet) return []
     return cards.map((card) => ({
@@ -709,6 +705,7 @@ export default function App() {
             isCollectionActive={isCollectionTab}
             ownedCountBySet={ownedCountBySet}
             hunt={hunt}
+            huntSearchIndex={huntSearchIndex}
             onOpenCollection={() => setTab('collection')}
             onSelectSet={(setId) => {
               setSelectedSetId(setId)
