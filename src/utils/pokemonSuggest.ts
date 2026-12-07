@@ -27,6 +27,7 @@ export function buildPokemonSuggestions(
       name,
       number: row.number,
       setName,
+      searchText: `${name} ${row.number}`.replace(/\s+/g, ' ').trim(),
       image: huntImageUrl(row, 'low') ?? undefined,
     })
     if (rows.length >= limit) break

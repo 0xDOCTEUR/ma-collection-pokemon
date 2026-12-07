@@ -120,8 +120,8 @@ export function CollectionMenu({
     setQuery('')
   }
 
-  function handlePokemonSearch(name: string) {
-    onSearchPokemon?.(name)
+  function handlePokemonSearch(searchText: string) {
+    onSearchPokemon?.(searchText)
     setOpen(false)
     setQuery('')
   }
@@ -155,7 +155,7 @@ export function CollectionMenu({
     // Toujours partir en recherche globale avec le Pokémon survolé, sinon le texte tapé.
     if (pokemonSuggestions.length > 0) {
       const picked = pokemonSuggestions[suggestIndex] ?? pokemonSuggestions[0]
-      handlePokemonSearch(picked.name)
+      handlePokemonSearch(picked.searchText)
       return
     }
     handlePokemonSearch(trimmed)
@@ -231,7 +231,7 @@ export function CollectionMenu({
                   items={pokemonSuggestions}
                   activeIndex={suggestIndex}
                   onHover={setSuggestIndex}
-                  onPick={(item) => handlePokemonSearch(item.name)}
+                  onPick={(item) => handlePokemonSearch(item.searchText)}
                 />
               </div>
             )}

@@ -35,6 +35,7 @@ import {
   rankByPsa10,
   type PopulationFile,
 } from './utils/population'
+import { frenchCardName } from './utils/generations'
 import {
   cardPotential,
   loadPsaHunt,
@@ -305,7 +306,7 @@ export default function App() {
       const collectionSetId = HUNT_TO_COLLECTION_SET[row.set.id] ?? row.set.id
       if (
         matchesSearchText(
-          `${row.name} ${row.number} ${row.rarity} ${row.set.name} ${row.set.id}`,
+          `${frenchCardName(row.name)} ${row.name} ${row.number} ${row.rarity} ${row.set.name} ${row.set.id}`,
           q,
         )
       ) {

@@ -3,6 +3,8 @@ export interface SearchSuggestItem {
   name: string
   number: string
   setName: string
+  /** Texte à envoyer à la recherche globale (ex. « Lugia Brillant SM82 »). */
+  searchText: string
   image?: string
 }
 
