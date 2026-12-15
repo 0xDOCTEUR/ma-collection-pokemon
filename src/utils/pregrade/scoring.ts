@@ -259,9 +259,8 @@ export function buildVerdictLine(input: {
   if (potential && !text.includes('Potentiel')) {
     /* le potentiel est aussi affiché dans le bloc note */
   }
-  if (incomplete) {
-    text += ` ${incomplete}.`
-  }
+  /* incomplete est affiché à part sous le verdict — ne pas le coller ici */
+  void incomplete
   return text
 }
 

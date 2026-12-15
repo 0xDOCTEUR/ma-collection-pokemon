@@ -5112,8 +5112,33 @@ button.tile-set-label.is-link:hover {
   color: var(--text);
 }
 
+.pregrade-name-wrap {
+  position: relative;
+  z-index: 40;
+}
+
+.pregrade-field-label {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
 .pregrade-suggest {
-  grid-column: 1 / -1;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.28rem);
+  z-index: 60;
+}
+
+.pregrade-suggest .search-suggest {
+  position: static;
+  max-height: 17.4rem;
+  overflow: auto;
+}
+
+.pregrade-suggest .search-suggest-hint {
+  display: none;
 }
 
 .pregrade-photo-grid {
@@ -5122,9 +5147,23 @@ button.tile-set-label.is-link:hover {
   gap: 0.85rem;
 }
 
+.pregrade-photo-grid.is-compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
 .pregrade-photo-slot {
   display: grid;
   gap: 0.55rem;
+}
+
+.pregrade-photo-slot.is-compact {
+  gap: 0.4rem;
+}
+
+.pregrade-photo-slot.is-drag .pregrade-photo-frame {
+  border-color: rgba(61, 214, 198, 0.65);
+  background: rgba(61, 214, 198, 0.08);
 }
 
 .pregrade-photo-frame {
@@ -5137,10 +5176,40 @@ button.tile-set-label.is-link:hover {
   place-items: center;
 }
 
+.pregrade-photo-frame.is-compact {
+  aspect-ratio: auto;
+  height: min(280px, 42vw);
+  max-height: 280px;
+}
+
 .pregrade-photo-frame img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.pregrade-photo-drop {
+  display: grid;
+  gap: 0.25rem;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+}
+
+.pregrade-photo-drop strong {
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.pregrade-photo-drop span {
+  font-size: 0.78rem;
 }
 
 .pregrade-photo-empty {
@@ -5153,6 +5222,11 @@ button.tile-set-label.is-link:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+}
+
+.pregrade-photo-actions strong {
+  margin-right: auto;
+  font-size: 0.82rem;
 }
 
 .pregrade-crop-backdrop {
@@ -5769,9 +5843,13 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-inspect {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
   align-items: start;
+}
+
+.pregrade-inspect.is-embedded {
+  gap: 0.75rem;
 }
 
 .pregrade-inspect-left {
@@ -6050,4 +6128,331 @@ button.tile-set-label.is-link:hover {
   width: 794px;
   pointer-events: none;
   opacity: 0;
+}
+
+/* ——— Parcours pré-grade (étapes) ——— */
+
+.pregrade-wizard {
+  padding-bottom: 4.5rem;
+}
+
+.pregrade-reset-btn {
+  font-size: 0.78rem;
+  padding: 0.35rem 0.65rem;
+  opacity: 0.85;
+}
+
+.pregrade-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+  padding: 0.35rem;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(16, 22, 32, 0.78);
+}
+
+.pregrade-step {
+  display: grid;
+  justify-items: center;
+  gap: 0.28rem;
+  margin: 0;
+  padding: 0.55rem 0.35rem;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+}
+
+.pregrade-step-num {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.pregrade-step-label {
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.pregrade-step.is-current {
+  color: var(--gold);
+  background: rgba(240, 194, 75, 0.1);
+}
+
+.pregrade-step.is-current .pregrade-step-num {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.pregrade-step.is-done {
+  color: var(--mint);
+}
+
+.pregrade-step.is-done .pregrade-step-num {
+  border-color: rgba(61, 214, 198, 0.55);
+  background: rgba(61, 214, 198, 0.14);
+  color: var(--mint);
+}
+
+.pregrade-wizard-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);
+  gap: 1rem;
+  align-items: start;
+}
+
+.pregrade-wizard-main {
+  min-width: 0;
+}
+
+.pregrade-step-panel {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.pregrade-step-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pregrade-step-nav-hint {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.pregrade-summary-rail {
+  position: sticky;
+  top: 5.5rem;
+  align-self: start;
+}
+
+.pregrade-summary-card {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(10, 14, 20, 0.92);
+}
+
+.pregrade-summary-grade {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+
+.pregrade-summary-grade small {
+  font-size: 0.78rem;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.pregrade-summary-subs {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.28rem;
+}
+
+.pregrade-summary-subs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.pregrade-summary-subs em {
+  font-style: normal;
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pregrade-summary-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.pregrade-summary-mobile {
+  display: none;
+}
+
+.pregrade-side-tabs {
+  display: inline-flex;
+  gap: 0.3rem;
+  padding: 0.2rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(8, 12, 18, 0.55);
+}
+
+.pregrade-side-tabs button {
+  padding: 0.4rem 0.85rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 650;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.pregrade-side-tabs button.is-on {
+  background: rgba(240, 194, 75, 0.16);
+  color: var(--gold);
+}
+
+.pregrade-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.pregrade-center-embedded-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.65rem;
+}
+
+.pregrade-center-embedded-head h3 {
+  margin: 0;
+  font-family: 'Syne', sans-serif;
+  font-size: 1rem;
+}
+
+.pregrade-help-pop {
+  position: relative;
+}
+
+.pregrade-help-btn {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pregrade-help-bubble {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 20;
+  width: min(280px, 72vw);
+  padding: 0.65rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(10, 14, 20, 0.97);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.pregrade-help-bubble p {
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.pregrade-help-bubble p:last-child {
+  margin-bottom: 0;
+}
+
+.pregrade-identity-scan.is-embedded {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 960px) {
+  .pregrade-wizard-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .pregrade-summary-rail {
+    display: none;
+  }
+
+  .pregrade-summary-mobile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    padding: 0.65rem 0.85rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(8, 12, 18, 0.96);
+    backdrop-filter: blur(10px);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .pregrade-summary-mobile strong {
+    color: var(--gold);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+  }
+
+  .pregrade-summary-mobile em {
+    font-style: normal;
+    color: var(--mint);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .pregrade-steps {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.2rem;
+    overflow-x: auto;
+  }
+
+  .pregrade-step {
+    padding: 0.4rem 0.15rem;
+  }
+
+  .pregrade-step-label {
+    font-size: 0.62rem;
+  }
+
+  .pregrade-photo-grid.is-compact {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pregrade-photo-frame.is-compact {
+    height: min(220px, 48vw);
+  }
+}
+
+@media (max-width: 560px) {
+  .pregrade-photo-grid.is-compact {
+    grid-template-columns: 1fr;
+  }
+
+  .pregrade-photo-frame.is-compact {
+    height: 200px;
+    max-height: 220px;
+  }
 }

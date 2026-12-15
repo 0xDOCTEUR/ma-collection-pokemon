@@ -10,6 +10,7 @@ import {
   type CriterionScore,
   type FrameCorners,
   type PreGradeDraft,
+  type PreGradeWizardStep,
 } from '../utils/pregrade/types'
 import { mergeZoneScores, type ZoneScoreMap } from '../utils/pregrade/zones'
 
@@ -20,6 +21,12 @@ type StoredDraft = Omit<PreGradeDraft, 'frontImage' | 'backImage'> & {
   market?: unknown
   fees?: unknown
   frameCoordSpace?: 'photo'
+}
+
+function clampWizardStep(value: unknown): PreGradeWizardStep {
+  const n = typeof value === 'number' ? value : Number(value)
+  if (n === 1 || n === 2 || n === 3 || n === 4) return n
+  return 0
 }
 
 function createEmptyDraft(): PreGradeDraft {
@@ -38,6 +45,7 @@ function createEmptyDraft(): PreGradeDraft {
     edges: emptyCriterion(10),
     surface: emptyCriterion(10),
     zones: mergeZoneScores(),
+    wizardStep: 0,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -91,6 +99,7 @@ export function usePreGradeDraft() {
       edges: stored.edges ?? emptyCriterion(10),
       surface: stored.surface ?? emptyCriterion(10),
       zones: mergeZoneScores(stored.zones),
+      wizardStep: clampWizardStep(stored.wizardStep),
     }
   })
 

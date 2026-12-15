@@ -5,20 +5,8 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import {
-  buildVerdictText,
-  formatGrade,
-  GRADE_STEPS,
-  potentialGrade,
-  riskForGrade,
-  riskLabel,
-} from '../../utils/pregrade/scoring'
-import type {
-  CenteringMeasure,
-  CriterionScore,
-  FrameCorners,
-  FramePoint,
-} from '../../utils/pregrade/types'
+import { formatGrade, GRADE_STEPS } from '../../utils/pregrade/scoring'
+import type { FrameCorners, FramePoint } from '../../utils/pregrade/types'
 import {
   ZONE_DEFS,
   focusForZone,
@@ -37,14 +25,8 @@ interface Props {
   backFrame: FrameCorners
   zones: ZoneScoreMap
   onZonesChange: (next: ZoneScoreMap) => void
-  centering: number
-  corners: CriterionScore
-  edges: CriterionScore
-  surface: CriterionScore
-  frontMeasure: CenteringMeasure
-  backMeasure: CenteringMeasure
-  cardName: string
-  estimatedGrade: number
+  /** Sans en-tête de panneau (parcours étape). */
+  embedded?: boolean
 }
 
 const GROUPS: Array<{ id: ZoneGroup; label: string }> = [
@@ -190,14 +172,7 @@ export function InspectionStudio({
   backFrame,
   zones,
   onZonesChange,
-  centering,
-  corners,
-  edges,
-  surface,
-  frontMeasure,
-  backMeasure,
-  cardName,
-  estimatedGrade,
+  embedded = false,
 }: Props) {
   const [group, setGroup] = useState<ZoneGroup>('corners')
   const [face, setFace] = useState<ZoneFace>('front')
@@ -220,26 +195,6 @@ export function InspectionStudio({
       return { ...prev, [id]: { ...base, ...partial } }
     })
   }
-
-  const potential = potentialGrade({
-    estimated: estimatedGrade,
-    front: frontMeasure,
-    back: backMeasure,
-    corners: corners.grade,
-    edges: edges.grade,
-    surface: surface.grade,
-  })
-  const risk = riskForGrade(estimatedGrade)
-  const verdict = buildVerdictText({
-    identityName: cardName,
-    estimated: estimatedGrade,
-    potential,
-    front: frontMeasure,
-    back: backMeasure,
-    corners,
-    edges,
-    surface,
-  })
 
   function patchZone(id: ZoneId, partial: Partial<ZoneScoreMap[ZoneId]>) {
     onZonesChange({
@@ -271,19 +226,8 @@ export function InspectionStudio({
 
   const activeView = viewFor(active)
 
-  return (
-    <section className="pregrade-panel">
-      <header className="pregrade-panel-head">
-        <div>
-          <h2>4. Inspection coins / tranches / surface</h2>
-          <p>
-            Clique un coin, puis zoome (molette ou curseur) et glisse pour cadrer. Tu dois clairement
-            voir le coin de la carte.
-          </p>
-        </div>
-      </header>
-
-      <div className="pregrade-inspect">
+  const content = (
+      <div className={embedded ? 'pregrade-inspect is-embedded' : 'pregrade-inspect'}>
         <div className="pregrade-inspect-left">
           <div className="pregrade-inspect-tabs" role="tablist" aria-label="Zones">
             {GROUPS.map((row) => (
@@ -423,68 +367,23 @@ export function InspectionStudio({
             </>
           )}
         </div>
-
-        <aside className={`pregrade-report risk-${risk}`}>
-          <p className="stat-label">Compte rendu live</p>
-          <h3>
-            PSA {formatGrade(estimatedGrade)}
-            {potential ? (
-              <span className="pregrade-report-pot"> · potentiel {formatGrade(potential)}</span>
-            ) : null}
-          </h3>
-          <p className="pregrade-report-risk">{riskLabel(risk)}</p>
-
-          <table className="pregrade-report-table">
-            <tbody>
-              <tr>
-                <th>Centrage</th>
-                <td>
-                  {formatGrade(centering)}/10
-                  <small>
-                    Recto {frontMeasure.label}
-                    <br />
-                    Verso {backMeasure.label}
-                  </small>
-                </td>
-              </tr>
-              <tr>
-                <th>Coins</th>
-                <td>
-                  {formatGrade(corners.grade)}/10
-                  {corners.note ? <small>{corners.note}</small> : null}
-                </td>
-              </tr>
-              <tr>
-                <th>Tranches</th>
-                <td>
-                  {formatGrade(edges.grade)}/10
-                  {edges.note ? <small>{edges.note}</small> : null}
-                </td>
-              </tr>
-              <tr>
-                <th>Surface</th>
-                <td>
-                  {formatGrade(surface.grade)}/10
-                  {surface.note ? <small>{surface.note}</small> : null}
-                </td>
-              </tr>
-              <tr>
-                <th>Formule</th>
-                <td>
-                  <small>
-                    Note = minimum des 5 critères (centrage R/V, coins, bords, surface)
-                  </small>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div className="pregrade-report-verdict">
-            <span className="stat-label">Synthèse</span>
-            <p>{verdict}</p>
-          </div>
-        </aside>
       </div>
+  )
+
+  if (embedded) return content
+
+  return (
+    <section className="pregrade-panel">
+      <header className="pregrade-panel-head">
+        <div>
+          <h2>Inspection coins / tranches / surface</h2>
+          <p>
+            Clique un coin, puis zoome (molette ou curseur) et glisse pour cadrer. Tu dois clairement
+            voir le coin de la carte.
+          </p>
+        </div>
+      </header>
+      {content}
     </section>
   )
 }

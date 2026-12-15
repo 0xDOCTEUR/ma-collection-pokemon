@@ -59,6 +59,9 @@ export interface CriterionScore {
   note: string
 }
 
+/** Étapes du parcours pré-grade (0 = Identité … 4 = Rapport). */
+export type PreGradeWizardStep = 0 | 1 | 2 | 3 | 4
+
 export interface PreGradeDraft {
   identity: CardIdentity
   frontImage: string | null
@@ -79,6 +82,8 @@ export interface PreGradeDraft {
   edges: CriterionScore
   surface: CriterionScore
   zones: ZoneScoreMap
+  /** Étape courante du parcours (mémorisée dans le brouillon). */
+  wizardStep?: PreGradeWizardStep
   updatedAt: string
 }
 

@@ -9,10 +9,15 @@ import {
   formatGrade,
   potentialGrade,
 } from '../utils/pregrade/scoring'
-import type { CardIdentity, PreGradeLanguage } from '../utils/pregrade/types'
+import type {
+  CardIdentity,
+  PreGradeLanguage,
+  PreGradeSide,
+  PreGradeWizardStep,
+} from '../utils/pregrade/types'
 import type { PsaHuntData } from '../utils/psaHunt'
 import type { ScanTarget } from '../utils/scanTargets'
-import type { ZoneScoreMap } from '../utils/pregrade/zones'
+import { countUninspectedZones, type ZoneScoreMap } from '../utils/pregrade/zones'
 import { CardScan } from './CardScan'
 import { CardIdentityForm } from './pregrade/CardIdentityForm'
 import { CenteringWorkbench } from './pregrade/CenteringWorkbench'
@@ -25,6 +30,14 @@ interface Props {
   scanTargets: ScanTarget[]
   scanReady: boolean
 }
+
+const STEPS: Array<{ id: PreGradeWizardStep; label: string }> = [
+  { id: 0, label: 'Identité' },
+  { id: 1, label: 'Photos' },
+  { id: 2, label: 'Centrage' },
+  { id: 3, label: 'Inspection' },
+  { id: 4, label: 'Rapport' },
+]
 
 function languageFromScan(value: string): PreGradeLanguage {
   if (
@@ -54,13 +67,39 @@ function identityFromScan(target: ScanTarget, previous: CardIdentity): CardIdent
   }
 }
 
+function stepComplete(
+  step: PreGradeWizardStep,
+  draft: ReturnType<typeof usePreGradeDraft>['draft'],
+): boolean {
+  switch (step) {
+    case 0:
+      return draft.identity.name.trim().length > 0
+    case 1:
+      return Boolean(draft.frontImage && draft.backImage)
+    case 2:
+      return Boolean(draft.frontImage && draft.backImage)
+    case 3:
+      return true
+    case 4:
+      return true
+    default:
+      return false
+  }
+}
+
 export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
   const { draft, patch, setIdentity, reset } = usePreGradeDraft()
   const [exporting, setExporting] = useState<'png' | 'pdf' | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
   const [scanOpen, setScanOpen] = useState(false)
+  const [centeringSide, setCenteringSide] = useState<PreGradeSide>('front')
   const reportRef = useRef<HTMLDivElement>(null)
   const offscreenRef = useRef<HTMLDivElement>(null)
+
+  const step: PreGradeWizardStep = draft.wizardStep ?? 0
+
+  const hasPhotos = Boolean(draft.frontImage || draft.backImage)
+  const hasBothPhotos = Boolean(draft.frontImage && draft.backImage)
 
   const frontMeasure = useMemo(
     () => measureCentering(draft.frontInsets, 'front'),
@@ -71,29 +110,43 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
     [draft.backInsets],
   )
 
-  const centeringGrade = Math.min(
-    frontMeasure.suggestedGrade,
-    backMeasure.suggestedGrade,
-    draft.centeringFront,
-    draft.centeringBack,
-  )
+  const centeringGrade = hasPhotos
+    ? Math.min(
+        frontMeasure.suggestedGrade,
+        backMeasure.suggestedGrade,
+        draft.centeringFront,
+        draft.centeringBack,
+      )
+    : null
 
-  const estimatedGrade = finalGrade(
-    frontMeasure.suggestedGrade,
-    backMeasure.suggestedGrade,
-    draft.corners.grade,
-    draft.edges.grade,
-    draft.surface.grade,
-  )
+  const estimatedGrade = hasPhotos
+    ? finalGrade(
+        frontMeasure.suggestedGrade,
+        backMeasure.suggestedGrade,
+        draft.corners.grade,
+        draft.edges.grade,
+        draft.surface.grade,
+      )
+    : null
 
-  const potential = potentialGrade({
-    estimated: estimatedGrade,
-    front: frontMeasure,
-    back: backMeasure,
-    corners: draft.corners.grade,
-    edges: draft.edges.grade,
-    surface: draft.surface.grade,
-  })
+  const potential =
+    estimatedGrade != null
+      ? potentialGrade({
+          estimated: estimatedGrade,
+          front: frontMeasure,
+          back: backMeasure,
+          corners: draft.corners.grade,
+          edges: draft.edges.grade,
+          surface: draft.surface.grade,
+        })
+      : null
+
+  const uninspected = countUninspectedZones(draft.zones)
+  const canNext = stepComplete(step, draft)
+
+  function setStep(next: PreGradeWizardStep) {
+    patch({ wizardStep: next })
+  }
 
   function applyZones(zones: ZoneScoreMap) {
     const derived = criteriaFromZones(zones)
@@ -141,130 +194,308 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
     draft,
     frontMeasure,
     backMeasure,
-    estimatedGrade,
+    estimatedGrade: estimatedGrade ?? 9,
     potentialGrade: potential,
-    centeringGrade,
+    centeringGrade: centeringGrade ?? 9,
   }
 
+  const summaryBlock = (
+    <div className="pregrade-summary-card">
+      <p className="stat-label">Note estimée</p>
+      {estimatedGrade != null ? (
+        <>
+          <strong className="pregrade-summary-grade">
+            PSA {formatGrade(estimatedGrade)}
+            {potential != null ? (
+              <small> · pot. {formatGrade(potential)}</small>
+            ) : null}
+          </strong>
+          <ul className="pregrade-summary-subs">
+            <li>
+              <span>Centrage</span>
+              <em>{formatGrade(centeringGrade ?? 9)}</em>
+            </li>
+            <li>
+              <span>Coins</span>
+              <em>{formatGrade(draft.corners.grade)}</em>
+            </li>
+            <li>
+              <span>Bords</span>
+              <em>{formatGrade(draft.edges.grade)}</em>
+            </li>
+            <li>
+              <span>Surface</span>
+              <em>{formatGrade(draft.surface.grade)}</em>
+            </li>
+            <li>
+              <span>Zones</span>
+              <em>
+                {uninspected > 0 ? `${uninspected} restantes` : 'OK'}
+              </em>
+            </li>
+          </ul>
+        </>
+      ) : (
+        <p className="pregrade-summary-empty">Ajoute les photos pour estimer la note.</p>
+      )}
+    </div>
+  )
+
   return (
-    <div className="pregrade">
+    <div className="pregrade pregrade-wizard">
       <header className="pregrade-hero panel">
         <div>
           <p className="stat-label">Pré-gradation PSA</p>
           <h1>Rapport d’expertise avant envoi</h1>
           <p className="pregrade-hero-lead">
-            Téléverse recto et verso, mesure le centrage, note les défauts, puis exporte le rapport.
-            Estimation indicative — pas une note officielle PSA.
+            Parcours en 5 étapes : identité, photos, centrage, inspection, rapport. Estimation
+            indicative — pas une note officielle PSA.
           </p>
         </div>
         <div className="pregrade-hero-actions">
-          <div className="pregrade-hero-grade">
-            <span className="stat-label">Note estimée</span>
-            <strong>
-              {formatGrade(estimatedGrade)}
-              {potential ? (
-                <small className="pregrade-hero-pot"> · pot. {formatGrade(potential)}</small>
-              ) : null}
-            </strong>
-          </div>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => void handleExport('png')}
-            disabled={exporting != null}
-          >
-            {exporting === 'png' ? 'PNG…' : 'Télécharger en PNG'}
-          </button>
-          <button
-            type="button"
-            className="btn ghost"
-            onClick={() => void handleExport('pdf')}
-            disabled={exporting != null}
-          >
-            {exporting === 'pdf' ? 'PDF…' : 'Télécharger en PDF'}
-          </button>
-          <button type="button" className="btn ghost" onClick={reset}>
+          <button type="button" className="btn ghost pregrade-reset-btn" onClick={reset}>
             Nouveau dossier
           </button>
         </div>
       </header>
 
+      <nav className="pregrade-steps" aria-label="Étapes du parcours">
+        {STEPS.map((s, i) => {
+          const done = i < step && stepComplete(s.id, draft)
+          const current = s.id === step
+          return (
+            <button
+              key={s.id}
+              type="button"
+              className={
+                current
+                  ? 'pregrade-step is-current'
+                  : done
+                    ? 'pregrade-step is-done'
+                    : 'pregrade-step'
+              }
+              onClick={() => setStep(s.id)}
+            >
+              <span className="pregrade-step-num" aria-hidden="true">
+                {done ? '✓' : i + 1}
+              </span>
+              <span className="pregrade-step-label">{s.label}</span>
+            </button>
+          )
+        })}
+      </nav>
+
       {exportError && <p className="state-msg error">{exportError}</p>}
 
-      <CardIdentityForm
-        value={draft.identity}
-        hunt={hunt}
-        onChange={setIdentity}
-        onOpenScan={scanReady ? () => setScanOpen(true) : undefined}
-      />
+      <div className="pregrade-wizard-layout">
+        <div className="pregrade-wizard-main">
+          <section className="pregrade-panel pregrade-step-panel">
+            {step === 0 ? (
+              <>
+                <header className="pregrade-panel-head">
+                  <div>
+                    <h2>Identité de la carte</h2>
+                    <p>Nom, numéro, extension, rareté et langue.</p>
+                  </div>
+                </header>
+                <CardIdentityForm
+                  value={draft.identity}
+                  hunt={hunt}
+                  onChange={setIdentity}
+                  embedded
+                  onOpenScan={scanReady ? () => setScanOpen(true) : undefined}
+                />
+              </>
+            ) : null}
 
-      <PhotoImport
-        frontImage={draft.frontImage}
-        backImage={draft.backImage}
-        onFront={(frontImage) => patch({ frontImage })}
-        onBack={(backImage) => patch({ backImage })}
-      />
+            {step === 1 ? (
+              <>
+                <header className="pregrade-panel-head">
+                  <div>
+                    <h2>Photos recto et verso</h2>
+                    <p>Importe puis recadre chaque face (glisser-déposer possible).</p>
+                  </div>
+                </header>
+                <PhotoImport
+                  frontImage={draft.frontImage}
+                  backImage={draft.backImage}
+                  onFront={(frontImage) => patch({ frontImage })}
+                  onBack={(backImage) => patch({ backImage })}
+                  embedded
+                />
+              </>
+            ) : null}
 
-      <CenteringWorkbench
-        side="front"
-        title="3a. Centrage recto"
-        image={draft.frontImage}
-        insets={draft.frontInsets}
-        frame={draft.frontFrame}
-        grade={draft.centeringFront}
-        onInsetsChange={(frontInsets) => {
-          const m = measureCentering(frontInsets, 'front')
-          patch({ frontInsets, centeringFront: m.suggestedGrade })
-        }}
-        onFrameChange={(frontFrame) => patch({ frontFrame })}
-        onGradeChange={(centeringFront) => patch({ centeringFront })}
-      />
+            {step === 2 ? (
+              <>
+                <header className="pregrade-panel-head">
+                  <div>
+                    <h2>Centrage</h2>
+                    <p>Ajuste le cadre jaune et les bordures sur chaque face.</p>
+                  </div>
+                  <div className="pregrade-side-tabs" role="tablist" aria-label="Face">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={centeringSide === 'front'}
+                      className={centeringSide === 'front' ? 'is-on' : undefined}
+                      onClick={() => setCenteringSide('front')}
+                    >
+                      Recto
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={centeringSide === 'back'}
+                      className={centeringSide === 'back' ? 'is-on' : undefined}
+                      onClick={() => setCenteringSide('back')}
+                    >
+                      Verso
+                    </button>
+                  </div>
+                </header>
+                {centeringSide === 'front' ? (
+                  <CenteringWorkbench
+                    side="front"
+                    title="Recto"
+                    image={draft.frontImage}
+                    insets={draft.frontInsets}
+                    frame={draft.frontFrame}
+                    grade={draft.centeringFront}
+                    embedded
+                    showMeasures={hasPhotos}
+                    onInsetsChange={(frontInsets) => {
+                      const m = measureCentering(frontInsets, 'front')
+                      patch({ frontInsets, centeringFront: m.suggestedGrade })
+                    }}
+                    onFrameChange={(frontFrame) => patch({ frontFrame })}
+                    onGradeChange={(centeringFront) => patch({ centeringFront })}
+                  />
+                ) : (
+                  <CenteringWorkbench
+                    side="back"
+                    title="Verso"
+                    image={draft.backImage}
+                    insets={draft.backInsets}
+                    frame={draft.backFrame}
+                    grade={draft.centeringBack}
+                    embedded
+                    showMeasures={hasPhotos}
+                    onInsetsChange={(backInsets) => {
+                      const m = measureCentering(backInsets, 'back')
+                      patch({ backInsets, centeringBack: m.suggestedGrade })
+                    }}
+                    onFrameChange={(backFrame) => patch({ backFrame })}
+                    onGradeChange={(centeringBack) => patch({ centeringBack })}
+                  />
+                )}
+              </>
+            ) : null}
 
-      <CenteringWorkbench
-        side="back"
-        title="3b. Centrage verso"
-        image={draft.backImage}
-        insets={draft.backInsets}
-        frame={draft.backFrame}
-        grade={draft.centeringBack}
-        onInsetsChange={(backInsets) => {
-          const m = measureCentering(backInsets, 'back')
-          patch({ backInsets, centeringBack: m.suggestedGrade })
-        }}
-        onFrameChange={(backFrame) => patch({ backFrame })}
-        onGradeChange={(centeringBack) => patch({ centeringBack })}
-      />
+            {step === 3 ? (
+              <>
+                <header className="pregrade-panel-head">
+                  <div>
+                    <h2>Inspection</h2>
+                    <p>
+                      Clique une zone, zoome et glisse pour cadrer. Note chaque coin, bord et
+                      surface.
+                    </p>
+                  </div>
+                </header>
+                <InspectionStudio
+                  frontImage={draft.frontImage}
+                  backImage={draft.backImage}
+                  frontFrame={draft.frontFrame}
+                  backFrame={draft.backFrame}
+                  zones={draft.zones}
+                  onZonesChange={applyZones}
+                  embedded
+                />
+              </>
+            ) : null}
 
-      <InspectionStudio
-        frontImage={draft.frontImage}
-        backImage={draft.backImage}
-        frontFrame={draft.frontFrame}
-        backFrame={draft.backFrame}
-        zones={draft.zones}
-        onZonesChange={applyZones}
-        centering={centeringGrade}
-        corners={draft.corners}
-        edges={draft.edges}
-        surface={draft.surface}
-        frontMeasure={frontMeasure}
-        backMeasure={backMeasure}
-        cardName={draft.identity.name}
-        estimatedGrade={estimatedGrade}
-      />
+            {step === 4 ? (
+              <>
+                <header className="pregrade-panel-head">
+                  <div>
+                    <h2>Rapport</h2>
+                    <p>Aperçu A4 prêt à télécharger.</p>
+                  </div>
+                  <div className="pregrade-export-actions">
+                    <button
+                      type="button"
+                      className="btn primary"
+                      onClick={() => void handleExport('png')}
+                      disabled={exporting != null}
+                    >
+                      {exporting === 'png' ? 'PNG…' : 'Télécharger en PNG'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      onClick={() => void handleExport('pdf')}
+                      disabled={exporting != null}
+                    >
+                      {exporting === 'pdf' ? 'PDF…' : 'Télécharger en PDF'}
+                    </button>
+                  </div>
+                </header>
+                <div className="pregrade-report-preview">
+                  <PreGradeReport ref={reportRef} {...reportProps} />
+                </div>
+              </>
+            ) : null}
 
-      <section className="pregrade-panel">
-        <header className="pregrade-panel-head">
-          <div>
-            <h2>5. Aperçu du rapport</h2>
-            <p>Mise en page A4 prête à exporter (PNG ou PDF).</p>
-          </div>
-        </header>
-        <div className="pregrade-report-preview">
-          <PreGradeReport ref={reportRef} {...reportProps} />
+            <div className="pregrade-step-nav">
+              <button
+                type="button"
+                className="btn ghost"
+                disabled={step === 0}
+                onClick={() => setStep((Math.max(0, step - 1) as PreGradeWizardStep))}
+              >
+                Précédent
+              </button>
+              {step < 4 ? (
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={!canNext}
+                  onClick={() => setStep((Math.min(4, step + 1) as PreGradeWizardStep))}
+                >
+                  Suivant
+                </button>
+              ) : (
+                <span className="pregrade-step-nav-hint">
+                  {hasBothPhotos
+                    ? 'Rapport prêt à exporter'
+                    : 'Ajoute recto et verso pour une estimation fiable'}
+                </span>
+              )}
+            </div>
+          </section>
         </div>
-      </section>
 
-      {/* Rendu hors écran pour un export net à taille A4 fixe */}
+        <aside className="pregrade-summary-rail" aria-label="Résumé">
+          {summaryBlock}
+        </aside>
+      </div>
+
+      <div className="pregrade-summary-mobile" aria-label="Résumé">
+        {estimatedGrade != null ? (
+          <>
+            <strong>PSA {formatGrade(estimatedGrade)}</strong>
+            <span>
+              C {formatGrade(centeringGrade ?? 9)} · Coins {formatGrade(draft.corners.grade)} ·
+              Bords {formatGrade(draft.edges.grade)} · Surf. {formatGrade(draft.surface.grade)}
+            </span>
+            <em>{uninspected > 0 ? `${uninspected} zones` : 'Zones OK'}</em>
+          </>
+        ) : (
+          <span>Pas encore de note — importe les photos</span>
+        )}
+      </div>
+
       <div className="pregrade-report-offscreen" aria-hidden="true">
         <PreGradeReport ref={offscreenRef} {...reportProps} />
       </div>

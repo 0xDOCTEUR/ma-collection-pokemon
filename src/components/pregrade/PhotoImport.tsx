@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, type DragEvent } from 'react'
 import { PhotoCropEditor } from './PhotoCropEditor'
 
 interface Props {
@@ -6,6 +6,8 @@ interface Props {
   backImage: string | null
   onFront: (dataUrl: string | null) => void
   onBack: (dataUrl: string | null) => void
+  /** Sans en-tête de panneau, zones compactes. */
+  embedded?: boolean
 }
 
 function readFile(file: File): Promise<string> {
@@ -35,29 +37,62 @@ function Slot({
   onClear: () => void
   onRecrop: () => void
 }) {
+  const [dragging, setDragging] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  async function takeFile(file: File | undefined | null) {
+    if (!file || !file.type.startsWith('image/')) return
+    const dataUrl = await readFile(file)
+    onImported(dataUrl)
+  }
+
+  function onDrop(e: DragEvent) {
+    e.preventDefault()
+    setDragging(false)
+    void takeFile(e.dataTransfer.files?.[0])
+  }
+
   return (
-    <div className="pregrade-photo-slot">
-      <div className="pregrade-photo-frame">
+    <div className={dragging ? 'pregrade-photo-slot is-compact is-drag' : 'pregrade-photo-slot is-compact'}>
+      <div
+        className="pregrade-photo-frame is-compact"
+        onDragEnter={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+      >
         {image ? (
           <img src={image} alt={label} />
         ) : (
-          <span className="pregrade-photo-empty">Aucune photo</span>
+          <button
+            type="button"
+            className="pregrade-photo-drop"
+            onClick={() => inputRef.current?.click()}
+          >
+            <strong>{label}</strong>
+            <span>Glisser-déposer ou cliquer</span>
+          </button>
         )}
       </div>
       <div className="pregrade-photo-actions">
         <strong>{label}</strong>
         <label className="btn ghost pregrade-file-btn">
-          Importer
+          {image ? 'Remplacer' : 'Importer'}
           <input
+            ref={inputRef}
             type="file"
             accept="image/*"
             hidden
             onChange={async (e) => {
               const file = e.target.files?.[0]
               e.target.value = ''
-              if (!file) return
-              const dataUrl = await readFile(file)
-              onImported(dataUrl)
+              await takeFile(file)
             }}
           />
         </label>
@@ -76,9 +111,8 @@ function Slot({
   )
 }
 
-export function PhotoImport({ frontImage, backImage, onFront, onBack }: Props) {
+export function PhotoImport({ frontImage, backImage, onFront, onBack, embedded = false }: Props) {
   const [cropJob, setCropJob] = useState<CropJob | null>(null)
-  /** Source brute avant recadrage (pour pouvoir re-recadrer). */
   const [rawFront, setRawFront] = useState<string | null>(null)
   const [rawBack, setRawBack] = useState<string | null>(null)
 
@@ -94,55 +128,63 @@ export function PhotoImport({ frontImage, backImage, onFront, onBack }: Props) {
     setCropJob({ side, source: raw })
   }
 
+  const grid = (
+    <div className="pregrade-photo-grid is-compact">
+      <Slot
+        label="Recto"
+        image={frontImage}
+        onImported={(raw) => startImport('front', raw)}
+        onClear={() => {
+          setRawFront(null)
+          onFront(null)
+        }}
+        onRecrop={() => startRecrop('front')}
+      />
+      <Slot
+        label="Verso"
+        image={backImage}
+        onImported={(raw) => startImport('back', raw)}
+        onClear={() => {
+          setRawBack(null)
+          onBack(null)
+        }}
+        onRecrop={() => startRecrop('back')}
+      />
+    </div>
+  )
+
+  const crop = cropJob ? (
+    <PhotoCropEditor
+      source={cropJob.source}
+      title={cropJob.side === 'front' ? 'Cadrer le recto' : 'Cadrer le verso'}
+      onCancel={() => setCropJob(null)}
+      onConfirm={(cropped) => {
+        if (cropJob.side === 'front') onFront(cropped)
+        else onBack(cropped)
+        setCropJob(null)
+      }}
+    />
+  ) : null
+
+  if (embedded) {
+    return (
+      <div className="pregrade-photos-embedded">
+        {grid}
+        {crop}
+      </div>
+    )
+  }
+
   return (
     <section className="pregrade-panel">
       <header className="pregrade-panel-head">
         <div>
-          <h2>2. Photos recto et verso</h2>
-          <p>
-            Importe puis recadre chaque face dans le cadre (comme une vraie carte). Tu pourras
-            recommencer avec « Recadrer ».
-          </p>
+          <h2>Photos recto et verso</h2>
+          <p>Importe puis recadre chaque face.</p>
         </div>
       </header>
-      <div className="pregrade-photo-grid">
-        <Slot
-          label="Recto"
-          image={frontImage}
-          onImported={(raw) => startImport('front', raw)}
-          onClear={() => {
-            setRawFront(null)
-            onFront(null)
-          }}
-          onRecrop={() => startRecrop('front')}
-        />
-        <Slot
-          label="Verso"
-          image={backImage}
-          onImported={(raw) => startImport('back', raw)}
-          onClear={() => {
-            setRawBack(null)
-            onBack(null)
-          }}
-          onRecrop={() => startRecrop('back')}
-        />
-      </div>
-
-      {cropJob ? (
-        <PhotoCropEditor
-          source={cropJob.source}
-          title={cropJob.side === 'front' ? 'Cadrer le recto' : 'Cadrer le verso'}
-          onCancel={() => {
-            // Si c’était un nouvel import sans image validée, on n’écrit rien.
-            setCropJob(null)
-          }}
-          onConfirm={(cropped) => {
-            if (cropJob.side === 'front') onFront(cropped)
-            else onBack(cropped)
-            setCropJob(null)
-          }}
-        />
-      ) : null}
+      {grid}
+      {crop}
     </section>
   )
 }

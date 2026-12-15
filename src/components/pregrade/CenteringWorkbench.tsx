@@ -35,6 +35,10 @@ interface Props {
   onInsetsChange: (next: BorderInsets) => void
   onFrameChange: (next: FrameCorners) => void
   onGradeChange: (grade: number) => void
+  /** Sans cadre de panneau ni long texte d’aide. */
+  embedded?: boolean
+  /** Masque les ratios / sous-note tant qu’il n’y a pas de photo. */
+  showMeasures?: boolean
 }
 
 const ZOOM_MIN = 0.25
@@ -182,6 +186,8 @@ export function CenteringWorkbench({
   onInsetsChange,
   onFrameChange,
   onGradeChange,
+  embedded = false,
+  showMeasures = true,
 }: Props) {
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
@@ -189,6 +195,7 @@ export function CenteringWorkbench({
   const [activeCorner, setActiveCorner] = useState<FrameCornerKey | null>(null)
   const [stageSize, setStageSize] = useState({ w: 1, h: 1 })
   const [naturalSize, setNaturalSize] = useState({ w: 0, h: 0 })
+  const [helpOpen, setHelpOpen] = useState(false)
 
   const stageRef = useRef<HTMLDivElement>(null)
   const photoBoxRef = useRef<HTMLDivElement>(null)
@@ -366,23 +373,48 @@ export function CenteringWorkbench({
 
   const invZoom = 1 / Math.max(0.01, zoom)
 
-  return (
-    <section className="pregrade-panel">
-      <header className="pregrade-panel-head">
-        <div>
-          <h2>{title}</h2>
-          <p>
-            Molette = zoom global · glisser = déplacer la photo · tenir un coin jaune = loupe pour
-            l’aligner précisément · curseurs = bordures.
-          </p>
-        </div>
-      </header>
+  const helpText =
+    'Molette = zoom · glisser = déplacer la photo · tenir un coin jaune = loupe pour l’aligner · curseurs = bordures.'
 
-      {!image ? (
-        <p className="pregrade-empty">
-          Importe d’abord la photo {side === 'front' ? 'recto' : 'verso'}.
-        </p>
-      ) : (
+  const head = embedded ? (
+    <div className="pregrade-center-embedded-head">
+      <h3>{title}</h3>
+      <div className="pregrade-help-pop">
+        <button
+          type="button"
+          className="pregrade-help-btn"
+          aria-expanded={helpOpen}
+          aria-label="Aide centrage"
+          onClick={() => setHelpOpen((v) => !v)}
+        >
+          ?
+        </button>
+        {helpOpen ? (
+          <div className="pregrade-help-bubble" role="dialog">
+            <p>{helpText}</p>
+            <p>
+              {activeCorner
+                ? `Coin ${CORNER_LABEL[activeCorner]} : aligne les traits jaunes sur les bords (trou central = pixel du coin).`
+                : 'Maintiens un coin du cadre jaune : une loupe apparaît pour le placer précisément.'}
+            </p>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  ) : (
+    <header className="pregrade-panel-head">
+      <div>
+        <h2>{title}</h2>
+        <p>{helpText}</p>
+      </div>
+    </header>
+  )
+
+  const body = !image ? (
+    <p className="pregrade-empty">
+      Importe d’abord la photo {side === 'front' ? 'recto' : 'verso'}.
+    </p>
+  ) : (
         <div className="pregrade-center-layout">
           <div className="pregrade-stage-wrap">
             <div
@@ -497,18 +529,29 @@ export function CenteringWorkbench({
           </div>
 
           <div className="pregrade-center-controls">
-            <div className="pregrade-ratio-card">
-              <span className="stat-label">Mesure</span>
-              <strong>{measure.label}</strong>
-              <small>Sous-note proposée : {measure.suggestedGrade}/10</small>
+            {showMeasures ? (
+              <div className="pregrade-ratio-card">
+                <span className="stat-label">Mesure</span>
+                <strong>{measure.label}</strong>
+                <small>Sous-note proposée : {measure.suggestedGrade}/10</small>
+                <div className="pregrade-inline-actions">
+                  <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() => onGradeChange(measure.suggestedGrade)}
+                  >
+                    Appliquer {measure.suggestedGrade}
+                  </button>
+                  <button type="button" className="btn ghost" onClick={resetView}>
+                    Recentrer
+                  </button>
+                  <button type="button" className="btn ghost" onClick={resetFrame}>
+                    Cadre initial
+                  </button>
+                </div>
+              </div>
+            ) : (
               <div className="pregrade-inline-actions">
-                <button
-                  type="button"
-                  className="btn primary"
-                  onClick={() => onGradeChange(measure.suggestedGrade)}
-                >
-                  Appliquer {measure.suggestedGrade}
-                </button>
                 <button type="button" className="btn ghost" onClick={resetView}>
                   Recentrer
                 </button>
@@ -516,7 +559,7 @@ export function CenteringWorkbench({
                   Cadre initial
                 </button>
               </div>
-            </div>
+            )}
 
             <div className="pregrade-borders-box">
               <span className="stat-label">Bordures de la carte</span>
@@ -545,16 +588,18 @@ export function CenteringWorkbench({
               ))}
             </div>
 
-            <label className="pregrade-field">
-              Sous-note centrage ({side === 'front' ? 'recto' : 'verso'})
-              <select value={grade} onChange={(e) => onGradeChange(Number(e.target.value))}>
-                {GRADE_STEPS.map((n) => (
-                  <option key={n} value={n}>
-                    {formatGrade(n)}/10
-                  </option>
-                ))}
-              </select>
-            </label>
+            {showMeasures ? (
+              <label className="pregrade-field">
+                Sous-note centrage ({side === 'front' ? 'recto' : 'verso'})
+                <select value={grade} onChange={(e) => onGradeChange(Number(e.target.value))}>
+                  {GRADE_STEPS.map((n) => (
+                    <option key={n} value={n}>
+                      {formatGrade(n)}/10
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
 
             <label className="pregrade-slider">
               <span>
@@ -571,19 +616,35 @@ export function CenteringWorkbench({
               />
             </label>
 
-            {activeCorner ? (
-              <p className="pregrade-center-tip">
-                Coin {CORNER_LABEL[activeCorner]} : aligne les traits jaunes sur les bords de la
-                carte (trou central = pixel du coin).
-              </p>
-            ) : (
-              <p className="pregrade-center-tip">
-                Maintiens un coin du cadre jaune : une loupe apparaît pour le placer précisément.
-              </p>
-            )}
+            {!embedded ? (
+              activeCorner ? (
+                <p className="pregrade-center-tip">
+                  Coin {CORNER_LABEL[activeCorner]} : aligne les traits jaunes sur les bords de la
+                  carte (trou central = pixel du coin).
+                </p>
+              ) : (
+                <p className="pregrade-center-tip">
+                  Maintiens un coin du cadre jaune : une loupe apparaît pour le placer précisément.
+                </p>
+              )
+            ) : null}
           </div>
         </div>
-      )}
+  )
+
+  if (embedded) {
+    return (
+      <div className="pregrade-center-embedded">
+        {head}
+        {body}
+      </div>
+    )
+  }
+
+  return (
+    <section className="pregrade-panel">
+      {head}
+      {body}
     </section>
   )
 }
