@@ -42,6 +42,10 @@ interface Props {
 
 type SortKey = 'value-desc' | 'value-asc' | 'name' | 'set' | 'number'
 
+/** Une page de classeur = 4 × 4 ; une double page ouverte = 32 cartes. */
+const BINDER_PAGE_SIZE = 16
+const BINDER_SPREAD_SIZE = BINDER_PAGE_SIZE * 2
+
 function money(n: number) {
   return new Intl.NumberFormat('fr-FR', {
     style: 'currency',
@@ -87,6 +91,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
   const [range, setRange] = useState<PriceRangeDays>(30)
   const [liveByKey, setLiveByKey] = useState<Record<string, CardmarketLiveStats | null>>({})
   const [chartLoading, setChartLoading] = useState(false)
+  const [spreadIndex, setSpreadIndex] = useState(0)
 
   const { breakdowns, ownedSlots, ownedTotal, ownedValue } = useMemo(() => {
     const breakdowns: SetBreakdown[] = []
@@ -217,6 +222,61 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     })
     return sorted
   }, [ownedSlots, query, sort, setFilter])
+
+  const spreadCount = Math.max(1, Math.ceil(visibleSlots.length / BINDER_SPREAD_SIZE))
+  const safeSpread = Math.min(spreadIndex, spreadCount - 1)
+
+  useEffect(() => {
+    setSpreadIndex(0)
+  }, [query, sort, setFilter])
+
+  useEffect(() => {
+    if (spreadIndex > spreadCount - 1) setSpreadIndex(Math.max(0, spreadCount - 1))
+  }, [spreadIndex, spreadCount])
+
+  const spreadSlots = useMemo(() => {
+    const start = safeSpread * BINDER_SPREAD_SIZE
+    return visibleSlots.slice(start, start + BINDER_SPREAD_SIZE)
+  }, [visibleSlots, safeSpread])
+
+  const leftPage = spreadSlots.slice(0, BINDER_PAGE_SIZE)
+  const rightPage = spreadSlots.slice(BINDER_PAGE_SIZE, BINDER_SPREAD_SIZE)
+
+  function renderBinderPage(slots: OwnedSlot[], pageLabel: string) {
+    const cells: Array<OwnedSlot | null> = [...slots]
+    while (cells.length < BINDER_PAGE_SIZE) cells.push(null)
+    return (
+      <div className="binder-page">
+        <div className="binder-page-label">{pageLabel}</div>
+        <div className="binder-page-grid">
+          {cells.map((slot, index) =>
+            slot ? (
+              <button
+                key={`${slot.setId}-${slot.card.id}-${slot.variant}`}
+                type="button"
+                className="binder-slot"
+                onClick={() => onOpenCard?.(slot.setId, slot.card)}
+                disabled={!onOpenCard}
+                title={`${slot.card.name} · ${formatPrice(slot.card, slot.variant)}`}
+              >
+                <img
+                  src={slot.card.imageSmall}
+                  alt=""
+                  loading="lazy"
+                />
+                <span className="binder-slot-meta">
+                  <strong>{slot.card.name}</strong>
+                  <em>{formatPrice(slot.card, slot.variant)}</em>
+                </span>
+              </button>
+            ) : (
+              <div key={`empty-${pageLabel}-${index}`} className="binder-slot is-empty" aria-hidden="true" />
+            ),
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <section className="estimate-page binder-page">
@@ -360,34 +420,40 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
               : 'Aucune carte ne correspond à ce filtre.'}
           </p>
         ) : (
-          <ul className="binder-list">
-            {visibleSlots.map((slot) => (
-              <li key={`${slot.setId}-${slot.card.id}-${slot.variant}`}>
-                <button
-                  type="button"
-                  className="binder-row"
-                  onClick={() => onOpenCard?.(slot.setId, slot.card)}
-                  disabled={!onOpenCard}
-                >
-                  <img
-                    src={slot.card.imageSmall}
-                    alt=""
-                    width={48}
-                    height={68}
-                    loading="lazy"
-                  />
-                  <div className="binder-row-meta">
-                    <strong>{slot.card.name}</strong>
-                    <span>
-                      {slot.setName} · #{slot.card.number}
-                      {slot.variant === 'reverse' ? ' · reverse' : ''}
-                    </span>
-                  </div>
-                  <em className="binder-row-price">{formatPrice(slot.card, slot.variant)}</em>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            <div className="binder-nav">
+              <button
+                type="button"
+                className="btn ghost"
+                disabled={safeSpread <= 0}
+                onClick={() => setSpreadIndex((n) => Math.max(0, n - 1))}
+              >
+                ← Page précédente
+              </button>
+              <span className="binder-nav-status">
+                Double page {safeSpread + 1} / {spreadCount}
+                <small>
+                  {' '}
+                  · cartes {safeSpread * BINDER_SPREAD_SIZE + 1}–
+                  {Math.min((safeSpread + 1) * BINDER_SPREAD_SIZE, visibleSlots.length)}
+                </small>
+              </span>
+              <button
+                type="button"
+                className="btn ghost"
+                disabled={safeSpread >= spreadCount - 1}
+                onClick={() => setSpreadIndex((n) => Math.min(spreadCount - 1, n + 1))}
+              >
+                Page suivante →
+              </button>
+            </div>
+
+            <div className="binder-book" aria-label="Classeur ouvert sur deux pages 4×4">
+              {renderBinderPage(leftPage, `Page ${safeSpread * 2 + 1}`)}
+              <div className="binder-spine" aria-hidden="true" />
+              {renderBinderPage(rightPage, `Page ${safeSpread * 2 + 2}`)}
+            </div>
+          </>
         )}
       </section>
     </section>
