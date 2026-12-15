@@ -116,12 +116,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
   )
 
   const centeringGrade = hasPhotos
-    ? Math.min(
-        frontMeasure.suggestedGrade,
-        backMeasure.suggestedGrade,
-        draft.centeringFront,
-        draft.centeringBack,
-      )
+    ? // Sous-note toujours calculée depuis les mesures (plus de saisie manuelle).
+      Math.min(frontMeasure.suggestedGrade, backMeasure.suggestedGrade)
     : null
 
   const estimatedGrade = hasPhotos

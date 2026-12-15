@@ -5393,16 +5393,16 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-frame-outer {
   fill: transparent;
-  stroke: rgba(240, 194, 75, 0.95);
+  stroke: var(--line-outer, #f0c24b);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
 
 .pregrade-frame-inner {
-  fill: rgba(61, 214, 198, 0.05);
-  stroke: rgba(61, 214, 198, 0.9);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 3;
+  fill: transparent;
+  stroke: var(--line-inner, #3dd6c6);
+  stroke-width: 2;
+  stroke-dasharray: 6 3;
   vector-effect: non-scaling-stroke;
 }
 
@@ -5453,8 +5453,8 @@ button.tile-set-label.is-link:hover {
 .pregrade-corner-loupe {
   position: absolute;
   z-index: 12;
-  width: 168px;
-  height: 168px;
+  width: 190px;
+  height: 190px;
   border-radius: 50%;
   border: 2px solid rgba(240, 194, 75, 0.95);
   box-shadow:
@@ -5521,7 +5521,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-corner-loupe-edge {
   fill: none;
-  stroke: #ffe14d;
+  stroke: var(--line-outer, #ffe14d);
   stroke-width: 1;
   stroke-linecap: butt;
 }
@@ -5554,13 +5554,8 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-center-controls {
   display: grid;
-  gap: 0.55rem;
+  gap: 0.65rem;
   align-content: start;
-  height: var(--pregrade-stage-h);
-  min-height: 380px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 0.2rem;
 }
 
 .pregrade-borders-box {
@@ -6699,4 +6694,176 @@ button.tile-set-label.is-link:hover {
   color: var(--muted);
   font-size: 0.8rem;
   line-height: 1.5;
+}
+
+/* Recadrage : rotation de la photo */
+.pregrade-crop-img {
+  transform-origin: center center;
+}
+
+.pregrade-rotate-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+}
+
+.pregrade-rotate-step {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.1rem;
+}
+
+.pregrade-crop-auto {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+/* Halo sombre sous les traits du cadre : lisibles sur une carte claire. */
+.pregrade-frame-halo {
+  fill: none;
+  stroke: rgba(5, 8, 12, 0.85);
+  stroke-width: 4.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Barre sous la photo : zoom, loupe, couleur des traits */
+.pregrade-stage-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(8, 12, 18, 0.6);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.pregrade-toolbar-zoom {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 180px;
+}
+
+.pregrade-toolbar-zoom em {
+  font-style: normal;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.pregrade-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pregrade-toolbar-group > span {
+  margin-right: 2px;
+}
+
+.pregrade-toolbar-group button {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pregrade-toolbar-group button.is-on {
+  border-color: var(--gold);
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.pregrade-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.pregrade-swatch i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+/* Mesure lisible d'un coup d'œil */
+.pregrade-ratio-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.pregrade-ratio-grid small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pregrade-ratio-grid strong {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pregrade-ratio-grade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+}
+
+.pregrade-ratio-grade b {
+  color: var(--mint);
+}
+
+.pregrade-ratio-grade span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* Bordures : une ligne par côté, réglage fin au dixième de pourcent */
+.pregrade-border-row {
+  display: grid;
+  grid-template-columns: 52px 36px minmax(0, 1fr) 36px 56px;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.pregrade-border-row em {
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.pregrade-step-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.pregrade-step-btn:hover {
+  border-color: var(--gold);
 }

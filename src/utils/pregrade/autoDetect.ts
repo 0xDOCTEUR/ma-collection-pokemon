@@ -272,6 +272,48 @@ function detectInset(
   return clampInset(median(found))
 }
 
+export interface CardOutline {
+  /** Inclinaison de la carte en degrés (positif = penchée dans le sens horaire). */
+  tiltDeg: number
+  /** Centre de la carte, en pixels de la photo d'origine. */
+  center: { x: number; y: number }
+  /** Hauteur de la carte, en pixels de la photo d'origine. */
+  height: number
+}
+
+/**
+ * Repère la carte sur une photo brute (avant recadrage) : inclinaison, centre
+ * et taille. Sert au redressement automatique. null = carte introuvable.
+ */
+export async function detectCardOutline(imageSrc: string): Promise<CardOutline | null> {
+  try {
+    const img = await loadImage(imageSrc)
+    const px = new Pixels(img)
+    const frame = detectOuterFrame(px)
+    if (!frame) return null
+    const W = img.naturalWidth
+    const H = img.naturalHeight
+    const P = (p: FramePoint) => ({ x: p.x * W, y: p.y * H })
+    const tl = P(frame.tl)
+    const tr = P(frame.tr)
+    const br = P(frame.br)
+    const bl = P(frame.bl)
+    const deg = (a: number) => (a * 180) / Math.PI
+    const top = deg(Math.atan2(tr.y - tl.y, tr.x - tl.x))
+    const bottom = deg(Math.atan2(br.y - bl.y, br.x - bl.x))
+    const left = deg(Math.atan2(bl.y - tl.y, bl.x - tl.x)) - 90
+    const right = deg(Math.atan2(br.y - tr.y, br.x - tr.x)) - 90
+    const tiltDeg = (top + bottom + left + right) / 4
+    return {
+      tiltDeg,
+      center: { x: (tl.x + tr.x + br.x + bl.x) / 4, y: (tl.y + tr.y + br.y + bl.y) / 4 },
+      height: (Math.hypot(bl.x - tl.x, bl.y - tl.y) + Math.hypot(br.x - tr.x, br.y - tr.y)) / 2,
+    }
+  } catch {
+    return null
+  }
+}
+
 export async function detectCentering(imageSrc: string): Promise<AutoDetectResult> {
   try {
     const img = await loadImage(imageSrc)

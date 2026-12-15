@@ -8,6 +8,7 @@ import {
 import {
   clampInset,
   cloneFrame,
+  formatRatio,
   frameToSvgPath,
   frameToSvgPoints,
   innerFrameCorners,
@@ -16,7 +17,6 @@ import {
   setFrameCorner,
   type FrameCornerKey,
 } from '../../utils/pregrade/centering'
-import { formatGrade, GRADE_STEPS } from '../../utils/pregrade/scoring'
 import type {
   BorderInsets,
   FrameCorners,
@@ -44,8 +44,38 @@ interface Props {
 const ZOOM_MIN = 0.25
 const ZOOM_MAX = 8
 const CORNER_HIT_PX = 44
-const LOUPE_ZOOM = 3.4
-const LOUPE_SIZE = 168
+/** Grossissements proposés pour la loupe (2× par défaut : on voit tout l'angle). */
+const LOUPE_ZOOMS = [1.5, 2, 3, 4] as const
+const LOUPE_SIZE = 190
+
+/** Couleurs des traits : bord de la carte / bord de l'illustration. */
+const LINE_THEMES = [
+  { id: 'classic', label: 'Jaune et cyan', outer: '#f0c24b', inner: '#3dd6c6' },
+  { id: 'magenta', label: 'Magenta et vert', outer: '#ff3df2', inner: '#39ff6a' },
+  { id: 'red', label: 'Rouge et jaune', outer: '#ff3030', inner: '#ffe14d' },
+  { id: 'mono', label: 'Blanc et noir', outer: '#ffffff', inner: '#111111' },
+] as const
+type LineThemeId = (typeof LINE_THEMES)[number]['id']
+const LINE_THEME_KEY = 'pokedoc-pregrade-line-theme'
+const LOUPE_ZOOM_KEY = 'pokedoc-pregrade-loupe-zoom'
+
+function readPref<T>(key: string, allowed: readonly T[], fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    const found = allowed.find((v) => String(v) === raw)
+    return found ?? fallback
+  } catch {
+    return fallback
+  }
+}
+
+function writePref(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, String(value))
+  } catch {
+    /* préférence non mémorisée */
+  }
+}
 const LOUPE_GAP_PX = 8
 const CORNER_DRAG_SCALE = 1 / 3
 const STAGE_PAD = 16
@@ -182,10 +212,8 @@ export function CenteringWorkbench({
   image,
   insets,
   frame,
-  grade,
   onInsetsChange,
   onFrameChange,
-  onGradeChange,
   embedded = false,
   showMeasures = true,
 }: Props) {
@@ -196,6 +224,17 @@ export function CenteringWorkbench({
   const [stageSize, setStageSize] = useState({ w: 1, h: 1 })
   const [naturalSize, setNaturalSize] = useState({ w: 0, h: 0 })
   const [helpOpen, setHelpOpen] = useState(false)
+  const [loupeZoom, setLoupeZoom] = useState<number>(() =>
+    readPref(LOUPE_ZOOM_KEY, LOUPE_ZOOMS as readonly number[], 2),
+  )
+  const [lineThemeId, setLineThemeId] = useState<LineThemeId>(() =>
+    readPref(
+      LINE_THEME_KEY,
+      LINE_THEMES.map((t) => t.id),
+      'classic' as LineThemeId,
+    ),
+  )
+  const lineTheme = LINE_THEMES.find((t) => t.id === lineThemeId) ?? LINE_THEMES[0]
 
   const stageRef = useRef<HTMLDivElement>(null)
   const photoBoxRef = useRef<HTMLDivElement>(null)
@@ -421,7 +460,11 @@ export function CenteringWorkbench({
               ref={stageRef}
               className={activeCorner ? 'pregrade-stage is-corner-drag' : 'pregrade-stage'}
               onPointerDown={onPointerDown}
-              style={{ ['--stage-zoom' as string]: String(zoom) }}
+              style={{
+                ['--stage-zoom' as string]: String(zoom),
+                ['--line-outer' as string]: lineTheme.outer,
+                ['--line-inner' as string]: lineTheme.inner,
+              }}
             >
               <div
                 className="pregrade-stage-art"
@@ -445,7 +488,10 @@ export function CenteringWorkbench({
                       fillRule="evenodd"
                       d={`M0 0 H100 V100 H0 Z ${outerPath}`}
                     />
+                    {/* Liseré sombre sous chaque trait : visible sur toutes les couleurs de carte. */}
+                    <polygon className="pregrade-frame-halo" points={outerPoints} />
                     <polygon className="pregrade-frame-outer" points={outerPoints} />
+                    <polygon className="pregrade-frame-halo" points={innerPoints} />
                     <polygon className="pregrade-frame-inner" points={innerPoints} />
                   </svg>
 
@@ -479,7 +525,7 @@ export function CenteringWorkbench({
                     style={{
                       width: photoSize.w,
                       height: photoSize.h,
-                      transform: `translate(${LOUPE_SIZE / 2 - liveFrame[activeCorner].x * photoSize.w * LOUPE_ZOOM}px, ${LOUPE_SIZE / 2 - liveFrame[activeCorner].y * photoSize.h * LOUPE_ZOOM}px) scale(${LOUPE_ZOOM})`,
+                      transform: `translate(${LOUPE_SIZE / 2 - liveFrame[activeCorner].x * photoSize.w * loupeZoom}px, ${LOUPE_SIZE / 2 - liveFrame[activeCorner].y * photoSize.h * loupeZoom}px) scale(${loupeZoom})`,
                     }}
                   >
                     <div className="pregrade-photo-box is-loupe" style={{ width: '100%', height: '100%' }}>
@@ -521,48 +567,90 @@ export function CenteringWorkbench({
                     ))}
                   </svg>
                   <span className="pregrade-corner-loupe-label">
-                    {CORNER_LABEL[activeCorner]} · {LOUPE_ZOOM}×
+                    {CORNER_LABEL[activeCorner]} · {loupeZoom.toLocaleString('fr-FR')}×
                   </span>
                 </div>
               ) : null}
+            </div>
+
+            <div className="pregrade-stage-toolbar">
+              <label className="pregrade-toolbar-zoom">
+                <span>
+                  Zoom <em>{zoom.toFixed(1)}×</em>
+                </span>
+                <input
+                  type="range"
+                  min={ZOOM_MIN}
+                  max={ZOOM_MAX}
+                  step={0.01}
+                  value={zoom}
+                  onChange={(e) => setZoom(clampZoom(Number(e.target.value)))}
+                  aria-label="Zoom de la photo"
+                />
+              </label>
+              <div className="pregrade-toolbar-group" role="group" aria-label="Grossissement de la loupe">
+                <span>Loupe</span>
+                {LOUPE_ZOOMS.map((z) => (
+                  <button
+                    key={z}
+                    type="button"
+                    className={loupeZoom === z ? 'is-on' : undefined}
+                    aria-pressed={loupeZoom === z}
+                    onClick={() => {
+                      setLoupeZoom(z)
+                      writePref(LOUPE_ZOOM_KEY, z)
+                    }}
+                  >
+                    {z.toLocaleString('fr-FR')}×
+                  </button>
+                ))}
+              </div>
+              <div className="pregrade-toolbar-group" role="group" aria-label="Couleur des traits">
+                <span>Traits</span>
+                {LINE_THEMES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`pregrade-swatch${lineThemeId === t.id ? ' is-on' : ''}`}
+                    aria-pressed={lineThemeId === t.id}
+                    aria-label={t.label}
+                    title={t.label}
+                    onClick={() => {
+                      setLineThemeId(t.id)
+                      writePref(LINE_THEME_KEY, t.id)
+                    }}
+                  >
+                    <i style={{ background: t.outer }} />
+                    <i style={{ background: t.inner }} />
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           <div className="pregrade-center-controls">
             {showMeasures ? (
               <div className="pregrade-ratio-card">
-                <span className="stat-label">Mesure</span>
-                <strong>{measure.label}</strong>
-                <small>Sous-note proposée : {measure.suggestedGrade}/10</small>
-                <div className="pregrade-inline-actions">
-                  <button
-                    type="button"
-                    className="btn primary"
-                    onClick={() => onGradeChange(measure.suggestedGrade)}
-                  >
-                    Appliquer {measure.suggestedGrade}
-                  </button>
-                  <button type="button" className="btn ghost" onClick={resetView}>
-                    Recentrer
-                  </button>
-                  <button type="button" className="btn ghost" onClick={resetFrame}>
-                    Cadre initial
-                  </button>
+                <span className="stat-label">Mesure {side === 'front' ? 'recto' : 'verso'}</span>
+                <div className="pregrade-ratio-grid">
+                  <div>
+                    <small>Gauche / droite</small>
+                    <strong>{formatRatio(measure.lr)}</strong>
+                  </div>
+                  <div>
+                    <small>Haut / bas</small>
+                    <strong>{formatRatio(measure.tb)}</strong>
+                  </div>
                 </div>
+                <p className="pregrade-ratio-grade">
+                  Sous-note centrage : <b>{measure.suggestedGrade}/10</b>
+                  <span>calculée automatiquement (seuils PSA)</span>
+                </p>
               </div>
-            ) : (
-              <div className="pregrade-inline-actions">
-                <button type="button" className="btn ghost" onClick={resetView}>
-                  Recentrer
-                </button>
-                <button type="button" className="btn ghost" onClick={resetFrame}>
-                  Cadre initial
-                </button>
-              </div>
-            )}
+            ) : null}
 
             <div className="pregrade-borders-box">
-              <span className="stat-label">Bordures de la carte</span>
+              <span className="stat-label">Bordures de l’illustration</span>
               {(
                 [
                   ['left', 'Gauche'],
@@ -571,63 +659,46 @@ export function CenteringWorkbench({
                   ['bottom', 'Bas'],
                 ] as const
               ).map(([key, label]) => (
-                <label key={key} className="pregrade-slider">
-                  <span>
-                    {label}
-                    <em>{(insets[key] * 100).toFixed(1)}%</em>
-                  </span>
+                <div key={key} className="pregrade-border-row">
+                  <span>{label}</span>
+                  <button
+                    type="button"
+                    className="pregrade-step-btn"
+                    aria-label={`Réduire la bordure ${label.toLowerCase()}`}
+                    onClick={() => setInset(key, insets[key] - 0.001)}
+                  >
+                    −
+                  </button>
                   <input
                     type="range"
                     min={1}
-                    max={35}
+                    max={20}
                     step={0.1}
                     value={insets[key] * 100}
                     onChange={(e) => setInset(key, Number(e.target.value) / 100)}
+                    aria-label={`Bordure ${label.toLowerCase()}`}
                   />
-                </label>
+                  <button
+                    type="button"
+                    className="pregrade-step-btn"
+                    aria-label={`Agrandir la bordure ${label.toLowerCase()}`}
+                    onClick={() => setInset(key, insets[key] + 0.001)}
+                  >
+                    +
+                  </button>
+                  <em>{(insets[key] * 100).toFixed(1)} %</em>
+                </div>
               ))}
             </div>
 
-            {showMeasures ? (
-              <label className="pregrade-field">
-                Sous-note centrage ({side === 'front' ? 'recto' : 'verso'})
-                <select value={grade} onChange={(e) => onGradeChange(Number(e.target.value))}>
-                  {GRADE_STEPS.map((n) => (
-                    <option key={n} value={n}>
-                      {formatGrade(n)}/10
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-
-            <label className="pregrade-slider">
-              <span>
-                Zoom
-                <em>{zoom.toFixed(2)}×</em>
-              </span>
-              <input
-                type="range"
-                min={ZOOM_MIN}
-                max={ZOOM_MAX}
-                step={0.01}
-                value={zoom}
-                onChange={(e) => setZoom(clampZoom(Number(e.target.value)))}
-              />
-            </label>
-
-            {!embedded ? (
-              activeCorner ? (
-                <p className="pregrade-center-tip">
-                  Coin {CORNER_LABEL[activeCorner]} : aligne les traits jaunes sur les bords de la
-                  carte (trou central = pixel du coin).
-                </p>
-              ) : (
-                <p className="pregrade-center-tip">
-                  Maintiens un coin du cadre jaune : une loupe apparaît pour le placer précisément.
-                </p>
-              )
-            ) : null}
+            <div className="pregrade-inline-actions">
+              <button type="button" className="btn ghost" onClick={resetView}>
+                Recentrer la vue
+              </button>
+              <button type="button" className="btn ghost" onClick={resetFrame}>
+                Cadre initial
+              </button>
+            </div>
           </div>
         </div>
   )

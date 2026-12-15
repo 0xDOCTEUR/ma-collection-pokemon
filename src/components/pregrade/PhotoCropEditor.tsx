@@ -4,6 +4,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import { detectCardOutline } from '../../utils/pregrade/autoDetect'
 
 interface Props {
   source: string
@@ -29,6 +30,10 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
   const [stageSize, setStageSize] = useState({ w: 640, h: 480 })
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
+  /** Rotation de la photo en degrés (positif = sens horaire). */
+  const [rotation, setRotation] = useState(0)
+  const [autoMsg, setAutoMsg] = useState<string | null>(null)
+  const autoTriedRef = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const dragRef = useRef<{
@@ -125,7 +130,55 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
   function resetView() {
     setZoom(1)
     setPan({ x: 0, y: 0 })
+    setRotation(0)
+    setAutoMsg(null)
   }
+
+  function clampRotation(value: number): number {
+    return Math.round(Math.min(20, Math.max(-20, value)) * 10) / 10
+  }
+
+  /**
+   * Redressement automatique : on repère la carte sur la photo, on annule son
+   * inclinaison, puis on la centre dans le cadre avec une petite marge de fond
+   * tout autour (utile ensuite pour détecter les bords au centrage).
+   */
+  async function autoStraighten() {
+    if (natural.w <= 0 || stageSize.w <= 0) return
+    setAutoMsg('Recherche de la carte…')
+    const outline = await detectCardOutline(source)
+    if (!outline) {
+      setAutoMsg(
+        'Carte introuvable automatiquement. Fais-la pivoter et place-la à la main (un fond uni et sombre aide beaucoup).',
+      )
+      return
+    }
+    const rot = clampRotation(-outline.tiltDeg)
+    const targetZoom = Math.min(5, Math.max(0.5, (cropH * 0.9) / (outline.height * fit)))
+    const scale = fit * targetZoom
+    const rad = (rot * Math.PI) / 180
+    const ox = (outline.center.x - natural.w / 2) * scale
+    const oy = (outline.center.y - natural.h / 2) * scale
+    setRotation(rot)
+    setZoom(Math.round(targetZoom * 100) / 100)
+    setPan({
+      x: Math.round(-(ox * Math.cos(rad) - oy * Math.sin(rad))),
+      y: Math.round(-(ox * Math.sin(rad) + oy * Math.cos(rad))),
+    })
+    setAutoMsg(
+      Math.abs(rot) >= 0.1
+        ? `Carte redressée de ${Math.abs(rot).toLocaleString('fr-FR')}° et centrée. Ajuste si besoin.`
+        : 'Carte déjà droite, centrée dans le cadre. Ajuste si besoin.',
+    )
+  }
+
+  // Redressement automatique une fois, à l'ouverture.
+  useEffect(() => {
+    if (autoTriedRef.current || natural.w <= 0 || stageSize.w <= 0) return
+    autoTriedRef.current = true
+    void autoStraighten()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [natural.w, stageSize.w])
 
   async function confirm() {
     if (natural.w <= 0 || natural.h <= 0) return
@@ -133,17 +186,6 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
     setError(null)
     try {
       const img = await loadImage(source)
-      // Fenêtre de crop → coords image
-      const sx = ((cropLeft - imgLeft) / dispW) * natural.w
-      const sy = ((cropTop - imgTop) / dispH) * natural.h
-      const sw = (cropW / dispW) * natural.w
-      const sh = (cropH / dispH) * natural.h
-
-      const x = Math.max(0, Math.min(natural.w - 1, sx))
-      const y = Math.max(0, Math.min(natural.h - 1, sy))
-      const w = Math.max(1, Math.min(natural.w - x, sw))
-      const h = Math.max(1, Math.min(natural.h - y, sh))
-
       const outW = 1000
       const outH = Math.round(outW / CARD_RATIO)
       const canvas = document.createElement('canvas')
@@ -153,7 +195,17 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
       if (!ctx) throw new Error('Canvas indisponible.')
       ctx.fillStyle = '#0a0e14'
       ctx.fillRect(0, 0, outW, outH)
-      ctx.drawImage(img, x, y, w, h, 0, 0, outW, outH)
+      // On rejoue exactement l'affichage : photo tournée autour de son centre,
+      // vue à travers le cadre jaune.
+      const k = outW / cropW
+      const dx = imgLeft + dispW / 2 - (cropLeft + cropW / 2)
+      const dy = imgTop + dispH / 2 - (cropTop + cropH / 2)
+      ctx.imageSmoothingQuality = 'high'
+      ctx.translate(outW / 2, outH / 2)
+      ctx.scale(k, k)
+      ctx.translate(dx, dy)
+      ctx.rotate((rotation * Math.PI) / 180)
+      ctx.drawImage(img, -dispW / 2, -dispH / 2, dispW, dispH)
       onConfirm(canvas.toDataURL('image/jpeg', 0.92))
     } catch {
       setError('Recadrage impossible. Réessaie.')
@@ -169,7 +221,10 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
           <div>
             <p className="stat-label">Recadrage</p>
             <h3>{title}</h3>
-            <p>Place la carte dans le cadre jaune. Molette = zoom, glisser = déplacer.</p>
+            <p>
+              La carte est redressée et centrée automatiquement. Ajuste si besoin : molette = zoom,
+              glisser = déplacer, curseur Rotation pour la remettre droite.
+            </p>
           </div>
           <button type="button" className="btn ghost" onClick={onCancel} disabled={busy}>
             Annuler
@@ -195,6 +250,7 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
                 height: dispH,
                 left: imgLeft,
                 top: imgTop,
+                transform: rotation ? `rotate(${rotation}deg)` : undefined,
               }}
             />
           ) : (
@@ -228,9 +284,51 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
               onChange={(e) => setZoom(Number(e.target.value))}
             />
           </label>
+          <div className="pregrade-slider pregrade-rotate">
+            <span>
+              Rotation
+              <em>{rotation.toLocaleString('fr-FR', { minimumFractionDigits: 1 })}°</em>
+            </span>
+            <div className="pregrade-rotate-row">
+              <button
+                type="button"
+                className="btn ghost pregrade-rotate-step"
+                aria-label="Tourner de 0,1 degré vers la gauche"
+                onClick={() => setRotation((r) => clampRotation(r - 0.1))}
+              >
+                ↺
+              </button>
+              <input
+                type="range"
+                min={-20}
+                max={20}
+                step={0.1}
+                value={rotation}
+                onChange={(e) => setRotation(clampRotation(Number(e.target.value)))}
+                aria-label="Rotation de la photo"
+              />
+              <button
+                type="button"
+                className="btn ghost pregrade-rotate-step"
+                aria-label="Tourner de 0,1 degré vers la droite"
+                onClick={() => setRotation((r) => clampRotation(r + 0.1))}
+              >
+                ↻
+              </button>
+            </div>
+          </div>
+          {autoMsg ? <p className="pregrade-crop-auto">{autoMsg}</p> : null}
           <div className="pregrade-inline-actions">
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => void autoStraighten()}
+              disabled={busy || natural.w <= 0}
+            >
+              Redresser automatiquement
+            </button>
             <button type="button" className="btn ghost" onClick={resetView} disabled={busy}>
-              Recentrer
+              Réinitialiser
             </button>
             <button
               type="button"
