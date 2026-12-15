@@ -4,6 +4,8 @@ import {
   euroValue,
   formatCardmarketPrice,
   formatPrice,
+  tcgEuroValue,
+  formatTcgPrice,
 } from '../api/pokemon'
 import {
   parseListItemKey,
@@ -102,7 +104,7 @@ export function CustomLists({
   const alreadyOwnedCount = selectedEntries.length - searchEntries.length
 
   const selectedValue = useMemo(
-    () => selectedEntries.reduce((sum, e) => sum + euroValue(e.card, e.variant), 0),
+    () => selectedEntries.reduce((sum, e) => sum + tcgEuroValue(e.card, e.variant), 0),
     [selectedEntries],
   )
   const selectedCardmarketValue = useMemo(
@@ -110,7 +112,7 @@ export function CustomLists({
     [selectedEntries],
   )
   const toBuyValue = useMemo(
-    () => searchEntries.reduce((sum, e) => sum + euroValue(e.card, e.variant), 0),
+    () => searchEntries.reduce((sum, e) => sum + tcgEuroValue(e.card, e.variant), 0),
     [searchEntries],
   )
 
@@ -190,7 +192,7 @@ export function CustomLists({
           name: `${entry.card.name}${entry.setName ? ` · ${entry.setName}` : ''}`,
           variantLabel: entry.variant === 'reverse' ? 'Reverse' : 'Normale',
           rarity: entry.card.rarity,
-          tcgPrice: formatPrice(entry.card, entry.variant),
+          tcgPrice: formatTcgPrice(entry.card, entry.variant),
           cardmarketPrice: formatCardmarketPrice(entry.card, entry.variant),
           imageUrl: entry.card.imageSmall,
         })),

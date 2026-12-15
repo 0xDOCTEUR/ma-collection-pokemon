@@ -85,31 +85,75 @@ export function formatPrices(prices: CardPrices): string {
   return '—'
 }
 
-export function formatPrice(card: PokemonCard, variant: CardVariant = 'normal'): string {
-  return formatPrices(pricesFor(card, variant))
-}
-
-export function formatCardmarketPrice(
-  card: PokemonCard,
-  variant: CardVariant = 'normal',
-): string {
-  return formatPrices(cardmarketPricesFor(card, variant))
-}
-
-/** Côte TCGPlayer convertie en euros (estimation actuelle de l’appli). */
-export function euroValue(card: PokemonCard, variant: CardVariant = 'normal'): number {
+/** Côte TCGplayer (marché américain) en euros, telle quelle. */
+export function tcgEuroValue(card: PokemonCard, variant: CardVariant = 'normal'): number {
   const prices = pricesFor(card, variant)
   if (prices.eur != null) return prices.eur
   if (prices.usd != null) return prices.usd * 0.92
   return 0
 }
 
-/** Côte Cardmarket en euros (tendance du marché européen). */
+export function formatTcgPrice(card: PokemonCard, variant: CardVariant = 'normal'): string {
+  return formatPrices(pricesFor(card, variant))
+}
+
+/**
+ * Côte Cardmarket (marché européen) en euros, seulement si elle est cohérente.
+ * Certaines cartes rares sont associées par erreur à leur version commune
+ * côté Cardmarket (ex. Méga-Rayquaza-ex Illustration spéciale rare de me06 à
+ * 3,15 € pour 269 € chez TCGplayer) : au-delà d'un écart de 4× avec TCGplayer,
+ * on considère la côte Cardmarket comme fausse.
+ */
+export function reliableCardmarketEur(
+  card: PokemonCard,
+  variant: CardVariant = 'normal',
+): number | null {
+  const cm = cardmarketPricesFor(card, variant).eur
+  if (cm == null || !Number.isFinite(cm) || cm <= 0) return null
+  const tcg = tcgEuroValue(card, variant)
+  if (tcg >= 2 && (cm < tcg / 4 || cm > tcg * 4)) return null
+  return cm
+}
+
+/**
+ * Côte principale du site : Cardmarket (prix européens) quand elle existe et
+ * qu'elle est cohérente, sinon TCGplayer converti en euros.
+ */
+export function euroValue(card: PokemonCard, variant: CardVariant = 'normal'): number {
+  return reliableCardmarketEur(card, variant) ?? tcgEuroValue(card, variant)
+}
+
+/** Source de la côte principale, pour l'indiquer à l'écran. */
+export function priceSource(
+  card: PokemonCard,
+  variant: CardVariant = 'normal',
+): 'cardmarket' | 'tcgplayer' | null {
+  if (reliableCardmarketEur(card, variant) != null) return 'cardmarket'
+  return tcgEuroValue(card, variant) > 0 ? 'tcgplayer' : null
+}
+
+export function formatPrice(card: PokemonCard, variant: CardVariant = 'normal'): string {
+  const cm = reliableCardmarketEur(card, variant)
+  if (cm != null) return formatPrices({ eur: cm, usd: null, source: 'cardmarket', updatedAt: null })
+  return formatTcgPrice(card, variant)
+}
+
+export function formatCardmarketPrice(
+  card: PokemonCard,
+  variant: CardVariant = 'normal',
+): string {
+  const cm = reliableCardmarketEur(card, variant)
+  return cm != null
+    ? formatPrices({ eur: cm, usd: null, source: 'cardmarket', updatedAt: null })
+    : '—'
+}
+
+/** Côte Cardmarket en euros (0 si absente ou incohérente). */
 export function cardmarketEuroValue(
   card: PokemonCard,
   variant: CardVariant = 'normal',
 ): number {
-  return cardmarketPricesFor(card, variant).eur ?? 0
+  return reliableCardmarketEur(card, variant) ?? 0
 }
 
 /** Moyennes Cardmarket live via TCGdex (avg1 / avg7 / avg30 / tendance). */

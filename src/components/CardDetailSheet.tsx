@@ -3,7 +3,8 @@ import {
   fetchCardmarketLive,
   formatCardmarketPrice,
   formatEuro,
-  formatPrice,
+  formatTcgPrice,
+  tcgEuroValue,
 } from '../api/pokemon'
 import type {
   CardmarketLiveStats,
@@ -74,6 +75,15 @@ export function CardDetailSheet({
   const titleId = useId()
   const [range, setRange] = useState<PriceRangeDays>(30)
   const [stats, setStats] = useState<CardmarketLiveStats | null>(null)
+  // Côte Cardmarket en direct, écartée si elle contredit TCGplayer de plus de 4×
+  // (carte rare associée par erreur à sa version commune).
+  const liveCardmarket = (() => {
+    const v = stats ? (stats.trend ?? stats.avg1 ?? stats.avg7) : null
+    if (v == null || !Number.isFinite(v) || v <= 0) return null
+    const tcg = tcgEuroValue(card, 'normal')
+    if (tcg >= 2 && (v < tcg / 4 || v > tcg * 4)) return null
+    return v
+  })()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [zoomOpen, setZoomOpen] = useState(false)
@@ -262,16 +272,16 @@ export function CardDetailSheet({
             <div className="card-sheet-prices">
               <div>
                 <span className="stat-label">TCGPlayer</span>
-                <strong>{formatPrice(card, 'normal')}</strong>
+                <strong>{formatTcgPrice(card, 'normal')}</strong>
                 {card.hasReverse && (
-                  <small>Reverse {formatPrice(card, 'reverse')}</small>
+                  <small>Reverse {formatTcgPrice(card, 'reverse')}</small>
                 )}
               </div>
               <div>
                 <span className="stat-label">Cardmarket</span>
                 <strong>
-                  {stats
-                    ? formatEuro(stats.trend ?? stats.avg1 ?? stats.avg7)
+                  {liveCardmarket != null
+                    ? formatEuro(liveCardmarket)
                     : formatCardmarketPrice(card, 'normal')}
                 </strong>
                 {card.hasReverse && (
