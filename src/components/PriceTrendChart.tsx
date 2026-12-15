@@ -10,10 +10,8 @@ interface Props {
   points: PriceHistoryPoint[]
   range: PriceRangeDays
   onRangeChange: (range: PriceRangeDays) => void
-  /** Titre au-dessus de la courbe (défaut : cote Cardmarket). */
   title?: string
   emptyLabel?: string
-  /** Graphique plus bas, pour le classeur. */
   compact?: boolean
 }
 
@@ -27,9 +25,6 @@ function formatShortDate(iso: string): string {
 
 function formatAxisEuro(value: number): string {
   const abs = Math.abs(value)
-  if (abs >= 1000) {
-    return `${Math.round(value).toLocaleString('fr-FR')}`
-  }
   if (abs >= 100) return Math.round(value).toLocaleString('fr-FR')
   if (abs >= 10) {
     return value.toLocaleString('fr-FR', {
@@ -41,6 +36,26 @@ function formatAxisEuro(value: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
+}
+
+function parseDay(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return 0
+  return Date.UTC(y, m - 1, d)
+}
+
+function daysAgoIso(days: number): string {
+  const d = new Date()
+  d.setHours(12, 0, 0, 0)
+  d.setDate(d.getDate() - days)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function todayIso(): string {
+  return daysAgoIso(0)
 }
 
 function rangeLabel(days: PriceRangeDays): string {
@@ -55,48 +70,68 @@ export function PriceTrendChart({
   emptyLabel = 'Pas encore de moyenne Cardmarket pour cette carte.',
   compact = false,
 }: Props) {
-  const width = 640
-  const height = compact ? 132 : 168
-  const pad = { top: 12, right: 16, bottom: 24, left: 48 }
+  const width = 720
+  const height = compact ? 200 : 220
+  const pad = { top: 14, right: 18, bottom: 28, left: 52 }
   const innerW = width - pad.left - pad.right
   const innerH = height - pad.top - pad.bottom
 
   const svgRef = useRef<SVGSVGElement>(null)
   const [hoverIndex, setHoverIndex] = useState<number | null>(null)
 
+  const rangeStart = daysAgoIso(range)
+  const rangeEnd = todayIso()
+  const t0 = parseDay(rangeStart)
+  const t1 = parseDay(rangeEnd)
+  const spanMs = Math.max(t1 - t0, 24 * 60 * 60 * 1000)
+
   const values = points.map((p) => p.value)
   const minV = values.length ? Math.min(...values) : 0
   const maxV = values.length ? Math.max(...values) : 1
   const span = Math.max(maxV - minV, Math.max(maxV, 0.05) * 0.12, 0.02)
-  const yMin = Math.max(0, minV - span * 0.15)
-  const yMax = maxV + span * 0.15
+  const yMin = Math.max(0, minV - span * 0.18)
+  const yMax = maxV + span * 0.18
 
-  const xAt = (i: number) =>
-    pad.left + (points.length <= 1 ? innerW / 2 : (i / (points.length - 1)) * innerW)
+  const xAtDate = (iso: string) => {
+    const t = parseDay(iso)
+    const ratio = Math.min(1, Math.max(0, (t - t0) / spanMs))
+    return pad.left + ratio * innerW
+  }
   const yAt = (v: number) => pad.top + ((yMax - v) / (yMax - yMin || 1)) * innerH
 
   const line =
     points.length > 1
-      ? points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i)} ${yAt(p.value)}`).join(' ')
+      ? points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xAtDate(p.date)} ${yAt(p.value)}`).join(' ')
       : ''
 
   const area =
     points.length > 1
-      ? `${line} L ${xAt(points.length - 1)} ${pad.top + innerH} L ${xAt(0)} ${pad.top + innerH} Z`
+      ? `${line} L ${xAtDate(points[points.length - 1]!.date)} ${pad.top + innerH} L ${xAtDate(points[0]!.date)} ${pad.top + innerH} Z`
       : ''
 
   const ticks = [yMin, (yMin + yMax) / 2, yMax]
   const hasApprox = points.some((p) => !p.recorded)
   const hoverPoint = hoverIndex != null ? points[hoverIndex] : null
 
+  const dataSpanDays =
+    points.length >= 2
+      ? Math.max(
+          1,
+          Math.round(
+            (parseDay(points[points.length - 1]!.date) - parseDay(points[0]!.date)) /
+              (24 * 60 * 60 * 1000),
+          ),
+        )
+      : 0
+
   let tooltipStyle: { left: string; top: string; transform: string } | undefined
   if (hoverIndex != null && hoverPoint) {
-    const xPct = (xAt(hoverIndex) / width) * 100
+    const xPct = (xAtDate(hoverPoint.date) / width) * 100
     const yPct = (yAt(hoverPoint.value) / height) * 100
     const alignLeft = xPct > 70
     tooltipStyle = {
       left: `${xPct}%`,
-      top: `${Math.max(6, yPct - 4)}%`,
+      top: `${Math.max(8, yPct - 4)}%`,
       transform: alignLeft ? 'translate(-100%, -100%)' : 'translate(0, -100%)',
     }
   }
@@ -107,10 +142,16 @@ export function PriceTrendChart({
     const rect = svg.getBoundingClientRect()
     if (rect.width <= 0) return null
     const localX = ((clientX - rect.left) / rect.width) * width
-    if (points.length === 1) return 0
-    const t = (localX - pad.left) / innerW
-    const i = Math.round(t * (points.length - 1))
-    return Math.max(0, Math.min(points.length - 1, i))
+    let best = 0
+    let bestDist = Infinity
+    for (let i = 0; i < points.length; i += 1) {
+      const dist = Math.abs(xAtDate(points[i]!.date) - localX)
+      if (dist < bestDist) {
+        bestDist = dist
+        best = i
+      }
+    }
+    return best
   }
 
   function onPointerMove(event: ReactPointerEvent<SVGSVGElement>) {
@@ -155,7 +196,7 @@ export function PriceTrendChart({
               ref={svgRef}
               className="price-chart-svg"
               viewBox={`0 0 ${width} ${height}`}
-              preserveAspectRatio="none"
+              preserveAspectRatio="xMidYMid meet"
               role="img"
               aria-label={`Courbe sur ${rangeLabel(range)}. Survole pour voir la valeur.`}
               onPointerMove={onPointerMove}
@@ -193,14 +234,14 @@ export function PriceTrendChart({
               {hoverIndex != null && hoverPoint && (
                 <g className="price-chart-hover" pointerEvents="none">
                   <line
-                    x1={xAt(hoverIndex)}
-                    x2={xAt(hoverIndex)}
+                    x1={xAtDate(hoverPoint.date)}
+                    x2={xAtDate(hoverPoint.date)}
                     y1={pad.top}
                     y2={pad.top + innerH}
                     className="price-chart-cross"
                   />
                   <circle
-                    cx={xAt(hoverIndex)}
+                    cx={xAtDate(hoverPoint.date)}
                     cy={yAt(hoverPoint.value)}
                     r={5.5}
                     className="price-chart-dot active"
@@ -209,33 +250,39 @@ export function PriceTrendChart({
               )}
 
               {points.map((p, i) => (
-                <g key={`${p.date}-${i}`}>
-                  <circle
-                    cx={xAt(i)}
-                    cy={yAt(p.value)}
-                    r={compact ? 2.8 : 3.2}
-                    className={
-                      p.recorded
-                        ? hoverIndex === i
-                          ? 'price-chart-dot is-muted'
-                          : 'price-chart-dot'
-                        : hoverIndex === i
-                          ? 'price-chart-dot approx is-muted'
-                          : 'price-chart-dot approx'
-                    }
-                  />
-                  {(i === 0 || i === points.length - 1) && (
-                    <text
-                      x={xAt(i)}
-                      y={height - 6}
-                      textAnchor={i === 0 ? 'start' : 'end'}
-                      className="price-chart-label"
-                    >
-                      {formatShortDate(p.date)}
-                    </text>
-                  )}
-                </g>
+                <circle
+                  key={`${p.date}-${i}`}
+                  cx={xAtDate(p.date)}
+                  cy={yAt(p.value)}
+                  r={compact ? 3 : 3.4}
+                  className={
+                    p.recorded
+                      ? hoverIndex === i
+                        ? 'price-chart-dot is-muted'
+                        : 'price-chart-dot'
+                      : hoverIndex === i
+                        ? 'price-chart-dot approx is-muted'
+                        : 'price-chart-dot approx'
+                  }
+                />
               ))}
+
+              <text
+                x={pad.left}
+                y={height - 6}
+                textAnchor="start"
+                className="price-chart-label"
+              >
+                {formatShortDate(rangeStart)}
+              </text>
+              <text
+                x={width - pad.right}
+                y={height - 6}
+                textAnchor="end"
+                className="price-chart-label"
+              >
+                {formatShortDate(rangeEnd)}
+              </text>
 
               <rect
                 x={pad.left}
@@ -266,13 +313,23 @@ export function PriceTrendChart({
                 <>
                   Dernier point :{' '}
                   <strong>{formatEuro(points[points.length - 1]?.value)}</strong>
-                  <span className="muted"> · {points.length} point{points.length > 1 ? 's' : ''}</span>
+                  <span className="muted">
+                    {' '}
+                    · {points.length} point{points.length > 1 ? 's' : ''}
+                  </span>
                 </>
               )}
             </span>
+            {dataSpanDays > 0 && dataSpanDays < range * 0.8 && (
+              <span className="muted">
+                Historique disponible ≈ {dataSpanDays} j — la fenêtre « {rangeLabel(range)} »
+                est plus large ; les points se placent à droite.
+              </span>
+            )}
             {hasApprox && !compact && (
               <span className="muted">
-                Courbe basée sur les moyennes 1 / 7 / 30 jours quand l’historique local est court.
+                Points estimés via moyennes Cardmarket 1 / 7 / 30 jours quand le suivi local est
+                court.
               </span>
             )}
           </div>

@@ -1986,7 +1986,8 @@ textarea:focus {
 .price-chart-plot {
   position: relative;
   width: 100%;
-  height: var(--chart-h, 168px);
+  height: var(--chart-h, 220px);
+  min-height: 180px;
 }
 
 .price-chart-svg {
