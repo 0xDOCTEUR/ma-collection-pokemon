@@ -44,6 +44,7 @@ const LOUPE_ZOOM = 3.4
 const LOUPE_SIZE = 168
 const LOUPE_GAP_PX = 8
 const CORNER_DRAG_SCALE = 1 / 3
+const STAGE_PAD = 16
 
 const CORNERS: FrameCornerKey[] = ['tl', 'tr', 'br', 'bl']
 
@@ -62,18 +63,52 @@ const CORNER_NEIGHBORS: Record<FrameCornerKey, [FrameCornerKey, FrameCornerKey]>
   bl: ['tl', 'br'],
 }
 
+const HANDLE_ORIGIN: Record<FrameCornerKey, string> = {
+  tl: 'top left',
+  tr: 'top right',
+  br: 'bottom right',
+  bl: 'bottom left',
+}
+
+const HANDLE_TRANSLATE: Record<FrameCornerKey, string> = {
+  tl: 'translate(0, 0)',
+  tr: 'translate(-100%, 0)',
+  br: 'translate(-100%, -100%)',
+  bl: 'translate(0, -100%)',
+}
 
 function clampZoom(value: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100))
 }
 
-function cornerScreen(
+function clamp01(value: number): number {
+  return Math.min(0.98, Math.max(0.02, value))
+}
+
+/** Taille d’affichage de la photo (letterbox) dans la scène. */
+function fitPhotoSize(
+  stageW: number,
+  stageH: number,
+  naturalW: number,
+  naturalH: number,
+): { w: number; h: number } {
+  const maxW = Math.max(1, stageW - STAGE_PAD)
+  const maxH = Math.max(1, stageH - STAGE_PAD)
+  if (!naturalW || !naturalH) return { w: maxW, h: maxH }
+  const scale = Math.min(maxW / naturalW, maxH / naturalH)
+  return {
+    w: Math.max(1, naturalW * scale),
+    h: Math.max(1, naturalH * scale),
+  }
+}
+
+function cornerScreenFromPhoto(
   point: FramePoint,
-  rect: DOMRect,
+  photoRect: DOMRect,
 ): { x: number; y: number } {
   return {
-    x: rect.left + point.x * rect.width,
-    y: rect.top + point.y * rect.height,
+    x: photoRect.left + point.x * photoRect.width,
+    y: photoRect.top + point.y * photoRect.height,
   }
 }
 
@@ -81,12 +116,12 @@ function nearestCorner(
   clientX: number,
   clientY: number,
   frame: FrameCorners,
-  rect: DOMRect,
+  photoRect: DOMRect,
 ): FrameCornerKey | null {
   let best: FrameCornerKey | null = null
   let bestDist = CORNER_HIT_PX
   for (const key of CORNERS) {
-    const p = cornerScreen(frame[key], rect)
+    const p = cornerScreenFromPhoto(frame[key], photoRect)
     const d = Math.hypot(p.x - clientX, p.y - clientY)
     if (d <= bestDist) {
       bestDist = d
@@ -107,20 +142,19 @@ type Drag =
       startPoint: FramePoint
     }
 
-/** Direction unitaire (espace pixels de la scène) d’un coin vers un voisin. */
+/** Direction unitaire en pixels photo (aspect réel). */
 function edgeUnit(
   from: FramePoint,
   to: FramePoint,
-  stageW: number,
-  stageH: number,
+  photoW: number,
+  photoH: number,
 ): { x: number; y: number } {
-  const dx = (to.x - from.x) * stageW
-  const dy = (to.y - from.y) * stageH
+  const dx = (to.x - from.x) * photoW
+  const dy = (to.y - from.y) * photoH
   const len = Math.hypot(dx, dy) || 1
   return { x: dx / len, y: dy / len }
 }
 
-/** Segment qui part du centre de la loupe, avec trou de `gap` px, jusqu’au bord. */
 function loupeRay(
   ux: number,
   uy: number,
@@ -129,7 +163,7 @@ function loupeRay(
   const cx = LOUPE_SIZE / 2
   const cy = LOUPE_SIZE / 2
   const sign = outward ? 1 : -1
-  const reach = LOUPE_SIZE // largement assez pour sortir du cercle
+  const reach = LOUPE_SIZE
   return {
     x1: cx + sign * ux * LOUPE_GAP_PX,
     y1: cy + sign * uy * LOUPE_GAP_PX,
@@ -154,8 +188,10 @@ export function CenteringWorkbench({
   const [liveFrame, setLiveFrame] = useState(() => normalizeFrame(frame))
   const [activeCorner, setActiveCorner] = useState<FrameCornerKey | null>(null)
   const [stageSize, setStageSize] = useState({ w: 1, h: 1 })
+  const [naturalSize, setNaturalSize] = useState({ w: 0, h: 0 })
 
   const stageRef = useRef<HTMLDivElement>(null)
+  const photoBoxRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<Drag | null>(null)
   const frameRef = useRef(liveFrame)
   const onFrameChangeRef = useRef(onFrameChange)
@@ -180,6 +216,26 @@ export function CenteringWorkbench({
     return () => ro.disconnect()
   }, [image])
 
+  useEffect(() => {
+    if (!image) {
+      setNaturalSize({ w: 0, h: 0 })
+      return
+    }
+    const img = new Image()
+    img.onload = () => {
+      setNaturalSize({
+        w: img.naturalWidth || img.width,
+        h: img.naturalHeight || img.height,
+      })
+    }
+    img.src = image
+  }, [image])
+
+  const photoSize = useMemo(
+    () => fitPhotoSize(stageSize.w, stageSize.h, naturalSize.w, naturalSize.h),
+    [naturalSize.h, naturalSize.w, stageSize.h, stageSize.w],
+  )
+
   const measure = useMemo(() => measureCentering(insets, side), [insets, side])
   const inner = useMemo(() => innerFrameCorners(liveFrame, insets), [liveFrame, insets])
   const outerPoints = useMemo(() => frameToSvgPoints(liveFrame), [liveFrame])
@@ -191,7 +247,7 @@ export function CenteringWorkbench({
     const corner = liveFrame[activeCorner]
     const [n1, n2] = CORNER_NEIGHBORS[activeCorner]
     return [n1, n2].flatMap((neighborKey) => {
-      const unit = edgeUnit(corner, liveFrame[neighborKey], stageSize.w, stageSize.h)
+      const unit = edgeUnit(corner, liveFrame[neighborKey], photoSize.w, photoSize.h)
       const solid = loupeRay(unit.x, unit.y, true)
       const dashed = loupeRay(unit.x, unit.y, false)
       return [
@@ -199,7 +255,7 @@ export function CenteringWorkbench({
         { key: `${neighborKey}-dash`, kind: 'dash' as const, ...dashed },
       ]
     })
-  }, [activeCorner, liveFrame, stageSize.h, stageSize.w])
+  }, [activeCorner, liveFrame, photoSize.h, photoSize.w])
 
   useEffect(() => {
     const el = stageRef.current
@@ -217,8 +273,6 @@ export function CenteringWorkbench({
     const onMove = (e: PointerEvent) => {
       const drag = dragRef.current
       if (!drag || drag.id !== e.pointerId) return
-      const rect = stageRef.current?.getBoundingClientRect()
-      if (!rect) return
 
       if (drag.kind === 'pan') {
         setPan({
@@ -228,12 +282,15 @@ export function CenteringWorkbench({
         return
       }
 
-      // Déplacement relatif × 1/3 pour caler au pixel près.
+      const photoRect = photoBoxRef.current?.getBoundingClientRect()
+      if (!photoRect || photoRect.width <= 0 || photoRect.height <= 0) return
+
+      // Delta écran × 1/3, converti en coords photo (photoRect inclut déjà le zoom).
       const dx = (e.clientX - drag.startClientX) * CORNER_DRAG_SCALE
       const dy = (e.clientY - drag.startClientY) * CORNER_DRAG_SCALE
       const point = {
-        x: drag.startPoint.x + dx / rect.width,
-        y: drag.startPoint.y + dy / rect.height,
+        x: clamp01(drag.startPoint.x + dx / photoRect.width),
+        y: clamp01(drag.startPoint.y + dy / photoRect.height),
       }
       const next = setFrameCorner(frameRef.current, drag.key, point)
       frameRef.current = next
@@ -262,10 +319,10 @@ export function CenteringWorkbench({
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return
-    const rect = stageRef.current?.getBoundingClientRect()
-    if (!rect) return
+    const photoRect = photoBoxRef.current?.getBoundingClientRect()
+    if (!photoRect) return
 
-    const corner = nearestCorner(e.clientX, e.clientY, frameRef.current, rect)
+    const corner = nearestCorner(e.clientX, e.clientY, frameRef.current, photoRect)
     if (corner) {
       e.preventDefault()
       const startPoint = { ...frameRef.current[corner] }
@@ -307,6 +364,8 @@ export function CenteringWorkbench({
     onFrameChange(cloneFrame(next))
   }
 
+  const invZoom = 1 / Math.max(0.01, zoom)
+
   return (
     <section className="pregrade-panel">
       <header className="pregrade-panel-head">
@@ -330,44 +389,53 @@ export function CenteringWorkbench({
               ref={stageRef}
               className={activeCorner ? 'pregrade-stage is-corner-drag' : 'pregrade-stage'}
               onPointerDown={onPointerDown}
+              style={{ ['--stage-zoom' as string]: String(zoom) }}
             >
               <div
                 className="pregrade-stage-art"
                 style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
               >
-                <img src={image} alt="" draggable={false} />
+                <div
+                  ref={photoBoxRef}
+                  className="pregrade-photo-box"
+                  style={{ width: photoSize.w, height: photoSize.h }}
+                >
+                  <img src={image} alt="" draggable={false} />
+
+                  <svg
+                    className="pregrade-frame-svg"
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      className="pregrade-frame-dim"
+                      fillRule="evenodd"
+                      d={`M0 0 H100 V100 H0 Z ${outerPath}`}
+                    />
+                    <polygon className="pregrade-frame-outer" points={outerPoints} />
+                    <polygon className="pregrade-frame-inner" points={innerPoints} />
+                  </svg>
+
+                  {CORNERS.map((key) => (
+                    <span
+                      key={key}
+                      className={
+                        activeCorner === key
+                          ? `pregrade-frame-handle pregrade-frame-handle-${key} is-active`
+                          : `pregrade-frame-handle pregrade-frame-handle-${key}`
+                      }
+                      aria-hidden="true"
+                      style={{
+                        left: `${liveFrame[key].x * 100}%`,
+                        top: `${liveFrame[key].y * 100}%`,
+                        transform: `${HANDLE_TRANSLATE[key]} scale(${invZoom})`,
+                        transformOrigin: HANDLE_ORIGIN[key],
+                      }}
+                    />
+                  ))}
+                </div>
               </div>
-
-              <svg
-                className="pregrade-frame-svg"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path
-                  className="pregrade-frame-dim"
-                  fillRule="evenodd"
-                  d={`M0 0 H100 V100 H0 Z ${outerPath}`}
-                />
-                <polygon className="pregrade-frame-outer" points={outerPoints} />
-                <polygon className="pregrade-frame-inner" points={innerPoints} />
-              </svg>
-
-              {CORNERS.map((key) => (
-                <span
-                  key={key}
-                  className={
-                    activeCorner === key
-                      ? `pregrade-frame-handle pregrade-frame-handle-${key} is-active`
-                      : `pregrade-frame-handle pregrade-frame-handle-${key}`
-                  }
-                  aria-hidden="true"
-                  style={{
-                    left: `${liveFrame[key].x * 100}%`,
-                    top: `${liveFrame[key].y * 100}%`,
-                  }}
-                />
-              ))}
 
               {activeCorner ? (
                 <div
@@ -377,15 +445,12 @@ export function CenteringWorkbench({
                   <div
                     className="pregrade-corner-loupe-world"
                     style={{
-                      width: stageSize.w,
-                      height: stageSize.h,
-                      transform: `translate(${LOUPE_SIZE / 2 - liveFrame[activeCorner].x * stageSize.w * LOUPE_ZOOM}px, ${LOUPE_SIZE / 2 - liveFrame[activeCorner].y * stageSize.h * LOUPE_ZOOM}px) scale(${LOUPE_ZOOM})`,
+                      width: photoSize.w,
+                      height: photoSize.h,
+                      transform: `translate(${LOUPE_SIZE / 2 - liveFrame[activeCorner].x * photoSize.w * LOUPE_ZOOM}px, ${LOUPE_SIZE / 2 - liveFrame[activeCorner].y * photoSize.h * LOUPE_ZOOM}px) scale(${LOUPE_ZOOM})`,
                     }}
                   >
-                    <div
-                      className="pregrade-stage-art"
-                      style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
-                    >
+                    <div className="pregrade-photo-box is-loupe" style={{ width: '100%', height: '100%' }}>
                       <img src={image} alt="" draggable={false} />
                     </div>
                   </div>

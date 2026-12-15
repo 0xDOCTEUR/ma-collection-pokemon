@@ -427,13 +427,12 @@
   background: #1a2330;
 }
 
-.pgr-zoom img {
+.pgr-zoom-canvas {
   position: absolute;
-  width: 150%;
-  height: 150%;
-  max-width: none;
-  object-fit: cover;
-  transform-origin: center center;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .pgr-zoom-empty {

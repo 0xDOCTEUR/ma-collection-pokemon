@@ -19,6 +19,7 @@ type StoredDraft = Omit<PreGradeDraft, 'frontImage' | 'backImage'> & {
   /** Anciens brouillons — ignorés. */
   market?: unknown
   fees?: unknown
+  frameCoordSpace?: 'photo'
 }
 
 function createEmptyDraft(): PreGradeDraft {
@@ -30,6 +31,7 @@ function createEmptyDraft(): PreGradeDraft {
     backInsets: { ...DEFAULT_INSETS },
     frontFrame: normalizeFrame(DEFAULT_FRAME),
     backFrame: normalizeFrame(DEFAULT_FRAME),
+    frameCoordSpace: 'photo',
     centeringFront: 10,
     centeringBack: 10,
     corners: emptyCriterion(10),
@@ -38,6 +40,15 @@ function createEmptyDraft(): PreGradeDraft {
     zones: mergeZoneScores(),
     updatedAt: new Date().toISOString(),
   }
+}
+
+/** Ancien format = coords stage ; sans géométrie d’écran on remet le cadre par défaut. */
+function migrateFrame(
+  raw: FrameCorners | undefined,
+  space: PreGradeDraft['frameCoordSpace'],
+): FrameCorners {
+  if (space === 'photo') return normalizeFrame(raw)
+  return normalizeFrame(DEFAULT_FRAME)
 }
 
 function readStored(): StoredDraft | null {
@@ -67,8 +78,15 @@ export function usePreGradeDraft() {
       },
       frontInsets: { ...DEFAULT_INSETS, ...stored.frontInsets },
       backInsets: { ...DEFAULT_INSETS, ...stored.backInsets },
-      frontFrame: normalizeFrame(stored.frontFrame as FrameCorners | undefined),
-      backFrame: normalizeFrame(stored.backFrame as FrameCorners | undefined),
+      frontFrame: migrateFrame(
+        stored.frontFrame as FrameCorners | undefined,
+        stored.frameCoordSpace,
+      ),
+      backFrame: migrateFrame(
+        stored.backFrame as FrameCorners | undefined,
+        stored.frameCoordSpace,
+      ),
+      frameCoordSpace: 'photo',
       corners: stored.corners ?? emptyCriterion(10),
       edges: stored.edges ?? emptyCriterion(10),
       surface: stored.surface ?? emptyCriterion(10),
@@ -89,6 +107,7 @@ export function usePreGradeDraft() {
     setDraft((prev) => ({
       ...prev,
       ...partial,
+      frameCoordSpace: 'photo',
       updatedAt: new Date().toISOString(),
     }))
   }, [])

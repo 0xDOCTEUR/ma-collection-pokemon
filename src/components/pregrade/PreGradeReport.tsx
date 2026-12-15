@@ -1,6 +1,7 @@
-import { forwardRef } from 'react'
+import { forwardRef, useEffect, useRef } from 'react'
 import { PokedocLogo } from '../PokedocLogo'
 import { formatRatio, insetsToGuideStyle, psa10CenteringLimit } from '../../utils/pregrade/centering'
+import { drawPhotoCrop, loadHtmlImage } from '../../utils/pregrade/photoCrop'
 import {
   buildVerdictLine,
   formatGrade,
@@ -78,28 +79,32 @@ function CornerThumb({
   frame: FrameCorners
   score: ZoneScoreMap[ZoneId]
 }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
   const focus = focusForZone(zone, frame)
   const tone = cornerTone(score.grade, score.inspected)
-  const zoom = zone.zoom
-  const pos = `${focus.x * 100}% ${focus.y * 100}%`
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas || !image) return
+    let cancelled = false
+    void loadHtmlImage(image)
+      .then((img) => {
+        if (cancelled) return
+        drawPhotoCrop(canvas, img, focus, zone.zoom)
+      })
+      .catch(() => {
+        /* ignore */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [focus.x, focus.y, image, zone.zoom])
 
   return (
     <div className="pgr-cz">
       <div className="pgr-zoom">
         {image ? (
-          <img
-            src={image}
-            alt=""
-            style={{
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              objectPosition: pos,
-              transform: `scale(${zoom})`,
-              transformOrigin: pos,
-            }}
-          />
+          <canvas ref={canvasRef} className="pgr-zoom-canvas" aria-hidden="true" />
         ) : (
           <div className="pgr-zoom-empty">Photo manquante</div>
         )}

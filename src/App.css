@@ -5284,13 +5284,23 @@ button.tile-set-label.is-link:hover {
   will-change: transform;
 }
 
-.pregrade-stage-art img {
-  width: auto;
-  height: calc(100% - 16px);
-  max-width: calc(100% - 16px);
-  object-fit: contain;
+.pregrade-photo-box {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+
+.pregrade-photo-box img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
   user-select: none;
   pointer-events: none;
+}
+
+.pregrade-photo-box.is-loupe {
+  overflow: hidden;
 }
 
 .pregrade-frame-svg {
@@ -5300,6 +5310,7 @@ button.tile-set-label.is-link:hover {
   height: 100%;
   pointer-events: none;
   z-index: 3;
+  overflow: visible;
 }
 
 .pregrade-frame-dim {
@@ -5309,19 +5320,19 @@ button.tile-set-label.is-link:hover {
 .pregrade-frame-outer {
   fill: transparent;
   stroke: rgba(240, 194, 75, 0.95);
-  stroke-width: 0.32;
+  stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
 
 .pregrade-frame-inner {
   fill: rgba(61, 214, 198, 0.05);
   stroke: rgba(61, 214, 198, 0.9);
-  stroke-width: 0.26;
-  stroke-dasharray: 1.1 0.8;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
   vector-effect: non-scaling-stroke;
 }
 
-/* Équerre en L : le coin de la carte reste visible. */
+/* Équerre en L : taille écran constante (scale inverse du zoom parent). */
 .pregrade-frame-handle {
   position: absolute;
   z-index: 6;
@@ -5332,30 +5343,27 @@ button.tile-set-label.is-link:hover {
   border-style: solid;
   border-width: 0;
   filter: drop-shadow(0 0 1px #070a0f);
+  will-change: transform;
 }
 
 .pregrade-frame-handle-tl {
   border-top-width: 3px;
   border-left-width: 3px;
-  transform: translate(0, 0);
 }
 
 .pregrade-frame-handle-tr {
   border-top-width: 3px;
   border-right-width: 3px;
-  transform: translate(-100%, 0);
 }
 
 .pregrade-frame-handle-br {
   border-bottom-width: 3px;
   border-right-width: 3px;
-  transform: translate(-100%, -100%);
 }
 
 .pregrade-frame-handle-bl {
   border-bottom-width: 3px;
   border-left-width: 3px;
-  transform: translate(0, -100%);
 }
 
 .pregrade-frame-handle.is-active {

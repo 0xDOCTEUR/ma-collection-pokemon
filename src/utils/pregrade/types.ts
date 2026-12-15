@@ -65,8 +65,14 @@ export interface PreGradeDraft {
   backImage: string | null
   frontInsets: BorderInsets
   backInsets: BorderInsets
+  /**
+   * Coins du cadre en proportion de la PHOTO (0–1), pas de la zone d’affichage.
+   * `frameCoordSpace: 'photo'` marque le nouveau format ; absent = ancien (stage).
+   */
   frontFrame: FrameCorners
   backFrame: FrameCorners
+  /** 'photo' = coords relatives à l’image. Absent / autre = brouillon legacy. */
+  frameCoordSpace?: 'photo'
   centeringFront: number
   centeringBack: number
   corners: CriterionScore
