@@ -2328,6 +2328,53 @@ textarea:focus {
   stroke-width: 1;
 }
 
+.price-chart-grid-v {
+  stroke: rgba(255, 255, 255, 0.045);
+  stroke-width: 1;
+}
+
+.price-chart-grid-major {
+  stroke: rgba(255, 255, 255, 0.11);
+  stroke-width: 1;
+}
+
+.price-chart-axis-y,
+.price-chart-axis-x {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.price-chart-axis-y-label,
+.price-chart-axis-x-label {
+  position: absolute;
+  font-variant-numeric: tabular-nums;
+  font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  color: rgba(210, 220, 235, 0.72);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.price-chart-axis-y-label {
+  transform: translate(calc(-100% - 8px), -50%);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.price-chart-axis-x-label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(210, 220, 235, 0.68);
+}
+
+.price-chart-axis-x-label.is-major {
+  color: rgba(235, 242, 250, 0.88);
+  font-weight: 700;
+}
+
 .price-chart-label {
   fill: var(--muted);
   font-size: 9px;

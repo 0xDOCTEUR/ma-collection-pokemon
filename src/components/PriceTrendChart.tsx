@@ -15,6 +15,17 @@ interface Props {
   compact?: boolean
 }
 
+interface AxisTick {
+  value: number
+  label: string
+}
+
+interface DateTick {
+  iso: string
+  label: string
+  major?: boolean
+}
+
 function formatShortDate(iso: string, withYear = false): string {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return iso
@@ -38,17 +49,21 @@ function formatFullDate(iso: string): string {
 
 function formatAxisEuro(value: number): string {
   const abs = Math.abs(value)
-  if (abs >= 100) return Math.round(value).toLocaleString('fr-FR')
-  if (abs >= 10) {
-    return value.toLocaleString('fr-FR', {
+  let num: string
+  if (abs >= 100) {
+    num = Math.round(value).toLocaleString('fr-FR')
+  } else if (abs >= 10) {
+    num = value.toLocaleString('fr-FR', {
       minimumFractionDigits: 0,
       maximumFractionDigits: 1,
     })
+  } else {
+    num = value.toLocaleString('fr-FR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
   }
-  return value.toLocaleString('fr-FR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
+  return `${num} €`
 }
 
 function formatDeltaPct(pct: number): string {
@@ -60,6 +75,14 @@ function parseDay(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return 0
   return Date.UTC(y, m - 1, d)
+}
+
+function isoFromUtc(ms: number): string {
+  const d = new Date(ms)
+  const y = d.getUTCFullYear()
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(d.getUTCDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
 }
 
 function daysAgoIso(days: number): string {
@@ -80,6 +103,139 @@ function rangeLabel(days: PriceRangeDays): string {
   return PRICE_RANGE_OPTIONS.find((o) => o.days === days)?.label ?? `${days} j`
 }
 
+/** Pas « ronds » pour un axe prix (1, 2, 5 × 10^n). */
+function niceStep(span: number, targetGaps: number): number {
+  const safe = Math.max(span, 1e-6)
+  const raw = safe / Math.max(targetGaps, 1)
+  const pow = 10 ** Math.floor(Math.log10(raw))
+  const n = raw / pow
+  const nice = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10
+  return nice * pow
+}
+
+function buildYTicks(yMin: number, yMax: number): AxisTick[] {
+  const span = Math.max(yMax - yMin, 1e-6)
+  const step = niceStep(span, 4)
+  const start = Math.ceil(yMin / step) * step
+  const ticks: AxisTick[] = []
+  for (let v = start; v <= yMax + step * 1e-9; v += step) {
+    const rounded = Math.round(v / step) * step
+    ticks.push({ value: rounded, label: formatAxisEuro(rounded) })
+  }
+  if (ticks.length < 2) {
+    return [
+      { value: yMin, label: formatAxisEuro(yMin) },
+      { value: yMax, label: formatAxisEuro(yMax) },
+    ]
+  }
+  return ticks
+}
+
+function monthLabel(y: number, m: number, withYear: boolean): string {
+  const base = new Intl.DateTimeFormat('fr-FR', {
+    month: 'short',
+    ...(withYear ? { year: '2-digit' as const } : {}),
+  }).format(new Date(y, m - 1, 1))
+  return base
+}
+
+function buildXTicks(rangeStart: string, rangeEnd: string, rangeDays: number): DateTick[] {
+  const t0 = parseDay(rangeStart)
+  const t1 = parseDay(rangeEnd)
+  const dayMs = 24 * 60 * 60 * 1000
+  const spanDays = Math.max(1, Math.round((t1 - t0) / dayMs))
+  const withYear = rangeDays >= 365 || rangeStart.slice(0, 4) !== rangeEnd.slice(0, 4)
+  const ticks: DateTick[] = []
+
+  const pushUnique = (iso: string, label: string, major = false) => {
+    if (parseDay(iso) < t0 || parseDay(iso) > t1) return
+    if (ticks.some((t) => t.iso === iso)) return
+    ticks.push({ iso, label, major })
+  }
+
+  if (spanDays <= 10) {
+    for (let t = t0; t <= t1; t += dayMs) {
+      const iso = isoFromUtc(t)
+      pushUnique(iso, formatShortDate(iso, false), t === t0 || t === t1)
+    }
+  } else if (spanDays <= 45) {
+    const step = spanDays <= 21 ? 3 : 5
+    for (let t = t0; t <= t1; t += step * dayMs) {
+      const iso = isoFromUtc(t)
+      pushUnique(iso, formatShortDate(iso, false))
+    }
+    pushUnique(rangeEnd, formatShortDate(rangeEnd, withYear), true)
+  } else if (spanDays <= 420) {
+    const start = new Date(t0)
+    let y = start.getUTCFullYear()
+    let m = start.getUTCMonth() + 1
+    // Premier mois complet (ou le début si on est déjà le 1).
+    if (start.getUTCDate() !== 1) {
+      m += 1
+      if (m > 12) {
+        m = 1
+        y += 1
+      }
+    }
+    pushUnique(rangeStart, formatShortDate(rangeStart, withYear), true)
+    while (Date.UTC(y, m - 1, 1) <= t1) {
+      const iso = `${y}-${String(m).padStart(2, '0')}-01`
+      pushUnique(iso, monthLabel(y, m, withYear), m === 1)
+      m += 1
+      if (m > 12) {
+        m = 1
+        y += 1
+      }
+    }
+    pushUnique(rangeEnd, formatShortDate(rangeEnd, withYear), true)
+  } else {
+    // Longue période : trimestres (janv. / avr. / juil. / oct.).
+    pushUnique(rangeStart, formatShortDate(rangeStart, true), true)
+    const start = new Date(t0)
+    let y = start.getUTCFullYear()
+    let m = Math.floor(start.getUTCMonth() / 3) * 3 + 1
+    if (Date.UTC(y, m - 1, 1) < t0) {
+      m += 3
+      if (m > 12) {
+        m = 1
+        y += 1
+      }
+    }
+    while (Date.UTC(y, m - 1, 1) <= t1) {
+      const iso = `${y}-${String(m).padStart(2, '0')}-01`
+      pushUnique(iso, monthLabel(y, m, true), m === 1)
+      m += 3
+      if (m > 12) {
+        m = 1
+        y += 1
+      }
+    }
+    pushUnique(rangeEnd, formatShortDate(rangeEnd, true), true)
+  }
+
+  // Évite les libellés trop serrés : garde ~6–8 max selon la largeur.
+  const maxLabels = spanDays <= 10 ? 8 : spanDays <= 45 ? 7 : 8
+  if (ticks.length <= maxLabels) return ticks
+
+  const kept: DateTick[] = []
+  const lastIdx = ticks.length - 1
+  for (let i = 0; i < ticks.length; i += 1) {
+    const isEdge = i === 0 || i === lastIdx
+    const major = Boolean(ticks[i]!.major)
+    if (isEdge || major) {
+      kept.push(ticks[i]!)
+      continue
+    }
+    const stride = Math.ceil(ticks.length / maxLabels)
+    if (i % stride === 0) kept.push(ticks[i]!)
+  }
+  // Garantit le dernier point.
+  if (kept[kept.length - 1]?.iso !== ticks[lastIdx]!.iso) {
+    kept.push(ticks[lastIdx]!)
+  }
+  return kept
+}
+
 export function PriceTrendChart({
   points,
   range,
@@ -89,8 +245,8 @@ export function PriceTrendChart({
   compact = false,
 }: Props) {
   const width = 720
-  const height = compact ? 220 : 240
-  const pad = { top: 12, right: 64, bottom: 36, left: 52 }
+  const height = compact ? 228 : 248
+  const pad = { top: 12, right: 72, bottom: 42, left: 58 }
   const innerW = width - pad.left - pad.right
   const innerH = height - pad.top - pad.bottom
 
@@ -106,14 +262,14 @@ export function PriceTrendChart({
   const t0 = parseDay(rangeStart)
   const t1 = parseDay(rangeEnd)
   const spanMs = Math.max(t1 - t0, 24 * 60 * 60 * 1000)
-  const axisWithYear = range >= 365 || rangeStart.slice(0, 4) !== rangeEnd.slice(0, 4)
 
   const values = points.map((p) => p.value)
   const minV = values.length ? Math.min(...values) : 0
   const maxV = values.length ? Math.max(...values) : 1
-  const span = Math.max(maxV - minV, Math.max(maxV, 0.05) * 0.12, 0.02)
-  const yMin = Math.max(0, minV - span * 0.18)
-  const yMax = maxV + span * 0.18
+  const roughSpan = Math.max(maxV - minV, Math.max(maxV, 0.05) * 0.12, 0.02)
+  const step = niceStep(roughSpan, 4)
+  const yMin = Math.max(0, Math.floor((minV - roughSpan * 0.12) / step) * step)
+  const yMax = Math.ceil((maxV + roughSpan * 0.12) / step) * step
 
   const xAtDate = (iso: string) => {
     const t = parseDay(iso)
@@ -121,6 +277,14 @@ export function PriceTrendChart({
     return pad.left + ratio * innerW
   }
   const yAt = (v: number) => pad.top + ((yMax - v) / (yMax - yMin || 1)) * innerH
+
+  /** Positions HTML stables (SVG étiré = mapping linéaire viewBox → %). */
+  function pct(x: number, y: number) {
+    return {
+      left: `${(x / width) * 100}%`,
+      top: `${(y / height) * 100}%`,
+    }
+  }
 
   const line =
     points.length > 1
@@ -132,7 +296,8 @@ export function PriceTrendChart({
       ? `${line} L ${xAtDate(points[points.length - 1]!.date)} ${pad.top + innerH} L ${xAtDate(points[0]!.date)} ${pad.top + innerH} Z`
       : ''
 
-  const ticks = [yMin, (yMin + yMax) / 2, yMax]
+  const yTicks = buildYTicks(yMin, yMax)
+  const xTicks = buildXTicks(rangeStart, rangeEnd, range)
   const hasApprox = points.some((p) => !p.recorded)
   const lastPoint = points[points.length - 1] ?? null
   const firstPoint = points[0] ?? null
@@ -164,7 +329,6 @@ export function PriceTrendChart({
         )
       : 0
 
-  /** Convertit la position souris → coordonnées viewBox (tient compte du rescale SVG). */
   function clientToSvg(clientX: number, clientY: number): { x: number; y: number } | null {
     const svg = svgRef.current
     if (!svg) return null
@@ -176,40 +340,6 @@ export function PriceTrendChart({
     const local = pt.matrixTransform(ctm.inverse())
     return { x: local.x, y: local.y }
   }
-
-  /** Positionne un badge HTML en % du conteneur, via le CTM. */
-  function overlayAt(
-    svgX: number,
-    svgY: number,
-  ): { left: string; top: string } | undefined {
-    const svg = svgRef.current
-    const plot = svg?.parentElement
-    if (!svg || !plot) return undefined
-    const ctm = svg.getScreenCTM()
-    if (!ctm) return undefined
-    const pt = svg.createSVGPoint()
-    pt.x = svgX
-    pt.y = svgY
-    const screen = pt.matrixTransform(ctm)
-    const rect = plot.getBoundingClientRect()
-    if (rect.width <= 0 || rect.height <= 0) return undefined
-    return {
-      left: `${((screen.x - rect.left) / rect.width) * 100}%`,
-      top: `${((screen.y - rect.top) / rect.height) * 100}%`,
-    }
-  }
-
-  const priceBadgePos =
-    hoverPoint != null
-      ? overlayAt(width - pad.right, yAt(hoverPoint.value))
-      : lastPoint != null
-        ? overlayAt(width - pad.right, yAt(lastPoint.value))
-        : undefined
-
-  const dateBadgePos =
-    hoverPoint != null
-      ? overlayAt(xAtDate(hoverPoint.date), pad.top + innerH)
-      : undefined
 
   function indexFromClient(clientX: number, clientY: number): number | null {
     if (points.length === 0) return null
@@ -234,6 +364,13 @@ export function PriceTrendChart({
   function onPointerLeave() {
     setHoverIndex(null)
   }
+
+  const priceBadgePos = activePoint
+    ? pct(width - pad.right, yAt(activePoint.value))
+    : undefined
+  const dateBadgePos = hoverPoint
+    ? pct(xAtDate(hoverPoint.date), pad.top + innerH)
+    : undefined
 
   return (
     <div className={compact ? 'price-chart is-compact' : 'price-chart'}>
@@ -296,24 +433,28 @@ export function PriceTrendChart({
               onPointerMove={onPointerMove}
               onPointerLeave={onPointerLeave}
             >
-              {ticks.map((t, idx) => (
-                <g key={`${idx}-${t}`}>
-                  <line
-                    x1={pad.left}
-                    x2={width - pad.right}
-                    y1={yAt(t)}
-                    y2={yAt(t)}
-                    className="price-chart-grid"
-                  />
-                  <text
-                    x={pad.left - 6}
-                    y={yAt(t) + 3}
-                    textAnchor="end"
-                    className="price-chart-label"
-                  >
-                    {formatAxisEuro(t)}
-                  </text>
-                </g>
+              {yTicks.map((tick) => (
+                <line
+                  key={`hy-${tick.value}`}
+                  x1={pad.left}
+                  x2={width - pad.right}
+                  y1={yAt(tick.value)}
+                  y2={yAt(tick.value)}
+                  className="price-chart-grid"
+                />
+              ))}
+
+              {xTicks.map((tick) => (
+                <line
+                  key={`vx-${tick.iso}`}
+                  x1={xAtDate(tick.iso)}
+                  x2={xAtDate(tick.iso)}
+                  y1={pad.top}
+                  y2={pad.top + innerH}
+                  className={
+                    tick.major ? 'price-chart-grid price-chart-grid-major' : 'price-chart-grid-v'
+                  }
+                />
               ))}
 
               {area && <path d={area} className="price-chart-area" />}
@@ -379,23 +520,6 @@ export function PriceTrendChart({
                   />
                 ))}
 
-              <text
-                x={pad.left}
-                y={height - 8}
-                textAnchor="start"
-                className="price-chart-label"
-              >
-                {formatShortDate(rangeStart, axisWithYear)}
-              </text>
-              <text
-                x={width - pad.right}
-                y={height - 8}
-                textAnchor="end"
-                className="price-chart-label"
-              >
-                {formatShortDate(rangeEnd, axisWithYear)}
-              </text>
-
               <rect
                 x={pad.left}
                 y={pad.top}
@@ -405,6 +529,45 @@ export function PriceTrendChart({
                 className="price-chart-hit"
               />
             </svg>
+
+            <div className="price-chart-axis-y" aria-hidden="true">
+              {yTicks.map((tick) => (
+                <span
+                  key={`yl-${tick.value}`}
+                  className="price-chart-axis-y-label"
+                  style={pct(pad.left, yAt(tick.value))}
+                >
+                  {tick.label}
+                </span>
+              ))}
+            </div>
+
+            <div className="price-chart-axis-x" aria-hidden="true">
+              {xTicks.map((tick, index) => {
+                const isFirst = index === 0
+                const isLast = index === xTicks.length - 1
+                return (
+                  <span
+                    key={`xl-${tick.iso}`}
+                    className={
+                      tick.major
+                        ? 'price-chart-axis-x-label is-major'
+                        : 'price-chart-axis-x-label'
+                    }
+                    style={{
+                      ...pct(xAtDate(tick.iso), pad.top + innerH),
+                      transform: isFirst
+                        ? 'translate(0, 8px)'
+                        : isLast
+                          ? 'translate(-100%, 8px)'
+                          : 'translate(-50%, 8px)',
+                    }}
+                  >
+                    {tick.label}
+                  </span>
+                )
+              })}
+            </div>
 
             {activePoint && priceBadgePos && (
               <div
