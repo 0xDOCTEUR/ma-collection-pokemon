@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { usePreGradeDraft } from '../hooks/usePreGradeDraft'
-import { fetchPsaPrices } from '../utils/advicePrice'
 import { frenchCardName } from '../utils/generations'
 import { measureCentering } from '../utils/pregrade/centering'
-import { downloadPreGradePdf } from '../utils/pregrade/reportPdf'
+import { downloadPreGradePdf, downloadPreGradePng } from '../utils/pregrade/reportPdf'
 import {
   criteriaFromZones,
   finalGrade,
@@ -11,7 +10,7 @@ import {
   potentialGrade,
 } from '../utils/pregrade/scoring'
 import type { CardIdentity, PreGradeLanguage } from '../utils/pregrade/types'
-import { toEur, type PsaHuntData } from '../utils/psaHunt'
+import type { PsaHuntData } from '../utils/psaHunt'
 import type { ScanTarget } from '../utils/scanTargets'
 import type { ZoneScoreMap } from '../utils/pregrade/zones'
 import { CardScan } from './CardScan'
@@ -19,7 +18,7 @@ import { CardIdentityForm } from './pregrade/CardIdentityForm'
 import { CenteringWorkbench } from './pregrade/CenteringWorkbench'
 import { InspectionStudio } from './pregrade/InspectionStudio'
 import { PhotoImport } from './pregrade/PhotoImport'
-import { ProfitPanel } from './pregrade/ProfitPanel'
+import { PreGradeReport } from './pregrade/PreGradeReport'
 
 interface Props {
   hunt: PsaHuntData | null
@@ -56,10 +55,12 @@ function identityFromScan(target: ScanTarget, previous: CardIdentity): CardIdent
 }
 
 export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
-  const { draft, patch, setIdentity, setMarket, setFees, reset } = usePreGradeDraft()
-  const [exporting, setExporting] = useState(false)
+  const { draft, patch, setIdentity, reset } = usePreGradeDraft()
+  const [exporting, setExporting] = useState<'png' | 'pdf' | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
   const [scanOpen, setScanOpen] = useState(false)
+  const reportRef = useRef<HTMLDivElement>(null)
+  const offscreenRef = useRef<HTMLDivElement>(null)
 
   const frontMeasure = useMemo(
     () => measureCentering(draft.frontInsets, 'front'),
@@ -70,17 +71,29 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
     [draft.backInsets],
   )
 
-  const centeringForFinal = Math.min(draft.centeringFront, draft.centeringBack)
+  const centeringGrade = Math.min(
+    frontMeasure.suggestedGrade,
+    backMeasure.suggestedGrade,
+    draft.centeringFront,
+    draft.centeringBack,
+  )
+
   const estimatedGrade = finalGrade(
-    centeringForFinal,
+    frontMeasure.suggestedGrade,
+    backMeasure.suggestedGrade,
     draft.corners.grade,
     draft.edges.grade,
     draft.surface.grade,
   )
-  const potential = potentialGrade(
-    [centeringForFinal, draft.corners.grade, draft.edges.grade, draft.surface.grade],
-    estimatedGrade,
-  )
+
+  const potential = potentialGrade({
+    estimated: estimatedGrade,
+    front: frontMeasure,
+    back: backMeasure,
+    corners: draft.corners.grade,
+    edges: draft.edges.grade,
+    surface: draft.surface.grade,
+  })
 
   function applyZones(zones: ZoneScoreMap) {
     const derived = criteriaFromZones(zones)
@@ -92,35 +105,6 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
     })
   }
 
-  async function fillPricesFromCatalog(catalogId?: string) {
-    if (!catalogId || !hunt) return
-    const [setId, number] = catalogId.split(':')
-    const card = hunt.cards.find(
-      (row) => row.set.id === setId && String(row.number) === String(number),
-    )
-    if (!card) return
-    const raw = toEur(card.rawUsd)
-    let next = {
-      ...draft.market,
-      rawEur: raw != null && raw > 0 ? raw : draft.market.rawEur,
-    }
-    setMarket(next)
-    try {
-      const quote = await fetchPsaPrices(card.cardId)
-      if (!quote) return
-      const find = (label: string) => quote.rows.find((r) => r.label === label)?.eur ?? null
-      next = {
-        ...next,
-        psa8Eur: find('PSA 8'),
-        psa9Eur: find('PSA 9'),
-        psa10Eur: find('PSA 10'),
-      }
-      setMarket(next)
-    } catch {
-      /* ignore */
-    }
-  }
-
   function applyScanResult(target: ScanTarget, previewUrl: string | null) {
     const identity = identityFromScan(target, draft.identity)
     patch({
@@ -128,28 +112,38 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
       ...(previewUrl && !draft.frontImage ? { frontImage: previewUrl } : {}),
     })
     setScanOpen(false)
-    void fillPricesFromCatalog(identity.catalogId)
   }
 
-  async function handleExport() {
-    setExporting(true)
+  async function handleExport(kind: 'png' | 'pdf') {
+    const node = offscreenRef.current ?? reportRef.current
+    if (!node) {
+      setExportError('Aperçu du rapport introuvable.')
+      return
+    }
+    setExporting(kind)
     setExportError(null)
     try {
-      await downloadPreGradePdf({
-        draft: {
-          ...draft,
-          centeringFront: centeringForFinal,
-        },
-        frontMeasure,
-        backMeasure,
-        estimatedGrade,
-        potentialGrade: potential,
-      })
+      const payload = {
+        node,
+        name: draft.identity.name,
+        number: draft.identity.number,
+      }
+      if (kind === 'png') await downloadPreGradePng(payload)
+      else await downloadPreGradePdf(payload)
     } catch {
-      setExportError('Impossible de générer le PDF. Réessaie.')
+      setExportError('Impossible d’exporter le rapport. Réessaie.')
     } finally {
-      setExporting(false)
+      setExporting(null)
     }
+  }
+
+  const reportProps = {
+    draft,
+    frontMeasure,
+    backMeasure,
+    estimatedGrade,
+    potentialGrade: potential,
+    centeringGrade,
   }
 
   return (
@@ -159,8 +153,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
           <p className="stat-label">Pré-gradation PSA</p>
           <h1>Rapport d’expertise avant envoi</h1>
           <p className="pregrade-hero-lead">
-            Centrage mesuré, inspection zone par zone, note recalculée automatiquement, rentabilité
-            et PDF. Estimation indicative — pas une note officielle PSA.
+            Téléverse recto et verso, mesure le centrage, note les défauts, puis exporte le rapport.
+            Estimation indicative — pas une note officielle PSA.
           </p>
         </div>
         <div className="pregrade-hero-actions">
@@ -173,8 +167,21 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
               ) : null}
             </strong>
           </div>
-          <button type="button" className="btn primary" onClick={handleExport} disabled={exporting}>
-            {exporting ? 'PDF…' : 'Exporter le PDF'}
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => void handleExport('png')}
+            disabled={exporting != null}
+          >
+            {exporting === 'png' ? 'PNG…' : 'Télécharger en PNG'}
+          </button>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => void handleExport('pdf')}
+            disabled={exporting != null}
+          >
+            {exporting === 'pdf' ? 'PDF…' : 'Télécharger en PDF'}
           </button>
           <button type="button" className="btn ghost" onClick={reset}>
             Nouveau dossier
@@ -189,9 +196,6 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
         hunt={hunt}
         onChange={setIdentity}
         onOpenScan={scanReady ? () => setScanOpen(true) : undefined}
-        onPickCatalog={(item) => {
-          void fillPricesFromCatalog(item.catalogId)
-        }}
       />
 
       <PhotoImport
@@ -238,7 +242,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
         backFrame={draft.backFrame}
         zones={draft.zones}
         onZonesChange={applyZones}
-        centering={centeringForFinal}
+        centering={centeringGrade}
         corners={draft.corners}
         edges={draft.edges}
         surface={draft.surface}
@@ -248,15 +252,22 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
         estimatedGrade={estimatedGrade}
       />
 
-      <ProfitPanel
-        draft={{
-          ...draft,
-          centeringFront: centeringForFinal,
-        }}
-        estimatedGrade={estimatedGrade}
-        onMarketChange={setMarket}
-        onFeesChange={setFees}
-      />
+      <section className="pregrade-panel">
+        <header className="pregrade-panel-head">
+          <div>
+            <h2>5. Aperçu du rapport</h2>
+            <p>Mise en page A4 prête à exporter (PNG ou PDF).</p>
+          </div>
+        </header>
+        <div className="pregrade-report-preview">
+          <PreGradeReport ref={reportRef} {...reportProps} />
+        </div>
+      </section>
+
+      {/* Rendu hors écran pour un export net à taille A4 fixe */}
+      <div className="pregrade-report-offscreen" aria-hidden="true">
+        <PreGradeReport ref={offscreenRef} {...reportProps} />
+      </div>
 
       {scanOpen ? (
         <CardScan

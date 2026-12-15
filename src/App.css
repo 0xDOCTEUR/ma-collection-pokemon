@@ -6022,3 +6022,25 @@ button.tile-set-label.is-link:hover {
     grid-template-columns: 1fr;
   }
 }
+
+.pregrade-report-preview {
+  overflow: auto;
+  max-width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: #05080c;
+}
+
+.pregrade-report-preview .pgr-page {
+  margin: 0 auto;
+  transform-origin: top center;
+}
+
+.pregrade-report-offscreen {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 794px;
+  pointer-events: none;
+  opacity: 0;
+}

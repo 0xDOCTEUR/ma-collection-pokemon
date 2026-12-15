@@ -10,7 +10,6 @@ import {
   formatGrade,
   GRADE_STEPS,
   potentialGrade,
-  psaEstimatedGrade,
   riskForGrade,
   riskLabel,
 } from '../../utils/pregrade/scoring'
@@ -222,10 +221,14 @@ export function InspectionStudio({
     })
   }
 
-  const potential = potentialGrade(
-    [centering, corners.grade, edges.grade, surface.grade],
-    estimatedGrade,
-  )
+  const potential = potentialGrade({
+    estimated: estimatedGrade,
+    front: frontMeasure,
+    back: backMeasure,
+    corners: corners.grade,
+    edges: edges.grade,
+    surface: surface.grade,
+  })
   const risk = riskForGrade(estimatedGrade)
   const verdict = buildVerdictText({
     identityName: cardName,
@@ -241,7 +244,11 @@ export function InspectionStudio({
   function patchZone(id: ZoneId, partial: Partial<ZoneScoreMap[ZoneId]>) {
     onZonesChange({
       ...zones,
-      [id]: { ...zones[id], ...partial },
+      [id]: {
+        ...zones[id],
+        ...partial,
+        inspected: partial.inspected ?? true,
+      },
     })
   }
 
@@ -339,7 +346,11 @@ export function InspectionStudio({
                       />
                       <span>
                         {zone.shortLabel}
-                        <em>{formatGrade(zones[zone.id].grade)}</em>
+                        <em>
+                          {zones[zone.id].inspected
+                            ? formatGrade(zones[zone.id].grade)
+                            : '—'}
+                        </em>
                       </span>
                     </button>
                   )
@@ -461,15 +472,7 @@ export function InspectionStudio({
                 <th>Formule</th>
                 <td>
                   <small>
-                    PSA ≈ 60 % mini + 40 % moyenne ={' '}
-                    {formatGrade(
-                      psaEstimatedGrade([
-                        centering,
-                        corners.grade,
-                        edges.grade,
-                        surface.grade,
-                      ]),
-                    )}
+                    Note = minimum des 5 critères (centrage R/V, coins, bords, surface)
                   </small>
                 </td>
               </tr>

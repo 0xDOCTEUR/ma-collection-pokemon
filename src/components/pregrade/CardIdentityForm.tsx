@@ -39,7 +39,7 @@ export function CardIdentityForm({ value, hunt, onChange, onPickCatalog, onOpenS
       <header className="pregrade-panel-head">
         <div>
           <h2>1. Identité de la carte</h2>
-          <p>Nom, numéro, extension, rareté, langue et prix d’achat.</p>
+          <p>Nom, numéro, extension, rareté et langue.</p>
         </div>
         {onOpenScan ? (
           <button type="button" className="btn primary" onClick={onOpenScan}>
@@ -128,17 +128,6 @@ export function CardIdentityForm({ value, hunt, onChange, onPickCatalog, onOpenS
           </select>
         </label>
 
-        <label className="pregrade-field">
-          Prix d’achat (€)
-          <input
-            type="number"
-            min={0}
-            step={0.01}
-            value={value.purchasePrice || ''}
-            onChange={(e) => field('purchasePrice', Number(e.target.value) || 0)}
-            placeholder="0,00"
-          />
-        </label>
       </div>
     </section>
   )

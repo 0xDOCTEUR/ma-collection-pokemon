@@ -161,19 +161,29 @@ const LEGACY_ZONE_MAP: Record<string, ZoneId> = {
 export interface ZoneScore {
   grade: number
   note: string
+  /** false = non inspectée → compte comme 9 dans la note. */
+  inspected: boolean
 }
 
 export type ZoneScoreMap = Record<ZoneId, ZoneScore>
 
+/** Note effective d’une zone (non inspectée = 9). */
+export function effectiveZoneGrade(score: ZoneScore | undefined): number {
+  if (!score || !score.inspected) return 9
+  return score.grade
+}
+
 export function defaultZoneScores(): ZoneScoreMap {
   const out = {} as ZoneScoreMap
   for (const zone of ZONE_DEFS) {
-    out[zone.id] = { grade: 10, note: '' }
+    out[zone.id] = { grade: 9, note: '', inspected: false }
   }
   return out
 }
 
-export function mergeZoneScores(stored?: Partial<Record<string, ZoneScore>> | null): ZoneScoreMap {
+export function mergeZoneScores(
+  stored?: Partial<Record<string, Partial<ZoneScore>>> | null,
+): ZoneScoreMap {
   const base = defaultZoneScores()
   if (!stored) return base
 
@@ -181,18 +191,30 @@ export function mergeZoneScores(stored?: Partial<Record<string, ZoneScore>> | nu
     if (!score) continue
     const mapped = (LEGACY_ZONE_MAP[rawId] ?? rawId) as ZoneId
     if (mapped in base) {
+      const inspected =
+        typeof score.inspected === 'boolean'
+          ? score.inspected
+          : Boolean(
+              (typeof score.note === 'string' && score.note.trim()) ||
+                (typeof score.grade === 'number' && score.grade !== 10),
+            )
       base[mapped] = {
-        grade: typeof score.grade === 'number' ? score.grade : 10,
+        grade: typeof score.grade === 'number' ? score.grade : inspected ? 10 : 9,
         note: typeof score.note === 'string' ? score.note : '',
+        inspected,
       }
     }
   }
   return base
 }
 
+export function countUninspectedZones(scores: ZoneScoreMap): number {
+  return ZONE_DEFS.reduce((n, z) => n + (scores[z.id]?.inspected ? 0 : 1), 0)
+}
+
 export function averageZoneGrades(ids: ZoneId[], scores: ZoneScoreMap): number {
-  if (ids.length === 0) return 10
-  const sum = ids.reduce((acc, id) => acc + scores[id].grade, 0)
+  if (ids.length === 0) return 9
+  const sum = ids.reduce((acc, id) => acc + effectiveZoneGrade(scores[id]), 0)
   return sum / ids.length
 }
 

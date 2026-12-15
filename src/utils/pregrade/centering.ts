@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   BorderInsets,
   CenteringMeasure,
   FrameCorners,
@@ -23,40 +23,77 @@ export function formatRatio(pair: { major: number; minor: number }): string {
 }
 
 /**
- * Sous-note centrage PSA (avec demi-points).
- * Recto : ≤55/45 → 10, proche limite → 9,5, 60/40 → 9, etc.
- * Verso : plus tolérant (≤75/25 → 10).
+ * Seuils de centrage PSA (pire ratio « major », ex. 56 pour 56/44).
+ *
+ * Recto :
+ *   ≤55/45 → 10
+ *   ≤60/40 → 9
+ *   ≤65/35 → 8
+ *   ≤70/30 → 7
+ *   ≤80/20 → 6
+ *   ≤85/15 → 5
+ *   sinon  → 4
+ *
+ * Verso :
+ *   ≤75/25 → 10
+ *   ≤90/10 → 9
+ *   sinon  → 8 (plafond)
  */
+export const CENTERING_THRESHOLDS = {
+  front: [
+    { maxMajor: 55, grade: 10 },
+    { maxMajor: 60, grade: 9 },
+    { maxMajor: 65, grade: 8 },
+    { maxMajor: 70, grade: 7 },
+    { maxMajor: 80, grade: 6 },
+    { maxMajor: 85, grade: 5 },
+  ],
+  back: [
+    { maxMajor: 75, grade: 10 },
+    { maxMajor: 90, grade: 9 },
+  ],
+  backFloor: 8,
+} as const
+
+/** Limite « major » pour un PSA 10 selon la face. */
+export function psa10CenteringLimit(side: PreGradeSide): number {
+  return side === 'front' ? 55 : 75
+}
+
 export function gradeFromWorstRatio(worstMajor: number, side: PreGradeSide): number {
-  if (side === 'back') {
-    if (worstMajor <= 75) return 10
-    if (worstMajor <= 78) return 9.5
-    if (worstMajor <= 80) return 9
-    if (worstMajor <= 85) return 8
-    if (worstMajor <= 90) return 7
-    return 6
+  const table = side === 'front' ? CENTERING_THRESHOLDS.front : CENTERING_THRESHOLDS.back
+  for (const row of table) {
+    if (worstMajor <= row.maxMajor) return row.grade
   }
-  if (worstMajor <= 55) return 10
-  if (worstMajor <= 57) return 9.5
-  if (worstMajor <= 60) return 9
-  if (worstMajor <= 62) return 8.5
-  if (worstMajor <= 65) return 8
-  if (worstMajor <= 70) return 7
-  if (worstMajor <= 75) return 6
-  if (worstMajor <= 80) return 5
-  return 4
+  return side === 'back' ? CENTERING_THRESHOLDS.backFloor : 4
 }
 
 export function measureCentering(insets: BorderInsets, side: PreGradeSide): CenteringMeasure {
   const lr = borderPairToRatio(insets.left, insets.right)
   const tb = borderPairToRatio(insets.top, insets.bottom)
-  const worst = Math.max(lr.major, tb.major)
-  const suggestedGrade = gradeFromWorstRatio(worst, side)
+  const worstMajor = Math.max(lr.major, tb.major)
+  const suggestedGrade = gradeFromWorstRatio(worstMajor, side)
   return {
     lr,
     tb,
+    worstMajor,
     label: `G/D ${formatRatio(lr)} · H/B ${formatRatio(tb)}`,
     suggestedGrade,
+  }
+}
+
+/** Pourcentage de bordure → style inset du guide (mint). */
+export function insetsToGuideStyle(insets: BorderInsets): {
+  left: string
+  right: string
+  top: string
+  bottom: string
+} {
+  return {
+    left: `${insets.left * 100}%`,
+    right: `${insets.right * 100}%`,
+    top: `${insets.top * 100}%`,
+    bottom: `${insets.bottom * 100}%`,
   }
 }
 

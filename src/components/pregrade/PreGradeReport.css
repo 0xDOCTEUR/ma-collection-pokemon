@@ -1,0 +1,542 @@
+/* Rapport A4 — fidèle à docs/maquette-rapport-pregrade.html */
+
+.pgr-page {
+  width: 794px;
+  height: 1123px;
+  padding: 40px 44px 30px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 50% at 15% -10%, rgba(230, 57, 70, 0.28), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 90% 10%, rgba(78, 168, 222, 0.14), transparent 50%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(240, 194, 75, 0.08), transparent 45%),
+    linear-gradient(180deg, #0c1118 0%, #101820 40%, #0a0e14 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: var(--text);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  box-sizing: border-box;
+}
+
+.pgr-page *,
+.pgr-page *::before,
+.pgr-page *::after {
+  box-sizing: border-box;
+}
+
+.pgr-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pgr-top .pokedoc-logo {
+  gap: 0.45rem;
+}
+
+.pgr-top .pokedoc-word {
+  font-size: 26px;
+}
+
+.pgr-top .pokedoc-ball {
+  width: 28px;
+  height: 28px;
+}
+
+.pgr-kicker {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.pgr-kicker b {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.pgr-hero {
+  display: grid;
+  grid-template-columns: 1fr 210px;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.pgr-id h1 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 38px;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  margin: 0;
+}
+
+.pgr-num {
+  display: block;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: 0;
+  margin-top: 6px;
+}
+
+.pgr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.pgr-chip {
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+}
+
+.pgr-verdict {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  max-width: 430px;
+}
+
+.pgr-verdict em {
+  font-style: normal;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.pgr-slab {
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, rgba(61, 214, 198, 0.16), rgba(20, 28, 39, 0.9) 55%);
+  border: 1px solid rgba(61, 214, 198, 0.35);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.pgr-slab-lbl {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mint);
+  font-weight: 700;
+}
+
+.pgr-slab-grade {
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 700;
+  font-size: 84px;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+}
+
+.pgr-slab-grade small {
+  font-size: 22px;
+  letter-spacing: 0;
+  color: var(--muted);
+  font-weight: 700;
+  margin-right: 4px;
+  vertical-align: top;
+  position: relative;
+  top: 10px;
+}
+
+.pgr-slab-name {
+  font-size: 12px;
+  color: var(--text);
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.pgr-range {
+  margin-top: 12px;
+}
+
+.pgr-range-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  position: relative;
+}
+
+.pgr-range-fill {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--mint), var(--gold));
+}
+
+.pgr-range-dot {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 3px rgba(61, 214, 198, 0.35);
+}
+
+.pgr-range-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.pgr-range-pot {
+  font-size: 11px;
+  color: var(--gold);
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.pgr-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+
+.pgr-h2 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.pgr-h2::before {
+  content: '';
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold), var(--red));
+}
+
+.pgr-photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.pgr-side {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.pgr-card {
+  width: 190px;
+  aspect-ratio: 63 / 88;
+  border-radius: 9px;
+  position: relative;
+  flex: none;
+  background: #1a2330;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.pgr-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pgr-card-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.pgr-guide {
+  position: absolute;
+  border: 1.5px dashed var(--mint);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.pgr-meas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pgr-meas-t {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.pgr-ratio {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+
+.pgr-ratio span {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.pgr-ratio b {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pgr-ratio b.warn {
+  color: var(--gold);
+}
+
+.pgr-ratio b.ok {
+  color: var(--mint);
+}
+
+.pgr-note {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.pgr-note b {
+  color: var(--gold);
+}
+
+.pgr-subs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.pgr-sub {
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+}
+
+.pgr-sub.limit {
+  border-color: rgba(240, 194, 75, 0.45);
+  background: rgba(240, 194, 75, 0.06);
+}
+
+.pgr-sub-k {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.pgr-tag {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 99px;
+  padding: 2px 7px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.pgr-sub-v {
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1.1;
+  margin-top: 4px;
+}
+
+.pgr-sub-v.ok {
+  color: var(--mint);
+}
+
+.pgr-sub-v.warn {
+  color: var(--gold);
+}
+
+.pgr-sub-d {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.pgr-corners {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 8px;
+}
+
+.pgr-cz {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: center;
+}
+
+.pgr-zoom {
+  width: 100%;
+  aspect-ratio: 1 / 1.15;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+  background: #1a2330;
+}
+
+.pgr-zoom img {
+  position: absolute;
+  width: 150%;
+  height: 150%;
+  max-width: none;
+  object-fit: cover;
+  transform-origin: center center;
+}
+
+.pgr-zoom-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 8px;
+  color: var(--muted);
+  text-align: center;
+  padding: 4px;
+}
+
+.pgr-cz-s {
+  font-size: 9.5px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pgr-cz-s::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+
+.pgr-cz-s.is-warn::before {
+  background: var(--gold);
+}
+
+.pgr-cz-s.is-bad::before {
+  background: var(--red);
+}
+
+.pgr-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+.pgr-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pgr-legend span::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.pgr-legend .g::before {
+  background: var(--mint);
+}
+
+.pgr-legend .o::before {
+  background: var(--gold);
+}
+
+.pgr-legend .r::before {
+  background: var(--red);
+}
+
+.pgr-incomplete {
+  font-size: 11px;
+  color: var(--gold);
+  font-weight: 700;
+  margin: 0;
+}
+
+.pgr-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  gap: 12px;
+}
+
+.pgr-foot .pokedoc-logo {
+  gap: 0.35rem;
+}
+
+.pgr-foot .pokedoc-word {
+  font-size: 12px;
+}
+
+.pgr-foot .pokedoc-ball {
+  width: 18px;
+  height: 18px;
+}
+
+.pgr-foot-note {
+  text-align: right;
+  line-height: 1.35;
+}

@@ -8,16 +8,14 @@ export type CriterionKey = 'centering' | 'corners' | 'edges' | 'surface'
 
 export type RiskLevel = 'low' | 'medium' | 'high'
 
-export type FeeTierId = 'value' | 'regular' | 'express' | 'custom'
-
 export interface CardIdentity {
   name: string
   number: string
   setName: string
   rarity: string
   language: PreGradeLanguage
-  purchasePrice: number
-  /** Identifiant catalogue optionnel (psa-hunt / tcgdex). */
+  /** @deprecated Anciens brouillons — ignoré (plus de rentabilité). */
+  purchasePrice?: number
   catalogId?: string
 }
 
@@ -50,6 +48,8 @@ export interface CenteringMeasure {
   /** Ratio gauche/droite normalisé à 100, ex. { major: 55, minor: 45 }. */
   lr: { major: number; minor: number }
   tb: { major: number; minor: number }
+  /** Pire côté (major) G/D ou H/B. */
+  worstMajor: number
   label: string
   suggestedGrade: number
 }
@@ -59,49 +59,21 @@ export interface CriterionScore {
   note: string
 }
 
-export interface MarketPrices {
-  rawEur: number | null
-  psa8Eur: number | null
-  psa9Eur: number | null
-  psa10Eur: number | null
-}
-
-export interface FeeConfig {
-  tierId: FeeTierId
-  gradingFee: number
-  shippingFee: number
-}
-
 export interface PreGradeDraft {
   identity: CardIdentity
   frontImage: string | null
   backImage: string | null
   frontInsets: BorderInsets
   backInsets: BorderInsets
-  /** Contour jaune recto (4 coins). */
   frontFrame: FrameCorners
-  /** Contour jaune verso (4 coins). */
   backFrame: FrameCorners
   centeringFront: number
   centeringBack: number
   corners: CriterionScore
   edges: CriterionScore
   surface: CriterionScore
-  /** Notes par zone (coins / tranches / surface) pour l’inspection. */
   zones: ZoneScoreMap
-  market: MarketPrices
-  fees: FeeConfig
   updatedAt: string
-}
-
-export interface ProfitBreakdown {
-  totalCost: number
-  resaleAtGrade: number | null
-  netAtGrade: number | null
-  resaleRaw: number | null
-  netVsRaw: number | null
-  recommendation: string
-  recommendationTone: RiskLevel
 }
 
 export const DEFAULT_INSETS: BorderInsets = {
@@ -125,12 +97,4 @@ export const DEFAULT_IDENTITY: CardIdentity = {
   setName: '',
   rarity: '',
   language: 'fr',
-  purchasePrice: 0,
-}
-
-export const DEFAULT_MARKET: MarketPrices = {
-  rawEur: null,
-  psa8Eur: null,
-  psa9Eur: null,
-  psa10Eur: null,
 }
