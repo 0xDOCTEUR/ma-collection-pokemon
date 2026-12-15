@@ -9,6 +9,11 @@ import {
   recordCollectionValueSnapshot,
 } from '../utils/collectionValueHistory'
 import { recordPriceSnapshot } from '../utils/priceHistory'
+import {
+  buildCollectionTrendFromRarebox,
+  loadRareboxSeriesForSlots,
+} from '../utils/rareboxHistory'
+import type { PriceHistoryPoint } from '../types'
 import { PriceTrendChart } from './PriceTrendChart'
 
 export interface OwnedSlot {
@@ -18,6 +23,7 @@ export interface OwnedSlot {
   setName: string
   value: number
   historyKey: string
+  language?: 'fr' | 'en' | 'ja'
 }
 
 interface SetBreakdown {
@@ -31,6 +37,7 @@ interface SetBreakdown {
 interface SetOption {
   id: string
   name: string
+  language?: 'fr' | 'en' | 'ja'
 }
 
 interface Props {
@@ -90,6 +97,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
   const [setFilter, setSetFilter] = useState<string>('all')
   const [range, setRange] = useState<PriceRangeDays>(30)
   const [liveByKey, setLiveByKey] = useState<Record<string, CardmarketLiveStats | null>>({})
+  const [rareboxBySlot, setRareboxBySlot] = useState<Record<string, PriceHistoryPoint[]>>({})
   const [chartLoading, setChartLoading] = useState(false)
   const [spreadIndex, setSpreadIndex] = useState(0)
 
@@ -129,6 +137,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
             setName: set.name,
             value,
             historyKey: card.tcgdexId || card.id,
+            language: set.language === 'ja' ? 'ja' : set.language === 'fr' ? 'fr' : 'en',
           })
         }
       }
@@ -148,13 +157,27 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     return [...new Set(ranked.slice(0, 60).map((s) => s.historyKey).filter(Boolean))]
   }, [ownedSlots])
 
-  // Charge les moyennes Cardmarket des cartes les plus chères pour peupler la courbe.
+  // Historique long : Rarebox (TCGPlayer, depuis 2024) + moyennes Cardmarket en secours.
   useEffect(() => {
-    if (ownedChartKeys.length === 0) return
+    if (ownedSlots.length === 0) return
 
     let cancelled = false
     setChartLoading(true)
     ;(async () => {
+      const rarebox = await loadRareboxSeriesForSlots(
+        ownedSlots.map((slot) => ({
+          id: `${slot.setId}:${slot.card.id}:${slot.variant}`,
+          setId: slot.setId,
+          number: slot.card.number,
+          variant: slot.variant,
+          currentEur: slot.value,
+          language: slot.language,
+        })),
+      )
+      if (cancelled) return
+      setRareboxBySlot(rarebox)
+
+      // Cardmarket avg1/7/30 : utile si Rarebox n’a rien pour certaines cartes.
       const next: Record<string, CardmarketLiveStats | null> = {}
       await mapPool(ownedChartKeys, 4, async (key) => {
         try {
@@ -173,20 +196,20 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     return () => {
       cancelled = true
     }
-  }, [ownedChartKeys])
+  }, [ownedSlots, ownedChartKeys])
 
-  const history = useMemo(
-    () =>
-      buildCollectionTrendPoints(
-        ownedSlots.map((slot) => ({
-          key: slot.historyKey,
-          value: slot.value,
-          stats: liveByKey[slot.historyKey] ?? null,
-        })),
-        range,
-      ),
-    [ownedSlots, liveByKey, range],
-  )
+  const history = useMemo(() => {
+    const fromRarebox = buildCollectionTrendFromRarebox(rareboxBySlot, ownedValue, range)
+    if (fromRarebox.length >= 2) return fromRarebox
+    return buildCollectionTrendPoints(
+      ownedSlots.map((slot) => ({
+        key: slot.historyKey,
+        value: slot.value,
+        stats: liveByKey[slot.historyKey] ?? null,
+      })),
+      range,
+    )
+  }, [rareboxBySlot, ownedValue, range, ownedSlots, liveByKey])
 
   const snapshotDelta = useMemo(() => getCollectionValueDelta(ownedValue), [ownedValue])
   const chartDelta = useMemo(() => deltaFromPoints(history), [history])
@@ -315,7 +338,10 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
       <section className="panel binder-chart">
         <div className="binder-chart-head">
           <h3>Évolution de la collection</h3>
-          <p className="muted">Survole la courbe pour voir la valeur à une date.</p>
+          <p className="muted">
+            Historique marché (TCGPlayer via Rarebox, recalé sur tes côtes €). Survole un point pour
+            le détail.
+          </p>
         </div>
         {ownedSlots.length === 0 ? (
           <p className="muted binder-chart-empty">

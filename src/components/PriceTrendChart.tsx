@@ -15,12 +15,14 @@ interface Props {
   compact?: boolean
 }
 
-function formatShortDate(iso: string): string {
+function formatShortDate(iso: string, withYear = false): string {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return iso
-  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(
-    new Date(y, m - 1, d),
-  )
+  return new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    ...(withYear ? { year: '2-digit' as const } : {}),
+  }).format(new Date(y, m - 1, d))
 }
 
 function formatAxisEuro(value: number): string {
@@ -79,11 +81,16 @@ export function PriceTrendChart({
   const svgRef = useRef<SVGSVGElement>(null)
   const [hoverIndex, setHoverIndex] = useState<number | null>(null)
 
-  const rangeStart = daysAgoIso(range)
   const rangeEnd = todayIso()
+  // Axe X = période demandée, mais pas avant le premier vrai point (évite un vide inutile).
+  const firstData = points[0]?.date
+  const wantedStart = daysAgoIso(range)
+  const rangeStart =
+    firstData && firstData > wantedStart ? firstData : wantedStart
   const t0 = parseDay(rangeStart)
   const t1 = parseDay(rangeEnd)
   const spanMs = Math.max(t1 - t0, 24 * 60 * 60 * 1000)
+  const axisWithYear = range >= 365 || rangeStart.slice(0, 4) !== rangeEnd.slice(0, 4)
 
   const values = points.map((p) => p.value)
   const minV = values.length ? Math.min(...values) : 0
@@ -273,7 +280,7 @@ export function PriceTrendChart({
                 textAnchor="start"
                 className="price-chart-label"
               >
-                {formatShortDate(rangeStart)}
+                {formatShortDate(rangeStart, axisWithYear)}
               </text>
               <text
                 x={width - pad.right}
@@ -281,7 +288,7 @@ export function PriceTrendChart({
                 textAnchor="end"
                 className="price-chart-label"
               >
-                {formatShortDate(rangeEnd)}
+                {formatShortDate(rangeEnd, axisWithYear)}
               </text>
 
               <rect
@@ -322,14 +329,13 @@ export function PriceTrendChart({
             </span>
             {dataSpanDays > 0 && dataSpanDays < range * 0.8 && (
               <span className="muted">
-                Historique disponible ≈ {dataSpanDays} j — la fenêtre « {rangeLabel(range)} »
-                est plus large ; les points se placent à droite.
+                Historique marché ≈ {dataSpanDays} j (souvent depuis début 2024). Au-delà, pas de
+                cote fiable à afficher.
               </span>
             )}
             {hasApprox && !compact && (
               <span className="muted">
-                Points estimés via moyennes Cardmarket 1 / 7 / 30 jours quand le suivi local est
-                court.
+                Secours : moyennes Cardmarket 1 / 7 / 30 j quand l’historique long est absent.
               </span>
             )}
           </div>
