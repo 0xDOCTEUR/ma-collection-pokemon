@@ -255,10 +255,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
       <section className="panel binder-chart">
         <div className="binder-chart-head">
           <h3>Évolution de la collection</h3>
-          <p className="muted">
-            Historique estimé à partir des moyennes Cardmarket (1 / 7 / 30 jours) de tes cartes, puis
-            affiné chaque jour où tu ouvres le classeur.
-          </p>
+          <p className="muted">Survole la courbe pour voir la valeur à une date.</p>
         </div>
         {ownedSlots.length === 0 ? (
           <p className="muted binder-chart-empty">
@@ -277,8 +274,9 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
               points={history}
               range={range}
               onRangeChange={setRange}
-              title="Valeur de la collection"
+              title="Valeur"
               emptyLabel="Pas encore d’historique pour le classeur."
+              compact
             />
           </>
         )}
