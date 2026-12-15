@@ -97,16 +97,47 @@ function medianColor(colors: RGB[]): RGB {
  * Suit un profil de couleurs le long d'une ligne et renvoie l'indice du
  * premier changement franc par rapport à la couleur de départ.
  */
-function firstTransition(profile: RGB[], refCount: number, minThreshold: number): number | null {
+/**
+ * `relative` : part du contraste maximal de la ligne exigée pour compter un
+ * changement. Pour le bord de la carte on reste bas (0,22) : une bordure jaune
+ * sur fond blanc contraste moins que l'illustration sombre juste derrière, et un
+ * seuil trop haut faisait sauter la bordure pour s'arrêter sur l'illustration.
+ */
+function firstTransition(
+  profile: RGB[],
+  refCount: number,
+  minThreshold: number,
+  relative = 0.5,
+): number | null {
   if (profile.length <= refCount + 4) return null
   const ref = medianColor(profile.slice(0, refCount))
   const d = profile.map((c) => dist(c, ref))
   const peak = Math.max(...d.slice(refCount))
-  const threshold = Math.max(minThreshold, peak * 0.5)
+  const threshold = Math.max(minThreshold, peak * relative)
   for (let i = refCount; i < d.length - 2; i += 1) {
     if (d[i] > threshold && d[i + 1] > threshold && d[i + 2] > threshold) return i
   }
   return null
+}
+
+/**
+ * Couleur de remplissage du recadrage (PhotoCropEditor) : quand le cadre jaune
+ * dépasse de la photo, la zone hors photo est peinte dans cette couleur unie.
+ */
+const CROP_FILL: RGB = [10, 14, 20]
+
+/**
+ * Bord de la carte le long d'une ligne partant du bord de l'image : on saute
+ * d'abord le remplissage du recadrage, sinon la limite « remplissage / photo »
+ * serait prise pour le bord de la carte (carte collée au bord de la photo).
+ */
+function cardEdge(profile: RGB[], refCount: number): number | null {
+  let offset = 0
+  while (offset < profile.length && dist(profile[offset]!, CROP_FILL) < 14) offset += 1
+  // Quelques pixels de transition (lissage, compression) après le remplissage.
+  if (offset > 0) offset = Math.min(profile.length, offset + 3)
+  const found = firstTransition(profile.slice(offset), refCount, 70, 0.22)
+  return found == null ? null : found + offset
 }
 
 interface Line {
@@ -170,21 +201,21 @@ function detectOuterFrame(px: Pixels): FrameCorners | null {
   for (const y of rows) {
     const left: RGB[] = []
     for (let x = 0; x < w * 0.4; x += 1) left.push(px.at(x, y))
-    const l = firstTransition(left, ref, 70)
+    const l = cardEdge(left, ref)
     if (l != null) leftPts.push([y, l])
     const right: RGB[] = []
     for (let x = w - 1; x > w * 0.6; x -= 1) right.push(px.at(x, y))
-    const r = firstTransition(right, ref, 70)
+    const r = cardEdge(right, ref)
     if (r != null) rightPts.push([y, w - 1 - r])
   }
   for (const x of cols) {
     const top: RGB[] = []
     for (let y = 0; y < h * 0.4; y += 1) top.push(px.at(x, y))
-    const t = firstTransition(top, ref, 70)
+    const t = cardEdge(top, ref)
     if (t != null) topPts.push([x, t])
     const bottom: RGB[] = []
     for (let y = h - 1; y > h * 0.6; y -= 1) bottom.push(px.at(x, y))
-    const b = firstTransition(bottom, ref, 70)
+    const b = cardEdge(bottom, ref)
     if (b != null) bottomPts.push([x, h - 1 - b])
   }
 

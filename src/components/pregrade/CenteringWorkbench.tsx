@@ -58,6 +58,13 @@ const LINE_THEMES = [
 type LineThemeId = (typeof LINE_THEMES)[number]['id']
 const LINE_THEME_KEY = 'pokedoc-pregrade-line-theme'
 const LOUPE_ZOOM_KEY = 'pokedoc-pregrade-loupe-zoom'
+const LINE_WIDTH_KEY = 'pokedoc-pregrade-line-width'
+/** Épaisseur des traits du cadre : fin pour viser au pixel près. */
+const LINE_WIDTHS = [
+  { id: 'fine', label: 'Fin', stroke: 1, halo: 3 },
+  { id: 'normal', label: 'Normal', stroke: 2, halo: 4.5 },
+] as const
+type LineWidthId = (typeof LINE_WIDTHS)[number]['id']
 
 function readPref<T>(key: string, allowed: readonly T[], fallback: T): T {
   try {
@@ -235,6 +242,14 @@ export function CenteringWorkbench({
     ),
   )
   const lineTheme = LINE_THEMES.find((t) => t.id === lineThemeId) ?? LINE_THEMES[0]
+  const [lineWidthId, setLineWidthId] = useState<LineWidthId>(() =>
+    readPref(
+      LINE_WIDTH_KEY,
+      LINE_WIDTHS.map((w) => w.id),
+      'fine' as LineWidthId,
+    ),
+  )
+  const lineWidth = LINE_WIDTHS.find((w) => w.id === lineWidthId) ?? LINE_WIDTHS[0]
 
   const stageRef = useRef<HTMLDivElement>(null)
   const photoBoxRef = useRef<HTMLDivElement>(null)
@@ -464,6 +479,8 @@ export function CenteringWorkbench({
                 ['--stage-zoom' as string]: String(zoom),
                 ['--line-outer' as string]: lineTheme.outer,
                 ['--line-inner' as string]: lineTheme.inner,
+                ['--line-w' as string]: String(lineWidth.stroke),
+                ['--line-halo' as string]: String(lineWidth.halo),
               }}
             >
               <div
@@ -602,6 +619,23 @@ export function CenteringWorkbench({
                     }}
                   >
                     {z.toLocaleString('fr-FR')}×
+                  </button>
+                ))}
+              </div>
+              <div className="pregrade-toolbar-group" role="group" aria-label="Épaisseur des traits">
+                <span>Épaisseur</span>
+                {LINE_WIDTHS.map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    className={lineWidthId === w.id ? 'is-on' : undefined}
+                    aria-pressed={lineWidthId === w.id}
+                    onClick={() => {
+                      setLineWidthId(w.id)
+                      writePref(LINE_WIDTH_KEY, w.id)
+                    }}
+                  >
+                    {w.label}
                   </button>
                 ))}
               </div>

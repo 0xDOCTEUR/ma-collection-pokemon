@@ -5394,14 +5394,14 @@ button.tile-set-label.is-link:hover {
 .pregrade-frame-outer {
   fill: transparent;
   stroke: var(--line-outer, #f0c24b);
-  stroke-width: 2;
+  stroke-width: var(--line-w, 2);
   vector-effect: non-scaling-stroke;
 }
 
 .pregrade-frame-inner {
   fill: transparent;
   stroke: var(--line-inner, #3dd6c6);
-  stroke-width: 2;
+  stroke-width: var(--line-w, 2);
   stroke-dasharray: 6 3;
   vector-effect: non-scaling-stroke;
 }
@@ -6726,7 +6726,7 @@ button.tile-set-label.is-link:hover {
 .pregrade-frame-halo {
   fill: none;
   stroke: rgba(5, 8, 12, 0.85);
-  stroke-width: 4.5;
+  stroke-width: var(--line-halo, 4.5);
   vector-effect: non-scaling-stroke;
 }
 
