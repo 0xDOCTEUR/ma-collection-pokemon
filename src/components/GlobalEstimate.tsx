@@ -60,60 +60,55 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
   const [setFilter, setSetFilter] = useState<string>('all')
   const [range, setRange] = useState<PriceRangeDays>(30)
 
-  const { breakdowns, ownedSlots, ownedTotal, ownedValue, missingTotal, missingValue } =
-    useMemo(() => {
-      const breakdowns: SetBreakdown[] = []
-      const ownedSlots: OwnedSlot[] = []
-      let ownedTotal = 0
-      let missingTotal = 0
-      let ownedValue = 0
-      let missingValue = 0
+  const { breakdowns, ownedSlots, ownedTotal, ownedValue } = useMemo(() => {
+    const breakdowns: SetBreakdown[] = []
+    const ownedSlots: OwnedSlot[] = []
+    let ownedTotal = 0
+    let ownedValue = 0
 
-      for (const set of sets) {
-        const cards = cardsBySet[set.id] ?? []
-        const row: SetBreakdown = {
-          setId: set.id,
-          setName: set.name,
-          ownedCount: 0,
-          ownedValue: 0,
-          missingCount: 0,
-          missingValue: 0,
-          totalSlots: 0,
-        }
-
-        for (const card of cards) {
-          const variants: Array<'normal' | 'reverse'> = ['normal']
-          if (card.hasReverse) variants.push('reverse')
-
-          for (const variant of variants) {
-            row.totalSlots += 1
-            const status = getStatus(set.id, card.id, variant)
-            const value = euroValue(card, variant)
-            if (status === 'owned') {
-              row.ownedCount += 1
-              row.ownedValue += value
-              ownedTotal += 1
-              ownedValue += value
-              ownedSlots.push({
-                card,
-                variant,
-                setId: set.id,
-                setName: set.name,
-                value,
-              })
-            } else {
-              row.missingCount += 1
-              row.missingValue += value
-              missingTotal += 1
-              missingValue += value
-            }
-          }
-        }
-        breakdowns.push(row)
+    for (const set of sets) {
+      const cards = cardsBySet[set.id] ?? []
+      const row: SetBreakdown = {
+        setId: set.id,
+        setName: set.name,
+        ownedCount: 0,
+        ownedValue: 0,
+        missingCount: 0,
+        missingValue: 0,
+        totalSlots: 0,
       }
 
-      return { breakdowns, ownedSlots, ownedTotal, ownedValue, missingTotal, missingValue }
-    }, [sets, cardsBySet, getStatus])
+      for (const card of cards) {
+        const variants: Array<'normal' | 'reverse'> = ['normal']
+        if (card.hasReverse) variants.push('reverse')
+
+        for (const variant of variants) {
+          row.totalSlots += 1
+          const status = getStatus(set.id, card.id, variant)
+          const value = euroValue(card, variant)
+          if (status === 'owned') {
+            row.ownedCount += 1
+            row.ownedValue += value
+            ownedTotal += 1
+            ownedValue += value
+            ownedSlots.push({
+              card,
+              variant,
+              setId: set.id,
+              setName: set.name,
+              value,
+            })
+          } else {
+            row.missingCount += 1
+            row.missingValue += value
+          }
+        }
+      }
+      breakdowns.push(row)
+    }
+
+    return { breakdowns, ownedSlots, ownedTotal, ownedValue }
+  }, [sets, cardsBySet, getStatus])
 
   useEffect(() => {
     if (ownedTotal === 0 && ownedValue === 0) return
@@ -188,18 +183,6 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
           )}
         </div>
       </header>
-
-      <div className="estimate-grid">
-        <article className="panel estimate-card">
-          <span className="stat-label">Valeur possédée</span>
-          <strong>{money(ownedValue)}</strong>
-        </article>
-        <article className="panel estimate-card">
-          <span className="stat-label">Coût pour tout compléter</span>
-          <strong>{money(missingValue)}</strong>
-          <small>{missingTotal} version(s) restantes (séries suivies)</small>
-        </article>
-      </div>
 
       <section className="panel binder-chart">
         <div className="binder-chart-head">
