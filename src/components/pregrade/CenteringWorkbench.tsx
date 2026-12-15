@@ -116,7 +116,7 @@ function clampZoom(value: number): number {
 }
 
 function clamp01(value: number): number {
-  return Math.min(0.98, Math.max(0.02, value))
+  return Math.min(1, Math.max(0, value))
 }
 
 /** Taille d’affichage de la photo (letterbox) dans la scène. */

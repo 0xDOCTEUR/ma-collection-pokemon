@@ -101,8 +101,12 @@ export function clampInset(value: number): number {
   return Math.min(0.35, Math.max(0.01, value))
 }
 
+/**
+ * Coins du cadre : on autorise toute la photo, jusqu'au bord exact. Une carte
+ * collée au bord de l'image (photo recadrée serré) doit pouvoir être cadrée.
+ */
 export function clampFrameCoord(value: number): number {
-  return Math.min(0.98, Math.max(0.02, Math.round(value * 1000) / 1000))
+  return Math.min(1, Math.max(0, Math.round(value * 10000) / 10000))
 }
 
 export function clampFramePoint(point: FramePoint): FramePoint {
@@ -250,10 +254,10 @@ export function moveFrame(frame: FrameCorners, dx: number, dy: number): FrameCor
   const maxY = Math.max(...ys)
   let ox = 0
   let oy = 0
-  if (minX < 0.02) ox = 0.02 - minX
-  if (maxX > 0.98) ox = 0.98 - maxX
-  if (minY < 0.02) oy = 0.02 - minY
-  if (maxY > 0.98) oy = 0.98 - maxY
+  if (minX < 0) ox = 0 - minX
+  if (maxX > 1) ox = 1 - maxX
+  if (minY < 0) oy = 0 - minY
+  if (maxY > 1) oy = 1 - maxY
   return {
     tl: clampFramePoint({ x: moved.tl.x + ox, y: moved.tl.y + oy }),
     tr: clampFramePoint({ x: moved.tr.x + ox, y: moved.tr.y + oy }),
