@@ -284,17 +284,19 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
 
       <section className="panel estimate-table-wrap">
         <h3>Par série</h3>
+        <p className="muted">Uniquement les extensions où tu as au moins une carte possédée.</p>
         <table className="estimate-table">
           <thead>
             <tr>
-              <th>Série</th>
+              <th>Extension</th>
               <th>Possédées</th>
               <th>Valeur</th>
             </tr>
           </thead>
           <tbody>
             {breakdowns
-              .filter((row) => row.ownedCount > 0 || row.totalSlots > 0)
+              .filter((row) => row.ownedCount > 0)
+              .sort((a, b) => b.ownedValue - a.ownedValue)
               .map((row) => (
                 <tr key={row.setId}>
                   <td>{row.setName}</td>
