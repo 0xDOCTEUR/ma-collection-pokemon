@@ -49,8 +49,8 @@ interface Props {
 
 type SortKey = 'value-desc' | 'value-asc' | 'name' | 'set' | 'number'
 
-/** Une page de classeur = 4 × 4 ; une double page ouverte = 32 cartes. */
-const BINDER_PAGE_SIZE = 16
+/** Une page de classeur = 3 × 3 ; une double page ouverte = 18 cartes. */
+const BINDER_PAGE_SIZE = 9
 const BINDER_SPREAD_SIZE = BINDER_PAGE_SIZE * 2
 
 function money(n: number) {
@@ -233,12 +233,19 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     }
     const sorted = [...rows]
     sorted.sort((a, b) => {
-      if (sort === 'value-desc') return b.value - a.value
-      if (sort === 'value-asc') return a.value - b.value
+      if (sort === 'value-desc') {
+        if (b.value !== a.value) return b.value - a.value
+        return a.card.name.localeCompare(b.card.name, 'fr')
+      }
+      if (sort === 'value-asc') {
+        if (a.value !== b.value) return a.value - b.value
+        return a.card.name.localeCompare(b.card.name, 'fr')
+      }
       if (sort === 'name') return a.card.name.localeCompare(b.card.name, 'fr')
       if (sort === 'set') {
         const bySet = a.setName.localeCompare(b.setName, 'fr')
         if (bySet !== 0) return bySet
+        if (b.value !== a.value) return b.value - a.value
         return a.card.number.localeCompare(b.card.number, undefined, { numeric: true })
       }
       return a.card.number.localeCompare(b.card.number, undefined, { numeric: true })
@@ -474,7 +481,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
               </button>
             </div>
 
-            <div className="binder-book" aria-label="Classeur ouvert sur deux pages 4×4">
+            <div className="binder-book" aria-label="Classeur ouvert sur deux pages 3×3">
               {renderBinderPage(leftPage, `Page ${safeSpread * 2 + 1}`)}
               <div className="binder-spine" aria-hidden="true" />
               {renderBinderPage(rightPage, `Page ${safeSpread * 2 + 2}`)}
