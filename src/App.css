@@ -2073,18 +2073,20 @@ textarea:focus {
 .price-chart-plot {
   position: relative;
   width: 100%;
-  height: var(--chart-h, 220px);
-  min-height: 180px;
+  /* Hauteur via aspect-ratio (inline) = même ratio que le viewBox SVG */
+  height: auto;
+  min-height: 160px;
 }
 
 .price-chart-svg {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
   max-height: none;
   overflow: visible;
   touch-action: none;
   cursor: crosshair;
+  vertical-align: top;
 }
 
 .price-chart-grid {

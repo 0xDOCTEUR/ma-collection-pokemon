@@ -131,28 +131,59 @@ export function PriceTrendChart({
         )
       : 0
 
-  let tooltipStyle: { left: string; top: string; transform: string } | undefined
-  if (hoverIndex != null && hoverPoint) {
-    const xPct = (xAtDate(hoverPoint.date) / width) * 100
-    const yPct = (yAt(hoverPoint.value) / height) * 100
+  /** Convertit la position souris → coordonnées viewBox (tient compte du rescale SVG). */
+  function clientToSvg(clientX: number, clientY: number): { x: number; y: number } | null {
+    const svg = svgRef.current
+    if (!svg) return null
+    const ctm = svg.getScreenCTM()
+    if (!ctm) return null
+    const pt = svg.createSVGPoint()
+    pt.x = clientX
+    pt.y = clientY
+    const local = pt.matrixTransform(ctm.inverse())
+    return { x: local.x, y: local.y }
+  }
+
+  /** Positionne la bulle en % du conteneur, via le CTM (alignée sur le point). */
+  function tooltipStyleForPoint(point: PriceHistoryPoint): {
+    left: string
+    top: string
+    transform: string
+  } | undefined {
+    const svg = svgRef.current
+    const plot = svg?.parentElement
+    if (!svg || !plot) return undefined
+    const ctm = svg.getScreenCTM()
+    if (!ctm) return undefined
+    const pt = svg.createSVGPoint()
+    pt.x = xAtDate(point.date)
+    pt.y = yAt(point.value)
+    const screen = pt.matrixTransform(ctm)
+    const rect = plot.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return undefined
+    const xPct = ((screen.x - rect.left) / rect.width) * 100
+    const yPct = ((screen.y - rect.top) / rect.height) * 100
     const alignLeft = xPct > 70
-    tooltipStyle = {
+    return {
       left: `${xPct}%`,
-      top: `${Math.max(8, yPct - 4)}%`,
-      transform: alignLeft ? 'translate(-100%, -100%)' : 'translate(0, -100%)',
+      top: `${Math.max(4, yPct)}%`,
+      transform: alignLeft
+        ? 'translate(calc(-100% - 8px), calc(-100% - 8px))'
+        : 'translate(8px, calc(-100% - 8px))',
     }
   }
 
-  function indexFromClientX(clientX: number): number | null {
-    const svg = svgRef.current
-    if (!svg || points.length === 0) return null
-    const rect = svg.getBoundingClientRect()
-    if (rect.width <= 0) return null
-    const localX = ((clientX - rect.left) / rect.width) * width
+  const tooltipStyle =
+    hoverPoint != null ? tooltipStyleForPoint(hoverPoint) : undefined
+
+  function indexFromClient(clientX: number, clientY: number): number | null {
+    if (points.length === 0) return null
+    const local = clientToSvg(clientX, clientY)
+    if (!local) return null
     let best = 0
     let bestDist = Infinity
     for (let i = 0; i < points.length; i += 1) {
-      const dist = Math.abs(xAtDate(points[i]!.date) - localX)
+      const dist = Math.abs(xAtDate(points[i]!.date) - local.x)
       if (dist < bestDist) {
         bestDist = dist
         best = i
@@ -162,7 +193,7 @@ export function PriceTrendChart({
   }
 
   function onPointerMove(event: ReactPointerEvent<SVGSVGElement>) {
-    setHoverIndex(indexFromClientX(event.clientX))
+    setHoverIndex(indexFromClient(event.clientX, event.clientY))
   }
 
   function onPointerLeave() {
@@ -197,13 +228,16 @@ export function PriceTrendChart({
         <>
           <div
             className="price-chart-plot"
-            style={{ ['--chart-h' as string]: `${height}px` }}
+            style={{
+              ['--chart-h' as string]: `${height}px`,
+              aspectRatio: `${width} / ${height}`,
+            }}
           >
             <svg
               ref={svgRef}
               className="price-chart-svg"
               viewBox={`0 0 ${width} ${height}`}
-              preserveAspectRatio="xMidYMid meet"
+              preserveAspectRatio="none"
               role="img"
               aria-label={`Courbe sur ${rangeLabel(range)}. Survole pour voir la valeur.`}
               onPointerMove={onPointerMove}
