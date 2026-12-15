@@ -551,6 +551,54 @@ button.pokedoc-logo.is-link:focus-visible {
   margin-top: 1rem;
 }
 
+.binder-cards.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  margin: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.15rem 1.25rem;
+  background: #0b1018;
+  overflow: auto;
+}
+
+.binder-cards.is-fullscreen .binder-book {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  align-content: stretch;
+}
+
+.binder-cards.is-fullscreen .binder-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.binder-cards.is-fullscreen .binder-page-grid {
+  flex: 1 1 auto;
+  gap: 0.65rem;
+}
+
+.binder-cards.is-fullscreen .binder-slot img {
+  max-height: min(28vh, 220px);
+  width: auto;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.binder-cards.is-fullscreen .binder-slot {
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.binder-fullscreen-btn {
+  white-space: nowrap;
+}
+
 .binder-cards-head {
   display: flex;
   flex-wrap: wrap;

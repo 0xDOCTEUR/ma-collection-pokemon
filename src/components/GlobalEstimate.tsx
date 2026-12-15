@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { euroValue, fetchCardmarketLive, formatPrice } from '../api/pokemon'
 import { SETS } from '../sets'
 import type { CardmarketLiveStats, CardStatus, PokemonCard, PriceRangeDays } from '../types'
@@ -100,6 +100,8 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
   const [rareboxBySlot, setRareboxBySlot] = useState<Record<string, PriceHistoryPoint[]>>({})
   const [chartLoading, setChartLoading] = useState(false)
   const [spreadIndex, setSpreadIndex] = useState(0)
+  const [binderFullscreen, setBinderFullscreen] = useState(false)
+  const binderSectionRef = useRef<HTMLElement>(null)
 
   const { breakdowns, ownedSlots, ownedTotal, ownedValue } = useMemo(() => {
     const breakdowns: SetBreakdown[] = []
@@ -264,6 +266,28 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     if (spreadIndex > spreadCount - 1) setSpreadIndex(Math.max(0, spreadCount - 1))
   }, [spreadIndex, spreadCount])
 
+  useEffect(() => {
+    if (!binderFullscreen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setBinderFullscreen(false)
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        setSpreadIndex((n) => Math.max(0, n - 1))
+      }
+      if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        setSpreadIndex((n) => Math.min(spreadCount - 1, n + 1))
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [binderFullscreen, spreadCount])
+
   const spreadSlots = useMemo(() => {
     const start = safeSpread * BINDER_SPREAD_SIZE
     return visibleSlots.slice(start, start + BINDER_SPREAD_SIZE)
@@ -403,13 +427,17 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
         </table>
       </section>
 
-      <section className="panel binder-cards">
+      <section
+        ref={binderSectionRef}
+        className={binderFullscreen ? 'panel binder-cards is-fullscreen' : 'panel binder-cards'}
+      >
         <div className="binder-cards-head">
           <div>
             <h3>Mes cartes</h3>
             <p className="muted">
               {visibleSlots.length} carte{visibleSlots.length > 1 ? 's' : ''}
               {query || setFilter !== 'all' ? ' (filtre actif)' : ''}
+              {binderFullscreen ? ' · flèches ← → pour tourner les pages' : ''}
             </p>
           </div>
           <div className="binder-filters">
@@ -443,6 +471,13 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
                 <option value="number">Numéro</option>
               </select>
             </label>
+            <button
+              type="button"
+              className="btn ghost binder-fullscreen-btn"
+              onClick={() => setBinderFullscreen((open) => !open)}
+            >
+              {binderFullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+            </button>
           </div>
         </div>
 
