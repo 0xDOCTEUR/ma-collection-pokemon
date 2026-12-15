@@ -47,7 +47,15 @@ export interface CardmarketLiveStats {
   avg30: number | null
 }
 
-export type PriceRangeDays = 30 | 90
+/** Fenêtres du graphique de cote / valeur collection. */
+export type PriceRangeDays = 7 | 30 | 365 | 1825
+
+export const PRICE_RANGE_OPTIONS: Array<{ days: PriceRangeDays; label: string }> = [
+  { days: 7, label: '7 j' },
+  { days: 30, label: '30 j' },
+  { days: 365, label: '1 an' },
+  { days: 1825, label: '5 ans' },
+]
 
 export interface PriceHistoryPoint {
   /** Jour au format YYYY-MM-DD */

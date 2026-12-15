@@ -69,12 +69,12 @@ export function recordPriceSnapshot(cardKey: string, stats: CardmarketLiveStats)
   withoutToday.push(next)
   withoutToday.sort((a, b) => a.date.localeCompare(b.date))
   // garder ~1 an max
-  store[cardKey] = withoutToday.slice(-370)
+  store[cardKey] = withoutToday.slice(-1900)
   writeStore(store)
 }
 
 /**
- * Points pour le graphique 30/90 jours.
+ * Points pour le graphique (7 j / 30 j / 1 an / 5 ans).
  * Priorité aux relevés locaux ; si peu de données, complète avec les moyennes
  * glissantes Cardmarket (points non « enregistrés »).
  */
@@ -93,6 +93,7 @@ export function buildTrendPoints(
     recorded.push({ date: s.date, value, recorded: true })
   }
 
+  // Assez de vrais relevés dans la fenêtre : on les affiche tels quels.
   if (recorded.length >= 2) {
     return recorded
   }
@@ -101,12 +102,12 @@ export function buildTrendPoints(
 
   const approx: PriceHistoryPoint[] = []
   if (stats.avg30 != null && range >= 30) {
-    approx.push({ date: daysAgoKey(Math.min(30, range)), value: stats.avg30, recorded: false })
+    approx.push({ date: daysAgoKey(30), value: stats.avg30, recorded: false })
   }
-  if (stats.avg7 != null) {
+  if (stats.avg7 != null && range >= 7) {
     approx.push({ date: daysAgoKey(7), value: stats.avg7, recorded: false })
   }
-  if (stats.avg1 != null) {
+  if (stats.avg1 != null && range >= 1) {
     approx.push({ date: daysAgoKey(1), value: stats.avg1, recorded: false })
   }
   const today = pickValue({

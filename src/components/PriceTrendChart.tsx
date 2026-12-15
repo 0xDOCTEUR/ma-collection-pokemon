@@ -1,6 +1,10 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { formatEuro } from '../api/pokemon'
-import type { PriceHistoryPoint, PriceRangeDays } from '../types'
+import {
+  PRICE_RANGE_OPTIONS,
+  type PriceHistoryPoint,
+  type PriceRangeDays,
+} from '../types'
 
 interface Props {
   points: PriceHistoryPoint[]
@@ -21,9 +25,11 @@ function formatShortDate(iso: string): string {
   )
 }
 
-/** Libellés d’axe : garder les centimes pour les petites cotes. */
 function formatAxisEuro(value: number): string {
   const abs = Math.abs(value)
+  if (abs >= 1000) {
+    return `${Math.round(value).toLocaleString('fr-FR')}`
+  }
   if (abs >= 100) return Math.round(value).toLocaleString('fr-FR')
   if (abs >= 10) {
     return value.toLocaleString('fr-FR', {
@@ -37,6 +43,10 @@ function formatAxisEuro(value: number): string {
   })
 }
 
+function rangeLabel(days: PriceRangeDays): string {
+  return PRICE_RANGE_OPTIONS.find((o) => o.days === days)?.label ?? `${days} j`
+}
+
 export function PriceTrendChart({
   points,
   range,
@@ -45,11 +55,9 @@ export function PriceTrendChart({
   emptyLabel = 'Pas encore de moyenne Cardmarket pour cette carte.',
   compact = false,
 }: Props) {
-  const width = 420
-  const height = compact ? 112 : 160
-  const pad = compact
-    ? { top: 10, right: 12, bottom: 22, left: 44 }
-    : { top: 14, right: 14, bottom: 26, left: 50 }
+  const width = 640
+  const height = compact ? 132 : 168
+  const pad = { top: 12, right: 16, bottom: 24, left: 48 }
   const innerW = width - pad.left - pad.right
   const innerH = height - pad.top - pad.bottom
 
@@ -79,17 +87,16 @@ export function PriceTrendChart({
 
   const ticks = [yMin, (yMin + yMax) / 2, yMax]
   const hasApprox = points.some((p) => !p.recorded)
-
   const hoverPoint = hoverIndex != null ? points[hoverIndex] : null
 
   let tooltipStyle: { left: string; top: string; transform: string } | undefined
   if (hoverIndex != null && hoverPoint) {
     const xPct = (xAt(hoverIndex) / width) * 100
     const yPct = (yAt(hoverPoint.value) / height) * 100
-    const alignLeft = xPct > 72
+    const alignLeft = xPct > 70
     tooltipStyle = {
       left: `${xPct}%`,
-      top: `${Math.max(8, yPct - 6)}%`,
+      top: `${Math.max(6, yPct - 4)}%`,
       transform: alignLeft ? 'translate(-100%, -100%)' : 'translate(0, -100%)',
     }
   }
@@ -119,20 +126,20 @@ export function PriceTrendChart({
       <div className="price-chart-head">
         <h3>{title}</h3>
         <div className="price-chart-range" role="group" aria-label="Période">
-          <button
-            type="button"
-            className={range === 30 ? 'chip active-owned' : 'chip'}
-            onClick={() => onRangeChange(30)}
-          >
-            30 j
-          </button>
-          <button
-            type="button"
-            className={range === 90 ? 'chip active-owned' : 'chip'}
-            onClick={() => onRangeChange(90)}
-          >
-            90 j
-          </button>
+          {PRICE_RANGE_OPTIONS.map((option) => (
+            <button
+              key={option.days}
+              type="button"
+              className={range === option.days ? 'chip active-owned' : 'chip'}
+              aria-pressed={range === option.days}
+              onClick={() => {
+                setHoverIndex(null)
+                onRangeChange(option.days)
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -140,13 +147,17 @@ export function PriceTrendChart({
         <p className="muted price-chart-empty">{emptyLabel}</p>
       ) : (
         <>
-          <div className="price-chart-plot">
+          <div
+            className="price-chart-plot"
+            style={{ ['--chart-h' as string]: `${height}px` }}
+          >
             <svg
               ref={svgRef}
               className="price-chart-svg"
               viewBox={`0 0 ${width} ${height}`}
+              preserveAspectRatio="none"
               role="img"
-              aria-label={`Courbe de cote sur ${range} jours. Survole pour voir la valeur.`}
+              aria-label={`Courbe sur ${rangeLabel(range)}. Survole pour voir la valeur.`}
               onPointerMove={onPointerMove}
               onPointerLeave={onPointerLeave}
             >
@@ -202,7 +213,7 @@ export function PriceTrendChart({
                   <circle
                     cx={xAt(i)}
                     cy={yAt(p.value)}
-                    r={compact ? 2.5 : 3.2}
+                    r={compact ? 2.8 : 3.2}
                     className={
                       p.recorded
                         ? hoverIndex === i
@@ -226,7 +237,6 @@ export function PriceTrendChart({
                 </g>
               ))}
 
-              {/* Zone invisible pour capter le pointeur sur toute la courbe */}
               <rect
                 x={pad.left}
                 y={pad.top}
@@ -256,12 +266,13 @@ export function PriceTrendChart({
                 <>
                   Dernier point :{' '}
                   <strong>{formatEuro(points[points.length - 1]?.value)}</strong>
+                  <span className="muted"> · {points.length} point{points.length > 1 ? 's' : ''}</span>
                 </>
               )}
             </span>
             {hasApprox && !compact && (
               <span className="muted">
-                Courbe basée sur les moyennes 1 / 7 / 30 jours (pas chaque vente jour par jour).
+                Courbe basée sur les moyennes 1 / 7 / 30 jours quand l’historique local est court.
               </span>
             )}
           </div>

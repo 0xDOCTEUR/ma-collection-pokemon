@@ -63,7 +63,7 @@ export function recordCollectionValueSnapshot(value: number, ownedCount: number)
   const list = readStore().filter((s) => s.date !== date)
   list.push({ date, value, ownedCount })
   list.sort((a, b) => a.date.localeCompare(b.date))
-  writeStore(list.slice(-370))
+  writeStore(list.slice(-1900))
 }
 
 export function getCollectionValueHistory(range: PriceRangeDays): PriceHistoryPoint[] {
@@ -114,10 +114,10 @@ export function buildCollectionTrendPoints(
   for (const snap of getCollectionValueHistory(range)) dates.add(snap.date)
   dates.add(today)
 
-  // Si aucune moyenne CM, créer au moins une courbe indicative (30 / 7 / 1 / aujourd’hui).
+  // Si aucune moyenne CM, créer au moins une courbe indicative dans la fenêtre.
   if (dates.size < 2 && currentTotal > 0) {
-    dates.add(daysAgoKey(Math.min(30, range)))
-    dates.add(daysAgoKey(7))
+    if (range >= 30) dates.add(daysAgoKey(30))
+    if (range >= 7) dates.add(daysAgoKey(7))
     dates.add(daysAgoKey(1))
   }
 

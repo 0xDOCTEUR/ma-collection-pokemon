@@ -1973,24 +1973,30 @@ textarea:focus {
 
 .price-chart-range {
   display: flex;
-  gap: 0.35rem;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.price-chart-range .chip {
+  min-height: 1.85rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.78rem;
 }
 
 .price-chart-plot {
   position: relative;
+  width: 100%;
+  height: var(--chart-h, 168px);
 }
 
 .price-chart-svg {
+  display: block;
   width: 100%;
-  max-height: 160px;
-  height: auto;
+  height: 100%;
+  max-height: none;
   overflow: visible;
   touch-action: none;
   cursor: crosshair;
-}
-
-.price-chart.is-compact .price-chart-svg {
-  max-height: 112px;
 }
 
 .price-chart-grid {
