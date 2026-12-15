@@ -1,18 +1,26 @@
 import { jsPDF } from 'jspdf'
 import type { CenteringMeasure, CriterionScore, PreGradeDraft, PreGradeLanguage } from './types'
-import {
-  buildVerdictText,
-  computeProfit,
-  formatGrade,
-  riskForGrade,
-  riskLabel,
-} from './scoring'
+import { computeProfit, formatGrade, riskForGrade, riskLabel } from './scoring'
 import { FEE_TIERS } from './fees'
 import { ZONE_DEFS } from './zones'
 
-const MARGIN = 14
-const PAGE_BOTTOM = 278
-const FOOTER_Y = 287
+/** Thème aligné sur le dashboard POKEDOC. */
+const THEME = {
+  bg: [12, 17, 24] as const,
+  panel: [20, 28, 39] as const,
+  panelSoft: [24, 34, 48] as const,
+  line: [255, 255, 255] as const,
+  text: [244, 241, 236] as const,
+  muted: [180, 190, 203] as const,
+  gold: [240, 194, 75] as const,
+  red: [230, 57, 70] as const,
+  mint: [61, 214, 198] as const,
+  blue: [78, 168, 222] as const,
+}
+
+const MARGIN = 10
+const PAGE_W = 210
+const PAGE_H = 297
 
 function money(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return '—'
@@ -31,11 +39,6 @@ function moneyRange(n: number | null | undefined, spread = 0.12): string {
   return `${money(low)} – ${money(high)}`
 }
 
-function projectRange(n: number | null | undefined, factorLow: number, factorHigh: number): string {
-  if (n == null || !Number.isFinite(n) || n <= 0) return '—'
-  return `${money(Math.round(n * factorLow))} – ${money(Math.round(n * factorHigh))}`
-}
-
 function safeName(value: string): string {
   return value
     .trim()
@@ -47,13 +50,13 @@ function safeName(value: string): string {
 
 function languageLabel(lang: PreGradeLanguage): string {
   const map: Record<PreGradeLanguage, string> = {
-    fr: 'Français',
-    en: 'Anglais',
-    ja: 'Japonais',
-    de: 'Allemand',
-    es: 'Espagnol',
-    it: 'Italien',
-    other: 'Autre',
+    fr: 'FR',
+    en: 'EN',
+    ja: 'JA',
+    de: 'DE',
+    es: 'ES',
+    it: 'IT',
+    other: '—',
   }
   return map[lang] ?? lang
 }
@@ -62,28 +65,15 @@ function gradeBand(grade: number): string {
   if (grade >= 10) return 'Gem Mint'
   if (grade >= 9.5) return 'Mint+'
   if (grade >= 9) return 'Mint'
-  if (grade >= 8) return 'Near Mint-Mint'
+  if (grade >= 8) return 'NM-MT'
   if (grade >= 7) return 'Near Mint'
-  return 'Excellent / inférieur'
-}
-
-function criterionBand(grade: number): string {
-  if (grade >= 10) return 'Conforme PSA 10'
-  if (grade >= 9.5) return 'Quasi parfait'
-  if (grade >= 9) return 'Très propre'
-  if (grade >= 8.5) return 'Léger frein'
-  if (grade >= 8) return 'Correct'
-  return 'Limite'
+  return 'Inférieur'
 }
 
 function formatExpertiseDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return new Date().toLocaleDateString('fr-FR')
-  return d.toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  return d.toLocaleDateString('fr-FR')
 }
 
 async function loadImageDataUrl(url: string | null): Promise<string | null> {
@@ -139,81 +129,91 @@ async function ensureFonts(doc: jsPDF): Promise<boolean> {
   }
 }
 
-function setFont(doc: jsPDF, style: 'normal' | 'bold', family: string) {
+function rgb(doc: jsPDF, color: readonly [number, number, number], alpha = 1) {
+  if (alpha < 1) {
+    // jsPDF n'a pas d'alpha fiable partout : on mélange avec le fond.
+    const [r, g, b] = color
+    const [br, bg, bb] = THEME.bg
+    doc.setTextColor(
+      Math.round(r * alpha + br * (1 - alpha)),
+      Math.round(g * alpha + bg * (1 - alpha)),
+      Math.round(b * alpha + bb * (1 - alpha)),
+    )
+    return
+  }
+  doc.setTextColor(color[0], color[1], color[2])
+}
+
+function fill(doc: jsPDF, color: readonly [number, number, number]) {
+  doc.setFillColor(color[0], color[1], color[2])
+}
+
+function stroke(doc: jsPDF, color: readonly [number, number, number], width = 0.25) {
+  doc.setDrawColor(color[0], color[1], color[2])
+  doc.setLineWidth(width)
+}
+
+function panel(
+  doc: jsPDF,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  soft = false,
+) {
+  fill(doc, soft ? THEME.panelSoft : THEME.panel)
+  doc.roundedRect(x, y, w, h, 2.2, 2.2, 'F')
+  doc.setDrawColor(55, 68, 86)
+  doc.setLineWidth(0.25)
+  doc.roundedRect(x, y, w, h, 2.2, 2.2, 'S')
+}
+
+function setFont(doc: jsPDF, family: string, style: 'normal' | 'bold', size: number) {
   doc.setFont(family, style)
+  doc.setFontSize(size)
 }
 
-function buildNarrativeIntro(input: {
-  name: string
-  estimated: number
-  potential: number | null
-  front: CenteringMeasure
-  back: CenteringMeasure
-  corners: CriterionScore
-  edges: CriterionScore
-  surface: CriterionScore
-}): string {
-  const name = input.name.trim() || 'Cet exemplaire'
-  const pot = input.potential
-    ? `, avec une opportunité réelle de décrocher le PSA ${formatGrade(input.potential)} selon la tolérance du gradeur`
-    : ''
-  const centeringOk = Math.min(input.front.suggestedGrade, input.back.suggestedGrade) >= 9.5
-  const surfaceReserve = input.surface.grade < 10
-  const parts = [
-    `${name} présente un centrage ${centeringOk ? 'très équilibré' : 'à surveiller'} (recto ${input.front.label} ; verso ${input.back.label}).`,
-    `La note de PSA ${formatGrade(input.estimated)} (${gradeBand(input.estimated)}) est solidement acquise${
-      surfaceReserve
-        ? ' (sous réserve d’un contrôle surface en lumière rasante)'
-        : ''
-    }${pot}.`,
-    `Sous-notes : coins ${formatGrade(input.corners.grade)}/10 · bords ${formatGrade(input.edges.grade)}/10 · surface ${formatGrade(input.surface.grade)}/10.`,
-  ]
-  return parts.join(' ')
+function clipText(doc: jsPDF, text: string, maxW: number): string {
+  if (doc.getTextWidth(text) <= maxW) return text
+  let t = text
+  while (t.length > 1 && doc.getTextWidth(`${t}…`) > maxW) t = t.slice(0, -1)
+  return `${t}…`
 }
 
-function observationsFor(
+function shortObs(
   key: 'centering' | 'corners' | 'edges' | 'surface',
   draft: PreGradeDraft,
   front: CenteringMeasure,
   back: CenteringMeasure,
 ): string {
   if (key === 'centering') {
-    return [
-      `Recto : équilibre gauche/droite ${front.lr.major}/${front.lr.minor}, haut/bas ${front.tb.major}/${front.tb.minor} (sous-note ${formatGrade(front.suggestedGrade)}).`,
-      `Verso : G/D ${back.lr.major}/${back.lr.minor}, H/B ${back.tb.major}/${back.tb.minor} (sous-note ${formatGrade(back.suggestedGrade)}).`,
-      'Référence PSA : jusqu’à 55/45 au recto pour un 10, et jusqu’à 75/25 au verso.',
-    ].join(' ')
+    return `R ${front.label} · V ${back.label}`
   }
-
-  const score = key === 'corners' ? draft.corners : key === 'edges' ? draft.edges : draft.surface
+  const score =
+    key === 'corners' ? draft.corners : key === 'edges' ? draft.edges : draft.surface
   if (score.note.trim()) return score.note.trim()
-
   const group = key === 'corners' ? 'corners' : key === 'edges' ? 'edges' : 'surface'
   const weak = ZONE_DEFS.filter((z) => z.group === group)
-    .map((z) => ({ zone: z, score: draft.zones[z.id] }))
-    .filter((row) => row.score && (row.score.grade < 10 || row.score.note.trim()))
-    .map((row) => {
-      const note = row.score.note.trim()
-      return note
-        ? `${row.zone.label} (${formatGrade(row.score.grade)}) : ${note}`
-        : `${row.zone.label} : ${formatGrade(row.score.grade)}/10`
-    })
-
+    .map((z) => ({ z, s: draft.zones[z.id] }))
+    .filter((row) => row.s && row.s.grade < 10)
+    .slice(0, 2)
+    .map((row) => `${row.z.shortLabel} ${formatGrade(row.s.grade)}`)
   if (weak.length) return weak.join(' · ')
+  return score.grade >= 10 ? 'Aucun défaut noté sur les clichés' : `Sous-note ${formatGrade(score.grade)}/10`
+}
 
-  if (key === 'corners') {
-    return score.grade >= 10
-      ? 'Recto et verso : les 4 coins sont nets, réguliers et exempts d’accroc visible sur les clichés.'
-      : `Coins notés ${formatGrade(score.grade)}/10. Vérifie encore les arrondis sous loupe / bonne lumière.`
-  }
-  if (key === 'edges') {
-    return score.grade >= 10
-      ? 'Tranches propres, sans blanchiment continu ni peluchage visible sur les photos.'
-      : `Bords notés ${formatGrade(score.grade)}/10. Contrôle les micro-aspérités de lame avant envoi.`
-  }
-  return score.grade >= 10
-    ? 'Surface homogène sur les photos : pas de rayure ni print line évidente. Confirme en lumière rasante.'
-    : `Surface notée ${formatGrade(score.grade)}/10. Une lumière rasante reste indispensable avant l’envoi.`
+function buildIntro(
+  name: string,
+  grade: number,
+  potential: number | null,
+  front: CenteringMeasure,
+  back: CenteringMeasure,
+  corners: CriterionScore,
+  edges: CriterionScore,
+  surface: CriterionScore,
+): string {
+  const pot = potential ? ` · potentiel PSA ${formatGrade(potential)}` : ''
+  return `${name || 'Carte'} — PSA ${formatGrade(grade)} (${gradeBand(grade)})${pot}. Centrage R ${front.label} / V ${back.label}. Coins ${formatGrade(corners.grade)} · Bords ${formatGrade(edges.grade)} · Surface ${formatGrade(surface.grade)}.`
 }
 
 export async function downloadPreGradePdf(input: {
@@ -232,380 +232,317 @@ export async function downloadPreGradePdf(input: {
     estimatedGrade: grade,
   })
   const tierLabel = FEE_TIERS.find((t) => t.id === draft.fees.tierId)?.label ?? 'Perso'
-  const shortId = `${draft.identity.name || 'Carte'} ${draft.identity.number || ''}`.trim()
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-  const pageW = doc.internal.pageSize.getWidth()
-  const contentW = pageW - MARGIN * 2
   const fontsOk = await ensureFonts(doc)
   const family = fontsOk ? 'NotoSans' : 'helvetica'
+  const contentW = PAGE_W - MARGIN * 2
 
-  let page = 1
-  let y = 16
+  // Fond dashboard plein page
+  fill(doc, THEME.bg)
+  doc.rect(0, 0, PAGE_W, PAGE_H, 'F')
+  // Halo discret type dashboard
+  fill(doc, [18, 28, 42])
+  doc.circle(PAGE_W * 0.85, 18, 48, 'F')
+  fill(doc, THEME.bg)
+  doc.circle(PAGE_W * 0.12, PAGE_H - 10, 55, 'F')
 
-  const drawFooter = () => {
-    doc.setDrawColor(200)
-    doc.setLineWidth(0.2)
-    doc.line(MARGIN, FOOTER_Y - 4, pageW - MARGIN, FOOTER_Y - 4)
-    setFont(doc, 'normal', family)
-    doc.setFontSize(7.5)
-    doc.setTextColor(110)
-    doc.text(
-      `Compte rendu d’expertise — ${shortId}${draft.identity.setName ? ` (${draft.identity.setName})` : ''}`,
-      MARGIN,
-      FOOTER_Y,
-    )
-    doc.text(`Page ${page}`, pageW - MARGIN, FOOTER_Y, { align: 'right' })
-    doc.setTextColor(0)
-  }
+  let y = MARGIN
 
-  const newPage = () => {
-    drawFooter()
-    doc.addPage()
-    page += 1
-    y = 16
-  }
-
-  const ensureSpace = (need: number) => {
-    if (y + need > PAGE_BOTTOM) newPage()
-  }
-
-  const writeWrapped = (
-    text: string,
-    opts: { size?: number; style?: 'normal' | 'bold'; color?: number; indent?: number } = {},
-  ) => {
-    const size = opts.size ?? 9.5
-    const style = opts.style ?? 'normal'
-    const indent = opts.indent ?? 0
-    setFont(doc, style, family)
-    doc.setFontSize(size)
-    doc.setTextColor(opts.color ?? 0)
-    const lines = doc.splitTextToSize(text, contentW - indent) as string[]
-    for (const line of lines) {
-      ensureSpace(5)
-      doc.text(line, MARGIN + indent, y)
-      y += size * 0.42 + 1.1
-    }
-    doc.setTextColor(0)
-  }
-
-  const sectionTitle = (title: string) => {
-    ensureSpace(12)
-    y += 2
-    setFont(doc, 'bold', family)
-    doc.setFontSize(11)
-    doc.setTextColor(20)
-    doc.text(title, MARGIN, y)
-    y += 2
-    doc.setDrawColor(40)
-    doc.setLineWidth(0.35)
-    doc.line(MARGIN, y, pageW - MARGIN, y)
-    y += 6
-    doc.setTextColor(0)
-  }
-
-  // ——— En-tête ———
-  setFont(doc, 'bold', family)
-  doc.setFontSize(13)
-  doc.text('RAPPORT DE PRÉ-GRADATION • STANDARD PSA', MARGIN, y)
+  // ——— Header ———
+  setFont(doc, family, 'bold', 8)
+  rgb(doc, THEME.gold)
+  doc.text('POKEDOC · RAPPORT DE PRÉ-GRADATION · STANDARD PSA', MARGIN, y + 3)
+  rgb(doc, THEME.muted)
+  setFont(doc, family, 'normal', 7.5)
+  doc.text(formatExpertiseDate(draft.updatedAt), PAGE_W - MARGIN, y + 3, { align: 'right' })
   y += 7
 
-  setFont(doc, 'bold', family)
-  doc.setFontSize(15)
-  const headline = `${draft.identity.name || 'Carte sans nom'} — ${draft.identity.number || '—'}`
-  writeWrapped(headline, { size: 15, style: 'bold' })
-  y += 0.5
+  stroke(doc, THEME.gold, 0.35)
+  doc.setDrawColor(THEME.gold[0], THEME.gold[1], THEME.gold[2])
+  doc.line(MARGIN, y, MARGIN + 28, y)
+  y += 5
 
-  setFont(doc, 'normal', family)
-  doc.setFontSize(10)
-  doc.setTextColor(70)
+  setFont(doc, family, 'bold', 16)
+  rgb(doc, THEME.text)
+  const title = clipText(
+    doc,
+    `${draft.identity.name || 'Carte'} — ${draft.identity.number || '—'}`,
+    contentW - 58,
+  )
+  doc.text(title, MARGIN, y)
+
+  // Badge verdict
+  const badgeW = 52
+  const badgeH = 14
+  const badgeX = PAGE_W - MARGIN - badgeW
+  const badgeY = y - 8
+  fill(doc, THEME.panelSoft)
+  doc.roundedRect(badgeX, badgeY, badgeW, badgeH, 2, 2, 'F')
+  stroke(doc, THEME.mint, 0.4)
+  doc.setDrawColor(THEME.mint[0], THEME.mint[1], THEME.mint[2])
+  doc.roundedRect(badgeX, badgeY, badgeW, badgeH, 2, 2, 'S')
+  setFont(doc, family, 'bold', 11)
+  rgb(doc, THEME.mint)
+  doc.text(`PSA ${formatGrade(grade)}`, badgeX + badgeW / 2, badgeY + 6, { align: 'center' })
+  setFont(doc, family, 'normal', 6.5)
+  rgb(doc, THEME.muted)
   doc.text(
-    `${draft.identity.setName || 'Extension non renseignée'}${
-      draft.identity.rarity ? ` · ${draft.identity.rarity}` : ''
-    } · ${languageLabel(draft.identity.language)}`,
+    potentialGrade ? `pot. ${formatGrade(potentialGrade)} · ${riskLabel(riskForGrade(grade))}` : riskLabel(riskForGrade(grade)),
+    badgeX + badgeW / 2,
+    badgeY + 11,
+    { align: 'center' },
+  )
+  y += 5
+
+  setFont(doc, family, 'normal', 8)
+  rgb(doc, THEME.muted)
+  doc.text(
+    clipText(
+      doc,
+      `${draft.identity.setName || 'Extension —'} · ${draft.identity.rarity || 'Rareté —'} · ${languageLabel(draft.identity.language)}`,
+      contentW - 56,
+    ),
     MARGIN,
     y,
   )
   y += 5
-  doc.text(`Date d’expertise : ${formatExpertiseDate(draft.updatedAt)}`, MARGIN, y)
-  y += 7
 
-  doc.setTextColor(0)
-  setFont(doc, 'bold', family)
-  doc.setFontSize(11.5)
-  const verdictLine = potentialGrade
-    ? `Verdict estimé : PSA ${formatGrade(grade)} (${gradeBand(grade)}) — Potentiel PSA ${formatGrade(potentialGrade)} (${gradeBand(potentialGrade)})`
-    : `Verdict estimé : PSA ${formatGrade(grade)} (${gradeBand(grade)})`
-  writeWrapped(verdictLine, { size: 11.5, style: 'bold' })
-  y += 1
-
-  writeWrapped(
-    buildNarrativeIntro({
-      name: draft.identity.name,
-      estimated: grade,
-      potential: potentialGrade,
-      front: frontMeasure,
-      back: backMeasure,
-      corners: draft.corners,
-      edges: draft.edges,
-      surface: draft.surface,
-    }),
-    { size: 9.5, color: 35 },
+  // Intro compacte
+  panel(doc, MARGIN, y, contentW, 14)
+  setFont(doc, family, 'normal', 7.5)
+  rgb(doc, THEME.text)
+  const intro = buildIntro(
+    draft.identity.name,
+    grade,
+    potentialGrade,
+    frontMeasure,
+    backMeasure,
+    draft.corners,
+    draft.edges,
+    draft.surface,
   )
-  y += 2
+  const introLines = doc.splitTextToSize(intro, contentW - 6) as string[]
+  doc.text(introLines.slice(0, 3), MARGIN + 3, y + 4.5)
+  y += 17
 
-  // ——— 1. Identification ———
-  sectionTitle('1. FICHE D’IDENTIFICATION & SYNTHÈSE TECHNIQUE')
+  // ——— Photos + fiche ———
+  const leftW = 78
+  const rightX = MARGIN + leftW + 4
+  const rightW = contentW - leftW - 4
+  const midH = 58
 
-  const idRows: Array<[string, string]> = [
-    ['Nom & numéro', `${draft.identity.name || '—'} — ${draft.identity.number || '—'}`],
-    [
-      'Extension & langue',
-      `${draft.identity.setName || '—'} — ${languageLabel(draft.identity.language)}`,
-    ],
-    ['Rareté & finition', draft.identity.rarity?.trim() || 'Non renseignée'],
-    [
-      'Centrage mesuré',
-      `Recto : ${frontMeasure.label} · Verso : ${backMeasure.label}`,
-    ],
-    [
-      'État général',
-      `${gradeBand(grade)} — risque ${riskLabel(riskForGrade(grade)).toLowerCase()}`,
-    ],
-  ]
-
-  const col1 = 46
-  for (const [label, value] of idRows) {
-    ensureSpace(9)
-    const valueLines = doc.splitTextToSize(value, contentW - col1 - 2) as string[]
-    const rowH = Math.max(7, valueLines.length * 4.2 + 2)
-    doc.setFillColor(248, 248, 248)
-    doc.rect(MARGIN, y - 3.5, contentW, rowH, 'F')
-    doc.setDrawColor(220)
-    doc.rect(MARGIN, y - 3.5, contentW, rowH, 'S')
-    setFont(doc, 'bold', family)
-    doc.setFontSize(8.5)
-    doc.text(label, MARGIN + 2, y)
-    setFont(doc, 'normal', family)
-    doc.text(valueLines, MARGIN + col1, y)
-    y += rowH
-  }
-  y += 3
-
-  // ——— 2. Photos ———
-  sectionTitle('2. DOCUMENTATION VISUELLE (RECTO & VERSO)')
+  panel(doc, MARGIN, y, leftW, midH)
+  panel(doc, rightX, y, rightW, midH)
 
   const [frontData, backData] = await Promise.all([
     loadImageDataUrl(draft.frontImage),
     loadImageDataUrl(draft.backImage),
   ])
-
-  const imgH = 62
-  const imgW = 44
-  ensureSpace(imgH + 16)
-  const imgY = y
+  const imgW = 32
+  const imgH = 45
+  const imgY = y + 6
   if (frontData) {
     try {
-      doc.addImage(frontData, 'JPEG', MARGIN, imgY, imgW, imgH)
+      doc.addImage(frontData, 'JPEG', MARGIN + 5, imgY, imgW, imgH)
     } catch {
       /* ignore */
     }
   } else {
-    doc.setDrawColor(180)
-    doc.rect(MARGIN, imgY, imgW, imgH)
-    setFont(doc, 'normal', family)
-    doc.setFontSize(8)
-    doc.setTextColor(120)
-    doc.text('Recto manquant', MARGIN + 8, imgY + imgH / 2)
-    doc.setTextColor(0)
+    setFont(doc, family, 'normal', 7)
+    rgb(doc, THEME.muted)
+    doc.text('Recto —', MARGIN + 10, imgY + 22)
   }
   if (backData) {
     try {
-      doc.addImage(backData, 'JPEG', MARGIN + imgW + 10, imgY, imgW, imgH)
+      doc.addImage(backData, 'JPEG', MARGIN + 10 + imgW, imgY, imgW, imgH)
     } catch {
       /* ignore */
     }
   } else {
-    doc.setDrawColor(180)
-    doc.rect(MARGIN + imgW + 10, imgY, imgW, imgH)
-    setFont(doc, 'normal', family)
-    doc.setFontSize(8)
-    doc.setTextColor(120)
-    doc.text('Verso manquant', MARGIN + imgW + 18, imgY + imgH / 2)
-    doc.setTextColor(0)
+    setFont(doc, family, 'normal', 7)
+    rgb(doc, THEME.muted)
+    doc.text('Verso —', MARGIN + 14 + imgW, imgY + 22)
   }
-  y = imgY + imgH + 4
-  setFont(doc, 'normal', family)
-  doc.setFontSize(8)
-  doc.setTextColor(90)
-  doc.text('Figure 1 — Vue recto (centrage & surface)', MARGIN, y)
-  doc.text('Figure 2 — Vue verso', MARGIN + imgW + 10, y)
-  doc.setTextColor(0)
-  y += 7
+  setFont(doc, family, 'normal', 6)
+  rgb(doc, THEME.muted)
+  doc.text('Recto', MARGIN + 5 + imgW / 2, y + midH - 3, { align: 'center' })
+  doc.text('Verso', MARGIN + 10 + imgW + imgW / 2, y + midH - 3, { align: 'center' })
 
-  // ——— 3. Critères PSA ———
-  sectionTitle('3. ANALYSE DÉTAILLÉE SELON LES 4 CRITÈRES PSA')
+  // Fiche ID
+  const idRows: Array<[string, string]> = [
+    ['Nom', draft.identity.name || '—'],
+    ['N°', draft.identity.number || '—'],
+    ['Série', draft.identity.setName || '—'],
+    ['Rareté', draft.identity.rarity || '—'],
+    ['Langue', languageLabel(draft.identity.language)],
+    ['Centrage R', frontMeasure.label],
+    ['Centrage V', backMeasure.label],
+    ['État', `${gradeBand(grade)} · ${riskLabel(riskForGrade(grade))}`],
+  ]
+  let iy = y + 5
+  for (const [label, value] of idRows) {
+    setFont(doc, family, 'bold', 6.5)
+    rgb(doc, THEME.gold)
+    doc.text(label, rightX + 3, iy)
+    setFont(doc, family, 'normal', 7)
+    rgb(doc, THEME.text)
+    doc.text(clipText(doc, value, rightW - 28), rightX + 24, iy)
+    iy += 5.8
+  }
+  y += midH + 4
 
-  const criteria: Array<{
-    title: string
-    grade: number
-    obs: string
-  }> = [
+  // ——— 4 critères ———
+  setFont(doc, family, 'bold', 9)
+  rgb(doc, THEME.gold)
+  doc.text('ANALYSE PSA — 4 CRITÈRES', MARGIN, y)
+  y += 3
+
+  const criteria: Array<{ title: string; grade: number; obs: string }> = [
     {
-      title: 'Centrage (Centering)',
-      grade: Math.min(draft.centeringFront, draft.centeringBack, frontMeasure.suggestedGrade, backMeasure.suggestedGrade),
-      obs: observationsFor('centering', draft, frontMeasure, backMeasure),
+      title: 'Centrage',
+      grade: Math.min(
+        draft.centeringFront,
+        draft.centeringBack,
+        frontMeasure.suggestedGrade,
+        backMeasure.suggestedGrade,
+      ),
+      obs: shortObs('centering', draft, frontMeasure, backMeasure),
     },
     {
-      title: 'Coins (Corners)',
+      title: 'Coins',
       grade: draft.corners.grade,
-      obs: observationsFor('corners', draft, frontMeasure, backMeasure),
+      obs: shortObs('corners', draft, frontMeasure, backMeasure),
     },
     {
-      title: 'Bords (Edges)',
+      title: 'Bords',
       grade: draft.edges.grade,
-      obs: observationsFor('edges', draft, frontMeasure, backMeasure),
+      obs: shortObs('edges', draft, frontMeasure, backMeasure),
     },
     {
-      title: 'Surface (Surface)',
+      title: 'Surface',
       grade: draft.surface.grade,
-      obs: observationsFor('surface', draft, frontMeasure, backMeasure),
+      obs: shortObs('surface', draft, frontMeasure, backMeasure),
     },
   ]
 
-  for (const row of criteria) {
-    const obsLines = doc.splitTextToSize(row.obs, contentW - 52) as string[]
-    const blockH = Math.max(14, obsLines.length * 4.1 + 8)
-    ensureSpace(blockH + 2)
-
-    doc.setDrawColor(210)
-    doc.setLineWidth(0.2)
-    doc.rect(MARGIN, y - 3, contentW, blockH, 'S')
-
-    setFont(doc, 'bold', family)
-    doc.setFontSize(9)
-    doc.text(row.title, MARGIN + 2, y + 1)
-
-    setFont(doc, 'bold', family)
-    doc.setFontSize(9.5)
-    doc.text(`${formatGrade(row.grade)}/10`, MARGIN + 52, y + 1)
-    setFont(doc, 'normal', family)
-    doc.setFontSize(8)
-    doc.setTextColor(80)
-    doc.text(criterionBand(row.grade), MARGIN + 52, y + 5)
-    doc.setTextColor(0)
-
-    setFont(doc, 'normal', family)
-    doc.setFontSize(8.5)
-    doc.text(obsLines, MARGIN + 78, y + 1)
-    y += blockH + 3
-  }
-
-  // ——— 4. Valorisation ———
-  sectionTitle('4. VALORISATION MARCHÉ & RECOMMANDATIONS D’ENVOI')
-
-  const year = new Date().getFullYear() + 5
-  const tableHeader = ['Scénario', 'Note estimée', 'Valeur actuelle', `Projection ${year}`]
-  const colWidths = [52, 40, 42, 42]
-  ensureSpace(12)
-  let x = MARGIN
-  doc.setFillColor(30, 36, 48)
-  doc.rect(MARGIN, y - 4, contentW, 7, 'F')
-  setFont(doc, 'bold', family)
-  doc.setFontSize(8)
-  doc.setTextColor(255)
-  tableHeader.forEach((h, i) => {
-    doc.text(h, x + 1.5, y)
-    x += colWidths[i]!
+  const gap = 2.5
+  const cardW = (contentW - gap * 3) / 4
+  const cardH = 28
+  criteria.forEach((c, i) => {
+    const x = MARGIN + i * (cardW + gap)
+    panel(doc, x, y, cardW, cardH, true)
+    setFont(doc, family, 'bold', 7)
+    rgb(doc, THEME.muted)
+    doc.text(c.title.toUpperCase(), x + 2.5, y + 5)
+    setFont(doc, family, 'bold', 12)
+    rgb(doc, THEME.mint)
+    doc.text(`${formatGrade(c.grade)}`, x + 2.5, y + 12)
+    setFont(doc, family, 'normal', 6.5)
+    rgb(doc, THEME.text)
+    const lines = doc.splitTextToSize(c.obs, cardW - 5) as string[]
+    doc.text(lines.slice(0, 3), x + 2.5, y + 17)
   })
-  doc.setTextColor(0)
-  y += 5
+  y += cardH + 5
 
-  const marketRows: Array<[string, string, string, string]> = [
+  // ——— Valorisation ———
+  setFont(doc, family, 'bold', 9)
+  rgb(doc, THEME.gold)
+  doc.text('VALORISATION & ENVOI', MARGIN, y)
+  y += 3
+
+  const valH = 32
+  panel(doc, MARGIN, y, contentW, valH)
+
+  const headers = ['Scénario', 'Note', 'Valeur', 'Frais / net']
+  const colW = [55, 40, 48, 47]
+  let hx = MARGIN + 3
+  setFont(doc, family, 'bold', 6.5)
+  rgb(doc, THEME.muted)
+  headers.forEach((h, i) => {
+    doc.text(h, hx, y + 5)
+    hx += colW[i]!
+  })
+  stroke(doc, [55, 68, 86], 0.2)
+  doc.line(MARGIN + 2, y + 7, PAGE_W - MARGIN - 2, y + 7)
+
+  const rows: Array<[string, string, string, string]> = [
     [
-      'Carte non gradée (Raw)',
+      'Raw (non gradée)',
       gradeBand(Math.min(grade, 9)),
       moneyRange(draft.market.rawEur),
-      projectRange(draft.market.rawEur, 1.6, 2.2),
+      '—',
     ],
     [
-      'PSA — scénario central',
-      `PSA ${formatGrade(grade)} (${gradeBand(grade)})`,
+      'PSA central',
+      `PSA ${formatGrade(grade)}`,
       moneyRange(profit.resaleAtGrade),
-      projectRange(profit.resaleAtGrade, 1.7, 2.3),
+      money(profit.netAtGrade),
     ],
     [
-      'PSA — scénario optimiste',
-      potentialGrade
-        ? `PSA ${formatGrade(potentialGrade)} (${gradeBand(potentialGrade)})`
-        : `PSA ${formatGrade(grade)}`,
-      moneyRange(potentialGrade && potentialGrade >= 10 ? draft.market.psa10Eur : profit.resaleAtGrade),
-      projectRange(
+      'PSA optimiste',
+      potentialGrade ? `PSA ${formatGrade(potentialGrade)}` : `PSA ${formatGrade(grade)}`,
+      moneyRange(
         potentialGrade && potentialGrade >= 10 ? draft.market.psa10Eur : profit.resaleAtGrade,
-        1.8,
-        2.5,
+      ),
+      money(
+        potentialGrade && potentialGrade >= 10 && draft.market.psa10Eur != null
+          ? draft.market.psa10Eur - profit.totalCost
+          : profit.netAtGrade,
       ),
     ],
   ]
 
-  setFont(doc, 'normal', family)
-  doc.setFontSize(8)
-  marketRows.forEach((cells, idx) => {
-    ensureSpace(8)
-    if (idx % 2 === 0) {
-      doc.setFillColor(246, 248, 250)
-      doc.rect(MARGIN, y - 3.5, contentW, 7, 'F')
-    }
-    let cx = MARGIN
+  let ry = y + 12
+  rows.forEach((cells) => {
+    let cx = MARGIN + 3
     cells.forEach((cell, i) => {
-      const lines = doc.splitTextToSize(cell, colWidths[i]! - 2) as string[]
-      doc.text(lines[0] ?? cell, cx + 1.5, y)
-      cx += colWidths[i]!
+      setFont(doc, family, i === 0 ? 'bold' : 'normal', 7)
+      rgb(doc, i === 0 ? THEME.text : THEME.muted)
+      if (i === 3 && cell !== '—' && !cell.startsWith('—')) {
+        const n = profit.netAtGrade
+        rgb(doc, n != null && n > 0 ? THEME.mint : n != null && n < 0 ? THEME.red : THEME.muted)
+      }
+      doc.text(clipText(doc, cell, colW[i]! - 2), cx, ry)
+      cx += colW[i]!
     })
-    y += 7
+    ry += 6
   })
-  y += 3
+  y += valH + 4
 
-  writeWrapped(
-    `Service retenu : ${tierLabel} · Frais de gradation ${money(draft.fees.gradingFee)} · Envoi ${money(draft.fees.shippingFee)} · Coût total (achat + frais) ${money(profit.totalCost)}.`,
-    { size: 8.5, color: 45 },
-  )
-  y += 1
-  writeWrapped(`Recommandation : ${profit.recommendation}`, { size: 9.5, style: 'bold' })
-  y += 2
+  // Recommandation + protocole
+  const bottomH = 36
+  panel(doc, MARGIN, y, contentW, bottomH)
+  setFont(doc, family, 'bold', 7.5)
+  rgb(doc, THEME.gold)
+  doc.text('RECOMMANDATION', MARGIN + 3, y + 5)
+  setFont(doc, family, 'normal', 7.5)
+  rgb(doc, THEME.text)
+  const recoLines = doc.splitTextToSize(profit.recommendation, contentW - 6) as string[]
+  doc.text(recoLines.slice(0, 2), MARGIN + 3, y + 10)
 
-  // ——— Protocole ———
-  sectionTitle('PROTOCOLE DE VÉRIFICATION AVANT EXPÉDITION')
-  writeWrapped(
-    'Contrôle en lumière rasante : incline la carte sous une lampe LED avant la mise sous pochette pour vérifier l’absence de micro-rayures, print lines ou léger enfoncement (dent) au dos, qui abaisserait fortement la note.',
-    { size: 9 },
+  setFont(doc, family, 'normal', 6.5)
+  rgb(doc, THEME.muted)
+  doc.text(
+    clipText(
+      doc,
+      `Service ${tierLabel} · Gradation ${money(draft.fees.gradingFee)} · Envoi ${money(draft.fees.shippingFee)} · Coût total ${money(profit.totalCost)} · Penny sleeve + Card Saver avant envoi · Contrôle LED rasante obligatoire`,
+      contentW - 6,
+    ),
+    MARGIN + 3,
+    y + 22,
   )
-  writeWrapped(
-    'Conditionnement recommandé : penny sleeve neuf, puis protège-carte semi-rigide (type Card Saver I) avec languette de retrait. Évite les toploaders trop justes qui peuvent blanchir les coins.',
-    { size: 9 },
-  )
-  writeWrapped(
-    'Rappel : ce document POKEDOC est une estimation personnelle. Ce n’est pas un avis officiel PSA, PCA ou CGC.',
-    { size: 8.5, color: 90 },
-  )
-
-  // Synthèse technique compacte (équivalent du verdict détaillé)
-  y += 2
-  writeWrapped(
-    buildVerdictText({
-      identityName: draft.identity.name,
-      estimated: grade,
-      potential: potentialGrade,
-      front: frontMeasure,
-      back: backMeasure,
-      corners: draft.corners,
-      edges: draft.edges,
-      surface: draft.surface,
-    }),
-    { size: 8, color: 100 },
+  doc.text(
+    'Estimation personnelle POKEDOC — pas un avis officiel PSA / PCA / CGC.',
+    MARGIN + 3,
+    y + 28,
   )
 
-  drawFooter()
+  // Pied
+  setFont(doc, family, 'normal', 6.5)
+  rgb(doc, THEME.muted)
+  doc.text('POKEDOC', MARGIN, PAGE_H - 6)
+  doc.text('1 / 1', PAGE_W - MARGIN, PAGE_H - 6, { align: 'right' })
 
   const file = `pregrade-${safeName(draft.identity.name) || 'carte'}-${safeName(draft.identity.number) || 'x'}.pdf`
   doc.save(file)
