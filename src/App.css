@@ -534,7 +534,8 @@ button.pokedoc-logo.is-link:focus-visible {
   margin: 0 0 0.35rem;
 }
 
-.binder-chart-empty {
+.binder-chart-empty,
+.binder-chart-loading {
   margin: 0.75rem 0 0;
 }
 

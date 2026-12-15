@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { euroValue, formatPrice } from '../api/pokemon'
+import { euroValue, fetchCardmarketLive, formatPrice } from '../api/pokemon'
 import { SETS } from '../sets'
-import type { CardStatus, PokemonCard, PriceRangeDays } from '../types'
+import type { CardmarketLiveStats, CardStatus, PokemonCard, PriceRangeDays } from '../types'
 import {
+  buildCollectionTrendPoints,
+  deltaFromPoints,
   getCollectionValueDelta,
-  getCollectionValueHistory,
   recordCollectionValueSnapshot,
 } from '../utils/collectionValueHistory'
+import { recordPriceSnapshot } from '../utils/priceHistory'
 import { PriceTrendChart } from './PriceTrendChart'
 
 export interface OwnedSlot {
@@ -15,6 +17,7 @@ export interface OwnedSlot {
   setId: string
   setName: string
   value: number
+  historyKey: string
 }
 
 interface SetBreakdown {
@@ -52,11 +55,38 @@ function formatDelta(delta: number, pct: number): string {
   return `${sign}${money(delta)} (${sign}${pct.toFixed(1).replace('.', ',')} %)`
 }
 
+function formatDay(iso: string): string {
+  const [y, m, d] = iso.split('-')
+  if (!y || !m || !d) return iso
+  return `${d}/${m}/${y}`
+}
+
+async function mapPool<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length)
+  let next = 0
+  async function run() {
+    while (next < items.length) {
+      const i = next
+      next += 1
+      results[i] = await worker(items[i] as T)
+    }
+  }
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, () => run())
+  await Promise.all(runners)
+  return results
+}
+
 export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard }: Props) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortKey>('value-desc')
   const [setFilter, setSetFilter] = useState<string>('all')
   const [range, setRange] = useState<PriceRangeDays>(30)
+  const [liveByKey, setLiveByKey] = useState<Record<string, CardmarketLiveStats | null>>({})
+  const [chartLoading, setChartLoading] = useState(false)
 
   const { breakdowns, ownedSlots, ownedTotal, ownedValue } = useMemo(() => {
     const breakdowns: SetBreakdown[] = []
@@ -93,6 +123,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
             setId: set.id,
             setName: set.name,
             value,
+            historyKey: card.tcgdexId || card.id,
           })
         }
       }
@@ -107,8 +138,55 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     recordCollectionValueSnapshot(ownedValue, ownedTotal)
   }, [ownedValue, ownedTotal])
 
-  const history = useMemo(() => getCollectionValueHistory(range), [range, ownedValue])
-  const delta = useMemo(() => getCollectionValueDelta(ownedValue), [ownedValue])
+  const ownedChartKeys = useMemo(() => {
+    const ranked = [...ownedSlots].sort((a, b) => b.value - a.value)
+    return [...new Set(ranked.slice(0, 60).map((s) => s.historyKey).filter(Boolean))]
+  }, [ownedSlots])
+
+  // Charge les moyennes Cardmarket des cartes les plus chères pour peupler la courbe.
+  useEffect(() => {
+    if (ownedChartKeys.length === 0) return
+
+    let cancelled = false
+    setChartLoading(true)
+    ;(async () => {
+      const next: Record<string, CardmarketLiveStats | null> = {}
+      await mapPool(ownedChartKeys, 4, async (key) => {
+        try {
+          const live = await fetchCardmarketLive(key)
+          if (live) recordPriceSnapshot(key, live)
+          next[key] = live
+        } catch {
+          next[key] = null
+        }
+      })
+      if (cancelled) return
+      setLiveByKey((prev) => ({ ...prev, ...next }))
+      setChartLoading(false)
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [ownedChartKeys])
+
+  const history = useMemo(
+    () =>
+      buildCollectionTrendPoints(
+        ownedSlots.map((slot) => ({
+          key: slot.historyKey,
+          value: slot.value,
+          stats: liveByKey[slot.historyKey] ?? null,
+        })),
+        range,
+      ),
+    [ownedSlots, liveByKey, range],
+  )
+
+  const snapshotDelta = useMemo(() => getCollectionValueDelta(ownedValue), [ownedValue])
+  const chartDelta = useMemo(() => deltaFromPoints(history), [history])
+  const delta =
+    snapshotDelta.delta != null ? snapshotDelta : chartDelta
 
   const setsWithOwned = useMemo(
     () => breakdowns.filter((b) => b.ownedCount > 0),
@@ -148,7 +226,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
           <h2>Toute ta collection</h2>
           <p className="muted">
             Toutes les cartes marquées « possédées », avec le prix unitaire et la valeur totale.
-            L’historique se construit chaque jour où tu ouvres cette page.
+            La courbe utilise les côtes Cardmarket de tes cartes.
           </p>
         </div>
         <div className="estimate-hero-value">
@@ -168,11 +246,9 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
               }
             >
               {formatDelta(delta.delta, delta.pct)}
-              {delta.previousDate ? ` · depuis le ${delta.previousDate.split('-').reverse().join('/')}` : ''}
+              {delta.previousDate ? ` · depuis le ${formatDay(delta.previousDate)}` : ''}
             </small>
-          ) : (
-            <small className="binder-delta">Reviens demain pour voir l’évolution</small>
-          )}
+          ) : null}
         </div>
       </header>
 
@@ -180,23 +256,31 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
         <div className="binder-chart-head">
           <h3>Évolution de la collection</h3>
           <p className="muted">
-            Un point par jour d’ouverture. Les cotes changent quand les données carte sont mises à
-            jour.
+            Historique estimé à partir des moyennes Cardmarket (1 / 7 / 30 jours) de tes cartes, puis
+            affiné chaque jour où tu ouvres le classeur.
           </p>
         </div>
-        {history.length < 2 ? (
+        {ownedSlots.length === 0 ? (
           <p className="muted binder-chart-empty">
-            Pas encore assez d’historique : ouvre le classeur demain pour voir la première
-            variation.
+            Marque des cartes « possédées » pour voir l’évolution de la valeur.
+          </p>
+        ) : history.length === 0 ? (
+          <p className="muted binder-chart-empty">
+            {chartLoading ? 'Chargement des côtes Cardmarket…' : 'Pas encore de données de prix.'}
           </p>
         ) : (
-          <PriceTrendChart
-            points={history}
-            range={range}
-            onRangeChange={setRange}
-            title="Valeur de la collection"
-            emptyLabel="Pas encore d’historique pour le classeur."
-          />
+          <>
+            {chartLoading && (
+              <p className="muted binder-chart-loading">Mise à jour des côtes en cours…</p>
+            )}
+            <PriceTrendChart
+              points={history}
+              range={range}
+              onRangeChange={setRange}
+              title="Valeur de la collection"
+              emptyLabel="Pas encore d’historique pour le classeur."
+            />
+          </>
         )}
       </section>
 
