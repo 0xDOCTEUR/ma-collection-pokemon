@@ -735,7 +735,7 @@ export default function App() {
             className={tab === 'estimation' ? 'tab active' : 'tab'}
             onClick={() => setTab('estimation')}
           >
-            Estimation
+            Classeur
             <span className="tab-value">{money(globalOwnedValue)}</span>
           </button>
           <span className="nav-sep" aria-hidden="true" />
@@ -784,7 +784,15 @@ export default function App() {
         ) : error ? (
           <p className="state-msg error">{error}</p>
         ) : (
-          <GlobalEstimate sets={trackedSets} cardsBySet={allCardsBySet} getStatus={getStatus} />
+          <GlobalEstimate
+            sets={trackedSets}
+            cardsBySet={allCardsBySet}
+            getStatus={getStatus}
+            onOpenCard={(setId, card) => {
+              setCatalogCard(null)
+              setDetailCard({ ...card, setId })
+            }}
+          />
         )
       ) : tab === 'listes' ? (
         loading ? (

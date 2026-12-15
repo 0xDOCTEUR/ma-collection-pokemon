@@ -5,6 +5,9 @@ interface Props {
   points: PriceHistoryPoint[]
   range: PriceRangeDays
   onRangeChange: (range: PriceRangeDays) => void
+  /** Titre au-dessus de la courbe (défaut : cote Cardmarket). */
+  title?: string
+  emptyLabel?: string
 }
 
 function formatShortDate(iso: string): string {
@@ -31,7 +34,13 @@ function formatAxisEuro(value: number): string {
   })
 }
 
-export function PriceTrendChart({ points, range, onRangeChange }: Props) {
+export function PriceTrendChart({
+  points,
+  range,
+  onRangeChange,
+  title = 'Cote Cardmarket',
+  emptyLabel = 'Pas encore de moyenne Cardmarket pour cette carte.',
+}: Props) {
   const width = 420
   const height = 180
   const pad = { top: 16, right: 16, bottom: 28, left: 52 }
@@ -66,7 +75,7 @@ export function PriceTrendChart({ points, range, onRangeChange }: Props) {
   return (
     <div className="price-chart">
       <div className="price-chart-head">
-        <h3>Cote Cardmarket</h3>
+        <h3>{title}</h3>
         <div className="price-chart-range" role="group" aria-label="Période">
           <button
             type="button"
@@ -86,7 +95,7 @@ export function PriceTrendChart({ points, range, onRangeChange }: Props) {
       </div>
 
       {points.length === 0 ? (
-        <p className="muted price-chart-empty">Pas encore de moyenne Cardmarket pour cette carte.</p>
+        <p className="muted price-chart-empty">{emptyLabel}</p>
       ) : (
         <>
           <svg

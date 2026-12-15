@@ -72,8 +72,10 @@ export function HomePage({
           </li>
           <li>
             <button type="button" className="home-path" onClick={onOpenEstimate}>
-              <span className="home-path-label">Estimation</span>
-              <span className="home-path-desc">Vois la valeur de ce que tu possèdes.</span>
+              <span className="home-path-label">Mon classeur</span>
+              <span className="home-path-desc">
+                Toutes tes cartes, le prix unitaire et l’évolution de la valeur.
+              </span>
             </button>
           </li>
           <li>
