@@ -34,4 +34,11 @@ export const SETS: SetInfo[] = [
   },
 ]
 
-export type AppTab = 'accueil' | 'collection' | 'scan' | 'estimation' | 'listes' | 'pregrade'
+export type AppTab =
+  | 'accueil'
+  | 'collection'
+  | 'scan'
+  | 'estimation'
+  | 'listes'
+  | 'bulles'
+  | 'pregrade'
