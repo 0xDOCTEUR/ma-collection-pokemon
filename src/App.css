@@ -5416,38 +5416,37 @@ button.tile-set-label.is-link:hover {
   inset: 0;
 }
 
-.pregrade-corner-loupe-cross {
+.pregrade-corner-loupe-angle {
   position: absolute;
-  inset: 50%;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-  border: 1.5px solid rgba(255, 236, 160, 0.95);
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(7, 10, 15, 0.7);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
 }
 
-.pregrade-corner-loupe-cross::before,
-.pregrade-corner-loupe-cross::after {
-  content: '';
-  position: absolute;
-  background: rgba(255, 236, 160, 0.95);
+.pregrade-corner-loupe-edge-outline {
+  fill: none;
+  stroke: #0c1118;
+  stroke-width: 3;
+  stroke-linecap: butt;
 }
 
-.pregrade-corner-loupe-cross::before {
-  left: 50%;
-  top: -6px;
-  bottom: -6px;
-  width: 1px;
-  margin-left: -0.5px;
+.pregrade-corner-loupe-edge-outline.is-dash {
+  stroke: rgba(12, 17, 24, 0.75);
+  stroke-dasharray: 4 3;
 }
 
-.pregrade-corner-loupe-cross::after {
-  top: 50%;
-  left: -6px;
-  right: -6px;
-  height: 1px;
-  margin-top: -0.5px;
+.pregrade-corner-loupe-edge {
+  fill: none;
+  stroke: #ffe14d;
+  stroke-width: 1;
+  stroke-linecap: butt;
+}
+
+.pregrade-corner-loupe-edge.is-dash {
+  stroke: rgba(255, 225, 77, 0.55);
+  stroke-dasharray: 4 3;
 }
 
 .pregrade-corner-loupe-label {
