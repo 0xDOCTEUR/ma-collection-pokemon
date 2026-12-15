@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { euroValue, fetchCardmarketLive, formatPrice } from '../api/pokemon'
 import { SETS } from '../sets'
 import type { CardmarketLiveStats, CardStatus, PokemonCard, PriceRangeDays } from '../types'
@@ -332,8 +333,117 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     )
   }
 
+  const binderBody = (
+    <>
+      <div className="binder-cards-head">
+        <div>
+          <h3>Mes cartes</h3>
+          <p className="muted">
+            {visibleSlots.length} carte{visibleSlots.length > 1 ? 's' : ''}
+            {query || setFilter !== 'all' ? ' (filtre actif)' : ''}
+            {binderFullscreen ? ' · flèches ← → pour tourner les pages' : ''}
+          </p>
+        </div>
+        <div className="binder-filters">
+          <label className="binder-filter">
+            <span className="sr-only">Rechercher</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Nom, numéro, série…"
+            />
+          </label>
+          <label className="binder-filter">
+            <span className="sr-only">Série</span>
+            <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+              <option value="all">Toutes les séries</option>
+              {setsWithOwned.map((s) => (
+                <option key={s.setId} value={s.setId}>
+                  {s.setName}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="binder-filter">
+            <span className="sr-only">Trier</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+              <option value="value-desc">Prix décroissant</option>
+              <option value="value-asc">Prix croissant</option>
+              <option value="name">Nom</option>
+              <option value="set">Série</option>
+              <option value="number">Numéro</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="btn ghost binder-fullscreen-btn"
+            onClick={() => setBinderFullscreen((open) => !open)}
+          >
+            {binderFullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+          </button>
+        </div>
+      </div>
+
+      {visibleSlots.length === 0 ? (
+        <p className="muted">
+          {ownedSlots.length === 0
+            ? 'Marque des cartes « possédées » dans Collection pour les voir ici.'
+            : 'Aucune carte ne correspond à ce filtre.'}
+        </p>
+      ) : (
+        <>
+          <div className="binder-nav">
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={safeSpread <= 0}
+              onClick={() => setSpreadIndex((n) => Math.max(0, n - 1))}
+            >
+              ← Page précédente
+            </button>
+            <span className="binder-nav-status">
+              Double page {safeSpread + 1} / {spreadCount}
+              <small>
+                {' '}
+                · cartes {safeSpread * BINDER_SPREAD_SIZE + 1}–
+                {Math.min((safeSpread + 1) * BINDER_SPREAD_SIZE, visibleSlots.length)}
+              </small>
+            </span>
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={safeSpread >= spreadCount - 1}
+              onClick={() => setSpreadIndex((n) => Math.min(spreadCount - 1, n + 1))}
+            >
+              Page suivante →
+            </button>
+          </div>
+
+          <div className="binder-book" aria-label="Classeur ouvert sur deux pages 3×3">
+            {renderBinderPage(leftPage, `Page ${safeSpread * 2 + 1}`)}
+            <div className="binder-spine" aria-hidden="true" />
+            {renderBinderPage(rightPage, `Page ${safeSpread * 2 + 2}`)}
+          </div>
+        </>
+      )}
+    </>
+  )
+
+  const binderSection = (
+    <section
+      ref={binderSectionRef}
+      className={binderFullscreen ? 'panel binder-cards is-fullscreen' : 'panel binder-cards'}
+      role={binderFullscreen ? 'dialog' : undefined}
+      aria-modal={binderFullscreen ? true : undefined}
+      aria-label={binderFullscreen ? 'Classeur en plein écran' : undefined}
+    >
+      {binderBody}
+    </section>
+  )
+
   return (
-    <section className="estimate-page binder-page">
+    <section className="estimate-page">
       <header className="estimate-hero panel">
         <div>
           <p className="eyebrow">Mon classeur</p>
@@ -427,103 +537,14 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
         </table>
       </section>
 
-      <section
-        ref={binderSectionRef}
-        className={binderFullscreen ? 'panel binder-cards is-fullscreen' : 'panel binder-cards'}
-      >
-        <div className="binder-cards-head">
-          <div>
-            <h3>Mes cartes</h3>
-            <p className="muted">
-              {visibleSlots.length} carte{visibleSlots.length > 1 ? 's' : ''}
-              {query || setFilter !== 'all' ? ' (filtre actif)' : ''}
-              {binderFullscreen ? ' · flèches ← → pour tourner les pages' : ''}
-            </p>
-          </div>
-          <div className="binder-filters">
-            <label className="binder-filter">
-              <span className="sr-only">Rechercher</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Nom, numéro, série…"
-              />
-            </label>
-            <label className="binder-filter">
-              <span className="sr-only">Série</span>
-              <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
-                <option value="all">Toutes les séries</option>
-                {setsWithOwned.map((s) => (
-                  <option key={s.setId} value={s.setId}>
-                    {s.setName}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="binder-filter">
-              <span className="sr-only">Trier</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-                <option value="value-desc">Prix décroissant</option>
-                <option value="value-asc">Prix croissant</option>
-                <option value="name">Nom</option>
-                <option value="set">Série</option>
-                <option value="number">Numéro</option>
-              </select>
-            </label>
-            <button
-              type="button"
-              className="btn ghost binder-fullscreen-btn"
-              onClick={() => setBinderFullscreen((open) => !open)}
-            >
-              {binderFullscreen ? 'Quitter le plein écran' : 'Plein écran'}
-            </button>
-          </div>
-        </div>
-
-        {visibleSlots.length === 0 ? (
-          <p className="muted">
-            {ownedSlots.length === 0
-              ? 'Marque des cartes « possédées » dans Collection pour les voir ici.'
-              : 'Aucune carte ne correspond à ce filtre.'}
-          </p>
-        ) : (
-          <>
-            <div className="binder-nav">
-              <button
-                type="button"
-                className="btn ghost"
-                disabled={safeSpread <= 0}
-                onClick={() => setSpreadIndex((n) => Math.max(0, n - 1))}
-              >
-                ← Page précédente
-              </button>
-              <span className="binder-nav-status">
-                Double page {safeSpread + 1} / {spreadCount}
-                <small>
-                  {' '}
-                  · cartes {safeSpread * BINDER_SPREAD_SIZE + 1}–
-                  {Math.min((safeSpread + 1) * BINDER_SPREAD_SIZE, visibleSlots.length)}
-                </small>
-              </span>
-              <button
-                type="button"
-                className="btn ghost"
-                disabled={safeSpread >= spreadCount - 1}
-                onClick={() => setSpreadIndex((n) => Math.min(spreadCount - 1, n + 1))}
-              >
-                Page suivante →
-              </button>
-            </div>
-
-            <div className="binder-book" aria-label="Classeur ouvert sur deux pages 3×3">
-              {renderBinderPage(leftPage, `Page ${safeSpread * 2 + 1}`)}
-              <div className="binder-spine" aria-hidden="true" />
-              {renderBinderPage(rightPage, `Page ${safeSpread * 2 + 2}`)}
-            </div>
-          </>
-        )}
-      </section>
+      {binderFullscreen ? (
+        <>
+          <div className="panel binder-cards binder-cards-placeholder" aria-hidden="true" />
+          {createPortal(binderSection, document.body)}
+        </>
+      ) : (
+        binderSection
+      )}
     </section>
   )
 }

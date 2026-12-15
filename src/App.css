@@ -555,13 +555,25 @@ button.pokedoc-logo.is-link:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 5000;
+  width: 100%;
+  height: 100%;
+  max-height: 100dvh;
   margin: 0;
+  border: none;
   border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
   display: flex;
   flex-direction: column;
-  padding: 1rem 1.15rem 1.25rem;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem 1rem;
   background: #0b1018;
-  overflow: auto;
+  overflow: hidden;
+}
+
+.binder-cards.is-fullscreen .binder-cards-head,
+.binder-cards.is-fullscreen .binder-nav {
+  flex: 0 0 auto;
 }
 
 .binder-cards.is-fullscreen .binder-book {
@@ -575,28 +587,59 @@ button.pokedoc-logo.is-link:focus-visible {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  height: 100%;
 }
 
 .binder-cards.is-fullscreen .binder-page-grid {
   flex: 1 1 auto;
-  gap: 0.65rem;
-}
-
-.binder-cards.is-fullscreen .binder-slot img {
-  max-height: min(28vh, 220px);
-  width: auto;
-  max-width: 100%;
-  margin: 0 auto;
+  min-height: 0;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
 }
 
 .binder-cards.is-fullscreen .binder-slot {
-  align-content: center;
-  justify-items: center;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-content: stretch;
+  justify-items: stretch;
   text-align: center;
+  min-height: 0;
+}
+
+.binder-cards.is-fullscreen .binder-slot img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.binder-cards.is-fullscreen .binder-slot.is-empty {
+  min-height: 0;
+}
+
+.binder-cards.is-fullscreen .binder-slot-meta strong {
+  font-size: 0.68rem;
+}
+
+@media (max-width: 900px) {
+  .binder-cards.is-fullscreen {
+    overflow: auto;
+  }
+
+  .binder-cards.is-fullscreen .binder-book {
+    flex: 0 0 auto;
+  }
 }
 
 .binder-fullscreen-btn {
   white-space: nowrap;
+}
+
+.binder-cards-placeholder {
+  min-height: 28rem;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .binder-cards-head {
