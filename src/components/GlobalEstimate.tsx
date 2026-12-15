@@ -22,8 +22,6 @@ interface SetBreakdown {
   setName: string
   ownedCount: number
   ownedValue: number
-  missingCount: number
-  missingValue: number
   totalSlots: number
 }
 
@@ -73,8 +71,6 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
         setName: set.name,
         ownedCount: 0,
         ownedValue: 0,
-        missingCount: 0,
-        missingValue: 0,
         totalSlots: 0,
       }
 
@@ -86,22 +82,18 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
           row.totalSlots += 1
           const status = getStatus(set.id, card.id, variant)
           const value = euroValue(card, variant)
-          if (status === 'owned') {
-            row.ownedCount += 1
-            row.ownedValue += value
-            ownedTotal += 1
-            ownedValue += value
-            ownedSlots.push({
-              card,
-              variant,
-              setId: set.id,
-              setName: set.name,
-              value,
-            })
-          } else {
-            row.missingCount += 1
-            row.missingValue += value
-          }
+          if (status !== 'owned') continue
+          row.ownedCount += 1
+          row.ownedValue += value
+          ownedTotal += 1
+          ownedValue += value
+          ownedSlots.push({
+            card,
+            variant,
+            setId: set.id,
+            setName: set.name,
+            value,
+          })
         }
       }
       breakdowns.push(row)
@@ -216,7 +208,6 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
               <th>Série</th>
               <th>Possédées</th>
               <th>Valeur</th>
-              <th>Reste à compléter</th>
             </tr>
           </thead>
           <tbody>
@@ -229,7 +220,6 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
                     {row.ownedCount}/{row.totalSlots}
                   </td>
                   <td>{money(row.ownedValue)}</td>
-                  <td>{money(row.missingValue)}</td>
                 </tr>
               ))}
           </tbody>
