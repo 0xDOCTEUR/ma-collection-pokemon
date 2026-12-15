@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { emptyCriterion } from '../utils/pregrade/scoring'
+import { criteriaFromZones } from '../utils/pregrade/scoring'
 import { normalizeFrame } from '../utils/pregrade/centering'
 import {
   DEFAULT_FRAME,
@@ -30,6 +30,7 @@ function clampWizardStep(value: unknown): PreGradeWizardStep {
 }
 
 function createEmptyDraft(): PreGradeDraft {
+  const zones = mergeZoneScores()
   return {
     identity: { ...DEFAULT_IDENTITY },
     frontImage: null,
@@ -41,10 +42,9 @@ function createEmptyDraft(): PreGradeDraft {
     frameCoordSpace: 'photo',
     centeringFront: 10,
     centeringBack: 10,
-    corners: emptyCriterion(10),
-    edges: emptyCriterion(10),
-    surface: emptyCriterion(10),
-    zones: mergeZoneScores(),
+    // Coins / bords / surface viennent toujours des zones (non inspectée = 9).
+    ...criteriaFromZones(zones),
+    zones,
     wizardStep: 0,
     updatedAt: new Date().toISOString(),
   }
@@ -74,6 +74,7 @@ export function usePreGradeDraft() {
     const stored = readStored()
     if (!stored) return createEmptyDraft()
     const { market: _m, fees: _f, ...rest } = stored
+    const zones = mergeZoneScores(stored.zones)
     return {
       ...createEmptyDraft(),
       ...rest,
@@ -95,10 +96,8 @@ export function usePreGradeDraft() {
         stored.frameCoordSpace,
       ),
       frameCoordSpace: 'photo',
-      corners: stored.corners ?? emptyCriterion(10),
-      edges: stored.edges ?? emptyCriterion(10),
-      surface: stored.surface ?? emptyCriterion(10),
-      zones: mergeZoneScores(stored.zones),
+      ...criteriaFromZones(zones),
+      zones,
       wizardStep: clampWizardStep(stored.wizardStep),
     }
   })
@@ -145,7 +144,7 @@ export function usePreGradeDraft() {
 
   const setZones = useCallback(
     (zones: ZoneScoreMap) => {
-      patch({ zones })
+      patch({ zones, ...criteriaFromZones(zones) })
     },
     [patch],
   )

@@ -70,6 +70,46 @@ export function CardIdentityForm({
     onChange({ ...value, [key]: next })
   }
 
+  function pick(item: (typeof suggestions)[number]) {
+    onChange({
+      ...value,
+      name: item.name,
+      number: item.number,
+      setName: item.setName,
+      catalogId: item.key,
+    })
+    onPickCatalog?.({
+      name: item.name,
+      number: item.number,
+      setName: item.setName,
+      catalogId: item.key,
+    })
+    setSuggestOpen(false)
+  }
+
+  function onNameKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (!suggestOpen || suggestions.length === 0) {
+      if (e.key === 'ArrowDown' && suggestions.length > 0) {
+        e.preventDefault()
+        setSuggestOpen(true)
+      }
+      return
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setSuggestIndex((i) => (i + 1) % suggestions.length)
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setSuggestIndex((i) => (i - 1 + suggestions.length) % suggestions.length)
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      const item = suggestions[Math.min(suggestIndex, suggestions.length - 1)]
+      if (item) pick(item)
+    } else if (e.key === 'Tab') {
+      setSuggestOpen(false)
+    }
+  }
+
   const body = (
     <>
       {!embedded && onOpenScan ? (
@@ -89,13 +129,17 @@ export function CardIdentityForm({
             id="pregrade-card-name"
             value={value.name}
             onChange={(e) => {
-              field('name', e.target.value)
+              onChange({ ...value, name: e.target.value, catalogId: undefined })
               setSuggestOpen(true)
               setSuggestIndex(0)
             }}
             onFocus={() => {
-              if (suggestions.length > 0) setSuggestOpen(true)
+              if (suggestions.length > 0 && !value.catalogId) setSuggestOpen(true)
             }}
+            onKeyDown={onNameKeyDown}
+            role="combobox"
+            aria-expanded={suggestOpen && suggestions.length > 0}
+            aria-autocomplete="list"
             placeholder="Ex. Dracaufeu ex"
             autoComplete="off"
           />
@@ -105,22 +149,7 @@ export function CardIdentityForm({
                 items={suggestions}
                 activeIndex={suggestIndex}
                 onHover={setSuggestIndex}
-                onPick={(item) => {
-                  onChange({
-                    ...value,
-                    name: item.name,
-                    number: item.number,
-                    setName: item.setName,
-                    catalogId: item.key,
-                  })
-                  onPickCatalog?.({
-                    name: item.name,
-                    number: item.number,
-                    setName: item.setName,
-                    catalogId: item.key,
-                  })
-                  setSuggestOpen(false)
-                }}
+                onPick={pick}
               />
             </div>
           ) : null}

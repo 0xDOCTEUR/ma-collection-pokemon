@@ -1,0 +1,294 @@
+import { clampInset, clampFramePoint } from './centering'
+import type { BorderInsets, FrameCorners, FramePoint } from './types'
+
+/**
+ * Détection automatique du contour de la carte (cadre jaune) et de la bordure
+ * de l'illustration (cadre mint) à partir de la photo, dans le navigateur.
+ *
+ * Principe : on suit des lignes de pixels depuis les bords vers l'intérieur et
+ * on repère le premier changement de couleur franc. Chaque côté est mesuré sur
+ * une vingtaine de lignes, puis on garde une droite robuste (les mesures
+ * aberrantes, reflets ou motifs, sont écartées). Une carte légèrement de
+ * travers est donc bien suivie.
+ */
+
+export interface AutoDetectResult {
+  /** Contour de la carte, en proportion de la photo (null = non trouvé). */
+  frame: FrameCorners | null
+  /** Bordures de l'illustration (null = non trouvées, à régler à la main). */
+  insets: BorderInsets | null
+}
+
+type RGB = [number, number, number]
+
+const CARD_RATIO = 63 / 88
+const MAX_SIDE = 900
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('image'))
+    img.src = src
+  })
+}
+
+class Pixels {
+  readonly w: number
+  readonly h: number
+  private readonly data: Uint8ClampedArray
+
+  constructor(img: HTMLImageElement) {
+    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight))
+    this.w = Math.max(1, Math.round(img.naturalWidth * scale))
+    this.h = Math.max(1, Math.round(img.naturalHeight * scale))
+    const canvas = document.createElement('canvas')
+    canvas.width = this.w
+    canvas.height = this.h
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) throw new Error('canvas')
+    ctx.drawImage(img, 0, 0, this.w, this.h)
+    this.data = ctx.getImageData(0, 0, this.w, this.h).data
+  }
+
+  /** Couleur moyenne 3×3 autour d'un point (x, y en pixels). */
+  at(x: number, y: number): RGB {
+    const cx = Math.round(x)
+    const cy = Math.round(y)
+    let r = 0
+    let g = 0
+    let b = 0
+    let n = 0
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        const px = Math.min(this.w - 1, Math.max(0, cx + dx))
+        const py = Math.min(this.h - 1, Math.max(0, cy + dy))
+        const i = (py * this.w + px) * 4
+        r += this.data[i]
+        g += this.data[i + 1]
+        b += this.data[i + 2]
+        n += 1
+      }
+    }
+    return [r / n, g / n, b / n]
+  }
+}
+
+function dist(a: RGB, b: RGB): number {
+  return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])
+}
+
+function median(values: number[]): number {
+  const s = [...values].sort((a, b) => a - b)
+  const m = Math.floor(s.length / 2)
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+}
+
+function medianColor(colors: RGB[]): RGB {
+  return [
+    median(colors.map((c) => c[0])),
+    median(colors.map((c) => c[1])),
+    median(colors.map((c) => c[2])),
+  ]
+}
+
+/**
+ * Suit un profil de couleurs le long d'une ligne et renvoie l'indice du
+ * premier changement franc par rapport à la couleur de départ.
+ */
+function firstTransition(profile: RGB[], refCount: number, minThreshold: number): number | null {
+  if (profile.length <= refCount + 4) return null
+  const ref = medianColor(profile.slice(0, refCount))
+  const d = profile.map((c) => dist(c, ref))
+  const peak = Math.max(...d.slice(refCount))
+  const threshold = Math.max(minThreshold, peak * 0.5)
+  for (let i = refCount; i < d.length - 2; i += 1) {
+    if (d[i] > threshold && d[i + 1] > threshold && d[i + 2] > threshold) return i
+  }
+  return null
+}
+
+interface Line {
+  /** coordonnée = a × t + b */
+  a: number
+  b: number
+}
+
+/** Droite robuste par moindres carrés, mesures aberrantes écartées. */
+function robustLine(points: Array<[number, number]>): Line | null {
+  if (points.length < 6) return null
+  const fit = (pts: Array<[number, number]>): Line => {
+    const n = pts.length
+    const mt = pts.reduce((s, p) => s + p[0], 0) / n
+    const mv = pts.reduce((s, p) => s + p[1], 0) / n
+    let num = 0
+    let den = 0
+    for (const [t, v] of pts) {
+      num += (t - mt) * (v - mv)
+      den += (t - mt) ** 2
+    }
+    const a = den > 0 ? num / den : 0
+    return { a, b: mv - a * mt }
+  }
+  let line = fit(points)
+  for (let pass = 0; pass < 2; pass += 1) {
+    const res = points.map(([t, v]) => Math.abs(v - (line.a * t + line.b)))
+    const mad = median(res) || 1
+    const kept = points.filter((_, i) => res[i] <= Math.max(2, 2.5 * mad))
+    if (kept.length < 6) return null
+    line = fit(kept)
+  }
+  // Une carte photographiée n'est jamais penchée de plus de ~12°.
+  return Math.abs(line.a) <= 0.22 ? line : null
+}
+
+function intersect(vertical: Line, horizontal: Line): FramePoint | null {
+  // vertical : x = a1·y + b1 ; horizontal : y = a2·x + b2
+  const den = 1 - vertical.a * horizontal.a
+  if (Math.abs(den) < 1e-6) return null
+  const y = (horizontal.a * vertical.b + horizontal.b) / den
+  const x = vertical.a * y + vertical.b
+  return { x, y }
+}
+
+function linspace(from: number, to: number, n: number): number[] {
+  return Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1))
+}
+
+/** Contour de la carte (photo avec un peu de fond autour). */
+function detectOuterFrame(px: Pixels): FrameCorners | null {
+  const { w, h } = px
+  const ref = Math.max(2, Math.round(Math.min(w, h) * 0.012))
+  const rows = linspace(h * 0.22, h * 0.78, 21)
+  const cols = linspace(w * 0.22, w * 0.78, 21)
+  const leftPts: Array<[number, number]> = []
+  const rightPts: Array<[number, number]> = []
+  const topPts: Array<[number, number]> = []
+  const bottomPts: Array<[number, number]> = []
+
+  for (const y of rows) {
+    const left: RGB[] = []
+    for (let x = 0; x < w * 0.4; x += 1) left.push(px.at(x, y))
+    const l = firstTransition(left, ref, 70)
+    if (l != null) leftPts.push([y, l])
+    const right: RGB[] = []
+    for (let x = w - 1; x > w * 0.6; x -= 1) right.push(px.at(x, y))
+    const r = firstTransition(right, ref, 70)
+    if (r != null) rightPts.push([y, w - 1 - r])
+  }
+  for (const x of cols) {
+    const top: RGB[] = []
+    for (let y = 0; y < h * 0.4; y += 1) top.push(px.at(x, y))
+    const t = firstTransition(top, ref, 70)
+    if (t != null) topPts.push([x, t])
+    const bottom: RGB[] = []
+    for (let y = h - 1; y > h * 0.6; y -= 1) bottom.push(px.at(x, y))
+    const b = firstTransition(bottom, ref, 70)
+    if (b != null) bottomPts.push([x, h - 1 - b])
+  }
+
+  const L = robustLine(leftPts)
+  const R = robustLine(rightPts)
+  const T = robustLine(topPts)
+  const B = robustLine(bottomPts)
+  if (!L || !R || !T || !B) return null
+
+  const tl = intersect(L, T)
+  const tr = intersect(R, T)
+  const br = intersect(R, B)
+  const bl = intersect(L, B)
+  if (!tl || !tr || !br || !bl) return null
+
+  // Contrôle : proportions d'une vraie carte (63 × 88 mm) et taille plausible.
+  const width = (Math.hypot(tr.x - tl.x, tr.y - tl.y) + Math.hypot(br.x - bl.x, br.y - bl.y)) / 2
+  const height = (Math.hypot(bl.x - tl.x, bl.y - tl.y) + Math.hypot(br.x - tr.x, br.y - tr.y)) / 2
+  if (width < w * 0.35 || height < h * 0.35) return null
+  if (Math.abs(width / height - CARD_RATIO) > CARD_RATIO * 0.1) return null
+
+  const norm = (p: FramePoint): FramePoint => clampFramePoint({ x: p.x / w, y: p.y / h })
+  return { tl: norm(tl), tr: norm(tr), br: norm(br), bl: norm(bl) }
+}
+
+/** Photo déjà recadrée bord à bord sur la carte : le contour est la photo. */
+function fullPhotoFrame(px: Pixels): FrameCorners | null {
+  if (Math.abs(px.w / px.h - CARD_RATIO) > CARD_RATIO * 0.08) return null
+  return {
+    tl: clampFramePoint({ x: 0, y: 0 }),
+    tr: clampFramePoint({ x: 1, y: 0 }),
+    br: clampFramePoint({ x: 1, y: 1 }),
+    bl: clampFramePoint({ x: 0, y: 1 }),
+  }
+}
+
+function bilinear(frame: FrameCorners, u: number, v: number): FramePoint {
+  const top = {
+    x: frame.tl.x + (frame.tr.x - frame.tl.x) * u,
+    y: frame.tl.y + (frame.tr.y - frame.tl.y) * u,
+  }
+  const bottom = {
+    x: frame.bl.x + (frame.br.x - frame.bl.x) * u,
+    y: frame.bl.y + (frame.br.y - frame.bl.y) * u,
+  }
+  return { x: top.x + (bottom.x - top.x) * v, y: top.y + (bottom.y - top.y) * v }
+}
+
+/** Largeur d'une bordure, en proportion de la carte, mesurée sur une face. */
+function detectInset(
+  px: Pixels,
+  frame: FrameCorners,
+  side: keyof BorderInsets,
+): number | null {
+  const steps = 260
+  const maxDepth = 0.3
+  const start = 0.012
+  const refSteps = 10
+  const found: number[] = []
+  const lanes = linspace(0.3, 0.7, 15)
+
+  for (const lane of lanes) {
+    const profile: RGB[] = []
+    for (let i = 0; i <= steps; i += 1) {
+      const depth = start + ((maxDepth - start) * i) / steps
+      let u = 0
+      let v = 0
+      if (side === 'left') [u, v] = [depth, lane]
+      else if (side === 'right') [u, v] = [1 - depth, lane]
+      else if (side === 'top') [u, v] = [lane, depth]
+      else [u, v] = [lane, 1 - depth]
+      const p = bilinear(frame, u, v)
+      profile.push(px.at(p.x * px.w, p.y * px.h))
+    }
+    const idx = firstTransition(profile, refSteps, 45)
+    if (idx != null) found.push(start + ((maxDepth - start) * idx) / steps)
+  }
+
+  if (found.length < Math.ceil(lanes.length * 0.6)) return null
+  const sorted = [...found].sort((a, b) => a - b)
+  const q1 = sorted[Math.floor(sorted.length * 0.25)]
+  const q3 = sorted[Math.floor(sorted.length * 0.75)]
+  // Mesures trop dispersées = bordure introuvable (full art, holo, reflet).
+  if (q3 - q1 > 0.02) return null
+  return clampInset(median(found))
+}
+
+export async function detectCentering(imageSrc: string): Promise<AutoDetectResult> {
+  try {
+    const img = await loadImage(imageSrc)
+    const px = new Pixels(img)
+    const frame = detectOuterFrame(px) ?? fullPhotoFrame(px)
+    if (!frame) return { frame: null, insets: null }
+
+    const left = detectInset(px, frame, 'left')
+    const right = detectInset(px, frame, 'right')
+    const top = detectInset(px, frame, 'top')
+    const bottom = detectInset(px, frame, 'bottom')
+    const insets =
+      left != null && right != null && top != null && bottom != null
+        ? { left, right, top, bottom }
+        : null
+    return { frame, insets }
+  } catch {
+    return { frame: null, insets: null }
+  }
+}

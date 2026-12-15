@@ -208,6 +208,11 @@ export function mergeZoneScores(
   return base
 }
 
+/** true si aucune zone de ce groupe n'a encore été inspectée. */
+export function groupNotInspected(group: ZoneGroup, scores: ZoneScoreMap): boolean {
+  return ZONE_DEFS.filter((z) => z.group === group).every((z) => !scores[z.id]?.inspected)
+}
+
 export function countUninspectedZones(scores: ZoneScoreMap): number {
   return ZONE_DEFS.reduce((n, z) => n + (scores[z.id]?.inspected ? 0 : 1), 0)
 }

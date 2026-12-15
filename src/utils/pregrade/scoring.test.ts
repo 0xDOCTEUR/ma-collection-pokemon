@@ -101,3 +101,18 @@ describe('finalGrade', () => {
     }
   })
 })
+
+describe('critères pas encore inspectés', () => {
+  it('limitent la note à 9 sans pénalité supplémentaire', () => {
+    expect(
+      finalGrade(10, 10, 9, 9, 9, { corners: true, edges: true, surface: true }),
+    ).toBe(9)
+  })
+
+  it('un brouillon neuf ne donne jamais 10', async () => {
+    const { mergeZoneScores } = await import('./zones')
+    const { criteriaFromZones } = await import('./scoring')
+    const c = criteriaFromZones(mergeZoneScores())
+    expect(Math.max(c.corners.grade, c.edges.grade, c.surface.grade)).toBe(9)
+  })
+})

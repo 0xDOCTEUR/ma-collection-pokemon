@@ -168,7 +168,12 @@ function CenteringSide({
             </>
           ) : (
             <>
-              Limite du 10 : {limit}/{100 - limit}. Large marge.
+              Limite du 10 : {limit}/{100 - limit}.{' '}
+              {limit - measure.worstMajor <= 0
+                ? 'Pile à la limite.'
+                : limit - measure.worstMajor <= 2
+                  ? `Marge de ${limit - measure.worstMajor} point${limit - measure.worstMajor > 1 ? 's' : ''}.`
+                  : 'Large marge.'}
             </>
           )}
         </p>

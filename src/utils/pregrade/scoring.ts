@@ -60,10 +60,22 @@ export function finalGrade(
   corners: number,
   edges: number,
   surface: number,
+  /**
+   * Critères encore jamais inspectés (valeur provisoire de 9) : ils limitent
+   * la note mais ne déclenchent pas la pénalité « deux critères au minimum ».
+   */
+  provisional: { corners?: boolean; edges?: boolean; surface?: boolean } = {},
 ): number {
   const subs = [centeringFront, centeringBack, corners, edges, surface]
+  const counted = [
+    true,
+    true,
+    !provisional.corners,
+    !provisional.edges,
+    !provisional.surface,
+  ]
   let grade = Math.min(...subs)
-  const atMin = subs.filter((s) => s === grade).length
+  const atMin = subs.filter((s, i) => s === grade && counted[i]).length
   if (atMin >= 2 && grade < 10) {
     grade -= 0.5
   }
@@ -251,9 +263,17 @@ export function buildVerdictLine(input: {
     if (Math.min(front.suggestedGrade, back.suggestedGrade) <= estimated) {
       parts.push('le centrage')
     }
-    text = `${cleanBody}${
-      parts.length ? `C'est ${parts.join(' et ')} qui fixe la note.` : `Note estimée PSA ${formatGrade(estimated)} (${gradeBand(estimated)}).`
-    }`
+    const list =
+      parts.length <= 1
+        ? parts.join('')
+        : `${parts.slice(0, -1).join(', ')} et ${parts[parts.length - 1]}`
+    const verb = parts.length > 1 ? 'fixent' : 'fixe'
+    const sentence = parts.length
+      ? `${list.charAt(0).toUpperCase()}${list.slice(1)} ${verb} la note${
+          incomplete ? ' (les zones pas encore inspectées comptent 9)' : ''
+        }.`
+      : `Note estimée PSA ${formatGrade(estimated)} (${gradeBand(estimated)}).`
+    text = `${cleanBody}${sentence}`
   }
 
   if (potential && !text.includes('Potentiel')) {

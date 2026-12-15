@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { usePreGradeDraft } from '../hooks/usePreGradeDraft'
 import { frenchCardName } from '../utils/generations'
 import { measureCentering } from '../utils/pregrade/centering'
+import { detectCentering } from '../utils/pregrade/autoDetect'
 import { downloadPreGradePdf, downloadPreGradePng } from '../utils/pregrade/reportPdf'
 import {
   criteriaFromZones,
@@ -17,7 +18,11 @@ import type {
 } from '../utils/pregrade/types'
 import type { PsaHuntData } from '../utils/psaHunt'
 import type { ScanTarget } from '../utils/scanTargets'
-import { countUninspectedZones, type ZoneScoreMap } from '../utils/pregrade/zones'
+import {
+  countUninspectedZones,
+  groupNotInspected,
+  type ZoneScoreMap,
+} from '../utils/pregrade/zones'
 import { CardScan } from './CardScan'
 import { CardIdentityForm } from './pregrade/CardIdentityForm'
 import { CenteringWorkbench } from './pregrade/CenteringWorkbench'
@@ -126,6 +131,11 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
         draft.corners.grade,
         draft.edges.grade,
         draft.surface.grade,
+        {
+          corners: groupNotInspected('corners', draft.zones),
+          edges: groupNotInspected('edges', draft.zones),
+          surface: groupNotInspected('surface', draft.zones),
+        },
       )
     : null
 
@@ -146,6 +156,45 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
 
   function setStep(next: PreGradeWizardStep) {
     patch({ wizardStep: next })
+  }
+
+  /** Message affiché sous le centrage après une détection automatique. */
+  const [autoStatus, setAutoStatus] = useState<Record<PreGradeSide, string | null>>({
+    front: null,
+    back: null,
+  })
+
+  async function runAutoDetect(side: PreGradeSide, image: string | null) {
+    if (!image) return
+    setAutoStatus((s) => ({ ...s, [side]: 'Détection des bords…' }))
+    const result = await detectCentering(image)
+    const frameKey = side === 'front' ? 'frontFrame' : 'backFrame'
+    const insetsKey = side === 'front' ? 'frontInsets' : 'backInsets'
+    const gradeKey = side === 'front' ? 'centeringFront' : 'centeringBack'
+    if (result.frame && result.insets) {
+      patch({
+        [frameKey]: result.frame,
+        [insetsKey]: result.insets,
+        [gradeKey]: measureCentering(result.insets, side).suggestedGrade,
+      })
+      setAutoStatus((s) => ({
+        ...s,
+        [side]: 'Bords détectés automatiquement. Vérifie-les à la loupe avant de valider.',
+      }))
+    } else if (result.frame) {
+      patch({ [frameKey]: result.frame })
+      setAutoStatus((s) => ({
+        ...s,
+        [side]:
+          'Contour de la carte trouvé, mais pas la bordure de l’illustration (carte full art ou reflet ?). Règle les bordures à la main.',
+      }))
+    } else {
+      setAutoStatus((s) => ({
+        ...s,
+        [side]:
+          'Détection impossible sur cette photo. Place le cadre à la main, ou reprends la photo sur un fond uni et sombre.',
+      }))
+    }
   }
 
   function applyZones(zones: ZoneScoreMap) {
@@ -319,8 +368,14 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
                 <PhotoImport
                   frontImage={draft.frontImage}
                   backImage={draft.backImage}
-                  onFront={(frontImage) => patch({ frontImage })}
-                  onBack={(backImage) => patch({ backImage })}
+                  onFront={(frontImage) => {
+                    patch({ frontImage })
+                    void runAutoDetect('front', frontImage)
+                  }}
+                  onBack={(backImage) => {
+                    patch({ backImage })
+                    void runAutoDetect('back', backImage)
+                  }}
                   embedded
                 />
               </>
@@ -354,6 +409,24 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
                     </button>
                   </div>
                 </header>
+                <div className="pregrade-autodetect">
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() =>
+                      void runAutoDetect(
+                        centeringSide,
+                        centeringSide === 'front' ? draft.frontImage : draft.backImage,
+                      )
+                    }
+                    disabled={!(centeringSide === 'front' ? draft.frontImage : draft.backImage)}
+                  >
+                    Détecter les bords
+                  </button>
+                  {autoStatus[centeringSide] ? (
+                    <p className="pregrade-autodetect-status">{autoStatus[centeringSide]}</p>
+                  ) : null}
+                </div>
                 {centeringSide === 'front' ? (
                   <CenteringWorkbench
                     side="front"

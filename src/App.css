@@ -6456,3 +6456,27 @@ button.tile-set-label.is-link:hover {
     max-height: 220px;
   }
 }
+
+/* Détection automatique des bords (étape Centrage) */
+.pregrade-autodetect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 14px;
+}
+
+.pregrade-autodetect-status {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* Sur mobile, le bouton « Haut » passe au-dessus de la barre de note pré-grade. */
+@media (max-width: 960px) {
+  body:has(.pregrade-summary-mobile) .scroll-top-btn {
+    bottom: calc(4.2rem + env(safe-area-inset-bottom, 0px));
+  }
+}
