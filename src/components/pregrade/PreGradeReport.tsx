@@ -61,14 +61,14 @@ function gaugePct(grade: number): number {
   return ((clamped - 6) / 4) * 100
 }
 
-function cornerTone(grade: number, inspected: boolean): 'ok' | 'warn' | 'bad' {
-  if (!inspected) return 'warn'
+function zoneTone(grade: number, inspected: boolean): 'todo' | 'ok' | 'warn' | 'bad' {
+  if (!inspected) return 'todo'
   if (grade >= 10) return 'ok'
   if (grade >= 8) return 'warn'
   return 'bad'
 }
 
-function CornerThumb({
+function ZoneThumb({
   image,
   zone,
   frame,
@@ -81,7 +81,7 @@ function CornerThumb({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const focus = focusForZone(zone, frame)
-  const tone = cornerTone(score.grade, score.inspected)
+  const tone = zoneTone(score.grade, score.inspected)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -109,8 +109,8 @@ function CornerThumb({
           <div className="pgr-zoom-empty">Photo manquante</div>
         )}
       </div>
-      <div className={`pgr-cz-s ${tone === 'ok' ? '' : tone === 'warn' ? 'is-warn' : 'is-bad'}`}>
-        {zone.shortLabel}
+      <div className={`pgr-cz-s is-${tone}`}>
+        {zone.group === 'surface' ? `Surface ${zone.shortLabel}` : zone.shortLabel}
         {score.inspected && score.grade < 10 ? ` · ${formatGrade(score.grade)}` : ''}
       </div>
     </div>
@@ -220,6 +220,19 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
 
     const gauge = gaugePct(estimatedGrade)
     const cornerZones = ZONE_DEFS.filter((z) => z.group === 'corners')
+    const edgeSurfaceZones = [
+      ...ZONE_DEFS.filter((z) => z.group === 'edges'),
+      ...ZONE_DEFS.filter((z) => z.group === 'surface'),
+    ]
+    const thumb = (zone: ZoneDef) => (
+      <ZoneThumb
+        key={zone.id}
+        image={zone.face === 'front' ? draft.frontImage : draft.backImage}
+        zone={zone}
+        frame={zone.face === 'front' ? draft.frontFrame : draft.backFrame}
+        score={draft.zones[zone.id]}
+      />
+    )
 
     const subs: Array<{
       key: typeof limitKey
@@ -371,22 +384,16 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
         </div>
 
         <div className="pgr-panel">
-          <h2 className="pgr-h2">Coins inspectés</h2>
-          <div className="pgr-corners">
-            {cornerZones.map((zone) => (
-              <CornerThumb
-                key={zone.id}
-                image={zone.face === 'front' ? draft.frontImage : draft.backImage}
-                zone={zone}
-                frame={zone.face === 'front' ? draft.frontFrame : draft.backFrame}
-                score={draft.zones[zone.id]}
-              />
-            ))}
-          </div>
+          <h2 className="pgr-h2">Zones inspectées</h2>
+          <div className="pgr-zone-row-t">Coins</div>
+          <div className="pgr-corners">{cornerZones.map(thumb)}</div>
+          <div className="pgr-zone-row-t">Bords (tranches) · Surface</div>
+          <div className="pgr-corners is-edges">{edgeSurfaceZones.map(thumb)}</div>
           <div className="pgr-legend">
             <span className="g">Sans défaut</span>
             <span className="o">Défaut léger</span>
             <span className="r">Défaut net</span>
+            <span className="n">Pas encore inspectée</span>
           </div>
         </div>
 

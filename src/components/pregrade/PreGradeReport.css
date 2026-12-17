@@ -3,7 +3,7 @@
 .pgr-page {
   width: 794px;
   height: 1123px;
-  padding: 40px 44px 30px;
+  padding: 32px 44px 26px;
   position: relative;
   overflow: hidden;
   background:
@@ -13,7 +13,7 @@
     linear-gradient(180deg, #0c1118 0%, #101820 40%, #0a0e14 100%);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
   color: var(--text);
   font-family: 'DM Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -419,7 +419,7 @@
 
 .pgr-zoom {
   width: 100%;
-  aspect-ratio: 1 / 1.15;
+  aspect-ratio: 1 / 1;
   border-radius: 10px;
   border: 1px solid var(--line);
   position: relative;
@@ -460,6 +460,37 @@
   height: 6px;
   border-radius: 50%;
   background: var(--mint);
+}
+
+.pgr-zone-row-t {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 2px 0 6px;
+}
+
+.pgr-corners + .pgr-zone-row-t {
+  margin-top: 10px;
+}
+
+.pgr-corners.is-edges {
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+}
+
+.pgr-corners.is-edges .pgr-zoom {
+  aspect-ratio: 1 / 1;
+}
+
+.pgr-corners.is-edges .pgr-cz-s {
+  font-size: 8.5px;
+}
+
+.pgr-cz-s.is-todo::before,
+.pgr-legend .n::before {
+  background: transparent;
+  border: 1px solid var(--muted);
 }
 
 .pgr-cz-s.is-warn::before {
