@@ -26,10 +26,10 @@ export function drawPhotoCrop(
   img: HTMLImageElement,
   focus: FramePoint,
   zoom: number,
-): void {
+): { sx: number; sy: number; scale: number; nw: number; nh: number } | null {
   const nw = img.naturalWidth || img.width
   const nh = img.naturalHeight || img.height
-  if (!nw || !nh) return
+  if (!nw || !nh) return null
 
   const cssW = canvas.clientWidth || canvas.width || 80
   const cssH = canvas.clientHeight || canvas.height || 92
@@ -54,7 +54,7 @@ export function drawPhotoCrop(
   const scale = outW / srcW
 
   const ctx = canvas.getContext('2d')
-  if (!ctx) return
+  if (!ctx) return null
   ctx.fillStyle = '#0a0e14'
   ctx.fillRect(0, 0, outW, outH)
   ctx.imageSmoothingEnabled = true
@@ -63,7 +63,7 @@ export function drawPhotoCrop(
   const y0 = Math.max(0, sy)
   const x1 = Math.min(nw, sx + srcW)
   const y1 = Math.min(nh, sy + srcH)
-  if (x1 <= x0 || y1 <= y0) return
+  if (x1 <= x0 || y1 <= y0) return null
   ctx.drawImage(
     img,
     x0,
@@ -75,4 +75,5 @@ export function drawPhotoCrop(
     (x1 - x0) * scale,
     (y1 - y0) * scale,
   )
+  return { sx, sy, scale, nw, nh }
 }

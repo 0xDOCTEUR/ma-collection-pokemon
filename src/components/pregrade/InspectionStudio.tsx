@@ -5,6 +5,14 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import {
+  DEFAULT_DEFECT_TYPE,
+  DEFECT_TYPES,
+  SEVERITIES,
+  severityInfo,
+  type DefectMark,
+  type DefectSeverity,
+} from '../../utils/pregrade/defects'
 import { formatGrade, GRADE_STEPS } from '../../utils/pregrade/scoring'
 import type { FrameCorners, FramePoint } from '../../utils/pregrade/types'
 import {
@@ -73,6 +81,12 @@ function ZoneCrop({
   interactive,
   onFocusChange,
   onZoomChange,
+  marks,
+  markMode,
+  selectedMark,
+  onAddMark,
+  onMoveMark,
+  onSelectMark,
 }: {
   image: string
   focus: FramePoint
@@ -81,16 +95,37 @@ function ZoneCrop({
   interactive?: boolean
   onFocusChange?: (next: FramePoint) => void
   onZoomChange?: (next: number) => void
+  marks?: DefectMark[]
+  markMode?: boolean
+  selectedMark?: number | null
+  onAddMark?: (p: FramePoint) => void
+  onMoveMark?: (index: number, p: FramePoint) => void
+  onSelectMark?: (index: number) => void
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null)
+  const [natural, setNatural] = useState<{ w: number; h: number } | null>(null)
   const dragRef = useRef<{
     id: number
     x: number
     y: number
     focus: FramePoint
+    mark?: number
+    /** Décalage entre le point saisi et le centre du cercle (image 0..1). */
+    grab?: FramePoint
   } | null>(null)
 
   const pos = `${focus.x * 100}% ${focus.y * 100}%`
+
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const update = () => setBox({ w: el.clientWidth, h: el.clientHeight })
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   useEffect(() => {
     if (!interactive) return
@@ -106,9 +141,40 @@ function ZoneCrop({
     return () => el.removeEventListener('wheel', onWheel)
   }, [interactive, zoom, onZoomChange])
 
+  /** Passage image (0..1) ⇄ écran (px dans la vignette), comme le rendu CSS. */
+  const geo = useMemo(() => {
+    if (!box || !natural || !box.w || !box.h) return null
+    const s0 = Math.max(box.w / natural.w, box.h / natural.h)
+    const offX = (box.w - natural.w * s0) * focus.x
+    const offY = (box.h - natural.h * s0) * focus.y
+    const ox = focus.x * box.w
+    const oy = focus.y * box.h
+    return {
+      toScreen: (u: number, v: number) => ({
+        x: ox + (offX + u * natural.w * s0 - ox) * zoom,
+        y: oy + (offY + v * natural.h * s0 - oy) * zoom,
+      }),
+      toImage: (sx: number, sy: number): FramePoint => ({
+        x: (ox + (sx - ox) / zoom - offX) / (natural.w * s0),
+        y: (oy + (sy - oy) / zoom - offY) / (natural.h * s0),
+      }),
+      radius: (r: number) => r * natural.w * s0 * zoom,
+    }
+  }, [box, natural, focus.x, focus.y, zoom])
+
+  function localPoint(e: ReactPointerEvent) {
+    const rect = rootRef.current!.getBoundingClientRect()
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
+  }
+
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (!interactive || e.button !== 0) return
     e.preventDefault()
+    if (markMode && geo) {
+      const p = localPoint(e)
+      onAddMark?.(clampFocus(geo.toImage(p.x, p.y)))
+      return
+    }
     dragRef.current = {
       id: e.pointerId,
       x: e.clientX,
@@ -118,9 +184,42 @@ function ZoneCrop({
     e.currentTarget.setPointerCapture(e.pointerId)
   }
 
+  function onMarkDown(e: ReactPointerEvent<SVGCircleElement>, index: number) {
+    if (!interactive || e.button !== 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    onSelectMark?.(index)
+    const m = marks?.[index]
+    let grab: FramePoint = { x: 0, y: 0 }
+    if (geo && m) {
+      const p = localPoint(e)
+      const at = geo.toImage(p.x, p.y)
+      grab = { x: at.x - m.x, y: at.y - m.y }
+    }
+    dragRef.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      focus: { ...focus },
+      mark: index,
+      grab,
+    }
+    rootRef.current?.setPointerCapture(e.pointerId)
+  }
+
   function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
     const drag = dragRef.current
     if (!drag || drag.id !== e.pointerId || !rootRef.current) return
+    if (drag.mark != null) {
+      if (!geo) return
+      const p = localPoint(e)
+      const at = geo.toImage(p.x, p.y)
+      onMoveMark?.(
+        drag.mark,
+        clampFocus({ x: at.x - (drag.grab?.x ?? 0), y: at.y - (drag.grab?.y ?? 0) }),
+      )
+      return
+    }
     const rect = rootRef.current.getBoundingClientRect()
     // Déplacer le focus dans le sens inverse du doigt (effet « loupe »).
     const dx = (e.clientX - drag.x) / rect.width / zoom
@@ -145,7 +244,11 @@ function ZoneCrop({
   return (
     <div
       ref={rootRef}
-      className={interactive ? 'pregrade-zone-crop is-interactive' : 'pregrade-zone-crop'}
+      className={
+        interactive
+          ? `pregrade-zone-crop is-interactive${markMode ? ' is-marking' : ''}`
+          : 'pregrade-zone-crop'
+      }
       title={label}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -156,12 +259,55 @@ function ZoneCrop({
         src={image}
         alt={label}
         draggable={false}
+        onLoad={(e) =>
+          setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })
+        }
         style={{
           objectPosition: pos,
           transform: `scale(${zoom})`,
           transformOrigin: pos,
         }}
       />
+      {geo && box && marks && marks.length > 0 ? (
+        <svg
+          className="pregrade-marks"
+          viewBox={`0 0 ${box.w} ${box.h}`}
+          width={box.w}
+          height={box.h}
+          aria-hidden="true"
+        >
+          {marks.map((m, i) => {
+            const c = geo.toScreen(m.x, m.y)
+            const r = Math.max(6, geo.radius(m.r))
+            const color = severityInfo(m.severity).color
+            const sel = selectedMark === i
+            return (
+              <g key={i}>
+                <circle cx={c.x} cy={c.y} r={r} className="pregrade-mark-halo" />
+                <circle
+                  cx={c.x}
+                  cy={c.y}
+                  r={r}
+                  stroke={color}
+                  strokeWidth={sel ? 3 : 2}
+                  strokeDasharray={sel ? '6 3' : undefined}
+                  className="pregrade-mark"
+                  style={{ pointerEvents: interactive ? 'stroke' : 'none' }}
+                  onPointerDown={(e) => onMarkDown(e, i)}
+                />
+                <text
+                  x={c.x + r * 0.72}
+                  y={c.y - r * 0.72}
+                  className="pregrade-mark-num"
+                  fill={color}
+                >
+                  {i + 1}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+      ) : null}
     </div>
   )
 }
@@ -195,6 +341,15 @@ export function InspectionStudio({
   const [face, setFace] = useState<ZoneFace>(firstTodo.face)
   const [activeId, setActiveId] = useState<ZoneId>(firstTodo.id)
   const [views, setViews] = useState<Partial<Record<ZoneId, ViewState>>>({})
+  const [markMode, setMarkMode] = useState(false)
+  const [markType, setMarkType] = useState(DEFAULT_DEFECT_TYPE)
+  const [markSeverity, setMarkSeverity] = useState<DefectSeverity>('light')
+  const [selectedMark, setSelectedMark] = useState<number | null>(null)
+
+  useEffect(() => {
+    setMarkMode(false)
+    setSelectedMark(null)
+  }, [activeId])
 
   const groupZones = useMemo(() => zonesForGroup(group, face), [group, face])
   const active = ZONE_DEFS.find((z) => z.id === activeId) ?? groupZones[0]
@@ -237,6 +392,40 @@ export function InspectionStudio({
   }
 
   const focusRef = useRef<HTMLDivElement>(null)
+
+  const activeMarks: DefectMark[] = zones[activeId]?.marks ?? []
+
+  /** Note conseillée : la plus basse entre la note actuelle et les défauts entourés. */
+  function cappedGrade(marks: DefectMark[], current: number, inspected: boolean): number {
+    const caps = marks.map((m) => severityInfo(m.severity).cap)
+    return Math.min(inspected ? current : 10, ...caps)
+  }
+
+  function setMarks(next: DefectMark[], regrade = false) {
+    const score = zones[activeId]
+    patchZone(activeId, {
+      marks: next,
+      ...(regrade ? { grade: cappedGrade(next, score.grade, score.inspected) } : {}),
+    })
+  }
+
+  function addMark(p: FramePoint) {
+    const mark: DefectMark = { x: p.x, y: p.y, r: 0.025, type: markType, severity: markSeverity }
+    const next = [...activeMarks, mark]
+    setMarks(next, true)
+    setSelectedMark(next.length - 1)
+    setMarkMode(false)
+  }
+
+  function updateMark(index: number, partial: Partial<DefectMark>) {
+    const next = activeMarks.map((m, i) => (i === index ? { ...m, ...partial } : m))
+    setMarks(next, partial.severity != null)
+  }
+
+  function removeMark(index: number) {
+    setMarks(activeMarks.filter((_, i) => i !== index))
+    setSelectedMark(null)
+  }
 
   function goTo(zone: ZoneDef) {
     requestAnimationFrame(() =>
@@ -367,8 +556,18 @@ export function InspectionStudio({
                     interactive
                     onFocusChange={(focus) => patchView(active.id, { focus })}
                     onZoomChange={(zoom) => patchView(active.id, { zoom })}
+                    marks={activeMarks}
+                    markMode={markMode}
+                    selectedMark={selectedMark}
+                    onAddMark={addMark}
+                    onMoveMark={(i, p) => updateMark(i, { x: p.x, y: p.y })}
+                    onSelectMark={setSelectedMark}
                   />
-                  <p className="pregrade-zone-focus-hint">Glisser = déplacer · molette = zoom</p>
+                  <p className="pregrade-zone-focus-hint">
+                    {markMode
+                      ? 'Clique sur le défaut pour l’entourer'
+                      : 'Glisser = déplacer · molette = zoom'}
+                  </p>
                 </div>
                 <div className="pregrade-zone-meta">
                   <div className="pregrade-seq">
@@ -401,6 +600,103 @@ export function InspectionStudio({
                         </button>
                       ))}
                     </div>
+                  </div>
+
+                  <div className="pregrade-marks-panel">
+                    <div className="pregrade-marks-head">
+                      <span>Défauts entourés</span>
+                      <button
+                        type="button"
+                        className={markMode ? 'btn primary' : 'btn ghost'}
+                        onClick={() => setMarkMode((v) => !v)}
+                      >
+                        {markMode ? 'Annuler' : '◯ Entourer un défaut'}
+                      </button>
+                    </div>
+                    <div className="pregrade-marks-new">
+                      <select
+                        value={selectedMark != null ? activeMarks[selectedMark]?.type : markType}
+                        onChange={(e) =>
+                          selectedMark != null
+                            ? updateMark(selectedMark, { type: e.target.value })
+                            : setMarkType(e.target.value)
+                        }
+                        aria-label="Type de défaut"
+                      >
+                        {DEFECT_TYPES.map((g) => (
+                          <optgroup key={g.group} label={g.group}>
+                            {g.types.map((t) => (
+                              <option key={t} value={t}>
+                                {t}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                      <div className="pregrade-sev" role="group" aria-label="Gravité">
+                        {SEVERITIES.map((sv) => {
+                          const current =
+                            selectedMark != null
+                              ? activeMarks[selectedMark]?.severity
+                              : markSeverity
+                          return (
+                            <button
+                              key={sv.id}
+                              type="button"
+                              className={current === sv.id ? 'is-on' : undefined}
+                              style={{ ['--sev' as string]: sv.color }}
+                              onClick={() =>
+                                selectedMark != null
+                                  ? updateMark(selectedMark, { severity: sv.id })
+                                  : setMarkSeverity(sv.id)
+                              }
+                            >
+                              {sv.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                    {activeMarks.length ? (
+                      <ol className="pregrade-marks-list">
+                        {activeMarks.map((m, i) => (
+                          <li
+                            key={i}
+                            className={selectedMark === i ? 'is-on' : undefined}
+                            style={{ ['--sev' as string]: severityInfo(m.severity).color }}
+                          >
+                            <button
+                              type="button"
+                              className="pregrade-marks-pick"
+                              onClick={() => setSelectedMark(selectedMark === i ? null : i)}
+                            >
+                              <b>{i + 1}</b> {m.type} · {severityInfo(m.severity).label}
+                            </button>
+                            <input
+                              type="range"
+                              min={0.008}
+                              max={0.12}
+                              step={0.002}
+                              value={m.r}
+                              onChange={(e) => updateMark(i, { r: Number(e.target.value) })}
+                              aria-label={`Taille du cercle ${i + 1}`}
+                            />
+                            <button
+                              type="button"
+                              className="pregrade-marks-del"
+                              onClick={() => removeMark(i)}
+                              aria-label={`Supprimer le défaut ${i + 1}`}
+                            >
+                              ✕
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="pregrade-marks-empty">
+                        Aucun cercle. Choisis le type et la gravité, puis « Entourer un défaut ».
+                      </p>
+                    )}
                   </div>
 
                   <div className="pregrade-seq-nav">

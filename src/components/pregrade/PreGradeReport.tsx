@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useId, useRef, useState } from 'react'
 import { PokedocLogo } from '../PokedocLogo'
 import { formatRatio, psa10CenteringLimit } from '../../utils/pregrade/centering'
+import { severityInfo } from '../../utils/pregrade/defects'
 import { drawPhotoCrop, loadHtmlImage } from '../../utils/pregrade/photoCrop'
 import {
   buildVerdictLine,
@@ -79,8 +80,16 @@ function ZoneThumb({
   score: ZoneScoreMap[ZoneId]
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const focus = focusForZone(zone, frame)
+  const marks = score.marks ?? []
+  // Avec des cercles : la vignette se centre sur les défauts entourés.
+  const focus = marks.length
+    ? {
+        x: marks.reduce((a, m) => a + m.x, 0) / marks.length,
+        y: marks.reduce((a, m) => a + m.y, 0) / marks.length,
+      }
+    : focusForZone(zone, frame)
   const tone = zoneTone(score.grade, score.inspected)
+  const marksKey = JSON.stringify(marks)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -89,7 +98,44 @@ function ZoneThumb({
     void loadHtmlImage(image)
       .then((img) => {
         if (cancelled) return
-        drawPhotoCrop(canvas, img, focus, zone.zoom * 0.8)
+        let tileZoom = zone.zoom * 0.8
+        if (marks.length) {
+          // Fenêtre ajustée aux cercles : ils prennent environ un tiers de la vignette.
+          const nw = img.naturalWidth
+          const nh = img.naturalHeight
+          const aspect = (canvas.clientWidth || 4) / (canvas.clientHeight || 3)
+          const spanX = Math.max(...marks.map((m) => Math.abs(m.x - focus.x) * nw + m.r * nw))
+          const spanY = Math.max(...marks.map((m) => Math.abs(m.y - focus.y) * nh + m.r * nw))
+          const srcW = Math.max(spanX * 2 * 1.6, spanY * 2 * 1.6 * aspect, nw * 0.08)
+          tileZoom = Math.max(1.2, nh / (srcW / aspect))
+        }
+        const view = drawPhotoCrop(canvas, img, focus, tileZoom)
+        const ctx = canvas.getContext('2d')
+        if (!view || !ctx) return
+        marks.forEach((m, i) => {
+          const x = (m.x * view.nw - view.sx) * view.scale
+          const y = (m.y * view.nh - view.sy) * view.scale
+          const r = Math.max(7, m.r * view.nw * view.scale)
+          const color = severityInfo(m.severity).color
+          ctx.lineWidth = 5
+          ctx.strokeStyle = 'rgba(5, 8, 12, 0.75)'
+          ctx.beginPath()
+          ctx.arc(x, y, r, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.lineWidth = 2.5
+          ctx.strokeStyle = color
+          ctx.beginPath()
+          ctx.arc(x, y, r, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.font = `700 ${Math.round(canvas.width / 11)}px "DM Sans", system-ui, sans-serif`
+          ctx.lineWidth = 3
+          ctx.strokeStyle = 'rgba(5, 8, 12, 0.85)'
+          ctx.fillStyle = color
+          const tx = x + r * 0.75
+          const ty = y - r * 0.75
+          ctx.strokeText(String(i + 1), tx, ty)
+          ctx.fillText(String(i + 1), tx, ty)
+        })
       })
       .catch(() => {
         /* ignore */
@@ -97,7 +143,8 @@ function ZoneThumb({
     return () => {
       cancelled = true
     }
-  }, [focus.x, focus.y, image, zone.zoom])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus.x, focus.y, image, zone.zoom, marksKey])
 
   return (
     <div className="pgr-def">
@@ -113,7 +160,14 @@ function ZoneThumb({
       </div>
       <div className="pgr-def-l">{zone.label}</div>
       <div className="pgr-def-n">
-        {score.note ||
+        {[
+          marks
+            .map((m, i) => `${i + 1}. ${m.type} (${severityInfo(m.severity).label.toLowerCase()})`)
+            .join(' · '),
+          score.note,
+        ]
+          .filter(Boolean)
+          .join(' — ') ||
           (!score.inspected ? 'Pas encore inspectée' : score.grade >= 10 ? 'Sans défaut' : '')}
       </div>
     </div>

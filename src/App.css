@@ -7274,3 +7274,150 @@ button.tile-set-label.is-link:hover {
   object-fit: cover;
   border-radius: 5px;
 }
+
+/* Cercles de défauts */
+.pregrade-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.pregrade-mark {
+  fill: none;
+  cursor: move;
+}
+
+.pregrade-mark-halo {
+  fill: none;
+  stroke: rgba(5, 8, 12, 0.75);
+  stroke-width: 5;
+}
+
+.pregrade-mark-num {
+  font: 700 13px 'DM Sans', system-ui, sans-serif;
+  paint-order: stroke;
+  stroke: rgba(5, 8, 12, 0.85);
+  stroke-width: 3px;
+}
+
+.pregrade-zone-crop.is-marking {
+  cursor: crosshair;
+}
+
+.pregrade-marks-panel {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.6rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.pregrade-marks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.pregrade-marks-head .btn {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+.pregrade-marks-new {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.pregrade-marks-new select {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #0c1118;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.pregrade-sev {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem;
+}
+
+.pregrade-sev button {
+  padding: 0.35rem 0.2rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--sev);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pregrade-sev button.is-on {
+  border-color: var(--sev);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.pregrade-marks-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.pregrade-marks-list li {
+  display: grid;
+  grid-template-columns: 1fr 70px auto;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.35rem;
+  border-radius: 8px;
+  border-left: 3px solid var(--sev);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.8rem;
+}
+
+.pregrade-marks-list li.is-on {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.pregrade-marks-pick {
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pregrade-marks-pick b {
+  color: var(--sev);
+}
+
+.pregrade-marks-del {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.pregrade-marks-empty {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}

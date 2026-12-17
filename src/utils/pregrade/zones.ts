@@ -1,3 +1,4 @@
+import { normalizeMarks, type DefectMark } from './defects'
 import type { FrameCorners, FramePoint } from './types'
 import { frameEdgeMidpoint, frameBilinear } from './centering'
 
@@ -163,6 +164,8 @@ export interface ZoneScore {
   note: string
   /** false = non inspectée → compte comme 9 dans la note. */
   inspected: boolean
+  /** Défauts entourés sur la photo de la face. */
+  marks?: DefectMark[]
 }
 
 export type ZoneScoreMap = Record<ZoneId, ZoneScore>
@@ -202,6 +205,7 @@ export function mergeZoneScores(
         grade: typeof score.grade === 'number' ? score.grade : inspected ? 10 : 9,
         note: typeof score.note === 'string' ? score.note : '',
         inspected,
+        marks: normalizeMarks((score as { marks?: unknown }).marks),
       }
     }
   }
