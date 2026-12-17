@@ -45,10 +45,12 @@ export function drawPhotoCrop(
   // Fenêtre source : assez petite pour isoler le coin, même ratio que le canvas.
   const srcH = Math.min(nh, nh / z)
   const srcW = Math.min(nw, srcH * (outW / outH))
-  // Fenêtre toujours centrée sur le point visé, même près du bord de la photo :
-  // le coin reste au milieu de la vignette, l'extérieur de la photo est sombre.
-  const sx = focus.x * nw - srcW / 2
-  const sy = focus.y * nh - srcH / 2
+  // Fenêtre recalée dans la photo (au plus 12 % de débord) : plus de vignette
+  // à moitié noire quand la photo est cadrée serré sur la carte.
+  const spillX = srcW * 0.12
+  const spillY = srcH * 0.12
+  const sx = Math.min(Math.max(focus.x * nw - srcW / 2, -spillX), nw - srcW + spillX)
+  const sy = Math.min(Math.max(focus.y * nh - srcH / 2, -spillY), nh - srcH + spillY)
   const scale = outW / srcW
 
   const ctx = canvas.getContext('2d')

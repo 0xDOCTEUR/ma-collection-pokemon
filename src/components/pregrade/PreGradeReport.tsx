@@ -116,7 +116,7 @@ function ZoneThumb({
 }
 
 /** Marge autour de la carte dans le visuel du rapport (fraction de sa taille). */
-const CARD_VIEW_MARGIN = 0.04
+const CARD_VIEW_MARGIN = 0.1
 const CARD_VIEW_RATIO = 63 / 88
 
 /**
