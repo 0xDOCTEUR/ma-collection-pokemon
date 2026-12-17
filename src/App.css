@@ -6956,6 +6956,7 @@ button.tile-set-label.is-link:hover {
 
 .zoomv-stage {
   flex: 1;
+  min-height: 0;
   position: relative;
   overflow: hidden;
   display: grid;
@@ -6970,8 +6971,10 @@ button.tile-set-label.is-link:hover {
 }
 
 .zoomv-stage img {
-  max-width: 94%;
-  max-height: 94%;
+  position: absolute;
+  inset: 3%;
+  width: 94%;
+  height: 94%;
   object-fit: contain;
   transform-origin: center center;
   border-radius: 12px;

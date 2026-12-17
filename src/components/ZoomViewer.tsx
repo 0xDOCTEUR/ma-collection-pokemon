@@ -56,7 +56,6 @@ export function ZoomViewer({ src, fallbackSrc, title, onClose }: Props) {
     setView((v) => {
       const k = clamp(v.k * factor, MIN, MAX)
       const f = k / v.k
-      if (k === 1) return { k: 1, x: 0, y: 0 }
       return { k, x: px - (px - v.x) * f, y: py - (py - v.y) * f }
     })
   }
@@ -107,7 +106,7 @@ export function ZoomViewer({ src, fallbackSrc, title, onClose }: Props) {
       const p = local(cur.x, cur.y)
       zoomAt(cur.dist / prev.dist, p.x, p.y)
     }
-    setView((v) => (v.k === 1 ? v : { ...v, x: v.x + cur.x - prev.x, y: v.y + cur.y - prev.y }))
+    setView((v) => ({ ...v, x: v.x + cur.x - prev.x, y: v.y + cur.y - prev.y }))
   }
 
   function onPointerUp(e: PointerEvent) {
