@@ -45,15 +45,32 @@ export function drawPhotoCrop(
   // Fenêtre source : assez petite pour isoler le coin, même ratio que le canvas.
   const srcH = Math.min(nh, nh / z)
   const srcW = Math.min(nw, srcH * (outW / outH))
-  let sx = focus.x * nw - srcW / 2
-  let sy = focus.y * nh - srcH / 2
-  sx = Math.min(Math.max(0, sx), Math.max(0, nw - srcW))
-  sy = Math.min(Math.max(0, sy), Math.max(0, nh - srcH))
+  // Fenêtre toujours centrée sur le point visé, même près du bord de la photo :
+  // le coin reste au milieu de la vignette, l'extérieur de la photo est sombre.
+  const sx = focus.x * nw - srcW / 2
+  const sy = focus.y * nh - srcH / 2
+  const scale = outW / srcW
 
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  ctx.clearRect(0, 0, outW, outH)
+  ctx.fillStyle = '#0a0e14'
+  ctx.fillRect(0, 0, outW, outH)
   ctx.imageSmoothingEnabled = true
   ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(img, sx, sy, srcW, srcH, 0, 0, outW, outH)
+  const x0 = Math.max(0, sx)
+  const y0 = Math.max(0, sy)
+  const x1 = Math.min(nw, sx + srcW)
+  const y1 = Math.min(nh, sy + srcH)
+  if (x1 <= x0 || y1 <= y0) return
+  ctx.drawImage(
+    img,
+    x0,
+    y0,
+    x1 - x0,
+    y1 - y0,
+    (x0 - sx) * scale,
+    (y0 - sy) * scale,
+    (x1 - x0) * scale,
+    (y1 - y0) * scale,
+  )
 }

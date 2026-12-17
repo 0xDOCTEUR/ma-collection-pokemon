@@ -1,10 +1,6 @@
 import { forwardRef, useEffect, useId, useRef, useState } from 'react'
 import { PokedocLogo } from '../PokedocLogo'
-import {
-  formatRatio,
-  innerFrameCorners,
-  psa10CenteringLimit,
-} from '../../utils/pregrade/centering'
+import { formatRatio, psa10CenteringLimit } from '../../utils/pregrade/centering'
 import { drawPhotoCrop, loadHtmlImage } from '../../utils/pregrade/photoCrop'
 import {
   buildVerdictLine,
@@ -13,7 +9,6 @@ import {
   incompleteEstimateMessage,
 } from '../../utils/pregrade/scoring'
 import type {
-  BorderInsets,
   CenteringMeasure,
   FrameCorners,
   PreGradeDraft,
@@ -94,7 +89,7 @@ function ZoneThumb({
     void loadHtmlImage(image)
       .then((img) => {
         if (cancelled) return
-        drawPhotoCrop(canvas, img, focus, zone.zoom)
+        drawPhotoCrop(canvas, img, focus, zone.zoom * 0.8)
       })
       .catch(() => {
         /* ignore */
@@ -105,18 +100,17 @@ function ZoneThumb({
   }, [focus.x, focus.y, image, zone.zoom])
 
   return (
-    <div className="pgr-cz">
+    <div className="pgr-def">
       <div className="pgr-zoom">
         {image ? (
           <canvas ref={canvasRef} className="pgr-zoom-canvas" aria-hidden="true" />
         ) : (
           <div className="pgr-zoom-empty">Photo manquante</div>
         )}
+        <span className={`pgr-def-g is-${tone}`}>{formatGrade(score.grade)}</span>
       </div>
-      <div className={`pgr-cz-s is-${tone}`}>
-        {zone.group === 'surface' ? `Surface ${zone.shortLabel}` : zone.shortLabel}
-        {score.inspected && score.grade < 10 ? ` · ${formatGrade(score.grade)}` : ''}
-      </div>
+      <div className="pgr-def-l">{zone.label}</div>
+      {score.note ? <div className="pgr-def-n">{score.note}</div> : null}
     </div>
   )
 }
@@ -132,11 +126,9 @@ const CARD_VIEW_RATIO = 63 / 88
 function CroppedCard({
   image,
   frame,
-  insets,
 }: {
   image: string
   frame: FrameCorners
-  insets: BorderInsets
 }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const clipId = `pgr-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
@@ -171,11 +163,6 @@ function CroppedCard({
   else w = h * CARD_VIEW_RATIO
   const x0 = (minX + maxX) / 2 - w / 2
   const y0 = (minY + maxY) / 2 - h / 2
-  const inner = innerFrameCorners(frame, insets)
-  const innerPts = [inner.tl, inner.tr, inner.br, inner.bl]
-    .map((p) => `${p.x * size.w},${p.y * size.h}`)
-    .join(' ')
-  const stroke = Math.max(1, w / 190)
   // Photo découpée sur le bord de la carte : le fond (table, polystyrène…) disparaît.
   const outerPts = pts.map((p) => `${p.x},${p.y}`).join(' ')
 
@@ -200,13 +187,6 @@ function CroppedCard({
         height={size.h}
         clipPath={`url(#${clipId})`}
       />
-      <polygon
-        points={innerPts}
-        fill="none"
-        stroke="#3dd6c6"
-        strokeWidth={stroke * 1.5}
-        strokeDasharray={`${stroke * 4} ${stroke * 3}`}
-      />
     </svg>
   )
 }
@@ -216,7 +196,6 @@ function CenteringSide({
   image,
   missingLabel,
   frame,
-  insets,
   measure,
   side,
 }: {
@@ -224,7 +203,6 @@ function CenteringSide({
   image: string | null
   missingLabel: string
   frame: FrameCorners
-  insets: BorderInsets
   measure: CenteringMeasure
   side: 'front' | 'back'
 }) {
@@ -237,20 +215,22 @@ function CenteringSide({
     <div className="pgr-side">
       <div className="pgr-card">
         {image ? (
-          <CroppedCard image={image} frame={frame} insets={insets} />
+          <CroppedCard image={image} frame={frame} />
         ) : (
           <div className="pgr-card-empty">{missingLabel}</div>
         )}
       </div>
       <div className="pgr-meas">
         <div className="pgr-meas-t">{title}</div>
-        <div className="pgr-ratio">
-          <span>Gauche / droite</span>
-          <b className={lrWarn}>{formatRatio(measure.lr)}</b>
-        </div>
-        <div className="pgr-ratio">
-          <span>Haut / bas</span>
-          <b className={tbWarn}>{formatRatio(measure.tb)}</b>
+        <div className="pgr-ratios">
+          <div className="pgr-ratio">
+            <span>Gauche / droite</span>
+            <b className={lrWarn}>{formatRatio(measure.lr)}</b>
+          </div>
+          <div className="pgr-ratio">
+            <span>Haut / bas</span>
+            <b className={tbWarn}>{formatRatio(measure.tb)}</b>
+          </div>
         </div>
         <p className="pgr-note">
           {over > 0 ? (
@@ -311,11 +291,33 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
             : 'surface'
 
     const gauge = gaugePct(estimatedGrade)
-    const cornerZones = ZONE_DEFS.filter((z) => z.group === 'corners')
-    const edgeSurfaceZones = [
-      ...ZONE_DEFS.filter((z) => z.group === 'edges'),
-      ...ZONE_DEFS.filter((z) => z.group === 'surface'),
-    ]
+    const GROUP_LABELS = { corners: 'Coins', edges: 'Bords', surface: 'Surface' } as const
+    const defects = ZONE_DEFS.filter((z) => {
+      const sc = draft.zones[z.id]
+      return sc.inspected && sc.grade < 10
+    }).sort((a, b) => draft.zones[a.id].grade - draft.zones[b.id].grade)
+    const shownDefects = defects.slice(0, 4)
+    const inspectedCount = ZONE_DEFS.filter((z) => draft.zones[z.id].inspected).length
+    const groupStats = (['corners', 'edges', 'surface'] as const).map((id) => {
+      const zones = ZONE_DEFS.filter((z) => z.group === id)
+      const inspected = zones.filter((z) => draft.zones[z.id].inspected).length
+      const n = zones.filter((z) => defects.includes(z)).length
+      const tone: 'ok' | 'warn' | 'todo' =
+        n > 0 ? 'warn' : inspected === 0 ? 'todo' : 'ok'
+      const status =
+        n > 0
+          ? `${n} défaut${n > 1 ? 's' : ''}`
+          : inspected === 0
+            ? 'À inspecter'
+            : inspected === zones.length
+              ? 'Aucun défaut'
+              : 'Aucun défaut vu'
+      return { id, label: GROUP_LABELS[id], total: zones.length, inspected, tone, status }
+    })
+    const groupDetail = (id: 'corners' | 'edges' | 'surface') => {
+      const g = groupStats.find((x) => x.id === id)!
+      return `${g.status} · ${g.inspected}/${g.total} vue${g.inspected > 1 ? 's' : ''}`
+    }
     const thumb = (zone: ZoneDef) => (
       <ZoneThumb
         key={zone.id}
@@ -345,19 +347,19 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
         key: 'corners',
         label: 'Coins',
         grade: draft.corners.grade,
-        detail: draft.corners.note || 'Inspection des 8 coins',
+        detail: groupDetail('corners'),
       },
       {
         key: 'edges',
         label: 'Bords',
         grade: draft.edges.grade,
-        detail: draft.edges.note || 'Inspection des 8 bords',
+        detail: groupDetail('edges'),
       },
       {
         key: 'surface',
         label: 'Surface',
         grade: draft.surface.grade,
-        detail: draft.surface.note || 'Recto et verso',
+        detail: groupDetail('surface'),
       },
     ]
 
@@ -442,7 +444,6 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
               image={draft.frontImage}
               missingLabel="Ajoute la photo recto"
               frame={draft.frontFrame}
-              insets={draft.frontInsets}
               measure={frontMeasure}
               side="front"
             />
@@ -451,7 +452,6 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
               image={draft.backImage}
               missingLabel="Ajoute la photo verso"
               frame={draft.backFrame}
-              insets={draft.backInsets}
               measure={backMeasure}
               side="back"
             />
@@ -480,17 +480,23 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
         </div>
 
         <div className="pgr-panel">
-          <h2 className="pgr-h2">Zones inspectées</h2>
-          <div className="pgr-zone-row-t">Coins</div>
-          <div className="pgr-corners">{cornerZones.map(thumb)}</div>
-          <div className="pgr-zone-row-t">Bords (tranches) · Surface</div>
-          <div className="pgr-corners is-edges">{edgeSurfaceZones.map(thumb)}</div>
-          <div className="pgr-legend">
-            <span className="g">Sans défaut</span>
-            <span className="o">Défaut léger</span>
-            <span className="r">Défaut net</span>
-            <span className="n">Pas encore inspectée</span>
-          </div>
+          <h2 className="pgr-h2">Défauts relevés</h2>
+          {shownDefects.length ? (
+            <>
+              {defects.length > shownDefects.length ? (
+                <div className="pgr-def-t">
+                  Les {shownDefects.length} plus marqués sur {defects.length}
+                </div>
+              ) : null}
+              <div className="pgr-defs">{shownDefects.map(thumb)}</div>
+            </>
+          ) : (
+            <p className="pgr-insp-empty">
+              {inspectedCount === 0
+                ? 'Aucune zone inspectée pour l’instant : coins, bords et surface comptent 9 par défaut.'
+                : 'Aucun défaut relevé sur les zones inspectées.'}
+            </p>
+          )}
         </div>
 
         <div className="pgr-foot">

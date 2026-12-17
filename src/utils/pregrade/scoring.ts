@@ -267,7 +267,7 @@ export function buildVerdictLine(input: {
       parts.length <= 1
         ? parts.join('')
         : `${parts.slice(0, -1).join(', ')} et ${parts[parts.length - 1]}`
-    const verb = parts.length > 1 ? 'fixent' : 'fixe'
+    const verb = parts.length > 1 || parts[0]?.startsWith('les ') ? 'fixent' : 'fixe'
     const sentence = parts.length
       ? `${list.charAt(0).toUpperCase()}${list.slice(1)} ${verb} la note${
           incomplete ? ' (les zones pas encore inspectées comptent 9)' : ''
