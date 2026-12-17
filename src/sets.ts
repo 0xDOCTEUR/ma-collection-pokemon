@@ -41,4 +41,5 @@ export type AppTab =
   | 'estimation'
   | 'listes'
   | 'bulles'
+  | 'pepites'
   | 'pregrade'

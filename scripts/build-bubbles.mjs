@@ -102,6 +102,62 @@ function valueOnOrBefore(series, day) {
   return best
 }
 
+/** Dernier prix connu au jour donné (un prix reste valable tant qu'il ne change pas). */
+function valueAt(series, day) {
+  let best = null
+  for (const [d, v] of series) {
+    if (d > day) break
+    if (v > 0) best = v
+  }
+  return best
+}
+
+function median(values) {
+  const v = values.filter((x) => x != null && x > 0).sort((a, b) => a - b)
+  if (!v.length) return null
+  const m = Math.floor(v.length / 2)
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2
+}
+
+/**
+ * Pépites : hausse qui TIENT, pas un pic d'un jour.
+ * - prix de référence = médiane des prix d'il y a 60 à 120 jours ;
+ * - niveau actuel = médiane des 7 derniers jours (un pic isolé ne compte pas) ;
+ * - au moins +20 % sur la référence, tenu au moins 18 des 21 derniers jours ;
+ * - pas en train de retomber (prix ≥ 95 % de celui d'il y a 14 jours) ;
+ * - assez de mouvements de prix sur 30 jours (= assez de ventes).
+ */
+const PEPITE_MIN_EUR = 5
+const PEPITE_MIN_ACTIVITY = 8
+const PEPITE_MIN_RISE = 0.2
+
+function pepiteSignal(sorted, day, usd, activity) {
+  if (usd * USD_TO_EUR < PEPITE_MIN_EUR || activity < PEPITE_MIN_ACTIVITY) return null
+  const oldPoints = sorted.filter(([d]) => d >= day - 120 && d <= day - 60).map(([, v]) => v)
+  const before = valueAt(sorted, day - 120)
+  if (before) oldPoints.push(before)
+  if (oldPoints.length < 3) return null
+  const base = median(oldPoints)
+  const recent = median(Array.from({ length: 7 }, (_, i) => valueAt(sorted, day - i)))
+  if (!base || !recent) return null
+  const rise = recent / base - 1
+  if (rise < PEPITE_MIN_RISE) return null
+  if (usd / recent > 1.25 || usd / recent < 0.85) return null
+  const twoWeeks = valueAt(sorted, day - 14)
+  if (twoWeeks && usd < twoWeeks * 0.95) return null
+  let held = 0
+  for (let i = 0; i < 21; i += 1) {
+    const v = valueAt(sorted, day - i)
+    if (v && v >= base * 1.1) held += 1
+  }
+  if (held < 18) return null
+  return {
+    rise: Math.round(rise * 1000) / 10,
+    held,
+    baseEur: Math.round(base * USD_TO_EUR * 100) / 100,
+  }
+}
+
 function pct(now, then) {
   if (!then || then <= 0) return null
   return Math.round(((now - then) / then) * 1000) / 10
@@ -179,7 +235,8 @@ async function main() {
         // Activité : nombre de changements de prix sur les 30 derniers jours.
         // Peu de changements = peu de ventes, donc des variations peu fiables.
         const activity = sorted.filter(([d]) => d > day - 30).length
-        out.push({ cardId, day, eur: Math.round(eur * 100) / 100, changes, activity })
+        const pepite = pepiteSignal(sorted, day, usd, activity)
+        out.push({ cardId, day, eur: Math.round(eur * 100) / 100, changes, activity, pepite })
       }
     }
   })
@@ -193,6 +250,11 @@ async function main() {
   }
   fresh.sort((a, b) => b.eur - a.eur)
 
+  const pepites = fresh
+    .filter((c) => c.pepite)
+    .sort((a, b) => b.pepite.rise - a.pepite.rise)
+    .slice(0, 60)
+
   const updated = new Date(lastDay * 86400000).toISOString().slice(0, 10)
   const payload = {
     updated,
@@ -201,9 +263,20 @@ async function main() {
     periods: PERIODS,
     // [cardId, prix €, variation 24 h %, 7 j %, 30 j %, changements de prix sur 30 j]
     cards: fresh.map((c) => [c.cardId, c.eur, ...c.changes, c.activity]),
+    // Pépites : [cardId, prix €, hausse % vs il y a 2-4 mois, jours tenus sur 21, mouvements 30 j, prix de référence €]
+    pepites: pepites.map((c) => [
+      c.cardId,
+      c.eur,
+      c.pepite.rise,
+      c.pepite.held,
+      c.activity,
+      c.pepite.baseEur,
+    ]),
   }
   await writeFile(OUT_FILE, JSON.stringify(payload))
-  console.log(`bubbles.json : ${fresh.length} cartes, ${setsRead} séries, prix du ${updated}`)
+  console.log(
+    `bubbles.json : ${fresh.length} cartes, ${pepites.length} pépites, ${setsRead} séries, prix du ${updated}`,
+  )
 }
 
 main().catch((error) => {

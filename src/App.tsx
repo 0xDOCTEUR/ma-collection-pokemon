@@ -12,6 +12,7 @@ import { PokedocLogo } from './components/PokedocLogo'
 import { CardScan } from './components/CardScan'
 import { CatalogCardSheet } from './components/CatalogCardSheet'
 import { MarketBubbles } from './components/MarketBubbles'
+import { Pepites } from './components/Pepites'
 import { AddToListMenu } from './components/AddToListMenu'
 import { PokemonCardTile } from './components/PokemonCardTile'
 import { QuickAdd } from './components/QuickAdd'
@@ -104,6 +105,7 @@ function readInitialTab(): AppTab {
       savedTab === 'estimation' ||
       savedTab === 'listes' ||
       savedTab === 'bulles' ||
+      savedTab === 'pepites' ||
       savedTab === 'pregrade'
     ) {
       return savedTab
@@ -751,6 +753,14 @@ export default function App() {
           <span className="nav-sep" aria-hidden="true" />
           <button
             type="button"
+            className={tab === 'pepites' ? 'tab active' : 'tab'}
+            onClick={() => setTab('pepites')}
+          >
+            Pépites
+          </button>
+          <span className="nav-sep" aria-hidden="true" />
+          <button
+            type="button"
             className={tab === 'pregrade' ? 'tab active' : 'tab'}
             onClick={() => setTab('pregrade')}
           >
@@ -769,6 +779,15 @@ export default function App() {
         />
       ) : tab === 'bulles' ? (
         <MarketBubbles
+          hunt={hunt}
+          onOpenCard={(card) => {
+            setDetailCard(null)
+            setScannedCondition(null)
+            setCatalogCard(card)
+          }}
+        />
+      ) : tab === 'pepites' ? (
+        <Pepites
           hunt={hunt}
           onOpenCard={(card) => {
             setDetailCard(null)

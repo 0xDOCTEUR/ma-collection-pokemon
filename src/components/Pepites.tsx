@@ -1,0 +1,215 @@
+import { useEffect, useMemo, useState } from 'react'
+import { frenchCardName } from '../utils/generations'
+import {
+  catalogSetName,
+  huntFallbackImageUrl,
+  huntImageUrl,
+  type PsaHuntCard,
+  type PsaHuntData,
+} from '../utils/psaHunt'
+
+/** [cardId, prix €, hausse %, jours tenus sur 21, mouvements de prix 30 j, prix de référence €] */
+type PepiteRow = [string, number, number, number, number, number]
+
+interface BubbleFile {
+  updated: string
+  source: string
+  pepites?: PepiteRow[]
+}
+
+interface Props {
+  hunt: PsaHuntData | null
+  onOpenCard: (card: PsaHuntCard) => void
+}
+
+type Band = 'all' | 'low' | 'mid' | 'high'
+type Sort = 'rise' | 'price' | 'activity'
+
+const BANDS: Array<{ id: Band; label: string; test: (eur: number) => boolean }> = [
+  { id: 'all', label: 'Tous les prix', test: () => true },
+  { id: 'low', label: '< 20 €', test: (e) => e < 20 },
+  { id: 'mid', label: '20 – 100 €', test: (e) => e >= 20 && e <= 100 },
+  { id: 'high', label: '> 100 €', test: (e) => e > 100 },
+]
+
+const SORTS: Array<{ id: Sort; label: string }> = [
+  { id: 'rise', label: 'Plus forte hausse' },
+  { id: 'price', label: 'Prix' },
+  { id: 'activity', label: 'Plus échangées' },
+]
+
+function money(value: number): string {
+  return value.toLocaleString('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: value < 100 ? 2 : 0,
+  })
+}
+
+function formatDay(iso: string): string {
+  const d = new Date(`${iso}T12:00:00`)
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('fr-FR')
+}
+
+function activityLabel(moves: number): string {
+  if (moves >= 18) return 'Très échangée'
+  if (moves >= 12) return 'Bien échangée'
+  return 'Échangée régulièrement'
+}
+
+/**
+ * Pépites : cartes dont la hausse TIENT (plusieurs semaines, assez de ventes),
+ * repérées dans l'historique des prix. Un mouvement repéré, pas une prédiction.
+ */
+export function Pepites({ hunt, onOpenCard }: Props) {
+  const [file, setFile] = useState<BubbleFile | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [band, setBand] = useState<Band>('all')
+  const [sort, setSort] = useState<Sort>('rise')
+
+  useEffect(() => {
+    let cancelled = false
+    fetch(`${import.meta.env.BASE_URL}data/bubbles.json`, { cache: 'no-cache' })
+      .then((res) => {
+        if (!res.ok) throw new Error('missing')
+        return res.json() as Promise<BubbleFile>
+      })
+      .then((data) => {
+        if (!cancelled) setFile(data)
+      })
+      .catch(() => {
+        if (!cancelled) setError('Les données de marché ne sont pas encore disponibles.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const cardById = useMemo(() => {
+    const map = new Map<string, PsaHuntCard>()
+    for (const card of hunt?.cards ?? []) {
+      if (!map.has(card.cardId) && !/reverse/i.test(card.printing)) map.set(card.cardId, card)
+    }
+    return map
+  }, [hunt])
+
+  const items = useMemo(() => {
+    const test = BANDS.find((b) => b.id === band)!.test
+    const rows = (file?.pepites ?? [])
+      .map(([cardId, eur, rise, held, moves, baseEur]) => ({
+        card: cardById.get(cardId),
+        eur,
+        rise,
+        held,
+        moves,
+        baseEur,
+      }))
+      .filter((row): row is typeof row & { card: PsaHuntCard } => Boolean(row.card))
+      .filter((row) => test(row.eur))
+    rows.sort((a, b) =>
+      sort === 'price' ? b.eur - a.eur : sort === 'activity' ? b.moves - a.moves : b.rise - a.rise,
+    )
+    return rows
+  }, [file, cardById, band, sort])
+
+  return (
+    <section className="pepites-page">
+      <header className="pepites-head">
+        <h2>Pépites</h2>
+        <p className="bubbles-sub">
+          Cartes dont la cote monte <b>et tient</b> : au moins +20 % par rapport à il y a 2 à 4
+          mois, maintenu au moins 18 jours sur les 3 dernières semaines, avec des ventes
+          régulières. Les pics d’un jour sont écartés.
+        </p>
+        <p className="pepites-warn">
+          Un mouvement repéré dans les prix passés, pas une prédiction ni un conseil d’achat.
+        </p>
+      </header>
+
+      <div className="bubbles-controls">
+        <div className="bubbles-seg" role="group" aria-label="Prix">
+          {BANDS.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              className={band === b.id ? 'is-on' : undefined}
+              onClick={() => setBand(b.id)}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+        <label className="bubbles-select">
+          Trier
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            {SORTS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {error ? <p className="state-msg">{error}</p> : null}
+      {!file && !error ? <p className="state-msg">Chargement…</p> : null}
+      {file && !hunt ? <p className="state-msg">Chargement du catalogue…</p> : null}
+      {file && hunt && items.length === 0 ? (
+        <p className="state-msg">Aucune pépite dans cette tranche de prix pour l’instant.</p>
+      ) : null}
+
+      <div className="pepites-grid">
+        {items.map(({ card, eur, rise, held, moves, baseEur }) => {
+          const img = huntImageUrl(card, 'low')
+          return (
+            <button
+              key={card.cardId}
+              type="button"
+              className="pepite"
+              onClick={() => onOpenCard(card)}
+            >
+              <div className="pepite-img">
+                {img ? (
+                  <img
+                    src={img}
+                    alt=""
+                    loading="lazy"
+                    onError={(e) => {
+                      const el = e.currentTarget
+                      const fb = huntFallbackImageUrl(card)
+                      if (fb && el.dataset.fb !== '1') {
+                        el.dataset.fb = '1'
+                        el.src = fb
+                      } else el.style.visibility = 'hidden'
+                    }}
+                  />
+                ) : null}
+                <span className="pepite-rise">+{Math.round(rise)} %</span>
+              </div>
+              <div className="pepite-body">
+                <strong>
+                  {frenchCardName(card.name)} <em>#{card.number}</em>
+                </strong>
+                <small>{catalogSetName(card.set)}</small>
+                <div className="pepite-price">
+                  <b>{money(eur)}</b>
+                  <span>contre {money(baseEur)} il y a 2-4 mois</span>
+                </div>
+                <div className="pepite-tags">
+                  <span>Tenu {held}/21 jours</span>
+                  <span>{activityLabel(moves)}</span>
+                </div>
+              </div>
+            </button>
+          )
+        })}
+      </div>
+
+      {file ? (
+        <p className="bubbles-sub pepites-foot">
+          Prix du {formatDay(file.updated)} · {file.source} · converti en euros.
+        </p>
+      ) : null}
+    </section>
+  )
+}
