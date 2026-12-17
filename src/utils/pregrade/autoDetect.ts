@@ -270,10 +270,12 @@ function detectInset(
   frame: FrameCorners,
   side: keyof BorderInsets,
 ): number | null {
-  const steps = 260
-  const maxDepth = 0.3
-  const start = 0.012
-  const refSteps = 10
+  // Une bordure de carte fait 2 à 8 % : chercher plus loin ferait prendre un
+  // détail de l'illustration (texte, cadre du nom) pour la bordure.
+  const steps = 160
+  const maxDepth = 0.14
+  const start = 0.015
+  const refSteps = 8
   const found: number[] = []
   const lanes = linspace(0.3, 0.7, 15)
 
@@ -290,7 +292,7 @@ function detectInset(
       const p = bilinear(frame, u, v)
       profile.push(px.at(p.x * px.w, p.y * px.h))
     }
-    const idx = firstTransition(profile, refSteps, 45)
+    const idx = firstTransition(profile, refSteps, 40, 0.35)
     if (idx != null) found.push(start + ((maxDepth - start) * idx) / steps)
   }
 
@@ -300,7 +302,10 @@ function detectInset(
   const q3 = sorted[Math.floor(sorted.length * 0.75)]
   // Mesures trop dispersées = bordure introuvable (full art, holo, reflet).
   if (q3 - q1 > 0.02) return null
-  return clampInset(median(found))
+  const value = median(found)
+  // Trop près du bord = c'est le bord de la carte, pas celui de l'illustration.
+  if (value < 0.02 || value > 0.12) return null
+  return clampInset(value)
 }
 
 export interface CardOutline {
@@ -356,8 +361,16 @@ export async function detectCentering(imageSrc: string): Promise<AutoDetectResul
     const right = detectInset(px, frame, 'right')
     const top = detectInset(px, frame, 'top')
     const bottom = detectInset(px, frame, 'bottom')
+    // Au-delà de 80/20 sur un axe, c'est presque toujours une erreur de
+    // détection (bord de carte ou détail d'illustration) : réglage à la main.
+    const plausible = (a: number, b: number) => Math.max(a, b) / (a + b) <= 0.8
     const insets =
-      left != null && right != null && top != null && bottom != null
+      left != null &&
+      right != null &&
+      top != null &&
+      bottom != null &&
+      plausible(left, right) &&
+      plausible(top, bottom)
         ? { left, right, top, bottom }
         : null
     return { frame, insets }
