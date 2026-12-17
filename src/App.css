@@ -7203,3 +7203,52 @@ button.tile-set-label.is-link:hover {
 .pepites-foot {
   margin: 0;
 }
+
+.pepites-modes {
+  margin-top: 0.4rem;
+  width: fit-content;
+}
+
+.pepite-rise.is-mult {
+  background: #f0c24b;
+  color: #2a1e02;
+}
+
+.grading-picks {
+  display: grid;
+  gap: 1rem;
+}
+
+.grading-fee input {
+  width: 3.6rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+}
+
+.grading-prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.grading-prices b {
+  color: var(--text, #f4f1ec);
+  font-size: 0.95rem;
+}
+
+.pepite-tags span.is-gain {
+  color: #3dd6c6;
+  border-color: rgba(61, 214, 198, 0.4);
+}
+
+.pepite-tags span.is-risky {
+  color: #ff8a95;
+  border-color: rgba(255, 92, 108, 0.4);
+}
