@@ -1,6 +1,10 @@
-import { forwardRef, useEffect, useRef } from 'react'
+import { forwardRef, useEffect, useId, useRef, useState } from 'react'
 import { PokedocLogo } from '../PokedocLogo'
-import { formatRatio, insetsToGuideStyle, psa10CenteringLimit } from '../../utils/pregrade/centering'
+import {
+  formatRatio,
+  innerFrameCorners,
+  psa10CenteringLimit,
+} from '../../utils/pregrade/centering'
 import { drawPhotoCrop, loadHtmlImage } from '../../utils/pregrade/photoCrop'
 import {
   buildVerdictLine,
@@ -117,10 +121,101 @@ function ZoneThumb({
   )
 }
 
+/** Marge autour de la carte dans le visuel du rapport (fraction de sa taille). */
+const CARD_VIEW_MARGIN = 0.04
+const CARD_VIEW_RATIO = 63 / 88
+
+/**
+ * Photo rognée sur la carte (cadre extérieur + petite marge) : l'arrière-plan
+ * de la photo disparaît du rapport. Le cadre intérieur est tracé en pointillés.
+ */
+function CroppedCard({
+  image,
+  frame,
+  insets,
+}: {
+  image: string
+  frame: FrameCorners
+  insets: BorderInsets
+}) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
+  const clipId = `pgr-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+
+  useEffect(() => {
+    let cancelled = false
+    setSize(null)
+    void loadHtmlImage(image)
+      .then((img) => {
+        if (!cancelled) setSize({ w: img.naturalWidth, h: img.naturalHeight })
+      })
+      .catch(() => {
+        /* ignore */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [image])
+
+  if (!size) return null
+  const pts = [frame.tl, frame.tr, frame.br, frame.bl].map((p) => ({ x: p.x * size.w, y: p.y * size.h }))
+  const minX = Math.min(...pts.map((p) => p.x))
+  const maxX = Math.max(...pts.map((p) => p.x))
+  const minY = Math.min(...pts.map((p) => p.y))
+  const maxY = Math.max(...pts.map((p) => p.y))
+  const cardW = Math.max(1, maxX - minX)
+  const cardH = Math.max(1, maxY - minY)
+  let w = cardW * (1 + 2 * CARD_VIEW_MARGIN)
+  let h = cardH + cardW * 2 * CARD_VIEW_MARGIN
+  // Même proportion que l'emplacement (63/88) : on élargit le côté trop court.
+  if (w / h > CARD_VIEW_RATIO) h = w / CARD_VIEW_RATIO
+  else w = h * CARD_VIEW_RATIO
+  const x0 = (minX + maxX) / 2 - w / 2
+  const y0 = (minY + maxY) / 2 - h / 2
+  const inner = innerFrameCorners(frame, insets)
+  const innerPts = [inner.tl, inner.tr, inner.br, inner.bl]
+    .map((p) => `${p.x * size.w},${p.y * size.h}`)
+    .join(' ')
+  const stroke = Math.max(1, w / 190)
+  // Photo découpée sur le bord de la carte : le fond (table, polystyrène…) disparaît.
+  const outerPts = pts.map((p) => `${p.x},${p.y}`).join(' ')
+
+  return (
+    <svg
+      className="pgr-card-svg"
+      viewBox={`${x0} ${y0} ${w} ${h}`}
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <polygon points={outerPts} />
+        </clipPath>
+      </defs>
+      <rect x={x0} y={y0} width={w} height={h} fill="#1a2330" />
+      <image
+        href={image}
+        x={0}
+        y={0}
+        width={size.w}
+        height={size.h}
+        clipPath={`url(#${clipId})`}
+      />
+      <polygon
+        points={innerPts}
+        fill="none"
+        stroke="#3dd6c6"
+        strokeWidth={stroke * 1.5}
+        strokeDasharray={`${stroke * 4} ${stroke * 3}`}
+      />
+    </svg>
+  )
+}
+
 function CenteringSide({
   title,
   image,
   missingLabel,
+  frame,
   insets,
   measure,
   side,
@@ -128,12 +223,12 @@ function CenteringSide({
   title: string
   image: string | null
   missingLabel: string
+  frame: FrameCorners
   insets: BorderInsets
   measure: CenteringMeasure
   side: 'front' | 'back'
 }) {
   const limit = psa10CenteringLimit(side)
-  const guide = insetsToGuideStyle(insets)
   const lrWarn = ratioClass(measure.lr.major, limit)
   const tbWarn = ratioClass(measure.tb.major, limit)
   const over = Math.max(measure.lr.major, measure.tb.major) - limit
@@ -142,10 +237,7 @@ function CenteringSide({
     <div className="pgr-side">
       <div className="pgr-card">
         {image ? (
-          <>
-            <img src={image} alt="" />
-            <div className="pgr-guide" style={guide} />
-          </>
+          <CroppedCard image={image} frame={frame} insets={insets} />
         ) : (
           <div className="pgr-card-empty">{missingLabel}</div>
         )}
@@ -349,6 +441,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
               title="Recto"
               image={draft.frontImage}
               missingLabel="Ajoute la photo recto"
+              frame={draft.frontFrame}
               insets={draft.frontInsets}
               measure={frontMeasure}
               side="front"
@@ -357,6 +450,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
               title="Verso"
               image={draft.backImage}
               missingLabel="Ajoute la photo verso"
+              frame={draft.backFrame}
               insets={draft.backInsets}
               measure={backMeasure}
               side="back"
