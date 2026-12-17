@@ -11,6 +11,12 @@ import {
 import { matchesSearchText } from '../utils/frenchNames'
 import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
+import { ZoomViewer } from './ZoomViewer'
+
+/** Version grande de la vignette TCGdex (low → high) pour le zoom. */
+function largeImage(url: string): string {
+  return url.replace(/\/low\.(webp|png|jpg)$/, '/high.$1')
+}
 
 interface Props {
   targets: ScanTarget[]
@@ -44,6 +50,11 @@ export function CardScan({
   const streamRef = useRef<MediaStream | null>(null)
   const signatureRef = useRef<VisualSignature | null>(null)
   const [step, setStep] = useState<Step>('capture')
+  const [zoom, setZoom] = useState<{
+    src: string
+    fallback?: string
+    title: string
+  } | null>(null)
   const [readingStatus, setReadingStatus] = useState('Lecture du nom et du numéro…')
   const [message, setMessage] = useState<string | null>(null)
   const [manualBusy, setManualBusy] = useState(false)
@@ -157,7 +168,9 @@ export function CardScan({
     const context = canvas.getContext('2d')
     if (!context) return
     context.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.92),
+    )
     if (blob) await analyze(blob)
   }
 
@@ -167,16 +180,28 @@ export function CardScan({
   }
 
   async function applyManual() {
-    const rawNumber = manualNumber.trim()
+    // « 212/172 » ou « 212 » : on garde le numéro, le total sert à départager.
+    const [rawNumber = '', rawTotal = ''] = manualNumber.trim().split('/').map((p) => p.trim())
     const number = /^\d+$/.test(rawNumber)
       ? String(Number.parseInt(rawNumber, 10))
       : rawNumber.toUpperCase()
+    const total = /^\d+$/.test(rawTotal) ? String(Number.parseInt(rawTotal, 10)) : ''
     const nameNeedle = manualName.trim().toLowerCase()
     let list = targets
     if (number) list = list.filter((target) => target.number === number)
     if (nameNeedle) {
       list = list.filter((target) =>
-        matchesSearchText(`${target.name} ${target.setLabel}`, manualName),
+        matchesSearchText(
+          `${frenchCardName(target.name)} ${target.name} ${target.setLabel}`,
+          manualName,
+        ),
+      )
+    }
+    if (total) {
+      // Le total imprimé passe devant, sans exclure les autres (totaux parfois approximatifs).
+      list = [...list].sort(
+        (a, b) =>
+          Number(String(b.printedTotal) === total) - Number(String(a.printedTotal) === total),
       )
     }
     if (list.length === 0) {
@@ -217,8 +242,8 @@ export function CardScan({
           <h2 id={titleId}>Reconnaître une carte</h2>
           <p className="muted">
             Toutes les séries du catalogue. Cadre la carte (nom en haut, numéro en bas à gauche ou à
-            droite) : l’appli lit le texte puis compare visuellement la carte. La photo reste sur ton
-            appareil.
+            droite) : l’appli lit le texte puis compare visuellement la carte. La photo reste sur
+            ton appareil.
           </p>
         </div>
         {onClose && (
@@ -228,6 +253,14 @@ export function CardScan({
         )}
       </header>
 
+      {zoom ? (
+        <ZoomViewer
+          src={zoom.src}
+          fallbackSrc={zoom.fallback}
+          title={zoom.title}
+          onClose={() => setZoom(null)}
+        />
+      ) : null}
       <div className="scan-body">
         {step === 'capture' && (
           <>
@@ -267,7 +300,17 @@ export function CardScan({
 
         {(step === 'result' || step === 'error') && (
           <>
-            {previewUrl && <img className="scan-preview" src={previewUrl} alt="Photo scannée" />}
+            {previewUrl && (
+              <button
+                type="button"
+                className="scan-preview-btn"
+                onClick={() => setZoom({ src: previewUrl, title: 'Ta photo' })}
+                aria-label="Agrandir ta photo pour lire le numéro"
+              >
+                <img className="scan-preview" src={previewUrl} alt="Photo scannée" />
+                <span className="scan-zoom-tag">🔍 Agrandir</span>
+              </button>
+            )}
             {message && <p className="state-msg">{message}</p>}
 
             {matches.length > 0 ? (
@@ -298,6 +341,24 @@ export function CardScan({
                     ) : (
                       <span className="scan-match-fallback" aria-hidden="true" />
                     )}
+                    {match.target.imageSmall ? (
+                      <button
+                        type="button"
+                        className="btn ghost scan-match-zoom"
+                        aria-label={`Agrandir ${frenchCardName(match.target.name)}`}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          setZoom({
+                            src: largeImage(match.target.imageSmall),
+                            fallback: match.target.imageFallback || match.target.imageSmall,
+                            title: `#${match.target.number} · ${frenchCardName(match.target.name)} · ${match.target.setLabel}`,
+                          })
+                        }}
+                      >
+                        🔍
+                      </button>
+                    ) : null}
                     <span>
                       <strong>
                         #{match.target.number} · {frenchCardName(match.target.name)}
@@ -315,6 +376,9 @@ export function CardScan({
               </p>
             ) : null}
 
+            <p className="stat-label scan-manual-t">
+              Pas la bonne carte ? Cherche-la à la main (numéro, nom, ou les deux)
+            </p>
             <div className="scan-manual">
               <label>
                 Numéro
@@ -324,7 +388,7 @@ export function CardScan({
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') void applyManual()
                   }}
-                  placeholder="150"
+                  placeholder="212/172"
                 />
               </label>
               <label>
@@ -335,7 +399,7 @@ export function CardScan({
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') void applyManual()
                   }}
-                  placeholder="Mewtwo"
+                  placeholder="Dracaufeu VSTAR"
                 />
               </label>
               <button
@@ -372,10 +436,7 @@ export function CardScan({
                 type="button"
                 className="btn primary"
                 disabled={!selected}
-                onClick={() =>
-                  selected &&
-                  onConfirm(selected, conditionId, { previewUrl })
-                }
+                onClick={() => selected && onConfirm(selected, conditionId, { previewUrl })}
               >
                 {confirmLabel ?? `Voir le prix pour ${conditionLabel(conditionId)}`}
               </button>

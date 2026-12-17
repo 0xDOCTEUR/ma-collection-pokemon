@@ -992,6 +992,13 @@ export function scoreMatches(
 
   for (const hit of numberHits) {
     let candidates = targetsForNumber(byNumber, hit.number)
+    // Cartes japonaises : seulement si le nom lu correspond aussi (numéro + nom),
+    // sinon elles brouillent les scans FR/EN.
+    candidates = candidates.filter(
+      (target) =>
+        target.language !== 'ja' ||
+        speciesHits.some((species) => speciesMatchesTarget(species, target)),
+    )
     if (candidates.length === 0) continue
 
     const namedAll = speciesHits.length
@@ -1053,7 +1060,9 @@ export function scoreMatches(
   // pour que la comparaison visuelle retrouve la bonne carte exacte !
   if (speciesHits.length > 0) {
     for (const species of speciesHits.slice(0, 2)) {
-      const named = targets.filter((target) => speciesMatchesTarget(species, target))
+      const named = targets.filter(
+        (target) => target.language !== 'ja' && speciesMatchesTarget(species, target),
+      )
       for (const target of named) {
         poolMap.set(target.id, target)
         if (!best.has(target.id)) {

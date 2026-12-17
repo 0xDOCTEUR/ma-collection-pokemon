@@ -133,8 +133,7 @@ export function buildScanTargets(
   const bestByKey = new Map<string, PsaHuntCard>()
   for (const card of hunt.cards) {
     if (!card.number) continue
-    // Les cartes japonaises brouillent souvent le scan français/anglais.
-    if (card.set.language === 'ja') continue
+    // Cartes japonaises incluses : le scan ne les propose que si numéro ET nom concordent.
     const key = `${card.set.id}:${normalizeNumber(card.number)}`
     if (seenCollection.has(key)) continue
     const current = bestByKey.get(key)
@@ -161,7 +160,7 @@ export function buildScanTargets(
       number,
       printedTotal: printedBySet.get(card.set.id) ?? 165,
       setId: card.set.id,
-      setLabel: `${catalogSetName(card.set)} · ${card.set.language === 'fr' ? 'FR' : 'EN'}`,
+      setLabel: `${catalogSetName(card.set)} · ${card.set.language === 'fr' ? 'FR' : card.set.language === 'ja' ? 'JP' : 'EN'}`,
       language: card.set.language,
       imageSmall: huntImageUrl(card) ?? '',
       imageFallback: huntFallbackImageUrl(card) ?? undefined,

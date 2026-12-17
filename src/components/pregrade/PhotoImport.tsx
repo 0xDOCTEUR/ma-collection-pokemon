@@ -19,6 +19,13 @@ function readFile(file: File): Promise<string> {
   })
 }
 
+/** Images seulement, triées par nom (IMG_0001 avant IMG_0002) : la 1re = recto. */
+function imageFiles(list: FileList | null | undefined): File[] {
+  return Array.from(list ?? [])
+    .filter((f) => f.type.startsWith('image/'))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+}
+
 type CropJob = {
   side: 'front' | 'back'
   source: string
@@ -30,10 +37,13 @@ function Slot({
   onImported,
   onClear,
   onRecrop,
+  onPair,
 }: {
   label: string
   image: string | null
   onImported: (rawDataUrl: string) => void
+  /** Deux photos déposées d'un coup : recto + verso. */
+  onPair: (files: File[]) => void
   onClear: () => void
   onRecrop: () => void
 }) {
@@ -49,11 +59,17 @@ function Slot({
   function onDrop(e: DragEvent) {
     e.preventDefault()
     setDragging(false)
-    void takeFile(e.dataTransfer.files?.[0])
+    const files = imageFiles(e.dataTransfer.files)
+    if (files.length >= 2) onPair(files)
+    else void takeFile(files[0])
   }
 
   return (
-    <div className={dragging ? 'pregrade-photo-slot is-compact is-drag' : 'pregrade-photo-slot is-compact'}>
+    <div
+      className={
+        dragging ? 'pregrade-photo-slot is-compact is-drag' : 'pregrade-photo-slot is-compact'
+      }
+    >
       <div
         className="pregrade-photo-frame is-compact"
         onDragEnter={(e) => {
@@ -115,6 +131,34 @@ export function PhotoImport({ frontImage, backImage, onFront, onBack, embedded =
   const [cropJob, setCropJob] = useState<CropJob | null>(null)
   const [rawFront, setRawFront] = useState<string | null>(null)
   const [rawBack, setRawBack] = useState<string | null>(null)
+  /** Recadrages en attente (import recto + verso d'un coup). */
+  const [queue, setQueue] = useState<CropJob[]>([])
+  const pairInputRef = useRef<HTMLInputElement>(null)
+
+  async function importPair(files: File[]) {
+    const [front, back] = await Promise.all(files.slice(0, 2).map(readFile))
+    if (!front || !back) return
+    setRawFront(front)
+    setRawBack(back)
+    setCropJob({ side: 'front', source: front })
+    setQueue([{ side: 'back', source: back }])
+  }
+
+  function nextJob() {
+    const [next, ...rest] = queue
+    setCropJob(next ?? null)
+    setQueue(rest)
+  }
+
+  function swapFaces() {
+    const f = frontImage
+    const b = backImage
+    const rf = rawFront
+    setRawFront(rawBack)
+    setRawBack(rf)
+    onFront(b)
+    onBack(f)
+  }
 
   function startImport(side: 'front' | 'back', raw: string) {
     if (side === 'front') setRawFront(raw)
@@ -129,39 +173,71 @@ export function PhotoImport({ frontImage, backImage, onFront, onBack, embedded =
   }
 
   const grid = (
-    <div className="pregrade-photo-grid is-compact">
-      <Slot
-        label="Recto"
-        image={frontImage}
-        onImported={(raw) => startImport('front', raw)}
-        onClear={() => {
-          setRawFront(null)
-          onFront(null)
-        }}
-        onRecrop={() => startRecrop('front')}
-      />
-      <Slot
-        label="Verso"
-        image={backImage}
-        onImported={(raw) => startImport('back', raw)}
-        onClear={() => {
-          setRawBack(null)
-          onBack(null)
-        }}
-        onRecrop={() => startRecrop('back')}
-      />
-    </div>
+    <>
+      <div className="pregrade-photo-pair">
+        <label className="btn primary pregrade-file-btn">
+          Importer recto + verso
+          <input
+            ref={pairInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              const files = imageFiles(e.target.files)
+              e.target.value = ''
+              if (files.length >= 2) void importPair(files)
+              else if (files[0])
+                void readFile(files[0]).then((raw) =>
+                  startImport(frontImage ? 'back' : 'front', raw),
+                )
+            }}
+          />
+        </label>
+        <span>Sélectionne les 2 photos d’un coup : la première (par nom) devient le recto.</span>
+        {frontImage && backImage ? (
+          <button type="button" className="btn ghost" onClick={swapFaces}>
+            Inverser recto / verso
+          </button>
+        ) : null}
+      </div>
+      <div className="pregrade-photo-grid is-compact">
+        <Slot
+          label="Recto"
+          image={frontImage}
+          onImported={(raw) => startImport('front', raw)}
+          onClear={() => {
+            setRawFront(null)
+            onFront(null)
+          }}
+          onRecrop={() => startRecrop('front')}
+          onPair={(files) => void importPair(files)}
+        />
+        <Slot
+          label="Verso"
+          image={backImage}
+          onImported={(raw) => startImport('back', raw)}
+          onClear={() => {
+            setRawBack(null)
+            onBack(null)
+          }}
+          onRecrop={() => startRecrop('back')}
+          onPair={(files) => void importPair(files)}
+        />
+      </div>
+    </>
   )
 
   const crop = cropJob ? (
     <PhotoCropEditor
+      key={`${cropJob.side}-${cropJob.source.length}`}
       source={cropJob.source}
       title={cropJob.side === 'front' ? 'Cadrer le recto' : 'Cadrer le verso'}
-      onCancel={() => setCropJob(null)}
+      onCancel={nextJob}
       onConfirm={(cropped) => {
         if (cropJob.side === 'front') onFront(cropped)
         else onBack(cropped)
-        setCropJob(null)
+        nextJob()
       }}
     />
   ) : null
