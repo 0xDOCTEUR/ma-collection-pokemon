@@ -5888,7 +5888,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-zone-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.45rem;
 }
 
@@ -5924,8 +5924,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-zone-grid.is-surface {
-  grid-template-columns: 1fr;
-  max-width: 320px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .pregrade-zone-crop {
@@ -6989,4 +6988,91 @@ button.tile-set-label.is-link:hover {
 
 .scan-manual-t {
   margin: 0.4rem 0 0;
+}
+
+/* Inspection guidée : progression, notes rapides, navigation */
+.pregrade-seq {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.pregrade-seq-bar {
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.pregrade-seq-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #3dd6c6, #f0c24b);
+  transition: width 0.2s ease;
+}
+
+.pregrade-quick {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.pregrade-quick > span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.pregrade-quick > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+.pregrade-quick-b {
+  display: grid;
+  gap: 0.1rem;
+  justify-items: center;
+  padding: 0.55rem 0.3rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.pregrade-quick-b b {
+  font-size: 1.15rem;
+}
+
+.pregrade-quick-b small {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.pregrade-quick-b.is-ok b {
+  color: #3dd6c6;
+}
+
+.pregrade-quick-b.is-warn b {
+  color: #f0c24b;
+}
+
+.pregrade-quick-b.is-bad b {
+  color: #ff5c6c;
+}
+
+.pregrade-quick-b:hover,
+.pregrade-quick-b.is-on {
+  border-color: currentColor;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.pregrade-seq-nav {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.pregrade-seq-nav .btn {
+  flex: 1;
 }

@@ -40,6 +40,14 @@ const FACES: Array<{ id: ZoneFace; label: string }> = [
   { id: 'back', label: 'Verso' },
 ]
 
+/** Boutons de note rapide : un clic note la zone et passe à la suivante. */
+const QUICK_GRADES = [
+  { grade: 10, label: 'Parfait', tone: 'ok' },
+  { grade: 9, label: 'Léger', tone: 'warn' },
+  { grade: 8, label: 'Visible', tone: 'warn' },
+  { grade: 7, label: 'Net', tone: 'bad' },
+] as const
+
 const ZOOM_MIN = 1.2
 const ZOOM_MAX = 10
 
@@ -174,9 +182,18 @@ export function InspectionStudio({
   onZonesChange,
   embedded = false,
 }: Props) {
-  const [group, setGroup] = useState<ZoneGroup>('corners')
-  const [face, setFace] = useState<ZoneFace>('front')
-  const [activeId, setActiveId] = useState<ZoneId>('front-corner-tl')
+  /** Parcours guidé : toutes les zones dans l'ordre (recto puis verso). */
+  const sequence = useMemo(
+    () =>
+      ZONE_DEFS.filter((z) => (z.face === 'front' ? frontImage : backImage)).length
+        ? ZONE_DEFS.filter((z) => (z.face === 'front' ? frontImage : backImage))
+        : ZONE_DEFS,
+    [frontImage, backImage],
+  )
+  const firstTodo = sequence.find((z) => !zones[z.id].inspected) ?? sequence[0]!
+  const [group, setGroup] = useState<ZoneGroup>(firstTodo.group)
+  const [face, setFace] = useState<ZoneFace>(firstTodo.face)
+  const [activeId, setActiveId] = useState<ZoneId>(firstTodo.id)
   const [views, setViews] = useState<Partial<Record<ZoneId, ViewState>>>({})
 
   const groupZones = useMemo(() => zonesForGroup(group, face), [group, face])
@@ -218,6 +235,45 @@ export function InspectionStudio({
     const first = zonesForGroup(group, next)[0]
     if (first) setActiveId(first.id)
   }
+
+  const focusRef = useRef<HTMLDivElement>(null)
+
+  function goTo(zone: ZoneDef) {
+    requestAnimationFrame(() =>
+      focusRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+    )
+    setGroup(zone.group)
+    setFace(zone.face)
+    setActiveId(zone.id)
+  }
+
+  const seqIndex = Math.max(0, sequence.findIndex((z) => z.id === activeId))
+  const doneCount = sequence.filter((z) => zones[z.id].inspected).length
+
+  function step(delta: number) {
+    const next = sequence[seqIndex + delta]
+    if (next) goTo(next)
+  }
+
+  /** Note la zone puis passe directement à la suivante. */
+  function gradeAndNext(grade: number) {
+    patchZone(active.id, { grade })
+    const next = sequence[seqIndex + 1]
+    if (next) goTo(next)
+  }
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement | null
+      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
+      if (e.key === 'ArrowRight') step(1)
+      else if (e.key === 'ArrowLeft') step(-1)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   function resetActiveView() {
     const fresh = defaultView(active, faceFrame)
@@ -301,7 +357,7 @@ export function InspectionStudio({
                 })}
               </div>
 
-              <div className="pregrade-zone-focus">
+              <div className="pregrade-zone-focus" ref={focusRef}>
                 <div className="pregrade-zone-focus-crop">
                   <ZoneCrop
                     image={faceImage}
@@ -315,7 +371,56 @@ export function InspectionStudio({
                   <p className="pregrade-zone-focus-hint">Glisser = déplacer · molette = zoom</p>
                 </div>
                 <div className="pregrade-zone-meta">
+                  <div className="pregrade-seq">
+                    <span>
+                      Zone {seqIndex + 1}/{sequence.length} · {doneCount} notée
+                      {doneCount > 1 ? 's' : ''}
+                    </span>
+                    <div className="pregrade-seq-bar">
+                      <i style={{ width: `${(doneCount / sequence.length) * 100}%` }} />
+                    </div>
+                  </div>
                   <strong>{active.label}</strong>
+
+                  <div className="pregrade-quick" role="group" aria-label="Note rapide">
+                    <span>Note et passe à la suivante</span>
+                    <div>
+                      {QUICK_GRADES.map((q) => (
+                        <button
+                          key={q.grade}
+                          type="button"
+                          className={
+                            activeScore.inspected && activeScore.grade === q.grade
+                              ? `pregrade-quick-b is-${q.tone} is-on`
+                              : `pregrade-quick-b is-${q.tone}`
+                          }
+                          onClick={() => gradeAndNext(q.grade)}
+                        >
+                          <b>{formatGrade(q.grade)}</b>
+                          <small>{q.label}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pregrade-seq-nav">
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      disabled={seqIndex === 0}
+                      onClick={() => step(-1)}
+                    >
+                      ← Précédente
+                    </button>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      disabled={seqIndex >= sequence.length - 1}
+                      onClick={() => step(1)}
+                    >
+                      Suivante →
+                    </button>
+                  </div>
 
                   <label className="pregrade-slider">
                     <span>
@@ -341,7 +446,7 @@ export function InspectionStudio({
                   </div>
 
                   <label className="pregrade-field">
-                    Note de la zone
+                    Autre note
                     <select
                       value={activeScore.grade}
                       onChange={(e) => patchZone(active.id, { grade: Number(e.target.value) })}
