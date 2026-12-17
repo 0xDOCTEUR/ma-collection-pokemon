@@ -464,14 +464,16 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
             const warn = s.grade < 10
             return (
               <div key={s.key} className={isLimit ? 'pgr-sub limit' : 'pgr-sub'}>
-                <div className="pgr-sub-k">
-                  {s.label}
-                  {isLimit ? <span className="pgr-tag">Limite</span> : null}
+                <div className="pgr-sub-txt">
+                  <div className="pgr-sub-k">
+                    {s.label}
+                    {isLimit ? <span className="pgr-tag">Limite</span> : null}
+                  </div>
+                  <div className="pgr-sub-d">{s.detail}</div>
                 </div>
                 <div className={warn ? 'pgr-sub-v warn' : 'pgr-sub-v ok'}>
                   {formatGrade(s.grade)}
                 </div>
-                <div className="pgr-sub-d">{s.detail}</div>
               </div>
             )
           })}
