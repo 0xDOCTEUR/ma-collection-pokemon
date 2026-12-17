@@ -3,7 +3,7 @@
 .pgr-page {
   width: 794px;
   height: 1123px;
-  padding: 32px 44px 26px;
+  padding: 30px 44px 18px;
   position: relative;
   overflow: hidden;
   background:
@@ -13,7 +13,7 @@
     linear-gradient(180deg, #0c1118 0%, #101820 40%, #0a0e14 100%);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   color: var(--text);
   font-family: 'DM Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -672,7 +672,7 @@
 }
 
 .pgr-def .pgr-zoom {
-  aspect-ratio: 1 / 0.82;
+  aspect-ratio: 1 / 0.7;
 }
 
 .pgr-def-g {
@@ -709,4 +709,16 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.pgr-def-g.is-ok {
+  background: var(--mint);
+  color: var(--ink);
+}
+
+.pgr-def-g.is-todo {
+  background: rgba(10, 14, 20, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--text);
+  font-size: 10px;
 }

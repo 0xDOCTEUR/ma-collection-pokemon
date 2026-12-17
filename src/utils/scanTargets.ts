@@ -33,6 +33,8 @@ const KNOWN_PRINTED_TOTAL: Record<string, number> = {
   base3: 62,
   swsh12pt5gg: 70,
   swsh12pt5: 159,
+  // VSTAR Universe (Japonais) : 212/172 pour les SAR.
+  'jp-23645': 172,
 }
 
 const BASE_RARITY =

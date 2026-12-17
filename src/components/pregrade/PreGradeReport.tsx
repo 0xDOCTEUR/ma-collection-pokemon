@@ -107,10 +107,15 @@ function ZoneThumb({
         ) : (
           <div className="pgr-zoom-empty">Photo manquante</div>
         )}
-        <span className={`pgr-def-g is-${tone}`}>{formatGrade(score.grade)}</span>
+        <span className={`pgr-def-g is-${tone}`}>
+          {score.inspected ? formatGrade(score.grade) : 'À voir'}
+        </span>
       </div>
       <div className="pgr-def-l">{zone.label}</div>
-      {score.note ? <div className="pgr-def-n">{score.note}</div> : null}
+      <div className="pgr-def-n">
+        {score.note ||
+          (!score.inspected ? 'Pas encore inspectée' : score.grade >= 10 ? 'Sans défaut' : '')}
+      </div>
     </div>
   )
 }
@@ -297,6 +302,15 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
       return sc.inspected && sc.grade < 10
     }).sort((a, b) => draft.zones[a.id].grade - draft.zones[b.id].grade)
     const shownDefects = defects.slice(0, 4)
+    // Toujours 4 images : les défauts d'abord, puis des zones vérifiées sans
+    // défaut (coins en priorité), sinon les coins du recto pas encore vus.
+    const cleanZones = ZONE_DEFS.filter(
+      (z) => draft.zones[z.id].inspected && draft.zones[z.id].grade >= 10,
+    )
+    const todoCorners = ZONE_DEFS.filter(
+      (z) => z.group === 'corners' && !draft.zones[z.id].inspected,
+    )
+    const gallery = [...shownDefects, ...cleanZones, ...todoCorners].slice(0, 4)
     const inspectedCount = ZONE_DEFS.filter((z) => draft.zones[z.id].inspected).length
     const groupStats = (['corners', 'edges', 'surface'] as const).map((id) => {
       const zones = ZONE_DEFS.filter((z) => z.group === id)
@@ -480,23 +494,17 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
         </div>
 
         <div className="pgr-panel">
-          <h2 className="pgr-h2">Défauts relevés</h2>
-          {shownDefects.length ? (
-            <>
-              {defects.length > shownDefects.length ? (
-                <div className="pgr-def-t">
-                  Les {shownDefects.length} plus marqués sur {defects.length}
-                </div>
-              ) : null}
-              <div className="pgr-defs">{shownDefects.map(thumb)}</div>
-            </>
-          ) : (
-            <p className="pgr-insp-empty">
-              {inspectedCount === 0
+          <h2 className="pgr-h2">{defects.length ? 'Défauts relevés' : 'Zones inspectées'}</h2>
+          <div className="pgr-def-t">
+            {defects.length
+              ? defects.length > shownDefects.length
+                ? `Les ${shownDefects.length} défauts les plus marqués sur ${defects.length}`
+                : `${defects.length} défaut${defects.length > 1 ? 's' : ''} relevé${defects.length > 1 ? 's' : ''}`
+              : inspectedCount === 0
                 ? 'Aucune zone inspectée pour l’instant : coins, bords et surface comptent 9 par défaut.'
-                : 'Aucun défaut relevé sur les zones inspectées.'}
-            </p>
-          )}
+                : `Aucun défaut relevé sur les ${inspectedCount} zones inspectées.`}
+          </div>
+          <div className="pgr-defs">{gallery.map(thumb)}</div>
         </div>
 
         <div className="pgr-foot">

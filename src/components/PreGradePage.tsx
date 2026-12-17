@@ -59,8 +59,12 @@ function languageFromScan(value: string): PreGradeLanguage {
 }
 
 function identityFromScan(target: ScanTarget, previous: CardIdentity): CardIdentity {
+  // Total imprimé seulement s'il est sûr : pour les cartes japonaises il est
+  // déduit du catalogue et souvent faux (ex. 212/131 au lieu de 212/172).
   const printed =
-    target.printedTotal > 0 ? `${target.number}/${target.printedTotal}` : target.number
+    target.printedTotal > 0 && target.language !== 'ja'
+      ? `${target.number}/${target.printedTotal}`
+      : target.number
   return {
     ...previous,
     name: frenchCardName(target.name),

@@ -209,8 +209,15 @@ export function mergeZoneScores(
 }
 
 /** true si aucune zone de ce groupe n'a encore été inspectée. */
+/**
+ * Vrai quand la note du critère ne vient que des zones pas encore inspectées
+ * (comptées 9) : aucune zone inspectée n'a de défaut. Une telle note limite
+ * l'estimation mais ne doit pas déclencher la pénalité « deux critères bas ».
+ */
 export function groupNotInspected(group: ZoneGroup, scores: ZoneScoreMap): boolean {
-  return ZONE_DEFS.filter((z) => z.group === group).every((z) => !scores[z.id]?.inspected)
+  return !ZONE_DEFS.filter((z) => z.group === group).some(
+    (z) => scores[z.id]?.inspected && (scores[z.id]?.grade ?? 10) < 10,
+  )
 }
 
 export function countUninspectedZones(scores: ZoneScoreMap): number {
