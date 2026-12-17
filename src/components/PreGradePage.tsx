@@ -203,12 +203,21 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
     })
   }
 
-  function applyScanResult(target: ScanTarget, previewUrl: string | null) {
+  function applyScanResult(
+    target: ScanTarget,
+    previewUrl: string | null,
+    backUrl: string | null = null,
+  ) {
     const identity = identityFromScan(target, draft.identity)
+    const useFront = Boolean(previewUrl && !draft.frontImage)
+    const useBack = Boolean(backUrl && !draft.backImage)
     patch({
       identity,
-      ...(previewUrl && !draft.frontImage ? { frontImage: previewUrl } : {}),
+      ...(useFront ? { frontImage: previewUrl } : {}),
+      ...(useBack ? { backImage: backUrl } : {}),
     })
+    if (useFront && previewUrl) void runAutoDetect('front', previewUrl)
+    if (useBack && backUrl) void runAutoDetect('back', backUrl)
     setScanOpen(false)
   }
 
@@ -576,7 +585,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
           confirmLabel="Remplir l’identité"
           onClose={() => setScanOpen(false)}
           onConfirm={(target, _condition, meta) => {
-            applyScanResult(target, meta?.previewUrl ?? null)
+            applyScanResult(target, meta?.previewUrl ?? null, meta?.backUrl ?? null)
           }}
         />
       ) : null}

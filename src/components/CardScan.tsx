@@ -30,7 +30,7 @@ interface Props {
   onConfirm: (
     target: ScanTarget,
     conditionId: LooseConditionId,
-    meta?: { previewUrl: string | null },
+    meta?: { previewUrl: string | null; backUrl?: string | null },
   ) => void
 }
 
@@ -59,6 +59,8 @@ export function CardScan({
   const [message, setMessage] = useState<string | null>(null)
   const [manualBusy, setManualBusy] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  /** Verso choisi en même temps que le recto (sert au pré-grade). */
+  const [backUrl, setBackUrl] = useState<string | null>(null)
   const [matches, setMatches] = useState<ScanMatch[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [conditionId, setConditionId] = useState<LooseConditionId>('nm')
@@ -174,9 +176,19 @@ export function CardScan({
     if (blob) await analyze(blob)
   }
 
-  function onFile(file: File | undefined) {
-    if (!file) return
-    void analyze(file)
+  function onFiles(list: FileList | null) {
+    const files = Array.from(list ?? [])
+      .filter((f) => f.type.startsWith('image/'))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+    if (!files[0]) return
+    setBackUrl(null)
+    // Deux photos : la 1re (par nom) = recto, analysée ; la 2e = verso, gardée.
+    if (files[1]) {
+      const reader = new FileReader()
+      reader.onload = () => setBackUrl(String(reader.result))
+      reader.readAsDataURL(files[1])
+    }
+    void analyze(files[0])
   }
 
   async function applyManual() {
@@ -278,17 +290,18 @@ export function CardScan({
                 Prendre la photo
               </button>
               <button type="button" className="btn ghost" onClick={() => fileRef.current?.click()}>
-                Choisir une photo
+                Choisir recto (+ verso)
               </button>
               <input
                 ref={fileRef}
                 type="file"
                 accept="image/*"
+                multiple
                 hidden
                 onChange={(event) => {
-                  const file = event.target.files?.[0]
+                  const files = event.target.files
+                  onFiles(files)
                   event.target.value = ''
-                  onFile(file)
                 }}
               />
             </div>
@@ -309,6 +322,17 @@ export function CardScan({
               >
                 <img className="scan-preview" src={previewUrl} alt="Photo scannée" />
                 <span className="scan-zoom-tag">🔍 Agrandir</span>
+              </button>
+            )}
+            {backUrl && (
+              <button
+                type="button"
+                className="scan-back-thumb"
+                onClick={() => setZoom({ src: backUrl, title: 'Verso' })}
+                aria-label="Agrandir le verso"
+              >
+                <img src={backUrl} alt="Verso" />
+                <span>Verso joint</span>
               </button>
             )}
             {message && <p className="state-msg">{message}</p>}
@@ -436,7 +460,7 @@ export function CardScan({
                 type="button"
                 className="btn primary"
                 disabled={!selected}
-                onClick={() => selected && onConfirm(selected, conditionId, { previewUrl })}
+                onClick={() => selected && onConfirm(selected, conditionId, { previewUrl, backUrl })}
               >
                 {confirmLabel ?? `Voir le prix pour ${conditionLabel(conditionId)}`}
               </button>
@@ -448,6 +472,7 @@ export function CardScan({
                   setMatches([])
                   setSelectedId(null)
                   setPreviewUrl(null)
+                  setBackUrl(null)
                   setMessage(null)
                 }}
               >

@@ -7252,3 +7252,25 @@ button.tile-set-label.is-link:hover {
   color: #ff8a95;
   border-color: rgba(255, 92, 108, 0.4);
 }
+
+.scan-back-thumb {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: fit-content;
+  padding: 0.35rem 0.7rem 0.35rem 0.35rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: zoom-in;
+}
+
+.scan-back-thumb img {
+  width: 44px;
+  height: 62px;
+  object-fit: cover;
+  border-radius: 5px;
+}
