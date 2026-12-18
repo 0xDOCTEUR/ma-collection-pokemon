@@ -38,6 +38,8 @@ interface Item {
   card: PsaHuntCard
   eur: number
   change: number
+  /** Même nom qu'une autre bulle affichée (ex. Lugia LÉGENDE haut/bas) : on montre le numéro. */
+  dup?: boolean
 }
 
 interface Body {
@@ -135,15 +137,27 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
       out.push({ card, eur, change })
     }
     out.sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
-    return out.slice(0, count)
+    const top = out.slice(0, count)
+    const seen = new Map<string, number>()
+    for (const it of top) seen.set(it.card.name, (seen.get(it.card.name) ?? 0) + 1)
+    for (const it of top) if ((seen.get(it.card.name) ?? 0) > 1) it.dup = true
+    return top
   }, [file, cardById, band, period, count, activeOnly])
 
   const ups = useMemo(
-    () => [...items].filter((i) => i.change > 0).sort((a, b) => b.change - a.change).slice(0, 5),
+    () =>
+      [...items]
+        .filter((i) => i.change > 0)
+        .sort((a, b) => b.change - a.change)
+        .slice(0, 5),
     [items],
   )
   const downs = useMemo(
-    () => [...items].filter((i) => i.change < 0).sort((a, b) => a.change - b.change).slice(0, 5),
+    () =>
+      [...items]
+        .filter((i) => i.change < 0)
+        .sort((a, b) => a.change - b.change)
+        .slice(0, 5),
     [items],
   )
 
@@ -232,8 +246,9 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
 
       {file ? (
         <p className="bubbles-foot">
-          Prix TCGplayer convertis en euros, au {formatDay(file.updated)} · {file.cards.length.toLocaleString('fr-FR')}{' '}
-          cartes suivies · source : historique Rarebox (tcgcsv.com). Mis à jour chaque jour.
+          Prix TCGplayer convertis en euros, au {formatDay(file.updated)} ·{' '}
+          {file.cards.length.toLocaleString('fr-FR')} cartes suivies · source : historique Rarebox
+          (tcgcsv.com). Mis à jour chaque jour.
           {activeOnly
             ? ' Les cartes dont le prix a changé moins de 5 fois en 30 jours sont masquées : leurs variations reflètent souvent une seule vente.'
             : ''}
@@ -558,10 +573,13 @@ function drawBubble(ctx: CanvasRenderingContext2D, b: Body, hovered: boolean) {
     const nameSize = Math.max(10, Math.min(15, b.r * 0.2))
     ctx.font = `600 ${nameSize}px "DM Sans", system-ui, sans-serif`
     const name = frenchCardName(b.item.card.name)
+    // Le numéro reste toujours visible quand deux bulles portent le même nom.
+    const suffix = b.item.dup ? ` #${b.item.card.number}` : ''
     const maxW = b.r * 1.6
     let label = name
-    while (label.length > 3 && ctx.measureText(label).width > maxW) label = label.slice(0, -1)
-    if (label !== name) label = `${label.trimEnd()}…`
+    while (label.length > 3 && ctx.measureText(label + suffix).width > maxW)
+      label = label.slice(0, -1)
+    label = (label !== name ? `${label.trimEnd()}…` : label) + suffix
     ctx.fillText(label, b.x, textY)
     textY += nameSize * 1.15
   }
