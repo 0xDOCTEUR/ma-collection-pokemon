@@ -162,10 +162,6 @@ const BUILT_SETS = new Map<string, { hunt: unknown; fr: unknown; cards: PokemonC
 
 export default function App() {
   const [tab, setTab] = useState<AppTab>(() => readInitialTab())
-  // Onglets regroupés : Ma collection (séries, classeur, listes) et Marché (pépites, bulles).
-  const isCollectionGroup = tab === 'collection' || tab === 'estimation' || tab === 'listes'
-  const isMarketTab = tab === 'pepites' || tab === 'bulles'
-  const [lastMarketTab, setLastMarketTab] = useState<AppTab>('pepites')
   const [navCollapsed, setNavCollapsed] = useState(() => {
     try {
       return localStorage.getItem('pokedoc-nav-collapsed') === '1'
@@ -182,9 +178,6 @@ export default function App() {
       }
       return !v
     })
-  useEffect(() => {
-    if (tab === 'pepites' || tab === 'bulles') setLastMarketTab(tab)
-  }, [tab])
   const [selectedSetId, setSelectedSetId] = useState<string | 'all'>(() => readInitialSetFilter())
   const previousSetIdRef = useRef<string | 'all'>(readInitialSetFilter())
   const [cardsBySet, setCardsBySet] = useState<Record<string, PokemonCard[]>>({})
@@ -867,7 +860,7 @@ export default function App() {
             sets={allCollectionSets}
             activeSetId={activeSet?.id ?? null}
             selectedSetId={selectedSetId}
-            isCollectionActive={isCollectionGroup}
+            isCollectionActive={tab === 'collection'}
             ownedCountBySet={ownedCountBySet}
             hunt={hunt}
             huntSearchIndex={huntSearchIndex}
@@ -878,31 +871,25 @@ export default function App() {
             }}
             onSearchPokemon={searchPokemonEverywhere}
           />
-          {isCollectionGroup ? (
-            <div className="subtabs subtabs-collection" aria-label="Sous-sections">
-              <button
-                type="button"
-                className={tab === 'collection' ? 'subtab active' : 'subtab'}
-                onClick={() => setTab('collection')}
-              >
-                Séries
-              </button>
-              <button
-                type="button"
-                className={tab === 'estimation' ? 'subtab active' : 'subtab'}
-                onClick={() => setTab('estimation')}
-              >
-                Classeur <span className="tab-value">{money(globalOwnedValue)}</span>
-              </button>
-              <button
-                type="button"
-                className={tab === 'listes' ? 'subtab active' : 'subtab'}
-                onClick={() => setTab('listes')}
-              >
-                Listes
-              </button>
-            </div>
-          ) : null}
+          <button
+            type="button"
+            className={tab === 'estimation' ? 'tab active tab-binder' : 'tab tab-binder'}
+            onClick={() => setTab('estimation')}
+            title="Classeur"
+          >
+            <NavIcon name="binder" />
+            <span className="tab-label">Classeur</span>
+            <span className="tab-value">{money(globalOwnedValue)}</span>
+          </button>
+          <button
+            type="button"
+            className={tab === 'listes' ? 'tab active tab-lists' : 'tab tab-lists'}
+            onClick={() => setTab('listes')}
+            title="Listes"
+          >
+            <NavIcon name="lists" />
+            <span className="tab-label">Listes</span>
+          </button>
           <button
             type="button"
             className={tab === 'scan' ? 'tab active tab-scan' : 'tab tab-scan'}
@@ -914,31 +901,22 @@ export default function App() {
           </button>
           <button
             type="button"
-            className={isMarketTab ? 'tab active tab-market' : 'tab tab-market'}
-            onClick={() => setTab(lastMarketTab)}
-            title="Marché"
+            className={tab === 'pepites' ? 'tab active tab-pepites' : 'tab tab-pepites'}
+            onClick={() => setTab('pepites')}
+            title="Pépites"
           >
-            <NavIcon name="market" />
-            <span className="tab-label">Marché</span>
+            <NavIcon name="pepites" />
+            <span className="tab-label">Pépites</span>
           </button>
-          {isMarketTab ? (
-            <div className="subtabs subtabs-market" aria-label="Sous-sections">
-              <button
-                type="button"
-                className={tab === 'pepites' ? 'subtab active' : 'subtab'}
-                onClick={() => setTab('pepites')}
-              >
-                Pépites
-              </button>
-              <button
-                type="button"
-                className={tab === 'bulles' ? 'subtab active' : 'subtab'}
-                onClick={() => setTab('bulles')}
-              >
-                Bulles
-              </button>
-            </div>
-          ) : null}
+          <button
+            type="button"
+            className={tab === 'bulles' ? 'tab active tab-bulles' : 'tab tab-bulles'}
+            onClick={() => setTab('bulles')}
+            title="Bulles"
+          >
+            <NavIcon name="bulles" />
+            <span className="tab-label">Bulles</span>
+          </button>
           <button
             type="button"
             className={tab === 'pregrade' ? 'tab active tab-pregrade' : 'tab tab-pregrade'}

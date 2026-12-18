@@ -1,7 +1,21 @@
-type IconName = 'collection' | 'scan' | 'market' | 'pregrade' | 'collapse' | 'expand'
+type IconName =
+  | 'collection'
+  | 'binder'
+  | 'lists'
+  | 'pepites'
+  | 'bulles'
+  | 'scan'
+  | 'market'
+  | 'pregrade'
+  | 'collapse'
+  | 'expand'
 
 const PATHS: Record<IconName, string> = {
   collection: 'M4 5h6v14H4zM14 5h6v14h-6zM7 9h0M17 9h0',
+  binder: 'M6 4h12v16H6zM9 4v16M12 9h4M12 13h4',
+  lists: 'M9 6h11M9 12h11M9 18h11M4.5 6h0M4.5 12h0M4.5 18h0',
+  pepites: 'M6 4h12l3 5-9 11L3 9zM3 9h18M12 20 9 9l3-5 3 5z',
+  bulles: 'M9 14a5 5 0 1 0 0-.01zM17.5 8a2.5 2.5 0 1 0 0-.01zM18 17a2 2 0 1 0 0-.01z',
   scan: 'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 12h10',
   market: 'M4 19h16M6 15l4-4 3 3 5-6M15 8h3v3',
   pregrade: 'M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM16 16l4 4',

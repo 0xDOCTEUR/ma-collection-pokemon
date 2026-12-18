@@ -7815,9 +7815,9 @@ button.rank-row:hover {
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 80;
+    z-index: 70;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(7, 1fr);
     gap: 0;
     width: 100%;
     padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
@@ -7831,10 +7831,15 @@ button.rank-row:hover {
     gap: 0.2rem;
     width: 100%;
     min-width: 0;
-    padding: 0.4rem 0.2rem;
+    padding: 0.4rem 0.1rem;
     border-radius: 12px;
-    font-size: 0.72rem;
+    font-size: 0.62rem;
     box-shadow: none;
+    overflow: hidden;
+  }
+
+  .tabs .tab .tab-value {
+    display: none;
   }
 
   .tabs .tab.active {
@@ -7911,4 +7916,14 @@ button.rank-row:hover {
   font: inherit;
   font-size: 0.82rem;
   cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .tabs .tab .tab-value {
+    margin-left: auto;
+  }
+
+  .site-top.is-collapsed .tab-value {
+    display: none;
+  }
 }
