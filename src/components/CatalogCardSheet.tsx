@@ -6,7 +6,7 @@ import {
   normalizeCardNum,
   type TcgdexFrenchCardInfo,
 } from '../utils/frenchSets'
-import { frenchCardName, betterPopUrl } from '../utils/generations'
+import { frenchCardName, betterPopUrl, ebaySoldUrl } from '../utils/generations'
 import { formatCount, formatGemRate, type PsaPrinting } from '../utils/population'
 import {
   cardPageUrl,
@@ -306,8 +306,8 @@ export function CatalogCardSheet({
                 </table>
               ) : (
                 <p className="pop-note">
-                  Le recensement PSA n’est pas encore publié pour cette carte. Les côtes, elles, sont
-                  là.
+                  Le recensement PSA n’est pas encore publié pour cette carte. Les côtes, elles,
+                  sont là.
                 </p>
               )}
               <p className="pop-note">
@@ -316,14 +316,27 @@ export function CatalogCardSheet({
                   Ouvrir la fiche source
                 </a>
               </p>
-              <a
-                className="pop-betterpop"
-                href={betterPopUrl(card.name)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Population détaillée sur Better Pop ↗
-              </a>
+              <div className="pop-links">
+                <a
+                  className="pop-betterpop"
+                  href={betterPopUrl(card.name)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Population détaillée sur Better Pop ↗
+                </a>
+                <a
+                  className="pop-betterpop is-ebay"
+                  href={ebaySoldUrl(
+                    `${card.name} ${card.number}${card.set.language === 'ja' ? ' japanese' : ''}`,
+                    'com',
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Dernières ventes eBay ↗
+                </a>
+              </div>
             </section>
           </div>
         </div>

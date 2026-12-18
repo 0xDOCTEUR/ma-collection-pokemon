@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { frenchCardName } from '../utils/generations'
 import { GradingPicks } from './GradingPicks'
+import { MarketRankings } from './MarketRankings'
 import {
   catalogSetName,
   huntFallbackImageUrl,
@@ -22,6 +23,14 @@ interface Props {
   hunt: PsaHuntData | null
   onOpenCard: (card: PsaHuntCard) => void
 }
+
+type PepiteMode = 'rise' | 'grade' | 'wanted' | 'expensive'
+const MODES: Array<{ id: PepiteMode; label: string }> = [
+  { id: 'rise', label: 'Hausses qui tiennent' },
+  { id: 'grade', label: 'Rentables à grader' },
+  { id: 'wanted', label: 'Plus recherchées' },
+  { id: 'expensive', label: 'Plus chères' },
+]
 
 type Band = 'all' | 'low' | 'mid' | 'high'
 type Sort = 'rise' | 'price' | 'activity'
@@ -67,15 +76,16 @@ export function Pepites({ hunt, onOpenCard }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [band, setBand] = useState<Band>('all')
   const [sort, setSort] = useState<Sort>('rise')
-  const [mode, setMode] = useState<'rise' | 'grade'>(() => {
+  const [mode, setMode] = useState<PepiteMode>(() => {
     try {
-      return localStorage.getItem('pokedoc-pepites-mode') === 'grade' ? 'grade' : 'rise'
+      const saved = localStorage.getItem('pokedoc-pepites-mode')
+      return MODES.some((m) => m.id === saved) ? (saved as PepiteMode) : 'rise'
     } catch {
       return 'rise'
     }
   })
 
-  function switchMode(next: 'rise' | 'grade') {
+  function switchMode(next: PepiteMode) {
     setMode(next)
     try {
       localStorage.setItem('pokedoc-pepites-mode', next)
@@ -134,28 +144,24 @@ export function Pepites({ hunt, onOpenCard }: Props) {
       <header className="pepites-head">
         <h2>Pépites</h2>
         <div className="bubbles-seg pepites-modes" role="tablist" aria-label="Type de pépites">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'rise'}
-            className={mode === 'rise' ? 'is-on' : undefined}
-            onClick={() => switchMode('rise')}
-          >
-            Hausses qui tiennent
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'grade'}
-            className={mode === 'grade' ? 'is-on' : undefined}
-            onClick={() => switchMode('grade')}
-          >
-            Rentables à grader
-          </button>
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="tab"
+              aria-selected={mode === m.id}
+              className={mode === m.id ? 'is-on' : undefined}
+              onClick={() => switchMode(m.id)}
+            >
+              {m.label}
+            </button>
+          ))}
         </div>
       </header>
       {mode === 'grade' ? (
         <GradingPicks hunt={hunt} onOpenCard={onOpenCard} />
+      ) : mode === 'wanted' || mode === 'expensive' ? (
+        <MarketRankings key={mode} mode={mode} hunt={hunt} onOpenCard={onOpenCard} />
       ) : (
         <>
           <header className="pepites-head">

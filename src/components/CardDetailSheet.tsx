@@ -1,4 +1,4 @@
-import { betterPopUrl, englishCardName } from '../utils/generations'
+import { betterPopUrl, ebaySoldUrl, englishCardName } from '../utils/generations'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import {
   fetchCardmarketLive,
@@ -334,6 +334,7 @@ export function CardDetailSheet({
 
             <PopulationBlock
               cardName={card.name}
+              cardNumber={card.localId ?? ''}
               printings={population}
               rank={rank}
               comparableCount={comparableCount}
@@ -364,6 +365,7 @@ export function CardDetailSheet({
 
 function PopulationBlock({
   cardName,
+  cardNumber,
   printings,
   rank,
   comparableCount,
@@ -376,6 +378,7 @@ function PopulationBlock({
   potential,
 }: {
   cardName: string
+  cardNumber: string
   printings: PsaPrinting[] | null
   rank: number | null
   comparableCount: number
@@ -410,14 +413,24 @@ function PopulationBlock({
         )}
       </div>
 
-      <a
-        className="pop-betterpop"
-        href={betterPopUrl(englishCardName(cardName))}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Population détaillée sur Better Pop ↗
-      </a>
+      <div className="pop-links">
+        <a
+          className="pop-betterpop"
+          href={betterPopUrl(englishCardName(cardName))}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Population détaillée sur Better Pop ↗
+        </a>
+        <a
+          className="pop-betterpop is-ebay"
+          href={ebaySoldUrl(`${cardName} ${cardNumber}`.trim(), 'fr')}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Dernières ventes eBay ↗
+        </a>
+      </div>
 
       {rows.length === 0 ? (
         <p className="pop-note">Pas encore de chiffre PSA pour cette carte.</p>

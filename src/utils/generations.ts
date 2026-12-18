@@ -273,3 +273,11 @@ export function betterPopUrl(englishName: string): string {
     .join('+')
   return `https://better-pop.com/app/?q=${encodeURIComponent(q).replace(/%2B/g, '+')}&lang=all&sort=g10&dir=desc&view=table`
 }
+
+/** Ventes terminées et réussies sur eBay pour une recherche donnée. */
+export function ebaySoldUrl(query: string, site: 'fr' | 'com' = 'fr'): string {
+  // Symboles (◇, ★, δ…) retirés : eBay les ignore ou ne trouve plus rien.
+  const clean = query.replace(/[^\p{L}\p{N}\s'&-]/gu, ' ').trim().replace(/\s+/g, ' ')
+  const q = encodeURIComponent(clean).replace(/%20/g, '+')
+  return `https://www.ebay.${site}/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1&_sop=13`
+}
