@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { SearchField } from './SearchField'
 import { createPortal } from 'react-dom'
 import { euroValue, fetchCardmarketLive, formatPrice } from '../api/pokemon'
 import { SETS } from '../sets'
@@ -347,12 +348,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
         <div className="binder-filters">
           <label className="binder-filter">
             <span className="sr-only">Rechercher</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nom, numéro, série…"
-            />
+            <SearchField value={query} onChange={setQuery} placeholder="Nom, numéro, série…" />
           </label>
           <label className="binder-filter">
             <span className="sr-only">Série</span>

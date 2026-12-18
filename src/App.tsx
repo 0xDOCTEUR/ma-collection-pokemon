@@ -15,6 +15,7 @@ import { MarketBubbles } from './components/MarketBubbles'
 import { Pepites } from './components/Pepites'
 import { AddToListMenu } from './components/AddToListMenu'
 import { PokemonCardTile } from './components/PokemonCardTile'
+import { SearchField } from './components/SearchField'
 import { QuickAdd } from './components/QuickAdd'
 import type { LooseConditionId } from './utils/cardScan'
 import {
@@ -999,10 +1000,9 @@ export default function App() {
               <div className="search-block">
                 <label className="search">
                   Recherche
-                  <input
-                    type="search"
+                  <SearchField
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onChange={setQuery}
                     placeholder={
                       isAllSets
                         ? 'Ex. Dracaufeu, Pikachu, GG70…'
