@@ -938,15 +938,6 @@ export default function App() {
             </button>
             <button
               type="button"
-              className={tab === 'scan' ? 'tab active tab-scan' : 'tab tab-scan'}
-              onClick={() => setTab('scan')}
-              title="Scanner"
-            >
-              <NavIcon name="scan" />
-              <span className="tab-label">Scanner</span>
-            </button>
-            <button
-              type="button"
               className={tab === 'pepites' ? 'tab active tab-pepites' : 'tab tab-pepites'}
               onClick={() => setTab('pepites')}
               title="Pépites"
@@ -971,6 +962,15 @@ export default function App() {
             >
               <NavIcon name="pregrade" />
               <span className="tab-label">Pré-grade</span>
+            </button>
+            <button
+              type="button"
+              className={tab === 'scan' ? 'tab active tab-scan' : 'tab tab-scan'}
+              onClick={() => setTab('scan')}
+              title="Scanner"
+            >
+              <NavIcon name="scan" />
+              <span className="tab-label">Scanner</span>
             </button>
           </nav>
           <button
