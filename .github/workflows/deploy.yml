@@ -45,6 +45,10 @@ jobs:
         run: npm run fr-prices
         continue-on-error: true
         timeout-minutes: 25
+      - name: Controle des prix FR
+        if: github.event_name != 'push' && hashFiles('public/data/fr-prices.json') != ''
+        continue-on-error: true
+        run: node scripts/check-prices.mjs
       # Historique quotidien des prix FR (branche « data », un seul commit
       # remplacé chaque jour pour ne pas alourdir le dépôt).
       - name: Historique des prix FR
