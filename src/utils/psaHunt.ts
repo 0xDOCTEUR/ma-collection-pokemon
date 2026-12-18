@@ -390,8 +390,11 @@ export function huntImageUrl(
   }
   if (card.set.language === 'fr') {
     const alias = FRENCH_PSA_ALIAS.get(card.set.id)
-    if (alias) return frenchCardImageUrl(alias, card.number, quality)
-    return null
+    if (!alias) return null
+    // Image française TCGdex si la série en a, sinon celle de la version anglaise (CardPrice).
+    return (
+      frenchCardImageUrl(alias, card.number, quality) ?? cardImageUrl(`${alias}-${card.number}`)
+    )
   }
   if (card.set.language !== 'ja') {
     const frUrl = frenchCardImageUrl(card.set.id, card.number, quality)
