@@ -900,15 +900,6 @@ export default function App() {
         <header className={navCollapsed ? 'site-top is-collapsed' : 'site-top'}>
           <div className="site-top-head">
             <PokedocLogo onClick={goHome} />
-            <button
-              type="button"
-              className="nav-collapse-btn"
-              onClick={toggleNav}
-              aria-label={navCollapsed ? 'Déplier le menu' : 'Replier le menu'}
-              title={navCollapsed ? 'Déplier le menu' : 'Replier le menu'}
-            >
-              <NavIcon name={navCollapsed ? 'expand' : 'collapse'} />
-            </button>
           </div>
           <nav className="tabs" aria-label="Navigation">
             <CollectionMenu
@@ -982,6 +973,16 @@ export default function App() {
               <span className="tab-label">Pré-grade</span>
             </button>
           </nav>
+          <button
+            type="button"
+            className="nav-collapse-btn"
+            onClick={toggleNav}
+            aria-label={navCollapsed ? 'Déplier le menu' : 'Replier le menu'}
+            title={navCollapsed ? 'Déplier le menu' : 'Replier le menu'}
+          >
+            <NavIcon name={navCollapsed ? 'expand' : 'collapse'} />
+            <span className="tab-label">Replier le menu</span>
+          </button>
         </header>
 
         {tab === 'accueil' ? (
