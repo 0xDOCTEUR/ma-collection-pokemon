@@ -9,6 +9,7 @@ import { GlobalEstimate } from './components/GlobalEstimate'
 import { HomePage } from './components/HomePage'
 import { PreGradePage } from './components/PreGradePage'
 import { PokedocLogo } from './components/PokedocLogo'
+import { NavIcon } from './components/NavIcon'
 import { CardScan } from './components/CardScan'
 import { CatalogCardSheet } from './components/CatalogCardSheet'
 import { MarketBubbles } from './components/MarketBubbles'
@@ -128,14 +129,7 @@ function readInitialSetFilter(): string | 'all' {
     if (saved === 'all') return 'all'
     if (
       saved &&
-      ![
-        'catalogue',
-        'scan',
-        'estimation',
-        'listes',
-        'lots',
-        'collection',
-      ].includes(saved)
+      !['catalogue', 'scan', 'estimation', 'listes', 'lots', 'collection'].includes(saved)
     ) {
       return saved
     }
@@ -158,7 +152,10 @@ function readDensity(): CollectionDensity {
 }
 
 /** Cartes avec prix Cardmarket du jour, par série (voir allCardsBySet). */
-const PRICED_SETS = new Map<string, { src: PokemonCard[]; lookup: FrPriceLookup; out: PokemonCard[] }>()
+const PRICED_SETS = new Map<
+  string,
+  { src: PokemonCard[]; lookup: FrPriceLookup; out: PokemonCard[] }
+>()
 
 /** Cartes déjà construites par série (voir allCardsBySet). */
 const BUILT_SETS = new Map<string, { hunt: unknown; fr: unknown; cards: PokemonCard[] }>()
@@ -169,6 +166,22 @@ export default function App() {
   const isCollectionGroup = tab === 'collection' || tab === 'estimation' || tab === 'listes'
   const isMarketTab = tab === 'pepites' || tab === 'bulles'
   const [lastMarketTab, setLastMarketTab] = useState<AppTab>('pepites')
+  const [navCollapsed, setNavCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('pokedoc-nav-collapsed') === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggleNav = () =>
+    setNavCollapsed((v) => {
+      try {
+        localStorage.setItem('pokedoc-nav-collapsed', v ? '0' : '1')
+      } catch {
+        /* stockage indisponible */
+      }
+      return !v
+    })
   useEffect(() => {
     if (tab === 'pepites' || tab === 'bulles') setLastMarketTab(tab)
   }, [tab])
@@ -240,7 +253,12 @@ export default function App() {
         if (failures.length === SETS.length) {
           setError(failures[0]?.[2] ?? 'Erreur de chargement')
         } else if (failures.length > 0) {
-          setError(failures.map(([, , err]) => err).filter(Boolean).join(' · '))
+          setError(
+            failures
+              .map(([, , err]) => err)
+              .filter(Boolean)
+              .join(' · '),
+          )
         }
       } catch (e) {
         if (!cancelled) {
@@ -287,10 +305,7 @@ export default function App() {
   }, [])
 
   const allCollectionSets = useMemo(() => buildAllCollectionSets(hunt), [hunt])
-  const huntSearchIndex = useMemo(
-    () => getHuntSearchIndex(hunt, HUNT_TO_COLLECTION_SET),
-    [hunt],
-  )
+  const huntSearchIndex = useMemo(() => getHuntSearchIndex(hunt, HUNT_TO_COLLECTION_SET), [hunt])
 
   const activeSet =
     isCollectionTab && selectedSetId !== 'all'
@@ -647,27 +662,27 @@ export default function App() {
   const visibleResult = useMemo(() => {
     const baseQuery = isAllSets ? globalSearch.query : deferredQuery
     const runFilter = (searchText: string) => {
-    const q = searchText.trim().toLowerCase()
-    return enriched.filter(({ card, normalStatus, reverseStatus }) => {
-      if (filter === 'owned') {
-        if (!(normalStatus === 'owned' || reverseStatus === 'owned')) return false
-      } else if (filter === 'missing') {
-        if (!(normalStatus === 'missing' || (card.hasReverse && reverseStatus === 'missing'))) {
-          return false
+      const q = searchText.trim().toLowerCase()
+      return enriched.filter(({ card, normalStatus, reverseStatus }) => {
+        if (filter === 'owned') {
+          if (!(normalStatus === 'owned' || reverseStatus === 'owned')) return false
+        } else if (filter === 'missing') {
+          if (!(normalStatus === 'missing' || (card.hasReverse && reverseStatus === 'missing'))) {
+            return false
+          }
+        } else if (filter === 'reverse-missing') {
+          if (!(card.hasReverse && reverseStatus === 'missing')) return false
+        } else if (filter === 'reverse-owned') {
+          if (!(card.hasReverse && reverseStatus === 'owned')) return false
         }
-      } else if (filter === 'reverse-missing') {
-        if (!(card.hasReverse && reverseStatus === 'missing')) return false
-      } else if (filter === 'reverse-owned') {
-        if (!(card.hasReverse && reverseStatus === 'owned')) return false
-      }
 
-      if (rarity !== 'all' && card.rarity !== rarity) return false
-      if (!q) return true
-      return matchesSearchText(
-        `${card.name} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity}`,
-        searchText,
-      )
-    })
+        if (rarity !== 'all' && card.rarity !== rarity) return false
+        if (!q) return true
+        return matchesSearchText(
+          `${card.name} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity}`,
+          searchText,
+        )
+      })
     }
     let list = runFilter(baseQuery)
     let corrected: string | null = isAllSets ? globalSearch.corrected : null
@@ -728,11 +743,7 @@ export default function App() {
     const previous = previousSetIdRef.current
     previousSetIdRef.current = selectedSetId
     // Ne vide la recherche que quand on change d’une série à une autre série.
-    if (
-      selectedSetId !== 'all' &&
-      previous !== 'all' &&
-      previous !== selectedSetId
-    ) {
+    if (selectedSetId !== 'all' && previous !== 'all' && previous !== selectedSetId) {
       setQuery('')
     }
   }, [selectedSetId])
@@ -774,7 +785,8 @@ export default function App() {
     let reverseOwned = 0
     for (const { card, normalStatus, reverseStatus } of enriched) {
       if (normalStatus === 'owned' || (card.hasReverse && reverseStatus === 'owned')) owned += 1
-      if (normalStatus === 'missing' || (card.hasReverse && reverseStatus === 'missing')) missing += 1
+      if (normalStatus === 'missing' || (card.hasReverse && reverseStatus === 'missing'))
+        missing += 1
       if (card.hasReverse && reverseStatus === 'missing') reverseMissing += 1
       if (card.hasReverse && reverseStatus === 'owned') reverseOwned += 1
     }
@@ -837,8 +849,19 @@ export default function App() {
         ) : null}
       </div>
 
-      <header className="site-top">
-        <PokedocLogo onClick={goHome} />
+      <header className={navCollapsed ? 'site-top is-collapsed' : 'site-top'}>
+        <div className="site-top-head">
+          <PokedocLogo onClick={goHome} />
+          <button
+            type="button"
+            className="nav-collapse-btn"
+            onClick={toggleNav}
+            aria-label={navCollapsed ? 'Déplier le menu' : 'Replier le menu'}
+            title={navCollapsed ? 'Déplier le menu' : 'Replier le menu'}
+          >
+            <NavIcon name={navCollapsed ? 'expand' : 'collapse'} />
+          </button>
+        </div>
         <nav className="tabs" aria-label="Navigation">
           <CollectionMenu
             sets={allCollectionSets}
@@ -855,36 +878,8 @@ export default function App() {
             }}
             onSearchPokemon={searchPokemonEverywhere}
           />
-          <span className="nav-sep" aria-hidden="true" />
-          <button
-            type="button"
-            className={tab === 'scan' ? 'tab active tab-scan' : 'tab tab-scan'}
-            onClick={() => setTab('scan')}
-          >
-            Scanner
-          </button>
-          <span className="nav-sep" aria-hidden="true" />
-          <button
-            type="button"
-            className={isMarketTab ? 'tab active' : 'tab'}
-            onClick={() => setTab(lastMarketTab)}
-          >
-            Marché
-          </button>
-          <span className="nav-sep" aria-hidden="true" />
-          <button
-            type="button"
-            className={tab === 'pregrade' ? 'tab active' : 'tab'}
-            onClick={() => setTab('pregrade')}
-          >
-            Pré-grade
-          </button>
-        </nav>
-      </header>
-      {isCollectionGroup || isMarketTab ? (
-        <nav className="subtabs" aria-label="Sous-sections">
           {isCollectionGroup ? (
-            <>
+            <div className="subtabs subtabs-collection" aria-label="Sous-sections">
               <button
                 type="button"
                 className={tab === 'collection' ? 'subtab active' : 'subtab'}
@@ -906,9 +901,28 @@ export default function App() {
               >
                 Listes
               </button>
-            </>
-          ) : (
-            <>
+            </div>
+          ) : null}
+          <button
+            type="button"
+            className={tab === 'scan' ? 'tab active tab-scan' : 'tab tab-scan'}
+            onClick={() => setTab('scan')}
+            title="Scanner"
+          >
+            <NavIcon name="scan" />
+            <span className="tab-label">Scanner</span>
+          </button>
+          <button
+            type="button"
+            className={isMarketTab ? 'tab active tab-market' : 'tab tab-market'}
+            onClick={() => setTab(lastMarketTab)}
+            title="Marché"
+          >
+            <NavIcon name="market" />
+            <span className="tab-label">Marché</span>
+          </button>
+          {isMarketTab ? (
+            <div className="subtabs subtabs-market" aria-label="Sous-sections">
               <button
                 type="button"
                 className={tab === 'pepites' ? 'subtab active' : 'subtab'}
@@ -923,10 +937,19 @@ export default function App() {
               >
                 Bulles
               </button>
-            </>
-          )}
+            </div>
+          ) : null}
+          <button
+            type="button"
+            className={tab === 'pregrade' ? 'tab active tab-pregrade' : 'tab tab-pregrade'}
+            onClick={() => setTab('pregrade')}
+            title="Pré-grade"
+          >
+            <NavIcon name="pregrade" />
+            <span className="tab-label">Pré-grade</span>
+          </button>
         </nav>
-      ) : null}
+      </header>
 
       {tab === 'accueil' ? (
         <HomePage
@@ -1246,41 +1269,25 @@ export default function App() {
             {hasActiveCollectionFilters && (
               <div className="active-filters-bar" aria-label="Filtres actifs">
                 {filter !== 'all' && (
-                  <button
-                    type="button"
-                    className="filter-tag"
-                    onClick={() => setFilter('all')}
-                  >
+                  <button type="button" className="filter-tag" onClick={() => setFilter('all')}>
                     <span>Statut : {FILTER_STATUS_LABEL[filter]}</span>
                     <span aria-hidden="true">×</span>
                   </button>
                 )}
                 {query.trim() && (
-                  <button
-                    type="button"
-                    className="filter-tag"
-                    onClick={() => setQuery('')}
-                  >
+                  <button type="button" className="filter-tag" onClick={() => setQuery('')}>
                     <span>Recherche : « {query.trim()} »</span>
                     <span aria-hidden="true">×</span>
                   </button>
                 )}
                 {rarity !== 'all' && (
-                  <button
-                    type="button"
-                    className="filter-tag"
-                    onClick={() => setRarity('all')}
-                  >
+                  <button type="button" className="filter-tag" onClick={() => setRarity('all')}>
                     <span>Rareté : {rarity}</span>
                     <span aria-hidden="true">×</span>
                   </button>
                 )}
                 {sort !== 'number' && (
-                  <button
-                    type="button"
-                    className="filter-tag"
-                    onClick={() => setSort('number')}
-                  >
+                  <button type="button" className="filter-tag" onClick={() => setSort('number')}>
                     <span>Tri modifié</span>
                     <span aria-hidden="true">×</span>
                   </button>
@@ -1324,10 +1331,7 @@ export default function App() {
                 {visible.length} carte{visible.length > 1 ? 's' : ''} affichée
                 {visible.length > 1 ? 's' : ''}
                 {!isAllSets && (
-                  <>
-                    {' '}
-                    · valeur de ta collection dans cette série : {money(stats.ownedValue)}
-                  </>
+                  <> · valeur de ta collection dans cette série : {money(stats.ownedValue)}</>
                 )}
               </p>
               <div
@@ -1385,81 +1389,85 @@ export default function App() {
         </>
       )}
 
-      {catalogCard && (() => {
-        const mappedSetId = HUNT_TO_COLLECTION_SET[catalogCard.set.id] ?? catalogCard.set.id
-        const mappedCardId =
-          HUNT_TO_COLLECTION_SET[catalogCard.set.id] && cardsBySet[mappedSetId]
-            ? (cardsBySet[mappedSetId].find((c) => c.number === catalogCard.number)?.id ??
-              catalogCard.cardId)
-            : catalogCard.cardId
-        const variant: CardVariant = /reverse/i.test(catalogCard.printing) ? 'reverse' : 'normal'
-        return (
-          <CatalogCardSheet
-            card={catalogCard}
-            highlightedCondition={scannedCondition}
-            collectionStatus={getStatus(mappedSetId, mappedCardId, variant)}
-            collectionVariantLabel={variant === 'reverse' ? 'Reverse' : 'Normale'}
-            onSetCollectionStatus={(next) => setStatus(mappedSetId, mappedCardId, next, variant)}
-            onClose={() => {
-              setCatalogCard(null)
-              setScannedCondition(null)
-            }}
-          />
-        )
-      })()}
+      {catalogCard &&
+        (() => {
+          const mappedSetId = HUNT_TO_COLLECTION_SET[catalogCard.set.id] ?? catalogCard.set.id
+          const mappedCardId =
+            HUNT_TO_COLLECTION_SET[catalogCard.set.id] && cardsBySet[mappedSetId]
+              ? (cardsBySet[mappedSetId].find((c) => c.number === catalogCard.number)?.id ??
+                catalogCard.cardId)
+              : catalogCard.cardId
+          const variant: CardVariant = /reverse/i.test(catalogCard.printing) ? 'reverse' : 'normal'
+          return (
+            <CatalogCardSheet
+              card={catalogCard}
+              highlightedCondition={scannedCondition}
+              collectionStatus={getStatus(mappedSetId, mappedCardId, variant)}
+              collectionVariantLabel={variant === 'reverse' ? 'Reverse' : 'Normale'}
+              onSetCollectionStatus={(next) => setStatus(mappedSetId, mappedCardId, next, variant)}
+              onClose={() => {
+                setCatalogCard(null)
+                setScannedCondition(null)
+              }}
+            />
+          )
+        })()}
 
-      {detailCard && (() => {
-        const detailPop =
-          populationBySet[detailCard.setId] ??
-          (detailCard.setId === activeSet?.id ? populationFile : null)
-        return (
-          <CardDetailSheet
-            card={detailCard}
-            onClose={() => {
-              setDetailCard(null)
-              setScannedCondition(null)
-              // Ouverte depuis Pépites : on y revient en fermant la fiche.
-              if (returnTab) {
-                setTab(returnTab)
-                setReturnTab(null)
-                window.scrollTo({ top: returnScroll.current })
+      {detailCard &&
+        (() => {
+          const detailPop =
+            populationBySet[detailCard.setId] ??
+            (detailCard.setId === activeSet?.id ? populationFile : null)
+          return (
+            <CardDetailSheet
+              card={detailCard}
+              onClose={() => {
+                setDetailCard(null)
+                setScannedCondition(null)
+                // Ouverte depuis Pépites : on y revient en fermant la fiche.
+                if (returnTab) {
+                  setTab(returnTab)
+                  setReturnTab(null)
+                  window.scrollTo({ top: returnScroll.current })
+                }
+              }}
+              normalStatus={getStatus(detailCard.setId, detailCard.id, 'normal')}
+              reverseStatus={
+                detailCard.hasReverse
+                  ? getStatus(detailCard.setId, detailCard.id, 'reverse')
+                  : 'missing'
               }
-            }}
-            normalStatus={getStatus(detailCard.setId, detailCard.id, 'normal')}
-            reverseStatus={
-              detailCard.hasReverse ? getStatus(detailCard.setId, detailCard.id, 'reverse') : 'missing'
-            }
-            onSetStatus={(variant, next) => setStatus(detailCard.setId, detailCard.id, next, variant)}
-            population={detailPop?.cards[detailCard.id]?.printings ?? null}
-            rank={
-              detailCard.setId === activeSet?.id
-                ? (populationRank.rankById.get(detailCard.id) ?? null)
-                : null
-            }
-            comparableCount={
-              detailCard.setId === activeSet?.id ? populationRank.comparable : 0
-            }
-            sourceUrl={detailPop?.source ?? null}
-            sourceName={detailPop?.sourceName ?? 'CardPrice'}
-            censusDate={latestCensusDate(detailPop)}
-            frenchSourceUrl={detailPop?.frenchSource ?? null}
-            frenchSourceName={detailPop?.frenchSourceName ?? null}
-            frenchCensusDate={detailPop?.frenchFetchedAt ?? null}
-            potential={potentialByCardId.get(detailCard.id) ?? null}
-            scannedCondition={scannedCondition}
-            listActions={
-              <AddToListMenu
-                lists={customLists.lists}
-                setId={detailCard.setId}
-                cardId={detailCard.id}
-                createList={customLists.createList}
-                addCard={customLists.addCard}
-                removeCard={customLists.removeCard}
-              />
-            }
-          />
-        )
-      })()}
+              onSetStatus={(variant, next) =>
+                setStatus(detailCard.setId, detailCard.id, next, variant)
+              }
+              population={detailPop?.cards[detailCard.id]?.printings ?? null}
+              rank={
+                detailCard.setId === activeSet?.id
+                  ? (populationRank.rankById.get(detailCard.id) ?? null)
+                  : null
+              }
+              comparableCount={detailCard.setId === activeSet?.id ? populationRank.comparable : 0}
+              sourceUrl={detailPop?.source ?? null}
+              sourceName={detailPop?.sourceName ?? 'CardPrice'}
+              censusDate={latestCensusDate(detailPop)}
+              frenchSourceUrl={detailPop?.frenchSource ?? null}
+              frenchSourceName={detailPop?.frenchSourceName ?? null}
+              frenchCensusDate={detailPop?.frenchFetchedAt ?? null}
+              potential={potentialByCardId.get(detailCard.id) ?? null}
+              scannedCondition={scannedCondition}
+              listActions={
+                <AddToListMenu
+                  lists={customLists.lists}
+                  setId={detailCard.setId}
+                  cardId={detailCard.id}
+                  createList={customLists.createList}
+                  addCard={customLists.addCard}
+                  removeCard={customLists.removeCard}
+                />
+              }
+            />
+          )
+        })()}
 
       {showScrollTop && (
         <button
@@ -1478,8 +1486,8 @@ export default function App() {
         <PokedocLogo compact onClick={goHome} />
         <p>
           POKEDOC — ta collection sur toutes les séries, tes listes d’achat, et le scan pour
-          reconnaître une carte. Côtes Cardmarket (prix européens) quand elles sont disponibles, sinon TCGPlayer converties en euros. Données
-          sauvegardées dans ton navigateur.
+          reconnaître une carte. Côtes Cardmarket (prix européens) quand elles sont disponibles,
+          sinon TCGPlayer converties en euros. Données sauvegardées dans ton navigateur.
         </p>
       </footer>
     </div>

@@ -8,13 +8,11 @@ import {
 } from 'react'
 import { matchesSearchText } from '../utils/frenchNames'
 import { buildPokemonSuggestions } from '../utils/pokemonSuggest'
-import {
-  buildPokemonSuggestionsFromIndex,
-  type HuntSearchEntry,
-} from '../utils/huntSearchIndex'
+import { buildPokemonSuggestionsFromIndex, type HuntSearchEntry } from '../utils/huntSearchIndex'
 import { SERIES_ORDER, seriesLabel, type PsaHuntData } from '../utils/psaHunt'
 import type { CollectionSetInfo } from '../utils/collectionSets'
 import { SearchSuggest } from './SearchSuggest'
+import { NavIcon } from './NavIcon'
 
 interface Props {
   sets: CollectionSetInfo[]
@@ -182,11 +180,11 @@ export function CollectionMenu({
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={handleTrigger}
+        title="Collection"
       >
-        <span>Collection</span>
-        {isCollectionActive && pillLabel && (
-          <span className="tab-series-pill">{pillLabel}</span>
-        )}
+        <NavIcon name="collection" />
+        <span className="tab-label">Collection</span>
+        {isCollectionActive && pillLabel && <span className="tab-series-pill">{pillLabel}</span>}
         <span className={open ? 'nav-caret open' : 'nav-caret'} aria-hidden="true">
           ▾
         </span>

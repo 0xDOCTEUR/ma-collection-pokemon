@@ -7636,3 +7636,259 @@ button.rank-row:hover {
 .subtab.active .tab-value {
   color: #0b0f15;
 }
+
+/* ---------- Menu : barre latérale repliable (ordi) / barre du bas (téléphone) ---------- */
+.nav-icon {
+  flex-shrink: 0;
+}
+
+.site-top-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.nav-collapse-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.nav-collapse-btn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@media (min-width: 900px) {
+  .app {
+    --nav-w: 236px;
+    width: min(1200px, calc(100vw - var(--nav-w) - 3rem));
+    margin-left: calc(var(--nav-w) + max(1.25rem, (100vw - var(--nav-w) - 1200px) / 2));
+    margin-right: 0;
+    transition: margin-left 0.2s ease;
+  }
+
+  .app:has(.site-top.is-collapsed) {
+    --nav-w: 68px;
+  }
+
+  .site-top {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--nav-w);
+    margin: 0;
+    padding: 1rem 0.7rem;
+    border-radius: 0;
+    border: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+    background: rgba(9, 13, 19, 0.97);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 1.1rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    transition: width 0.2s ease;
+  }
+
+  .nav-collapse-btn {
+    display: inline-flex;
+  }
+
+  .tabs {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0.3rem;
+    flex: 0 0 auto;
+  }
+
+  .tabs > .tab,
+  .nav-dropdown,
+  .nav-dropdown > .tab {
+    width: 100%;
+  }
+
+  .tabs .tab {
+    justify-content: flex-start;
+    gap: 0.7rem;
+    border-radius: 12px;
+    padding: 0.62rem 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  .nav-drop-trigger .nav-caret {
+    margin-left: auto;
+    transform: rotate(-90deg);
+  }
+
+  .nav-drop-trigger .tab-series-pill {
+    max-width: 6.5rem;
+  }
+
+  /* Le choix de série s'ouvre à droite de la barre. */
+  .nav-submenu {
+    position: fixed;
+    top: 1rem;
+    left: calc(var(--nav-w) + 0.5rem);
+  }
+
+  .subtabs {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+    margin: 0.1rem 0 0.35rem 1.35rem;
+    padding-left: 0.6rem;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .subtabs .subtab {
+    justify-content: space-between;
+    border: 0;
+    background: transparent;
+    border-radius: 9px;
+    padding: 0.42rem 0.6rem;
+    font-size: 0.88rem;
+  }
+
+  .subtabs .subtab:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .subtabs .subtab.active {
+    background: rgba(240, 194, 75, 0.14);
+    color: #f0c24b;
+  }
+
+  .subtabs .subtab.active .tab-value {
+    color: #f0c24b;
+  }
+
+  /* Replié : icônes seules. */
+  .site-top.is-collapsed {
+    padding: 1rem 0.55rem;
+  }
+
+  .site-top.is-collapsed .site-top-head {
+    flex-direction: column;
+  }
+
+  .site-top.is-collapsed .pokedoc-word,
+  .site-top.is-collapsed .tab-label,
+  .site-top.is-collapsed .tab-series-pill,
+  .site-top.is-collapsed .nav-caret,
+  .site-top.is-collapsed .subtabs {
+    display: none;
+  }
+
+  .site-top.is-collapsed .tabs .tab {
+    justify-content: center;
+    padding: 0.62rem 0;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .app {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .site-top {
+    position: relative;
+    top: 0;
+    margin-bottom: 0.75rem;
+  }
+
+  .tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 80;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    width: 100%;
+    padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
+    background: rgba(9, 13, 19, 0.97);
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .tabs .tab,
+  .nav-dropdown > .tab {
+    flex-direction: column;
+    gap: 0.2rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.4rem 0.2rem;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    box-shadow: none;
+  }
+
+  .tabs .tab.active {
+    background: rgba(230, 57, 70, 0.16);
+    color: #ff6b76;
+  }
+
+  .tab-scan:not(.active) {
+    border-color: transparent;
+  }
+
+  .nav-drop-trigger .tab-series-pill,
+  .nav-drop-trigger .nav-caret {
+    display: none;
+  }
+
+  .nav-dropdown {
+    position: static;
+  }
+
+  .nav-submenu {
+    top: auto;
+    bottom: calc(4.6rem + env(safe-area-inset-bottom));
+    max-height: calc(100vh - 7rem);
+  }
+
+  /* Sous-sections : une fine ligne en haut de l'écran. */
+  .subtabs {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 79;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0.4rem 0.6rem;
+    background: rgba(9, 13, 19, 0.96);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .subtabs .subtab {
+    padding: 0.3rem 0.75rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .app:has(.site-top .subtabs) {
+    padding-top: 3rem;
+  }
+
+  .scroll-top-btn {
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
