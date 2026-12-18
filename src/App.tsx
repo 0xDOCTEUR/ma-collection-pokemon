@@ -3,6 +3,7 @@ import { euroValue, fetchPopulation, fetchSetCards } from './api/pokemon'
 import { BackupPanel } from './components/BackupPanel'
 import { CardDetailSheet } from './components/CardDetailSheet'
 import { SeriesBrowser } from './components/SeriesBrowser'
+import { PokemonBrowser } from './components/PokemonBrowser'
 import { CustomLists } from './components/CustomLists'
 import { ExportPanel } from './components/ExportPanel'
 import { GlobalEstimate } from './components/GlobalEstimate'
@@ -109,6 +110,7 @@ function readInitialTab(): AppTab {
       savedTab === 'accueil' ||
       savedTab === 'collection' ||
       savedTab === 'series' ||
+      savedTab === 'pokemon' ||
       savedTab === 'scan' ||
       savedTab === 'estimation' ||
       savedTab === 'listes' ||
@@ -925,6 +927,15 @@ export default function App() {
             </button>
             <button
               type="button"
+              className={tab === 'pokemon' ? 'tab active tab-pokemon' : 'tab tab-pokemon'}
+              onClick={() => setTab('pokemon')}
+              title="Pokémon"
+            >
+              <NavIcon name="pokemon" />
+              <span className="tab-label">Pokémon</span>
+            </button>
+            <button
+              type="button"
               className={tab === 'estimation' ? 'tab active tab-binder' : 'tab tab-binder'}
               onClick={() => setTab('estimation')}
               title="Classeur"
@@ -991,7 +1002,14 @@ export default function App() {
           </button>
         </header>
 
-        {tab === 'series' ? (
+        {tab === 'pokemon' ? (
+          <PokemonBrowser
+            onOpenPokemon={(name) => {
+              searchPokemonEverywhere(name)
+              window.scrollTo({ top: 0 })
+            }}
+          />
+        ) : tab === 'series' ? (
           <SeriesBrowser
             sets={allCollectionSets}
             ownedCountBySet={ownedCountBySet}

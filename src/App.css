@@ -7817,7 +7817,7 @@ button.rank-row:hover {
     bottom: 0;
     z-index: 70;
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(8, 1fr);
     gap: 0;
     width: 100%;
     padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
@@ -8193,4 +8193,75 @@ button.rank-row:hover {
 .series-tile:has(.no-logo) .series-name,
 .series-tile:has(.series-logo:not(:has(img))) .series-name {
   display: none;
+}
+
+/* ---------- Page Pokémon ---------- */
+.series-blocs a.is-on {
+  color: #0b0f15;
+  background: #f0c24b;
+  border-color: #f0c24b;
+}
+
+.poke-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 0.6rem;
+}
+
+.poke-tile {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 0.6rem 0.4rem 0.7rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.poke-tile:hover {
+  border-color: rgba(240, 194, 75, 0.5);
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-2px);
+}
+
+.poke-sprite {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.08), transparent 70%);
+}
+
+.poke-sprite img {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+
+.poke-name {
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-align: center;
+  line-height: 1.2;
+}
+
+@media (max-width: 560px) {
+  .poke-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.45rem;
+  }
+
+  .poke-sprite,
+  .poke-sprite img {
+    width: 64px;
+    height: 64px;
+  }
 }

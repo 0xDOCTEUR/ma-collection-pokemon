@@ -38,6 +38,7 @@ export type AppTab =
   | 'accueil'
   | 'collection'
   | 'series'
+  | 'pokemon'
   | 'scan'
   | 'estimation'
   | 'listes'
