@@ -30,6 +30,7 @@ import { SETS, type AppTab } from './sets'
 import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from './types'
 import { matchesSearchText } from './utils/frenchNames'
 import { correctSearchQuery } from './utils/generations'
+import { loadFrPrices, withFrPrices, type FrPriceLookup } from './utils/frPrices'
 import { FRENCH_SETS } from './utils/frenchSets'
 import { fetchTcgdexFrenchSet, type TcgdexFrenchCardInfo } from './utils/frenchSets'
 import { findHuntSetIds, getHuntSearchIndex } from './utils/huntSearchIndex'
@@ -155,6 +156,9 @@ function readDensity(): CollectionDensity {
   }
   return 'normal'
 }
+
+/** Cartes avec prix Cardmarket du jour, par série (voir allCardsBySet). */
+const PRICED_SETS = new Map<string, { src: PokemonCard[]; lookup: FrPriceLookup; out: PokemonCard[] }>()
 
 /** Cartes déjà construites par série (voir allCardsBySet). */
 const BUILT_SETS = new Map<string, { hunt: unknown; fr: unknown; cards: PokemonCard[] }>()
@@ -381,7 +385,19 @@ export default function App() {
 
   // Cartes déjà construites par série : on ne les refait que si le catalogue ou
   // les noms FR de cette série changent (avant : toutes les séries à chaque lettre tapée).
-  const allCardsBySet = useMemo(() => {
+  // Prix Cardmarket du jour (cartes françaises) : appliqués à toutes les séries.
+  const [frPrices, setFrPrices] = useState<FrPriceLookup | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    void loadFrPrices().then((lookup) => {
+      if (!cancelled && lookup) setFrPrices(lookup)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const allCardsBySetRaw = useMemo(() => {
     const next: Record<string, PokemonCard[]> = { ...cardsBySet }
     if (!hunt) return next
     const cache = BUILT_SETS
@@ -401,6 +417,22 @@ export default function App() {
     }
     return next
   }, [cardsBySet, hunt, trackedSets, tcgdexFrBySet])
+
+  const allCardsBySet = useMemo(() => {
+    if (!frPrices) return allCardsBySetRaw
+    const next: Record<string, PokemonCard[]> = {}
+    for (const [setId, list] of Object.entries(allCardsBySetRaw)) {
+      const hit = PRICED_SETS.get(setId)
+      if (hit && hit.src === list && hit.lookup === frPrices) {
+        next[setId] = hit.out
+        continue
+      }
+      const out = withFrPrices(list, frPrices)
+      PRICED_SETS.set(setId, { src: list, lookup: frPrices, out })
+      next[setId] = out
+    }
+    return next
+  }, [allCardsBySetRaw, frPrices])
 
   const cards = activeSet ? (allCardsBySet[activeSet.id] ?? []) : []
 
