@@ -878,18 +878,66 @@ export function normalizeCardNumberKey(value: string): string {
   return `${match[1]}${Number.parseInt(match[2], 10)}`
 }
 
-function tokenMatchesHay(token: string, hay: string, hayTokens: string[]): boolean {
+function tokenMatchesHay(token: string, hay: string, hayNumberKeys: string[]): boolean {
   if (!token) return false
   if (hay.includes(token)) return true
   const normalized = normalizeCardNumberKey(token)
   if (normalized && normalized !== token) {
-    if (hayTokens.some((part) => normalizeCardNumberKey(part) === normalized)) return true
+    if (hayNumberKeys.some((key) => key === normalized)) return true
     // « 082 » doit aussi trouver « sm82 »
-    if (/^\d+$/.test(normalized) && hayTokens.some((part) => normalizeCardNumberKey(part).endsWith(normalized))) {
+    if (/^\d+$/.test(normalized) && hayNumberKeys.some((key) => key.endsWith(normalized))) {
       return true
     }
   }
   return false
+}
+
+/**
+ * Texte de carte déjà préparé pour la recherche. Mis en cache : sans ça,
+ * chaque lettre tapée renormalisait des dizaines de milliers de textes.
+ */
+interface PreparedHay {
+  hay: string
+  compact: string
+  numberKeys: string[]
+}
+
+const HAY_CACHE = new Map<string, PreparedHay>()
+const HAY_CACHE_MAX = 120_000
+
+function prepareHay(haystack: string): PreparedHay {
+  let entry = HAY_CACHE.get(haystack)
+  if (entry) return entry
+  const hay = searchKey(haystack)
+  entry = {
+    hay,
+    compact: hay.replace(/ /g, ''),
+    numberKeys: hay
+      .split(' ')
+      .filter(Boolean)
+      .map((part) => normalizeCardNumberKey(part)),
+  }
+  if (HAY_CACHE.size >= HAY_CACHE_MAX) HAY_CACHE.clear()
+  HAY_CACHE.set(haystack, entry)
+  return entry
+}
+
+interface PreparedQuery {
+  needles: Array<{ n: string; compact: string }>
+  tokens: string[]
+}
+
+let lastQuery: { query: string; prepared: PreparedQuery } | null = null
+
+function prepareQuery(query: string): PreparedQuery {
+  if (lastQuery?.query === query) return lastQuery.prepared
+  const needles = searchNeedles(query)
+    .map((needle) => searchKey(needle))
+    .filter(Boolean)
+    .map((n) => ({ n, compact: n.replace(/ /g, '') }))
+  const prepared = { needles, tokens: searchKey(query).split(' ').filter(Boolean) }
+  lastQuery = { query, prepared }
+  return prepared
 }
 
 /** Le texte tapé, plus le nom anglais si un nom français a été reconnu. */
@@ -923,27 +971,21 @@ export function searchNeedles(query: string): string[] {
 
 /** Vrai si le texte (nom, numéro, série…) correspond à la recherche tapée. */
 export function matchesSearchText(haystack: string, query: string): boolean {
-  const needles = searchNeedles(query)
-  if (needles.length === 0) return true
-  const hay = searchKey(haystack)
+  const q = prepareQuery(query)
+  if (q.needles.length === 0) return searchNeedles(query).length === 0
+  const { hay, compact, numberKeys } = prepareHay(haystack)
   if (!hay) return false
-  const hayCompact = hay.replace(/ /g, '')
-  const hayTokens = hay.split(' ').filter(Boolean)
   if (
-    needles.some((needle) => {
-      const n = searchKey(needle)
-      if (!n) return false
+    q.needles.some(({ n, compact: nCompact }) => {
       if (hay.includes(n)) return true
-      const nCompact = n.replace(/ /g, '')
-      if (nCompact && hayCompact.includes(nCompact)) return true
-      return tokenMatchesHay(n, hay, hayTokens)
+      if (nCompact && compact.includes(nCompact)) return true
+      return tokenMatchesHay(n, hay, numberKeys)
     })
   ) {
     return true
   }
   // « Lugia Brillant SM82 » doit coller même si le texte source a
   // « Lugia Brillant Shining Lugia SM82 » (mots présents, pas forcément collés).
-  const tokens = searchKey(query).split(' ').filter(Boolean)
-  if (tokens.length === 0) return false
-  return tokens.every((token) => tokenMatchesHay(token, hay, hayTokens))
+  if (q.tokens.length === 0) return false
+  return q.tokens.every((token) => tokenMatchesHay(token, hay, numberKeys))
 }

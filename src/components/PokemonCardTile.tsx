@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { formatPrice } from '../api/pokemon'
 import type { CardStatus, CardVariant, PokemonCard } from '../types'
 import { PotentialStamp } from './PotentialStamp'
@@ -68,7 +68,7 @@ function PopulationLine({ printings }: { printings: PsaPrinting[] | null }) {
   )
 }
 
-export function PokemonCardTile({
+function TileInner({
   card,
   normalStatus,
   reverseStatus,
@@ -184,5 +184,55 @@ export function PokemonCardTile({
         </div>
       </div>
     </article>
+  )
+}
+
+function samePopulation(a: PsaPrinting[] | null, b: PsaPrinting[] | null): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  return a.length === 0 && b.length === 0
+}
+
+function listsOf(node: ReactNode): unknown {
+  return (node as ReactElement<{ lists?: unknown }> | null | undefined)?.props?.lists
+}
+
+/** Ne redessine une carte que si ce qu'elle affiche a changé (fluidité de la recherche). */
+const MemoTile = memo(
+  TileInner,
+  (a, b) =>
+    a.card === b.card &&
+    a.normalStatus === b.normalStatus &&
+    a.reverseStatus === b.reverseStatus &&
+    a.setLabel === b.setLabel &&
+    a.potential === b.potential &&
+    Boolean(a.onOpenSet) === Boolean(b.onOpenSet) &&
+    samePopulation(a.population, b.population) &&
+    listsOf(a.listActions) === listsOf(b.listActions),
+)
+
+export function PokemonCardTile(props: Props) {
+  // Les fonctions changent à chaque rendu de la page : on passe des versions
+  // stables qui appellent toujours la dernière, pour que la mémoïsation tienne.
+  const latest = useRef(props)
+  useLayoutEffect(() => {
+    latest.current = props
+  })
+  const stable = useMemo(
+    () => ({
+      onSetStatus: (variant: CardVariant, status: CardStatus) =>
+        latest.current.onSetStatus(variant, status),
+      onOpenDetail: () => latest.current.onOpenDetail(),
+      onOpenSet: () => latest.current.onOpenSet?.(),
+    }),
+    [],
+  )
+  return (
+    <MemoTile
+      {...props}
+      onSetStatus={stable.onSetStatus}
+      onOpenDetail={stable.onOpenDetail}
+      onOpenSet={props.onOpenSet ? stable.onOpenSet : undefined}
+    />
   )
 }

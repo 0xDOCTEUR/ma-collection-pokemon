@@ -153,6 +153,9 @@ function readDensity(): CollectionDensity {
   return 'normal'
 }
 
+/** Cartes déjà construites par série (voir allCardsBySet). */
+const BUILT_SETS = new Map<string, { hunt: unknown; fr: unknown; cards: PokemonCard[] }>()
+
 export default function App() {
   const [tab, setTab] = useState<AppTab>(() => readInitialTab())
   const [selectedSetId, setSelectedSetId] = useState<string | 'all'>(() => readInitialSetFilter())
@@ -354,14 +357,25 @@ export default function App() {
     return allCollectionSets.filter((s) => needed.has(s.id))
   }, [allCollectionSets, collections, customLists.lists, activeSet, globalSearchSetIds])
 
+  // Cartes déjà construites par série : on ne les refait que si le catalogue ou
+  // les noms FR de cette série changent (avant : toutes les séries à chaque lettre tapée).
   const allCardsBySet = useMemo(() => {
     const next: Record<string, PokemonCard[]> = { ...cardsBySet }
     if (!hunt) return next
+    const cache = BUILT_SETS
     for (const set of trackedSets) {
       if (set.featured) continue
       // Toujours reconstruire avec les données FR TCGdex dès qu’elles arrivent
       // (sinon on garderait les noms/images anglais du 1er passage).
-      next[set.id] = buildCatalogSetCards(set.id, hunt, tcgdexFrBySet[set.id])
+      const fr = tcgdexFrBySet[set.id]
+      const hit = cache.get(set.id)
+      if (hit && hit.hunt === hunt && hit.fr === fr) {
+        next[set.id] = hit.cards
+        continue
+      }
+      const built = buildCatalogSetCards(set.id, hunt, fr)
+      cache.set(set.id, { hunt, fr, cards: built })
+      next[set.id] = built
     }
     return next
   }, [cardsBySet, hunt, trackedSets, tcgdexFrBySet])

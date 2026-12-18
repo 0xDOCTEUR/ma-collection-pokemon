@@ -22,7 +22,7 @@
   background: rgba(10, 14, 20, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(16px);
+  /* Pas de flou d'arrière-plan : le fond est presque opaque et le flou coûte à chaque défilement. */
 }
 
 .pokedoc-logo {
@@ -1871,6 +1871,9 @@ textarea:focus {
     border-color 0.25s ease,
     box-shadow 0.25s ease;
   animation: rise 0.5s ease both;
+  /* Les cartes hors écran ne sont ni mises en page ni peintes : défilement et recherche plus fluides. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
 }
 
 .tile:hover {

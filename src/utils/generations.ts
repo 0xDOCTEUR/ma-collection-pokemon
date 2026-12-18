@@ -131,8 +131,19 @@ const PREFIX_TO_SUFFIX_FR: [RegExp, string][] = [
   [/^Radiant\s+/i, ' Radieux'],
 ]
 
-/** Nom de carte du catalogue (souvent anglais) → affichage français. */
+const FRENCH_NAME_CACHE = new Map<string, string>()
+
+/** Nom de carte du catalogue (souvent anglais) → affichage français (mis en cache). */
 export function frenchCardName(name: string): string {
+  const cached = FRENCH_NAME_CACHE.get(name)
+  if (cached !== undefined) return cached
+  const out = computeFrenchCardName(name)
+  if (FRENCH_NAME_CACHE.size > 80_000) FRENCH_NAME_CACHE.clear()
+  FRENCH_NAME_CACHE.set(name, out)
+  return out
+}
+
+function computeFrenchCardName(name: string): string {
   const trimmed = name.trim()
   const exactTrainer = TRAINER_EXACT_FR[trimmed.toLowerCase()]
   if (exactTrainer) return exactTrainer
