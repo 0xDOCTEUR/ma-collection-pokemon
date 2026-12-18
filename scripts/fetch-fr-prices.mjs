@@ -113,6 +113,15 @@ async function main() {
     }),
   )
   console.log(`fr-prices.json écrit en ${Math.round((Date.now() - started) / 1000)} s`)
+  // Contrôle rapide dans le journal : les plus chères et quelques repères.
+  const top = [...rows].sort((a, b) => (b[4] ?? 0) - (a[4] ?? 0)).slice(0, 15)
+  for (const r of top) {
+    console.log(`  ${r[4]} € (moy. 30 j ${r[5]} €) · ${r[1]} #${r[3]} · ${sets[r[2]]?.name}`)
+  }
+  for (const id of ['sv03.5-199', 'sv03.5-006', 'swsh7-215', 'base1-4']) {
+    const r = rows.find((x) => x[0] === id)
+    if (r) console.log(`  repère ${id} : ${r[4]} € (moy. 30 j ${r[5]} €, bas ${r[6]} €) · ${r[1]}`)
+  }
 }
 
 main().catch((error) => {

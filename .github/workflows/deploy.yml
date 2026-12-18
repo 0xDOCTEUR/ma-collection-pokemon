@@ -45,13 +45,6 @@ jobs:
         run: npm run fr-prices
         continue-on-error: true
         timeout-minutes: 25
-      # Copie téléchargeable du relevé (contrôle des prix).
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('public/data/fr-prices.json') != ''
-        with:
-          name: fr-prices
-          path: public/data/fr-prices.json
-          retention-days: 3
       - run: npm run build
         env:
           BASE_PATH: /ma-collection-pokemon/
