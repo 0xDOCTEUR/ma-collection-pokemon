@@ -1,4 +1,4 @@
-import { frenchCardImageUrl, frenchSetName } from './frenchSets'
+import { FRENCH_SETS, frenchCardImageUrl, frenchSetName } from './frenchSets'
 import { printingLabel } from './population'
 import { rarityFromPrinting, rarityLabel } from './rarity'
 
@@ -402,6 +402,11 @@ export function huntImageUrl(
 
 /** Image de secours (CardPrice) si la carte précise n’a pas encore de visuel français sur TCGdex. */
 export function huntFallbackImageUrl(card: PsaHuntCard): string | null {
+  if (card.set.language === 'fr') {
+    // Carte du recensement français : image CardPrice de la version anglaise.
+    const alias = FRENCH_PSA_ALIAS.get(card.set.id)
+    return alias ? cardImageUrl(`${alias}-${card.number}`) : null
+  }
   return cardImageUrl(card.cardId)
 }
 
@@ -492,4 +497,31 @@ export function onCardImageError(img: HTMLImageElement, extraFallback?: string |
     return
   }
   img.style.visibility = 'hidden'
+}
+
+let TCGDEX_TO_HUNT: Map<string, string> | null = null
+
+/**
+ * Carte française TCGdex sans image (ni FR ni EN) : image CardPrice de la même
+ * carte anglaise, retrouvée par la série (identifiant TCGdex ou nom français).
+ */
+export function tcgdexCardFallbackImage(
+  tcgdexSetId: string,
+  setName: string,
+  localId: string,
+): string | null {
+  if (!TCGDEX_TO_HUNT) {
+    TCGDEX_TO_HUNT = new Map()
+    for (const [huntId, meta] of Object.entries(FRENCH_SETS)) {
+      if (meta.tcgdexId && !TCGDEX_TO_HUNT.has(`id:${meta.tcgdexId}`)) {
+        TCGDEX_TO_HUNT.set(`id:${meta.tcgdexId}`, huntId)
+      }
+      if (meta.name && !TCGDEX_TO_HUNT.has(`name:${meta.name}`)) {
+        TCGDEX_TO_HUNT.set(`name:${meta.name}`, huntId)
+      }
+    }
+  }
+  const huntId = TCGDEX_TO_HUNT.get(`name:${setName}`) ?? TCGDEX_TO_HUNT.get(`id:${tcgdexSetId}`)
+  if (!huntId || !localId) return null
+  return cardImageUrl(`${huntId}-${localId.replace(/^0+(?=\d)/, '')}`)
 }

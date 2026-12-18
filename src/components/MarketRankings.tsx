@@ -4,6 +4,7 @@ import {
   catalogSetName,
   huntFallbackImageUrl,
   onCardImageError,
+  tcgdexCardFallbackImage,
   huntImageUrl,
   USD_TO_EUR,
   type PsaHuntCard,
@@ -143,6 +144,7 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
         id: row[0],
         name: row[1],
         set: fr.file!.sets[row[2]]?.name ?? '',
+        setId: fr.file!.sets[row[2]]?.id ?? '',
         number: row[3],
         eur: (row[4] ?? row[5])!,
         avg30: row[5],
@@ -304,12 +306,21 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
               >
                 <span className="rank-n">{i + 1}</span>
                 <span className="rank-img">
-                  {row.image ? (
+                  {row.image || tcgdexCardFallbackImage(row.setId, row.set, row.number) ? (
                     <img
-                      src={`${row.image}/low.webp`}
+                      src={
+                        row.image
+                          ? `${row.image}/low.webp`
+                          : (tcgdexCardFallbackImage(row.setId, row.set, row.number) ?? '')
+                      }
                       alt=""
                       loading="lazy"
-                      onError={(e) => onCardImageError(e.currentTarget)}
+                      onError={(e) =>
+                        onCardImageError(
+                          e.currentTarget,
+                          tcgdexCardFallbackImage(row.setId, row.set, row.number),
+                        )
+                      }
                     />
                   ) : null}
                 </span>

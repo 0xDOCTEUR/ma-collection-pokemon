@@ -177,6 +177,8 @@ export default function App() {
   const [detailCard, setDetailCard] = useState<PokemonCard | null>(null)
   /** Carte à ouvrir dès que sa série est chargée (venue d'un classement). */
   const [pendingDetail, setPendingDetail] = useState<{ setId: string; number: string } | null>(null)
+  const [returnTab, setReturnTab] = useState<AppTab | null>(null)
+  const returnScroll = useRef(0)
   const [catalogCard, setCatalogCard] = useState<PsaHuntCard | null>(null)
   const [scannedCondition, setScannedCondition] = useState<LooseConditionId | null>(null)
   const [populationBySet, setPopulationBySet] = useState<Record<string, PopulationFile | null>>({})
@@ -411,6 +413,8 @@ export default function App() {
           candidate.id === tcgdexSetId || FRENCH_SETS[candidate.id]?.tcgdexId === tcgdexSetId,
       )
       if (!set) return
+      returnScroll.current = window.scrollY
+      setReturnTab(tab)
       setCatalogCard(null)
       setQuery('')
       setSelectedSetId(set.id)
@@ -418,7 +422,7 @@ export default function App() {
       setPendingDetail({ setId: set.id, number: localId })
       window.scrollTo({ top: 0 })
     },
-    [allCollectionSets],
+    [allCollectionSets, tab],
   )
 
   useEffect(() => {
@@ -1354,6 +1358,12 @@ export default function App() {
             onClose={() => {
               setDetailCard(null)
               setScannedCondition(null)
+              // Ouverte depuis Pépites : on y revient en fermant la fiche.
+              if (returnTab) {
+                setTab(returnTab)
+                setReturnTab(null)
+                window.scrollTo({ top: returnScroll.current })
+              }
             }}
             normalStatus={getStatus(detailCard.setId, detailCard.id, 'normal')}
             reverseStatus={
