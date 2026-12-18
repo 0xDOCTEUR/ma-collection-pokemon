@@ -27,7 +27,7 @@ export function pokemonSearchName(name: string): string {
   return name
     .replace(/\s*[◇☆★δ]\s*/g, ' ')
     .replace(
-      /\s+(ex|EX|GX|V|VMAX|VSTAR|V-UNION|LV\.?\s*X|LÉGENDE|LEGEND|BREAK|Prime|Star|δ).*$/u,
+      /[\s-]+(ex|EX|GX|V|VMAX|VSTAR|V-UNION|LV\.?\s*X|LÉGENDE|LEGEND|BREAK|Prime|Star|δ).*$/u,
       '',
     )
     .replace(/\s*\(.*\)\s*$/, '')

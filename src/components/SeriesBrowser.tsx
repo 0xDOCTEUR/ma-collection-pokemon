@@ -1,0 +1,234 @@
+import { useMemo, useState } from 'react'
+import { matchesSearchText } from '../utils/frenchNames'
+import { SERIES_ORDER, seriesLabel } from '../utils/psaHunt'
+import type { CollectionSetInfo } from '../utils/collectionSets'
+import { SearchField } from './SearchField'
+import { pokemonSearchName } from './NavLinks'
+import { buildPokemonSuggestionsFromIndex, type HuntSearchEntry } from '../utils/huntSearchIndex'
+import { frenchCardName } from '../utils/generations'
+
+/**
+ * Page « Séries » : toutes les extensions en grille, avec leur logo, rangées par bloc
+ * (Méga-Évolution, Écarlate et Violet…). Remplace le long menu déroulant.
+ */
+
+type View = 'mine' | 'intl' | 'ja'
+
+interface Props {
+  sets: CollectionSetInfo[]
+  ownedCountBySet: Record<string, number>
+  activeSetId: string | null
+  onPick: (setId: string | 'all') => void
+  onSearchPokemon: (name: string) => void
+  huntSearchIndex?: HuntSearchEntry[]
+}
+
+function blocId(series: string): string {
+  return `bloc-${series.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+}
+
+export function SeriesBrowser({
+  sets,
+  ownedCountBySet,
+  activeSetId,
+  onPick,
+  onSearchPokemon,
+  huntSearchIndex,
+}: Props) {
+  const hasMine = useMemo(
+    () => sets.some((s) => s.featured || (ownedCountBySet[s.id] ?? 0) > 0),
+    [sets, ownedCountBySet],
+  )
+  const [view, setView] = useState<View>('intl')
+  const [query, setQuery] = useState('')
+
+  const groups = useMemo(() => {
+    const q = query.trim()
+    const filtered = sets.filter((set) => {
+      if (q) return matchesSearchText(set.searchText, q)
+      if (view === 'mine') return set.featured || (ownedCountBySet[set.id] ?? 0) > 0
+      return view === 'ja' ? set.language === 'ja' : set.language !== 'ja'
+    })
+    const map = new Map<string, CollectionSetInfo[]>()
+    for (const set of filtered) {
+      const bucket = map.get(set.series) ?? []
+      bucket.push(set)
+      map.set(set.series, bucket)
+    }
+    return [...map.keys()]
+      .sort((a, b) => {
+        const ia = SERIES_ORDER.indexOf(a)
+        const ib = SERIES_ORDER.indexOf(b)
+        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib)
+      })
+      .map((series) => ({ series, label: seriesLabel(series), items: map.get(series) ?? [] }))
+  }, [sets, query, view, ownedCountBySet])
+
+  const total = groups.reduce((n, g) => n + g.items.length, 0)
+  const q = query.trim()
+
+  // Pokémon correspondant à la saisie (« dracau » → Dracaufeu) : un clic montre toutes ses cartes.
+  const pokemonMatches = useMemo(() => {
+    if (q.length < 2 || !huntSearchIndex) return []
+    const seen = new Set<string>()
+    const out: string[] = []
+    for (const item of buildPokemonSuggestionsFromIndex(huntSearchIndex, q, 60)) {
+      const base = frenchCardName(item.name).split(/\s+-\s+|\s*[[(]|\s+&/)[0]
+      const name = pokemonSearchName(base).replace(/\s+(G|C|FB|GL|M|E4|4|Lv\.?\s*\d+)$/i, '')
+      const key = name.toLowerCase()
+      if (name.length < 2 || seen.has(key)) continue
+      seen.add(key)
+      out.push(name)
+      if (out.length >= 6) break
+    }
+    return out
+  }, [q, huntSearchIndex])
+
+  return (
+    <section className="series-page">
+      <header className="series-head">
+        <div>
+          <p className="eyebrow">Collection</p>
+          <h2>Séries</h2>
+          <p className="muted">
+            Choisis une série pour voir ses cartes et cocher celles que tu as.
+          </p>
+        </div>
+        <button type="button" className="btn ghost" onClick={() => onPick('all')}>
+          Chercher dans toutes les séries
+        </button>
+      </header>
+
+      <div className="series-toolbar">
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder="Nom de série ou de Pokémon (151, Évolutions, Mewtwo…)"
+          aria-label="Chercher une série"
+        />
+        {!q ? (
+          <div className="bubbles-seg" role="tablist" aria-label="Séries affichées">
+            {hasMine ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'mine'}
+                className={view === 'mine' ? 'is-on' : undefined}
+                onClick={() => setView('mine')}
+              >
+                Mes séries
+              </button>
+            ) : null}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'intl'}
+              className={view === 'intl' ? 'is-on' : undefined}
+              onClick={() => setView('intl')}
+            >
+              Français / anglais
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'ja'}
+              className={view === 'ja' ? 'is-on' : undefined}
+              onClick={() => setView('ja')}
+            >
+              Japon
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      {groups.length > 1 && !q ? (
+        <nav className="series-blocs" aria-label="Aller au bloc">
+          {groups.map((g) => (
+            <a
+              key={g.series}
+              href={`#${blocId(g.series)}`}
+              onClick={(e) => {
+                e.preventDefault()
+                document.getElementById(blocId(g.series))?.scrollIntoView({ behavior: 'smooth' })
+              }}
+            >
+              {g.label}
+            </a>
+          ))}
+        </nav>
+      ) : null}
+
+      {q.length >= 2 ? (
+        <div className="series-poke-row">
+          {pokemonMatches.map((name) => (
+            <button
+              key={name}
+              type="button"
+              className="series-poke-search"
+              onClick={() => onSearchPokemon(name)}
+            >
+              Toutes les cartes {name} →
+            </button>
+          ))}
+          {pokemonMatches.length === 0 ? (
+            <button type="button" className="series-poke-search" onClick={() => onSearchPokemon(q)}>
+              Chercher « {q} » dans toutes les cartes →
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {total === 0 && pokemonMatches.length === 0 ? (
+        <p className="state-msg">Aucune série ne correspond.</p>
+      ) : null}
+
+      {groups.map((g) => (
+        <section key={g.series} className="series-bloc" id={blocId(g.series)}>
+          <h3>
+            {g.label} <small>{g.items.length}</small>
+          </h3>
+          <div className="series-grid">
+            {g.items.map((set) => {
+              const owned = ownedCountBySet[set.id] ?? 0
+              return (
+                <button
+                  key={set.id}
+                  type="button"
+                  className={set.id === activeSetId ? 'series-tile is-active' : 'series-tile'}
+                  onClick={() => onPick(set.id)}
+                >
+                  <span className="series-logo">
+                    {set.logo ? (
+                      <img
+                        src={set.logo}
+                        alt=""
+                        loading="lazy"
+                        onError={(e) => {
+                          const img = e.currentTarget
+                          if (set.logoFallback && img.dataset.fb !== '1') {
+                            img.dataset.fb = '1'
+                            img.src = set.logoFallback
+                          } else {
+                            img.style.display = 'none'
+                            img.parentElement?.classList.add('no-logo')
+                          }
+                        }}
+                      />
+                    ) : null}
+                    <span className="series-logo-text">{set.name}</span>
+                  </span>
+                  <span className="series-name">{set.name}</span>
+                  <span className="series-meta">
+                    {set.language === 'ja' ? 'JP' : set.language === 'fr' ? 'FR' : 'EN'}
+                    {set.cardCount ? ` · ${set.cardCount} cartes` : ''}
+                    {owned > 0 ? <b> · {owned} à toi</b> : null}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      ))}
+    </section>
+  )
+}

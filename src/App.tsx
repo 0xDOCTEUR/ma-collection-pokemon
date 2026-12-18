@@ -2,7 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { euroValue, fetchPopulation, fetchSetCards } from './api/pokemon'
 import { BackupPanel } from './components/BackupPanel'
 import { CardDetailSheet } from './components/CardDetailSheet'
-import { CollectionMenu } from './components/CollectionMenu'
+import { SeriesBrowser } from './components/SeriesBrowser'
 import { CustomLists } from './components/CustomLists'
 import { ExportPanel } from './components/ExportPanel'
 import { GlobalEstimate } from './components/GlobalEstimate'
@@ -108,6 +108,7 @@ function readInitialTab(): AppTab {
     if (
       savedTab === 'accueil' ||
       savedTab === 'collection' ||
+      savedTab === 'series' ||
       savedTab === 'scan' ||
       savedTab === 'estimation' ||
       savedTab === 'listes' ||
@@ -902,21 +903,26 @@ export default function App() {
             <PokedocLogo onClick={goHome} />
           </div>
           <nav className="tabs" aria-label="Navigation">
-            <CollectionMenu
-              sets={allCollectionSets}
-              activeSetId={activeSet?.id ?? null}
-              selectedSetId={selectedSetId}
-              isCollectionActive={tab === 'collection'}
-              ownedCountBySet={ownedCountBySet}
-              hunt={hunt}
-              huntSearchIndex={huntSearchIndex}
-              onOpenCollection={() => setTab('collection')}
-              onSelectSet={(setId) => {
-                setSelectedSetId(setId)
-                setTab('collection')
-              }}
-              onSearchPokemon={searchPokemonEverywhere}
-            />
+            <button
+              type="button"
+              className={
+                tab === 'series' || tab === 'collection'
+                  ? 'tab active nav-drop-trigger'
+                  : 'tab nav-drop-trigger'
+              }
+              onClick={() => setTab('series')}
+              title="Séries"
+            >
+              <NavIcon name="collection" />
+              <span className="tab-label">Séries</span>
+              {tab === 'collection' ? (
+                <span className="tab-series-pill">
+                  {selectedSetId === 'all'
+                    ? 'Toutes'
+                    : (activeSet?.shortName ?? activeSet?.name ?? '')}
+                </span>
+              ) : null}
+            </button>
             <button
               type="button"
               className={tab === 'estimation' ? 'tab active tab-binder' : 'tab tab-binder'}
@@ -985,9 +991,28 @@ export default function App() {
           </button>
         </header>
 
-        {tab === 'accueil' ? (
+        {tab === 'series' ? (
+          <SeriesBrowser
+            sets={allCollectionSets}
+            ownedCountBySet={ownedCountBySet}
+            activeSetId={activeSet?.id ?? null}
+            onPick={(setId) => {
+              setQuery('')
+              setFilter('all')
+              setRarity('all')
+              setSelectedSetId(setId)
+              setTab('collection')
+              window.scrollTo({ top: 0 })
+            }}
+            huntSearchIndex={huntSearchIndex}
+            onSearchPokemon={(name) => {
+              searchPokemonEverywhere(name)
+              window.scrollTo({ top: 0 })
+            }}
+          />
+        ) : tab === 'accueil' ? (
           <HomePage
-            onOpenCollection={() => setTab('collection')}
+            onOpenCollection={() => setTab('series')}
             onOpenScan={() => setTab('scan')}
             onOpenLists={() => setTab('listes')}
             onOpenEstimate={() => setTab('estimation')}
