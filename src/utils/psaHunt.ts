@@ -342,6 +342,16 @@ function setKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
+/** Noms qui ne se correspondent pas d'une langue à l'autre : série anglaise choisie à la main. */
+const FRENCH_PSA_MANUAL: Record<string, string> = {
+  'Set de base': 'base1',
+  Expedition: 'ecard1',
+  Rocket: 'base5',
+  'Heartgold & Soulsilver Triumphant': 'hgss4',
+  'Svp FR-SV Black Star Promo': 'svp',
+  'Black Star Promo': 'basep',
+}
+
 /** Relie chaque série PSA française à la série anglaise de même nom. */
 function linkFrenchPsaSets(sets: Array<{ id: string; name: string; language: string }>): void {
   const english = new Map<string, string>()
@@ -350,6 +360,11 @@ function linkFrenchPsaSets(sets: Array<{ id: string; name: string; language: str
   }
   for (const set of sets) {
     if (set.language !== 'fr') continue
+    const manual = FRENCH_PSA_MANUAL[set.name]
+    if (manual) {
+      FRENCH_PSA_ALIAS.set(set.id, manual)
+      continue
+    }
     const names = [set.name]
     const coded = set.name.match(/^\w+ FR-(.*)$/)
     if (coded?.[1]) names.push(coded[1])
