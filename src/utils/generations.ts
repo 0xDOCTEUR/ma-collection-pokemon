@@ -250,3 +250,26 @@ export function pokemonOptions(generation: number | null): PokemonOption[] {
   const allowed = new Set((NAMES_BY_GEN[generation] ?? []).map((name) => name.replace(/ /g, '')))
   return all.filter((option) => allowed.has(option.phrase.replace(/ /g, '')))
 }
+
+/** Nom de carte français → anglais (pour chercher sur des sites anglais). */
+export function englishCardName(name: string): string {
+  let out = ` ${normalizeCardName(name)} `
+  const entries = Object.entries(FRENCH_NAMES)
+    .map(([fr, en]) => [normalizeCardName(fr), normalizeCardName(en)] as const)
+    .filter(([fr]) => fr.length > 0)
+    .sort((a, b) => b[0].length - a[0].length)
+  for (const [fr, en] of entries) {
+    if (out.includes(` ${fr} `)) out = out.split(` ${fr} `).join(` ${en} `)
+  }
+  return out.trim()
+}
+
+/** Lien vers Better Pop (populations détaillées), recherche pré-remplie. */
+export function betterPopUrl(englishName: string): string {
+  const q = normalizeCardName(englishName)
+    .replace(/\bex\b/g, 'ex')
+    .split(' ')
+    .filter(Boolean)
+    .join('+')
+  return `https://better-pop.com/app/?q=${encodeURIComponent(q).replace(/%2B/g, '+')}&lang=all&sort=g10&dir=desc&view=table`
+}

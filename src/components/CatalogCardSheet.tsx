@@ -6,7 +6,7 @@ import {
   normalizeCardNum,
   type TcgdexFrenchCardInfo,
 } from '../utils/frenchSets'
-import { frenchCardName } from '../utils/generations'
+import { frenchCardName, betterPopUrl } from '../utils/generations'
 import { formatCount, formatGemRate, type PsaPrinting } from '../utils/population'
 import {
   cardPageUrl,
@@ -316,6 +316,14 @@ export function CatalogCardSheet({
                   Ouvrir la fiche source
                 </a>
               </p>
+              <a
+                className="pop-betterpop"
+                href={betterPopUrl(card.name)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Population détaillée sur Better Pop ↗
+              </a>
             </section>
           </div>
         </div>

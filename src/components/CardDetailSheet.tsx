@@ -1,3 +1,4 @@
+import { betterPopUrl, englishCardName } from '../utils/generations'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import {
   fetchCardmarketLive,
@@ -332,6 +333,7 @@ export function CardDetailSheet({
             <AdvicePrices card={card} stats={stats} highlightedCondition={scannedCondition} />
 
             <PopulationBlock
+              cardName={card.name}
               printings={population}
               rank={rank}
               comparableCount={comparableCount}
@@ -361,6 +363,7 @@ export function CardDetailSheet({
 }
 
 function PopulationBlock({
+  cardName,
   printings,
   rank,
   comparableCount,
@@ -372,6 +375,7 @@ function PopulationBlock({
   frenchCensusDate,
   potential,
 }: {
+  cardName: string
   printings: PsaPrinting[] | null
   rank: number | null
   comparableCount: number
@@ -405,6 +409,15 @@ function PopulationBlock({
           </p>
         )}
       </div>
+
+      <a
+        className="pop-betterpop"
+        href={betterPopUrl(englishCardName(cardName))}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Population détaillée sur Better Pop ↗
+      </a>
 
       {rows.length === 0 ? (
         <p className="pop-note">Pas encore de chiffre PSA pour cette carte.</p>

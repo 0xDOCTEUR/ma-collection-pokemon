@@ -7424,3 +7424,22 @@ button.tile-set-label.is-link:hover {
   font-size: 0.78rem;
   color: var(--muted);
 }
+
+.pop-betterpop {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: fit-content;
+  margin: 0.2rem 0 0.6rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 99px;
+  border: 1px solid rgba(61, 214, 198, 0.45);
+  color: #3dd6c6;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pop-betterpop:hover {
+  background: rgba(61, 214, 198, 0.1);
+}
