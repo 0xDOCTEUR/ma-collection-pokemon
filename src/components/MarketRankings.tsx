@@ -27,6 +27,8 @@ const LANGS: Array<{ id: Lang; label: string }> = [
 ]
 
 const LIMIT = 60
+/** Une seule série : on montre toute la série (ou presque). */
+const SET_LIMIT = 400
 
 function money(value: number): string {
   return value.toLocaleString('fr-FR', {
@@ -111,6 +113,8 @@ function useFrPrices(enabled: boolean): { file: FrPricesFile | null; missing: bo
  */
 export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
   const [lang, setLang] = useState<Lang>('fr')
+  /** '' = toutes les séries ; sinon l'identifiant de la série choisie. */
+  const [setFilter, setSetFilter] = useState('')
   const [wantedSort, setWantedSort] = useState<WantedSort>('graded')
   const [priceSort, setPriceSort] = useState<PriceSort>('raw')
   const activity = useActivity(mode === 'wanted' && wantedSort === 'traded')
@@ -130,6 +134,7 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
     }
     return fr.file.cards
       .filter((row) => (row[4] ?? row[5] ?? 0) > 0)
+      .filter((row) => !setFilter || fr.file!.sets[row[2]]?.id === setFilter)
       .filter((row) => (row[4] ?? 0) < 50 || (sameprice.get(`${row[2]}|${row[4]}`) ?? 0) < 3)
       .map((row) => ({
         id: row[0],
@@ -141,8 +146,8 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
         image: row[8],
       }))
       .sort((a, b) => b.eur - a.eur)
-      .slice(0, LIMIT)
-  }, [frExpensive, fr.file])
+      .slice(0, setFilter ? SET_LIMIT : LIMIT)
+  }, [frExpensive, fr.file, setFilter])
   const tradedUnavailable = mode === 'wanted' && wantedSort === 'traded' && effectiveLang === 'fr'
 
   const rows = useMemo(() => {
@@ -151,6 +156,7 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
     const list: Array<{ card: PsaHuntCard; value: number }> = []
     for (const card of hunt.cards) {
       if (card.set.language !== effectiveLang) continue
+      if (setFilter && card.set.id !== setFilter) continue
       if (/reverse/i.test(card.printing)) continue
       const key = `${card.cardId}|${card.printing}`
       if (seen.has(key)) continue
@@ -168,8 +174,26 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
       list.push({ card, value })
     }
     list.sort((a, b) => b.value - a.value)
-    return list.slice(0, LIMIT)
-  }, [hunt, effectiveLang, mode, priceSort, wantedSort, activity])
+    return list.slice(0, setFilter ? SET_LIMIT : LIMIT)
+  }, [hunt, effectiveLang, mode, priceSort, wantedSort, activity, setFilter])
+
+  // Séries proposées dans le menu, pour la langue choisie.
+  const setOptions = useMemo(() => {
+    if (frExpensive) {
+      return (fr.file?.sets ?? [])
+        .map((set) => ({ id: set.id, label: set.name }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+    }
+    const seen = new Map<string, string>()
+    for (const set of hunt?.sets ?? []) {
+      if (set.language === effectiveLang && !seen.has(set.id)) {
+        seen.set(set.id, catalogSetName(set))
+      }
+    }
+    return [...seen]
+      .map(([id, label]) => ({ id, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+  }, [frExpensive, fr.file, hunt, effectiveLang])
 
   const valueLabel =
     mode === 'expensive'
@@ -204,12 +228,26 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
               key={l.id}
               type="button"
               className={effectiveLang === l.id ? 'is-on' : undefined}
-              onClick={() => setLang(l.id)}
+              onClick={() => {
+                setLang(l.id)
+                setSetFilter('')
+              }}
             >
               {l.label}
             </button>
           ))}
         </div>
+        <label className="bubbles-select">
+          Série
+          <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+            <option value="">Toutes les séries (classement global)</option>
+            {setOptions.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
         {frExpensive ? null : mode === 'expensive' ? (
           <div className="bubbles-seg" role="group" aria-label="Prix">
             <button

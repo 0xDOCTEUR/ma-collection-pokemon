@@ -54,6 +54,7 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
   const [lang, setLang] = useState<Lang>('all')
   const [sort, setSort] = useState<Sort>('multiple')
   const [feeText, setFeeText] = useState('25')
+  const [setFilter, setSetFilter] = useState('')
   const fee = readFee(feeText)
 
   const rows = useMemo(() => {
@@ -71,6 +72,7 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
     for (const card of hunt.cards) {
       if (card.set.language === 'fr') continue
       if (lang !== 'all' && card.set.language !== lang) continue
+      if (setFilter && card.set.id !== setFilter) continue
       if (/reverse/i.test(card.printing)) continue
       if (card.rawUsd == null || card.psa10Usd == null) continue
       if (card.total < MIN_GRADED) continue
@@ -96,7 +98,20 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
           : y.multiple - x.multiple,
     )
     return list
-  }, [hunt, band, lang, sort, minMultiple, fee])
+  }, [hunt, band, lang, sort, minMultiple, fee, setFilter])
+
+  const setOptions = useMemo(() => {
+    const seen = new Map<string, string>()
+    for (const set of hunt?.sets ?? []) {
+      if (set.language === 'fr') continue
+      if (lang !== 'all' && set.language !== lang) continue
+      if (!seen.has(set.id))
+        seen.set(set.id, `${catalogSetName(set)}${set.language === 'ja' ? ' (JP)' : ''}`)
+    }
+    return [...seen]
+      .map(([id, label]) => ({ id, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+  }, [hunt, lang])
 
   const shown = rows.slice(0, 90)
 
@@ -135,10 +150,27 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
         </div>
         <label className="bubbles-select">
           Langue
-          <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+          <select
+            value={lang}
+            onChange={(e) => {
+              setLang(e.target.value as Lang)
+              setSetFilter('')
+            }}
+          >
             <option value="all">Anglais + japonais</option>
             <option value="en">Anglais</option>
             <option value="ja">Japonais</option>
+          </select>
+        </label>
+        <label className="bubbles-select">
+          Série
+          <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+            <option value="">Toutes les séries</option>
+            {setOptions.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="bubbles-select">

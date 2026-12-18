@@ -76,6 +76,7 @@ export function Pepites({ hunt, onOpenCard }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [band, setBand] = useState<Band>('all')
   const [sort, setSort] = useState<Sort>('rise')
+  const [setFilter, setSetFilter] = useState('')
   const [mode, setMode] = useState<PepiteMode>(() => {
     try {
       const saved = localStorage.getItem('pokedoc-pepites-mode')
@@ -133,11 +134,26 @@ export function Pepites({ hunt, onOpenCard }: Props) {
       }))
       .filter((row): row is typeof row & { card: PsaHuntCard } => Boolean(row.card))
       .filter((row) => test(row.eur))
+      .filter((row) => !setFilter || row.card.set.id === setFilter)
     rows.sort((a, b) =>
       sort === 'price' ? b.eur - a.eur : sort === 'activity' ? b.moves - a.moves : b.rise - a.rise,
     )
     return rows
-  }, [file, cardById, band, sort])
+  }, [file, cardById, band, sort, setFilter])
+
+  // Séries présentes parmi les pépites du jour.
+  const setOptions = useMemo(() => {
+    const seen = new Map<string, string>()
+    for (const [cardId] of file?.pepites ?? []) {
+      const set = cardById.get(cardId)?.set
+      if (set && !seen.has(set.id)) {
+        seen.set(set.id, `${catalogSetName(set)}${set.language === 'ja' ? ' (JP)' : ''}`)
+      }
+    }
+    return [...seen]
+      .map(([id, label]) => ({ id, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+  }, [file, cardById])
 
   return (
     <section className="pepites-page">
@@ -188,6 +204,17 @@ export function Pepites({ hunt, onOpenCard }: Props) {
                 </button>
               ))}
             </div>
+            <label className="bubbles-select">
+              Série
+              <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+                <option value="">Toutes les séries</option>
+                {setOptions.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="bubbles-select">
               Trier
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
