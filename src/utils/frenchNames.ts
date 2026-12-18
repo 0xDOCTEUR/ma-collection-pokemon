@@ -989,3 +989,4 @@ export function matchesSearchText(haystack: string, query: string): boolean {
   if (q.tokens.length === 0) return false
   return q.tokens.every((token) => tokenMatchesHay(token, hay, numberKeys))
 }
+

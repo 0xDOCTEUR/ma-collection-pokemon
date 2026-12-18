@@ -18,6 +18,8 @@ interface Props {
   mode: Mode
   hunt: PsaHuntData | null
   onOpenCard: (card: PsaHuntCard) => void
+  /** Ouvre une carte française (identifiant TCGdex) dans la Collection. */
+  onOpenFrenchCard?: (tcgdexCardId: string, localId: string) => void
 }
 
 const LANGS: Array<{ id: Lang; label: string }> = [
@@ -111,7 +113,7 @@ function useFrPrices(enabled: boolean): { file: FrPricesFile | null; missing: bo
  * Classements : cartes les plus recherchées (les plus envoyées chez PSA, ou
  * les plus échangées ce mois) et les plus chères, par langue.
  */
-export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
+export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Props) {
   const [lang, setLang] = useState<Lang>('fr')
   /** '' = toutes les séries ; sinon l'identifiant de la série choisie. */
   const [setFilter, setSetFilter] = useState('')
@@ -214,9 +216,9 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
           </>
         ) : (
           <>
-            Mesure de la demande : les cartes que les collectionneurs envoient le plus chez PSA (on
-            ne fait noter que ce qui est recherché), ou celles dont le prix bouge le plus souvent ce
-            mois-ci, signe de ventes fréquentes.
+            Mesure de la demande : les cartes que les collectionneurs envoient le plus chez PSA. On
+            ne paie la notation que pour les cartes qu’on veut garder ou revendre : c’est le
+            meilleur indicateur public de ce qui est recherché.
           </>
         )}
       </p>
@@ -274,13 +276,7 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
             >
               Plus envoyées chez PSA
             </button>
-            <button
-              type="button"
-              className={wantedSort === 'traded' ? 'is-on' : undefined}
-              onClick={() => setWantedSort('traded')}
-            >
-              Plus échangées (30 j)
-            </button>
+
           </div>
         )}
       </div>
@@ -301,7 +297,11 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
         <ol className="rank-list">
           {frRows.map((row, i) => (
             <li key={row.id}>
-              <div className="rank-row">
+              <button
+                type="button"
+                className="rank-row"
+                onClick={() => onOpenFrenchCard?.(row.id, row.number)}
+              >
                 <span className="rank-n">{i + 1}</span>
                 <span className="rank-img">
                   {row.image ? (
@@ -327,7 +327,7 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
                     {row.avg30 != null ? `moy. 30 j ${money(row.avg30)}` : 'tendance Cardmarket'}
                   </small>
                 </span>
-              </div>
+              </button>
             </li>
           ))}
         </ol>
@@ -344,7 +344,6 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
 
       <ol className="rank-list" hidden={frExpensive}>
         {rows.map(({ card, value }, i) => {
-          const french = card.set.language === 'fr'
           const img = huntImageUrl(card, 'low')
           const content = (
             <>
@@ -383,13 +382,9 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
           )
           return (
             <li key={`${card.cardId}-${card.printing}`}>
-              {french ? (
-                <div className="rank-row">{content}</div>
-              ) : (
-                <button type="button" className="rank-row" onClick={() => onOpenCard(card)}>
-                  {content}
-                </button>
-              )}
+              <button type="button" className="rank-row" onClick={() => onOpenCard(card)}>
+                {content}
+              </button>
             </li>
           )
         })}

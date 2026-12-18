@@ -29,6 +29,8 @@ import { parseListItemKey, useCustomLists } from './hooks/useCustomLists'
 import { SETS, type AppTab } from './sets'
 import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from './types'
 import { matchesSearchText } from './utils/frenchNames'
+import { correctSearchQuery } from './utils/generations'
+import { FRENCH_SETS } from './utils/frenchSets'
 import { fetchTcgdexFrenchSet, type TcgdexFrenchCardInfo } from './utils/frenchSets'
 import { findHuntSetIds, getHuntSearchIndex } from './utils/huntSearchIndex'
 import { sortRarities } from './utils/rarity'
@@ -173,6 +175,8 @@ export default function App() {
   const [openTool, setOpenTool] = useState<'quick' | 'export' | null>(null)
   const [showScrollTop, setShowScrollTop] = useState(false)
   const [detailCard, setDetailCard] = useState<PokemonCard | null>(null)
+  /** Carte à ouvrir dès que sa série est chargée (venue d'un classement). */
+  const [pendingDetail, setPendingDetail] = useState<{ setId: string; number: string } | null>(null)
   const [catalogCard, setCatalogCard] = useState<PsaHuntCard | null>(null)
   const [scannedCondition, setScannedCondition] = useState<LooseConditionId | null>(null)
   const [populationBySet, setPopulationBySet] = useState<Record<string, PopulationFile | null>>({})
@@ -309,10 +313,25 @@ export default function App() {
     return counts
   }, [collections])
 
-  const globalSearchSetIds = useMemo(() => {
-    if (!isAllSets || deferredQuery.trim().length < 2) return [] as string[]
-    return findHuntSetIds(huntSearchIndex, deferredQuery, 40)
+  // Recherche toutes séries ; si rien ne sort, on retente avec le nom de Pokémon
+  // le plus proche (« draucafeu » → « dracaufeu »).
+  const globalSearch = useMemo(() => {
+    const none = { ids: [] as string[], query: deferredQuery, corrected: null as string | null }
+    if (!isAllSets || deferredQuery.trim().length < 2) return none
+    const ids = findHuntSetIds(huntSearchIndex, deferredQuery, 40)
+    if (ids.length > 0) return { ids, query: deferredQuery, corrected: null }
+    // « 199/165 » : on trouve les séries par le numéro, le total sert ensuite à filtrer.
+    const numberOnly = deferredQuery.replace(/(\d+)\s*\/\s*\d+/, '$1')
+    if (numberOnly !== deferredQuery) {
+      const byNumber = findHuntSetIds(huntSearchIndex, numberOnly, 40)
+      if (byNumber.length) return { ids: byNumber, query: deferredQuery, corrected: null }
+    }
+    const corrected = correctSearchQuery(deferredQuery)
+    if (!corrected) return none
+    const fixedIds = findHuntSetIds(huntSearchIndex, corrected, 40)
+    return fixedIds.length ? { ids: fixedIds, query: corrected, corrected } : none
   }, [isAllSets, huntSearchIndex, deferredQuery])
+  const globalSearchSetIds = globalSearch.ids
 
   const tcgdexFrBySetRef = useRef(tcgdexFrBySet)
   tcgdexFrBySetRef.current = tcgdexFrBySet
@@ -382,6 +401,40 @@ export default function App() {
   }, [cardsBySet, hunt, trackedSets, tcgdexFrBySet])
 
   const cards = activeSet ? (allCardsBySet[activeSet.id] ?? []) : []
+
+  /** Ouvre une carte française (identifiant TCGdex, ex. sv03.5-199) dans la Collection. */
+  const openFrenchCard = useCallback(
+    (tcgdexCardId: string, localId: string) => {
+      const tcgdexSetId = tcgdexCardId.slice(0, tcgdexCardId.lastIndexOf('-'))
+      const set = allCollectionSets.find(
+        (candidate) =>
+          candidate.id === tcgdexSetId || FRENCH_SETS[candidate.id]?.tcgdexId === tcgdexSetId,
+      )
+      if (!set) return
+      setCatalogCard(null)
+      setQuery('')
+      setSelectedSetId(set.id)
+      setTab('collection')
+      setPendingDetail({ setId: set.id, number: localId })
+      window.scrollTo({ top: 0 })
+    },
+    [allCollectionSets],
+  )
+
+  useEffect(() => {
+    if (!pendingDetail) return
+    const list = allCardsBySet[pendingDetail.setId]
+    if (!list?.length) return
+    const wanted = pendingDetail.number.replace(/^0+(?=\d)/, '').toLowerCase()
+    const card = list.find(
+      (candidate) => candidate.number.replace(/^0+(?=\d)/, '').toLowerCase() === wanted,
+    )
+    setPendingDetail(null)
+    if (card) {
+      setScannedCondition(null)
+      setDetailCard(card)
+    }
+  }, [pendingDetail, allCardsBySet])
 
   const getActiveStatus = useCallback(
     (cardId: string, variant: CardVariant): CardStatus =>
@@ -465,7 +518,7 @@ export default function App() {
           if (
             !matchesSearchText(
               `${card.name} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity} ${set.name}`,
-              deferredQuery,
+              globalSearch.query,
             )
           ) {
             continue
@@ -504,6 +557,7 @@ export default function App() {
     deferredQuery,
     trackedSets,
     globalSearchSetIds,
+    globalSearch.query,
     allCardsBySet,
     getStatus,
     activeSet,
@@ -547,9 +601,11 @@ export default function App() {
     return total
   }, [trackedSets, allCardsBySet, getStatus])
 
-  const visible = useMemo(() => {
-    const q = deferredQuery.trim().toLowerCase()
-    let list = enriched.filter(({ card, normalStatus, reverseStatus }) => {
+  const visibleResult = useMemo(() => {
+    const baseQuery = isAllSets ? globalSearch.query : deferredQuery
+    const runFilter = (searchText: string) => {
+    const q = searchText.trim().toLowerCase()
+    return enriched.filter(({ card, normalStatus, reverseStatus }) => {
       if (filter === 'owned') {
         if (!(normalStatus === 'owned' || reverseStatus === 'owned')) return false
       } else if (filter === 'missing') {
@@ -566,9 +622,22 @@ export default function App() {
       if (!q) return true
       return matchesSearchText(
         `${card.name} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity}`,
-        deferredQuery,
+        searchText,
       )
     })
+    }
+    let list = runFilter(baseQuery)
+    let corrected: string | null = isAllSets ? globalSearch.corrected : null
+    if (!isAllSets && list.length === 0 && deferredQuery.trim().length >= 3) {
+      const fixed = correctSearchQuery(deferredQuery)
+      if (fixed) {
+        const retry = runFilter(fixed)
+        if (retry.length) {
+          list = retry
+          corrected = fixed
+        }
+      }
+    }
 
     const activePop = populationFile
     list = [...list].sort((a, b) => {
@@ -583,8 +652,19 @@ export default function App() {
       }
       return Number.parseInt(a.card.number, 10) - Number.parseInt(b.card.number, 10)
     })
-    return list
-  }, [enriched, deferredQuery, filter, rarity, sort, populationFile])
+    return { list, corrected }
+  }, [
+    enriched,
+    deferredQuery,
+    isAllSets,
+    globalSearch.query,
+    globalSearch.corrected,
+    filter,
+    rarity,
+    sort,
+    populationFile,
+  ])
+  const visible = visibleResult.list
 
   useEffect(() => {
     setFilter('all')
@@ -809,6 +889,7 @@ export default function App() {
             setScannedCondition(null)
             setCatalogCard(card)
           }}
+          onOpenFrenchCard={openFrenchCard}
         />
       ) : tab === 'pregrade' ? (
         <PreGradePage hunt={hunt} scanTargets={scanTargets} scanReady={!loading} />
@@ -1169,6 +1250,12 @@ export default function App() {
 
           {!loading && (isAllSets ? deferredQuery.trim().length >= 2 : cards.length > 0) && (
             <>
+              {visibleResult.corrected ? (
+                <p className="search-corrected">
+                  Aucun résultat pour « {deferredQuery.trim()} ». Résultats pour «{' '}
+                  <strong>{visibleResult.corrected}</strong> ».
+                </p>
+              ) : null}
               <p className="result-count">
                 {visible.length} carte{visible.length > 1 ? 's' : ''} affichée
                 {visible.length > 1 ? 's' : ''}

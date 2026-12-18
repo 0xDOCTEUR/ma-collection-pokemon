@@ -22,6 +22,7 @@ interface BubbleFile {
 interface Props {
   hunt: PsaHuntData | null
   onOpenCard: (card: PsaHuntCard) => void
+  onOpenFrenchCard?: (tcgdexCardId: string, localId: string) => void
 }
 
 type PepiteMode = 'rise' | 'grade' | 'wanted' | 'expensive'
@@ -33,7 +34,7 @@ const MODES: Array<{ id: PepiteMode; label: string }> = [
 ]
 
 type Band = 'all' | 'low' | 'mid' | 'high'
-type Sort = 'rise' | 'price' | 'activity'
+type Sort = 'rise' | 'price'
 
 const BANDS: Array<{ id: Band; label: string; test: (eur: number) => boolean }> = [
   { id: 'all', label: 'Tous les prix', test: () => true },
@@ -45,7 +46,6 @@ const BANDS: Array<{ id: Band; label: string; test: (eur: number) => boolean }> 
 const SORTS: Array<{ id: Sort; label: string }> = [
   { id: 'rise', label: 'Plus forte hausse' },
   { id: 'price', label: 'Prix' },
-  { id: 'activity', label: 'Plus échangées' },
 ]
 
 function money(value: number): string {
@@ -61,17 +61,12 @@ function formatDay(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('fr-FR')
 }
 
-function activityLabel(moves: number): string {
-  if (moves >= 18) return 'Très échangée'
-  if (moves >= 12) return 'Bien échangée'
-  return 'Échangée régulièrement'
-}
 
 /**
  * Pépites : cartes dont la hausse TIENT (plusieurs semaines, assez de ventes),
  * repérées dans l'historique des prix. Un mouvement repéré, pas une prédiction.
  */
-export function Pepites({ hunt, onOpenCard }: Props) {
+export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
   const [file, setFile] = useState<BubbleFile | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [band, setBand] = useState<Band>('all')
@@ -136,7 +131,7 @@ export function Pepites({ hunt, onOpenCard }: Props) {
       .filter((row) => test(row.eur))
       .filter((row) => !setFilter || row.card.set.id === setFilter)
     rows.sort((a, b) =>
-      sort === 'price' ? b.eur - a.eur : sort === 'activity' ? b.moves - a.moves : b.rise - a.rise,
+      sort === 'price' ? b.eur - a.eur : b.rise - a.rise,
     )
     return rows
   }, [file, cardById, band, sort, setFilter])
@@ -177,7 +172,13 @@ export function Pepites({ hunt, onOpenCard }: Props) {
       {mode === 'grade' ? (
         <GradingPicks hunt={hunt} onOpenCard={onOpenCard} />
       ) : mode === 'wanted' || mode === 'expensive' ? (
-        <MarketRankings key={mode} mode={mode} hunt={hunt} onOpenCard={onOpenCard} />
+        <MarketRankings
+          key={mode}
+          mode={mode}
+          hunt={hunt}
+          onOpenCard={onOpenCard}
+          onOpenFrenchCard={onOpenFrenchCard}
+        />
       ) : (
         <>
           <header className="pepites-head">
@@ -235,7 +236,7 @@ export function Pepites({ hunt, onOpenCard }: Props) {
           ) : null}
 
           <div className="pepites-grid">
-            {items.map(({ card, eur, rise, held, moves, baseEur }) => {
+            {items.map(({ card, eur, rise, held, baseEur }) => {
               const img = huntImageUrl(card, 'low')
               return (
                 <button
@@ -273,7 +274,6 @@ export function Pepites({ hunt, onOpenCard }: Props) {
                     </div>
                     <div className="pepite-tags">
                       <span>Tenu {held}/21 jours</span>
-                      <span>{activityLabel(moves)}</span>
                     </div>
                   </div>
                 </button>

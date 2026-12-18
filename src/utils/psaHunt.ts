@@ -333,6 +333,37 @@ export function cardImageUrl(cardId: string): string | null {
   return `https://api.cardprice.com/images/cards/${encodeURIComponent(cardId)}.png`
 }
 
+/** Série française du recensement PSA → série anglaise équivalente (pour les images). */
+const FRENCH_PSA_ALIAS = new Map<string, string>()
+
+const SERIES_PREFIX = /^(ex|platinum|black & white|diamond & pearl|heartgold soulsilver|xy|sun & moon|sword & shield|sv|scarlet & violet)\s+/i
+
+function setKey(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+/** Relie chaque série PSA française à la série anglaise de même nom. */
+function linkFrenchPsaSets(sets: Array<{ id: string; name: string; language: string }>): void {
+  const english = new Map<string, string>()
+  for (const set of sets) {
+    if (set.language === 'en' && !english.has(setKey(set.name))) english.set(setKey(set.name), set.id)
+  }
+  for (const set of sets) {
+    if (set.language !== 'fr') continue
+    const names = [set.name]
+    const coded = set.name.match(/^\w+ FR-(.*)$/)
+    if (coded?.[1]) names.push(coded[1])
+    for (const n of [...names]) names.push(n.replace(SERIES_PREFIX, ''))
+    for (const n of names) {
+      const id = english.get(setKey(n))
+      if (id) {
+        FRENCH_PSA_ALIAS.set(set.id, id)
+        break
+      }
+    }
+  }
+}
+
 /** Séries françaises du recensement PSA → dossier d'images TCGdex (français). */
 const PSA_FRENCH_TO_TCGDEX: Record<string, { path: string; pad: boolean }> = {
   french: { path: 'base/base1', pad: false },
@@ -356,6 +387,11 @@ export function huntImageUrl(
   if (psaFr && /^\d+$/.test(card.number)) {
     const localId = psaFr.pad ? card.number.padStart(3, '0') : String(Number(card.number))
     return `https://assets.tcgdex.net/fr/${psaFr.path}/${localId}/${quality}.webp`
+  }
+  if (card.set.language === 'fr') {
+    const alias = FRENCH_PSA_ALIAS.get(card.set.id)
+    if (alias) return frenchCardImageUrl(alias, card.number, quality)
+    return null
   }
   if (card.set.language !== 'ja') {
     const frUrl = frenchCardImageUrl(card.set.id, card.number, quality)
@@ -429,6 +465,7 @@ export function loadPsaHunt(): Promise<PsaHuntData> {
       data.frenchSource = french.source
       data.frenchSourceName = french.sourceName
       data.frenchFetchedAt = french.fetchedAt
+      linkFrenchPsaSets(data.sets)
       return data
     })
     .catch((error: unknown) => {

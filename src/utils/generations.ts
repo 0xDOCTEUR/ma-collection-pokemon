@@ -1,4 +1,4 @@
-import { FRENCH_NAMES } from './frenchNames'
+import { FRENCH_NAMES, searchKey } from './frenchNames'
 
 /** Nom anglais normalisé du Pokémon, rangé par génération. */
 export const GENERATION_OPTIONS = [
@@ -291,4 +291,83 @@ export function ebaySoldUrl(query: string, site: 'fr' | 'com' = 'fr'): string {
   const clean = query.replace(/[^\p{L}\p{N}\s'&-]/gu, ' ').trim().replace(/\s+/g, ' ')
   const q = encodeURIComponent(clean).replace(/%20/g, '+')
   return `https://www.ebay.${site}/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1&_sop=13`
+}
+
+/** Distance d'édition (avec inversion de deux lettres) bornée : arrête dès que > max. */
+function editDistance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1
+  const prev2 = new Array<number>(b.length + 1).fill(0)
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i += 1) {
+    const cur = new Array<number>(b.length + 1)
+    cur[0] = i
+    let rowMin = cur[0]
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      let v = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + cost)
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        v = Math.min(v, prev2[j - 2]! + 1)
+      }
+      cur[j] = v
+      if (v < rowMin) rowMin = v
+    }
+    if (rowMin > max) return max + 1
+    for (let j = 0; j <= b.length; j += 1) prev2[j] = prev[j]!
+    prev = cur
+  }
+  return prev[b.length]!
+}
+
+let VOCAB: string[] | null = null
+
+/** Noms de Pokémon connus (français et anglais), un mot chacun. */
+function vocabulary(): string[] {
+  if (VOCAB) return VOCAB
+  const words = new Set<string>()
+  for (const [fr, en] of Object.entries(FRENCH_NAMES)) {
+    for (const name of [fr, en]) {
+      const key = searchKey(name)
+      if (key && !key.includes(' ')) words.add(key)
+    }
+  }
+  // Noms identiques en français et en anglais (Pikachu, Mewtwo…).
+  for (const item of SPECIES) {
+    const key = searchKey(item.phrase)
+    if (key && !key.includes(' ')) words.add(key)
+  }
+  VOCAB = [...words]
+  return VOCAB
+}
+
+/**
+ * Recherche avec une faute de frappe : « draucafeu » → « dracaufeu ».
+ * Renvoie la requête corrigée, ou null si rien à corriger.
+ */
+export function correctSearchQuery(query: string): string | null {
+  const tokens = searchKey(query).split(' ').filter(Boolean)
+  if (tokens.length === 0) return null
+  const vocab = vocabulary()
+  let changed = false
+  const out = tokens.map((token) => {
+    if (token.length < 4 || /\d/.test(token)) return token
+    if (vocab.some((word) => word === token || word.startsWith(token))) return token
+    const max = token.length >= 7 ? 2 : 1
+    let best: string | null = null
+    let bestDist = max + 1
+    for (const word of vocab) {
+      // Un nom tapé en entier ou seulement son début (« dracau » pour « dracaufeu »).
+      const target = word.length > token.length + max ? word.slice(0, token.length) : word
+      const d = editDistance(token, target, max)
+      if (d < bestDist || (d === bestDist && best && word.length < best.length)) {
+        best = word
+        bestDist = d
+      }
+    }
+    if (best && bestDist <= max) {
+      changed = true
+      return best
+    }
+    return token
+  })
+  return changed ? out.join(' ') : null
 }
