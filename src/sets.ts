@@ -29,8 +29,9 @@ export const SETS: SetInfo[] = [
     shortName: 'Règne Delta',
     dataUrl: `${base}data/sets/me06.json`,
     populationUrl: `${base}data/population/me06.json`,
-    // Pas encore de logo officiel sur TCGdex : on affiche une carte du set
-    logo: 'https://assets.tcgdex.net/fr/me/me06/084/high.webp',
+    // Logo officiel (série sortie le 6 novembre 2026), sinon le logo anglais.
+    logo: 'https://assets.tcgdex.net/fr/me/me06/logo.webp',
+    logoFallback: 'https://assets.tcgdex.net/en/me/me06/logo.webp',
   },
 ]
 

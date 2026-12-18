@@ -42,7 +42,7 @@ export const FRENCH_SETS: Record<string, FrenchSetMeta> = {
   "swsh8": { tcgdexId: "swsh8", name: "Poing de Fusion", logo: "https://assets.tcgdex.net/fr/swsh/swsh8/logo.webp", assetBase: "https://assets.tcgdex.net/fr/swsh/swsh8" },
   "cel25": { tcgdexId: "cel25", name: "Célébrations", logo: "https://assets.tcgdex.net/fr/swsh/cel25/logo.webp", assetBase: "https://assets.tcgdex.net/fr/swsh/cel25" },
   "cel25c": { tcgdexId: "cel25cc", name: "Célébrations — Collection classique", logo: "https://images.pokemontcg.io/cel25c/logo.png", assetBase: "" },
-  "me55c": { tcgdexId: "cel25cc", name: "30ᵉ Anniversaire — Collection classique", logo: "https://images.pokemontcg.io/cel25c/logo.png", assetBase: "" },
+  "me55c": { tcgdexId: "30th-c", name: "30ᵉ Anniversaire — Collection classique", logo: "https://images.pokemontcg.io/cel25c/logo.png", assetBase: "" },
   "swsh7": { tcgdexId: "swsh7", name: "Évolution Céleste", logo: "https://assets.tcgdex.net/fr/swsh/swsh7/logo.webp", assetBase: "https://assets.tcgdex.net/fr/swsh/swsh7" },
   "swsh6": { tcgdexId: "swsh6", name: "Règne de Glace", logo: "https://assets.tcgdex.net/fr/swsh/swsh6/logo.webp", assetBase: "https://assets.tcgdex.net/fr/swsh/swsh6" },
   "swsh5": { tcgdexId: "swsh5", name: "Styles de combat", logo: "https://assets.tcgdex.net/fr/swsh/swsh5/logo.webp", assetBase: "https://assets.tcgdex.net/fr/swsh/swsh5" },
@@ -157,7 +157,7 @@ export const FRENCH_SETS: Record<string, FrenchSetMeta> = {
   "basep": { tcgdexId: "basep", name: "Promos Wizards", logo: "", assetBase: "" },
   "base2": { tcgdexId: "base2", name: "Jungle", logo: "https://assets.tcgdex.net/fr/base/base2/logo.webp", assetBase: "https://assets.tcgdex.net/fr/base/base2" },
   "base1": { tcgdexId: "base1", name: "Set de Base", logo: "https://images.pokemontcg.io/base1/logo.png", assetBase: "https://assets.tcgdex.net/fr/base/base1" },
-  "me55": { tcgdexId: "cel25", name: "30ᵉ Anniversaire", logo: "https://assets.tcgdex.net/fr/swsh/cel25/logo.webp", assetBase: "" },
+  "me55": { tcgdexId: "30th", name: "30ᵉ Anniversaire", logo: "https://assets.tcgdex.net/fr/swsh/cel25/logo.webp", assetBase: "" },
 }
 
 /** Sous-séries / galeries / IDs CardPrice qui réutilisent un logo connu. */
