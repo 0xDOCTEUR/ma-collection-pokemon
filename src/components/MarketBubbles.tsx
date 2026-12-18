@@ -40,6 +40,25 @@ interface Item {
   change: number
   /** Même nom qu'une autre bulle affichée (ex. Lugia LÉGENDE haut/bas) : on montre le numéro. */
   dup?: boolean
+  /** Bulle de série : `card` est alors la carte la plus chère de la série (pour l'image). */
+  series?: { setId: string; name: string; count: number }
+}
+
+/** Il faut assez de cartes suivies pour qu'une variation de série ait un sens. */
+const MIN_SERIES_CARDS = 8
+
+function itemKey(item: Item): string {
+  return item.series ? `set:${item.series.setId}` : item.card.cardId
+}
+
+function itemName(item: Item): string {
+  return item.series ? item.series.name : frenchCardName(item.card.name)
+}
+
+function itemSub(item: Item): string {
+  return item.series
+    ? `${item.series.count} cartes suivies`
+    : `${catalogSetName(item.card.set)} · ${item.card.number}`
 }
 
 interface Body {
@@ -96,6 +115,8 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
   const [band, setBand] = useState<Band>('mid')
   const [count, setCount] = useState(60)
   const [activeOnly, setActiveOnly] = useState(true)
+  const [view, setView] = useState<'cards' | 'series'>('cards')
+  const [seriesFilter, setSeriesFilter] = useState<{ id: string; name: string } | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -134,6 +155,7 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
       if (activeOnly && activity < MIN_ACTIVITY) continue
       const card = cardById.get(cardId)
       if (!card) continue
+      if (seriesFilter && card.set.id !== seriesFilter.id) continue
       out.push({ card, eur, change })
     }
     out.sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
@@ -142,23 +164,67 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
     for (const it of top) seen.set(it.card.name, (seen.get(it.card.name) ?? 0) + 1)
     for (const it of top) if ((seen.get(it.card.name) ?? 0) > 1) it.dup = true
     return top
-  }, [file, cardById, band, period, count, activeOnly])
+  }, [file, cardById, band, period, count, activeOnly, seriesFilter])
+
+  // Bulles par série : variation de la valeur totale des cartes suivies de la série
+  // (comme un indice : les cartes chères pèsent plus).
+  const seriesItems = useMemo<Item[]>(() => {
+    if (!file) return []
+    const groups = new Map<string, { now: number; before: number; count: number; top: Item }>()
+    for (const row of file.cards) {
+      const [cardId, eur, , , , activity] = row
+      const change = row[2 + period] as number | null
+      if (change == null || change <= -100 || eur <= 0) continue
+      if (activeOnly && activity < MIN_ACTIVITY) continue
+      const card = cardById.get(cardId)
+      if (!card) continue
+      const g = groups.get(card.set.id)
+      const before = eur / (1 + change / 100)
+      if (!g) groups.set(card.set.id, { now: eur, before, count: 1, top: { card, eur, change } })
+      else {
+        g.now += eur
+        g.before += before
+        g.count += 1
+        if (eur > g.top.eur) g.top = { card, eur, change }
+      }
+    }
+    const out: Item[] = []
+    for (const [setId, g] of groups) {
+      if (g.count < MIN_SERIES_CARDS || g.before <= 0) continue
+      out.push({
+        card: g.top.card,
+        eur: g.now,
+        change: (g.now / g.before - 1) * 100,
+        series: { setId, name: catalogSetName(g.top.card.set), count: g.count },
+      })
+    }
+    out.sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+    return out.slice(0, count)
+  }, [file, cardById, period, count, activeOnly])
+
+  const shown = view === 'series' ? seriesItems : items
+  const openItem = (item: Item) => {
+    if (item.series) {
+      setSeriesFilter({ id: item.series.setId, name: item.series.name })
+      setView('cards')
+    } else onOpenCard(item.card)
+  }
 
   const ups = useMemo(
     () =>
-      [...items]
+      [...shown]
         .filter((i) => i.change > 0)
         .sort((a, b) => b.change - a.change)
         .slice(0, 5),
-    [items],
+    [shown],
   )
   const downs = useMemo(
     () =>
-      [...items]
+      [...shown]
         .filter((i) => i.change < 0)
         .sort((a, b) => a.change - b.change)
         .slice(0, 5),
-    [items],
+    [shown],
   )
 
   const loading = !file && !loadError
@@ -170,13 +236,37 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
           <p className="eyebrow">Marché</p>
           <h2>Bulles du marché</h2>
           <p className="bubbles-sub">
-            Chaque bulle est une carte : plus elle est grosse, plus son prix a bougé. Vert = hausse,
-            rouge = baisse. Clique une bulle pour ouvrir sa fiche.
+            {view === 'series'
+              ? 'Chaque bulle est une série : plus elle est grosse, plus la valeur de ses cartes a bougé. Vert = hausse, rouge = baisse. Clique une série pour voir ses cartes.'
+              : 'Chaque bulle est une carte : plus elle est grosse, plus son prix a bougé. Vert = hausse, rouge = baisse. Clique une bulle pour ouvrir sa fiche.'}
           </p>
         </div>
       </header>
 
       <div className="bubbles-controls" role="group" aria-label="Filtres">
+        <div className="bubbles-seg" role="tablist" aria-label="Vue">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'cards'}
+            className={view === 'cards' ? 'is-on' : undefined}
+            onClick={() => setView('cards')}
+          >
+            Cartes
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'series'}
+            className={view === 'series' ? 'is-on' : undefined}
+            onClick={() => {
+              setView('series')
+              setSeriesFilter(null)
+            }}
+          >
+            Séries
+          </button>
+        </div>
         <div className="bubbles-seg" role="tablist" aria-label="Période">
           {PERIODS.map((p) => (
             <button
@@ -191,22 +281,24 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
             </button>
           ))}
         </div>
-        <div className="bubbles-seg" role="tablist" aria-label="Tranche de prix">
-          {BANDS.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              role="tab"
-              aria-selected={band === b.id}
-              className={band === b.id ? 'is-on' : undefined}
-              onClick={() => setBand(b.id)}
-            >
-              {b.label}
-            </button>
-          ))}
-        </div>
+        {view === 'cards' ? (
+          <div className="bubbles-seg" role="tablist" aria-label="Tranche de prix">
+            {BANDS.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                role="tab"
+                aria-selected={band === b.id}
+                className={band === b.id ? 'is-on' : undefined}
+                onClick={() => setBand(b.id)}
+              >
+                {b.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <label className="bubbles-select">
-          Cartes
+          {view === 'series' ? 'Séries' : 'Cartes'}
           <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
             {COUNTS.map((n) => (
               <option key={n} value={n}>
@@ -225,22 +317,30 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
         </label>
       </div>
 
+      {view === 'cards' && seriesFilter ? (
+        <p className="bubbles-filter">
+          Série : <strong>{seriesFilter.name}</strong>
+          <button type="button" onClick={() => setSeriesFilter(null)}>
+            Toutes les séries ✕
+          </button>
+        </p>
+      ) : null}
       {loading ? <p className="state-msg">Chargement des bulles…</p> : null}
       {loadError ? <p className="state-msg error">{loadError}</p> : null}
       {file && !hunt ? <p className="state-msg">Chargement du catalogue…</p> : null}
 
       {file && hunt ? (
-        items.length === 0 ? (
+        shown.length === 0 ? (
           <p className="state-msg">Aucune carte ne correspond à ces filtres.</p>
         ) : (
-          <BubbleCanvas items={items} onOpenCard={onOpenCard} />
+          <BubbleCanvas items={shown} onOpenItem={openItem} />
         )
       ) : null}
 
-      {file && hunt && items.length > 0 ? (
+      {file && hunt && shown.length > 0 ? (
         <div className="bubbles-movers">
-          <MoverList title="Plus fortes hausses" items={ups} onOpenCard={onOpenCard} />
-          <MoverList title="Plus fortes baisses" items={downs} onOpenCard={onOpenCard} />
+          <MoverList title="Plus fortes hausses" items={ups} onOpenItem={openItem} />
+          <MoverList title="Plus fortes baisses" items={downs} onOpenItem={openItem} />
         </div>
       ) : null}
 
@@ -261,11 +361,11 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
 function MoverList({
   title,
   items,
-  onOpenCard,
+  onOpenItem,
 }: {
   title: string
   items: Item[]
-  onOpenCard: (card: PsaHuntCard) => void
+  onOpenItem: (item: Item) => void
 }) {
   return (
     <div className="bubbles-list">
@@ -275,13 +375,11 @@ function MoverList({
       ) : (
         <ol>
           {items.map((item) => (
-            <li key={item.card.cardId}>
-              <button type="button" onClick={() => onOpenCard(item.card)}>
+            <li key={itemKey(item)}>
+              <button type="button" onClick={() => onOpenItem(item)}>
                 <span className="bubbles-list-name">
-                  {frenchCardName(item.card.name)}
-                  <small>
-                    {catalogSetName(item.card.set)} · {item.card.number}
-                  </small>
+                  {itemName(item)}
+                  <small>{itemSub(item)}</small>
                 </span>
                 <span className="bubbles-list-price">{money(item.eur)}</span>
                 <span className={item.change >= 0 ? 'is-up' : 'is-down'}>
@@ -296,13 +394,7 @@ function MoverList({
   )
 }
 
-function BubbleCanvas({
-  items,
-  onOpenCard,
-}: {
-  items: Item[]
-  onOpenCard: (card: PsaHuntCard) => void
-}) {
+function BubbleCanvas({ items, onOpenItem }: { items: Item[]; onOpenItem: (item: Item) => void }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const bodiesRef = useRef<Body[]>([])
@@ -347,9 +439,9 @@ function BubbleCanvas({
     const { w, h } = sizeRef.current
     if (!w || !h) return
     const radii = radiusFor(items, w, h)
-    const previous = new Map(bodiesRef.current.map((b) => [b.item.card.cardId, b]))
+    const previous = new Map(bodiesRef.current.map((b) => [itemKey(b.item), b]))
     bodiesRef.current = items.map((item, i) => {
-      const old = previous.get(item.card.cardId)
+      const old = previous.get(itemKey(item))
       const r = radii[i]!
       return {
         item,
@@ -492,7 +584,7 @@ function BubbleCanvas({
         onPointerUp={() => {
           const drag = dragRef.current
           dragRef.current = null
-          if (drag && drag.moved < 6) onOpenCard(drag.body.item.card)
+          if (drag && drag.moved < 6) onOpenItem(drag.body.item)
         }}
         onPointerLeave={() => {
           hoverRef.current = null
@@ -507,10 +599,8 @@ function BubbleCanvas({
             top: hover.y + 14,
           }}
         >
-          <strong>{frenchCardName(hover.item.card.name)}</strong>
-          <span>
-            {catalogSetName(hover.item.card.set)} · {hover.item.card.number}
-          </span>
+          <strong>{itemName(hover.item)}</strong>
+          <span>{itemSub(hover.item)}</span>
           <span>
             {money(hover.item.eur)} ·{' '}
             <b className={hover.item.change >= 0 ? 'is-up' : 'is-down'}>
@@ -572,7 +662,7 @@ function drawBubble(ctx: CanvasRenderingContext2D, b: Body, hovered: boolean) {
   if (showName) {
     const nameSize = Math.max(10, Math.min(15, b.r * 0.2))
     ctx.font = `600 ${nameSize}px "DM Sans", system-ui, sans-serif`
-    const name = frenchCardName(b.item.card.name)
+    const name = itemName(b.item)
     // Le numéro reste toujours visible quand deux bulles portent le même nom.
     const suffix = b.item.dup ? ` #${b.item.card.number}` : ''
     const maxW = b.r * 1.6
