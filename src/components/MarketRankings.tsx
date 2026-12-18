@@ -62,18 +62,79 @@ function useActivity(enabled: boolean): Map<string, number> | null {
   return map
 }
 
+/** Prix Cardmarket de toutes les cartes françaises (collecte quotidienne). */
+interface FrPricesFile {
+  updated: string
+  source: string
+  sets: Array<{ id: string; name: string }>
+  cards: Array<
+    [
+      string,
+      string,
+      number,
+      string,
+      number | null,
+      number | null,
+      number | null,
+      number | null,
+      string | null,
+    ]
+  >
+}
+
+function useFrPrices(enabled: boolean): { file: FrPricesFile | null; missing: boolean } {
+  const [file, setFile] = useState<FrPricesFile | null>(null)
+  const [missing, setMissing] = useState(false)
+  useEffect(() => {
+    if (!enabled || file || missing) return
+    let cancelled = false
+    fetch(`${import.meta.env.BASE_URL}data/fr-prices.json`, { cache: 'no-cache' })
+      .then((res) => (res.ok ? (res.json() as Promise<FrPricesFile>) : null))
+      .then((data) => {
+        if (cancelled) return
+        if (data?.cards) setFile(data)
+        else setMissing(true)
+      })
+      .catch(() => {
+        if (!cancelled) setMissing(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [enabled, file, missing])
+  return { file, missing }
+}
+
 /**
  * Classements : cartes les plus recherchées (les plus envoyées chez PSA, ou
  * les plus échangées ce mois) et les plus chères, par langue.
  */
 export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
-  const [lang, setLang] = useState<Lang>(mode === 'expensive' ? 'en' : 'fr')
+  const [lang, setLang] = useState<Lang>('fr')
   const [wantedSort, setWantedSort] = useState<WantedSort>('graded')
   const [priceSort, setPriceSort] = useState<PriceSort>('raw')
   const activity = useActivity(mode === 'wanted' && wantedSort === 'traded')
 
-  const langs = mode === 'expensive' ? LANGS.filter((l) => l.id !== 'fr') : LANGS
-  const effectiveLang = langs.some((l) => l.id === lang) ? lang : langs[0]!.id
+  const langs = LANGS
+  const effectiveLang = lang
+  const frExpensive = mode === 'expensive' && effectiveLang === 'fr'
+  const fr = useFrPrices(frExpensive)
+  const frRows = useMemo(() => {
+    if (!frExpensive || !fr.file) return []
+    return fr.file.cards
+      .filter((row) => (row[4] ?? row[5] ?? 0) > 0)
+      .map((row) => ({
+        id: row[0],
+        name: row[1],
+        set: fr.file!.sets[row[2]]?.name ?? '',
+        number: row[3],
+        eur: (row[4] ?? row[5])!,
+        avg30: row[5],
+        image: row[8],
+      }))
+      .sort((a, b) => b.eur - a.eur)
+      .slice(0, LIMIT)
+  }, [frExpensive, fr.file])
   const tradedUnavailable = mode === 'wanted' && wantedSort === 'traded' && effectiveLang === 'fr'
 
   const rows = useMemo(() => {
@@ -141,7 +202,7 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
             </button>
           ))}
         </div>
-        {mode === 'expensive' ? (
+        {frExpensive ? null : mode === 'expensive' ? (
           <div className="bubbles-seg" role="group" aria-label="Prix">
             <button
               type="button"
@@ -178,11 +239,52 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
         )}
       </div>
 
-      {mode === 'expensive' ? (
-        <p className="pepites-warn">
-          Pas encore de prix pour les cartes françaises : seuls l’anglais et le japonais sont
-          classés.
+      {frExpensive ? (
+        <p className="bubbles-sub">
+          Cartes françaises : prix de tendance Cardmarket, carte brute (loose), mis à jour chaque
+          matin{fr.file ? ` (relevé du ${fr.file.updated.split('-').reverse().join('/')})` : ''}.
         </p>
+      ) : null}
+      {frExpensive && fr.missing ? (
+        <p className="state-msg">Les prix français ne sont pas encore disponibles.</p>
+      ) : null}
+      {frExpensive && !fr.file && !fr.missing ? (
+        <p className="state-msg">Chargement des prix français…</p>
+      ) : null}
+      {frExpensive ? (
+        <ol className="rank-list">
+          {frRows.map((row, i) => (
+            <li key={row.id}>
+              <div className="rank-row">
+                <span className="rank-n">{i + 1}</span>
+                <span className="rank-img">
+                  {row.image ? (
+                    <img
+                      src={`${row.image}/low.webp`}
+                      alt=""
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.style.visibility = 'hidden'
+                      }}
+                    />
+                  ) : null}
+                </span>
+                <span className="rank-txt">
+                  <strong>
+                    {row.name} <em>#{row.number}</em>
+                  </strong>
+                  <small>{row.set}</small>
+                </span>
+                <span className="rank-val">
+                  <b>{money(row.eur)}</b>
+                  <small>
+                    {row.avg30 != null ? `moy. 30 j ${money(row.avg30)}` : 'tendance Cardmarket'}
+                  </small>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
       ) : null}
       {tradedUnavailable ? (
         <p className="state-msg">
@@ -190,11 +292,11 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
         </p>
       ) : null}
       {!hunt ? <p className="state-msg">Chargement du catalogue…</p> : null}
-      {hunt && !tradedUnavailable && rows.length === 0 ? (
+      {hunt && !tradedUnavailable && !frExpensive && rows.length === 0 ? (
         <p className="state-msg">Chargement…</p>
       ) : null}
 
-      <ol className="rank-list">
+      <ol className="rank-list" hidden={frExpensive}>
         {rows.map(({ card, value }, i) => {
           const french = card.set.language === 'fr'
           const img = huntImageUrl(card, 'low')
@@ -220,8 +322,7 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
               </span>
               <span className="rank-txt">
                 <strong>
-                  {frenchCardName(card.name.replace(/-Holo$/i, ''))}{' '}
-                  <em>#{card.number}</em>
+                  {frenchCardName(card.name.replace(/-Holo$/i, ''))} <em>#{card.number}</em>
                 </strong>
                 <small>
                   {catalogSetName(card.set)}
