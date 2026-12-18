@@ -7943,3 +7943,25 @@ button.rank-row:hover {
   text-decoration-color: currentColor;
   outline: none;
 }
+
+/* Le bouton pour replier le menu reste toujours visible, même si le logo est large. */
+@media (min-width: 900px) {
+  .site-top-head .pokedoc-logo {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .site-top-head .pokedoc-word {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nav-collapse-btn {
+    position: relative;
+    z-index: 2;
+    color: var(--text);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+}

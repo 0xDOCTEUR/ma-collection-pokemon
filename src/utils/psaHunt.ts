@@ -21,6 +21,10 @@ const SET_SEARCH: Record<string, string> = {
 }
 
 export function catalogSetName(set: { id: string; name: string }): string {
+  return tidySetName(rawCatalogSetName(set))
+}
+
+function rawCatalogSetName(set: { id: string; name: string }): string {
   const direct = frenchSetName(set.id, '')
   if (direct) return direct
   // Série du recensement PSA français (« Svi FR-Scarlet & Violet ») : nom
@@ -31,6 +35,55 @@ export function catalogSetName(set: { id: string; name: string }): string {
     if (viaAlias) return viaAlias
   }
   return frenchPsaLabel(set.name.replace(/^\w+ FR-/, ''))
+}
+
+/** Noms officiels français corrigés (fautes, anglais restant, formes incohérentes). */
+const SET_NAME_FIXES: Record<string, string> = {
+  'Tempète Plasma': 'Tempête Plasma',
+  'Dragons Éxaltés': 'Dragons Exaltés',
+  'Majesté Des Dragons': 'Majesté des Dragons',
+  'Duels au Sommets': 'Duels au Sommet',
+  'Rivaux Émergeants': 'Rivaux Émergents',
+  'Platine : Arceus': 'Arceus',
+  Expedition: 'Expédition',
+  'Expedition — cartes de boîte': 'Expédition — cartes de boîte',
+  'Promo DP': 'Promos Diamant & Perle',
+  'Diamond and Pearl Promos': 'Promos Diamant & Perle',
+  'Diamond and Pearl': 'Promos Diamant & Perle',
+  'Promo Nintendo': 'Promos Nintendo',
+  'SM Promos': 'Promos Soleil et Lune',
+  'HGSS Promos': 'Promos HeartGold SoulSilver',
+  'Black and White Promos': 'Promos Noir et Blanc',
+  'Black and White': 'Promos Noir et Blanc',
+  'WoTC Promo': 'Promos Wizards',
+  'XY Promos': 'Promos XY',
+  'Alternate Art Promos': 'Promos illustration alternative',
+  'Burger King Promos': 'Promos Burger King',
+  'Professor Program Promos': 'Promos Programme Professeur',
+  'Kids WB Promos': 'Promos Kids WB',
+  'Countdown Calendar Promos': 'Promos Calendrier de l’Avent',
+  'Blister Exclusives': 'Exclusivités blister',
+  'Deck Exclusives': 'Exclusivités deck',
+  'Miscellaneous Cards & Products': 'Cartes et produits divers',
+  'League & Championship Cards': 'Cartes Ligue et Championnat',
+  'World Championship Decks': 'Decks Championnat du Monde',
+  'Prize Pack Series Cards': 'Prize Pack',
+  'Asian Regional Exclusives': 'Exclusivités Asie',
+  'EX Ruby and Sapphire': 'EX Rubis & Saphir',
+  'Jumbo Cards': 'Cartes Jumbo',
+}
+
+export function tidySetName(name: string): string {
+  const fixed = SET_NAME_FIXES[name]
+  if (fixed) return fixed
+  return name
+    .replace(/^McDonald['’]s Collection (\d{4})$/, 'Collection McDonald’s $1')
+    .replace(/^McDonald['’]s Promos (\d{4})$/, 'Promos McDonald’s $1')
+    .replace(/^McDonald['’]s 25th Anniversary Promos$/, 'Promos McDonald’s 25ᵉ anniversaire')
+    .replace(/^Collection McDonald's/, 'Collection McDonald’s')
+    .replace(/^POP Series (\d+)$/, 'POP Série $1')
+    .replace(/^(SM|XY|BW|HGSS|DP) Trainer Kit: (.*)$/, 'Kit du Dresseur $1 : $2')
+    .replace(/^Trick or Trade BOOster Bundle/, 'Trick or Trade')
 }
 
 /** Libellés anglais du recensement PSA français → noms compréhensibles en français. */
