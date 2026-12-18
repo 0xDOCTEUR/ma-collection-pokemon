@@ -121,8 +121,16 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
   const fr = useFrPrices(frExpensive)
   const frRows = useMemo(() => {
     if (!frExpensive || !fr.file) return []
+    // Plusieurs cartes d'une même série au même prix exact (ex. promos XY à 5 550 €) :
+    // erreur de correspondance chez la source, on les écarte.
+    const sameprice = new Map<string, number>()
+    for (const row of fr.file.cards) {
+      const key = `${row[2]}|${row[4]}`
+      sameprice.set(key, (sameprice.get(key) ?? 0) + 1)
+    }
     return fr.file.cards
       .filter((row) => (row[4] ?? row[5] ?? 0) > 0)
+      .filter((row) => (row[4] ?? 0) < 50 || (sameprice.get(`${row[2]}|${row[4]}`) ?? 0) < 3)
       .map((row) => ({
         id: row[0],
         name: row[1],
