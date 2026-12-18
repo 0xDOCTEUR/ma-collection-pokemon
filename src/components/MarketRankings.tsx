@@ -120,7 +120,7 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
   const [lang, setLang] = useState<Lang>('fr')
   /** '' = toutes les séries ; sinon l'identifiant de la série choisie. */
   const [setFilter, setSetFilter] = useState('')
-  const [wantedSort, setWantedSort] = useState<WantedSort>('graded')
+  const [wantedSort] = useState<WantedSort>('graded')
   const [priceSort, setPriceSort] = useState<PriceSort>('raw')
   const activity = useActivity(mode === 'wanted' && wantedSort === 'traded')
 
@@ -271,17 +271,7 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
               PSA 10
             </button>
           </div>
-        ) : (
-          <div className="bubbles-seg" role="group" aria-label="Mesure">
-            <button
-              type="button"
-              className={wantedSort === 'graded' ? 'is-on' : undefined}
-              onClick={() => setWantedSort('graded')}
-            >
-              Plus envoyées chez PSA
-            </button>
-          </div>
-        )}
+        ) : null}
       </div>
 
       {frExpensive ? (
