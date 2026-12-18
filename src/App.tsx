@@ -165,6 +165,13 @@ const BUILT_SETS = new Map<string, { hunt: unknown; fr: unknown; cards: PokemonC
 
 export default function App() {
   const [tab, setTab] = useState<AppTab>(() => readInitialTab())
+  // Onglets regroupés : Ma collection (séries, classeur, listes) et Marché (pépites, bulles).
+  const isCollectionGroup = tab === 'collection' || tab === 'estimation' || tab === 'listes'
+  const isMarketTab = tab === 'pepites' || tab === 'bulles'
+  const [lastMarketTab, setLastMarketTab] = useState<AppTab>('pepites')
+  useEffect(() => {
+    if (tab === 'pepites' || tab === 'bulles') setLastMarketTab(tab)
+  }, [tab])
   const [selectedSetId, setSelectedSetId] = useState<string | 'all'>(() => readInitialSetFilter())
   const previousSetIdRef = useRef<string | 'all'>(readInitialSetFilter())
   const [cardsBySet, setCardsBySet] = useState<Record<string, PokemonCard[]>>({})
@@ -837,7 +844,7 @@ export default function App() {
             sets={allCollectionSets}
             activeSetId={activeSet?.id ?? null}
             selectedSetId={selectedSetId}
-            isCollectionActive={isCollectionTab}
+            isCollectionActive={isCollectionGroup}
             ownedCountBySet={ownedCountBySet}
             hunt={hunt}
             huntSearchIndex={huntSearchIndex}
@@ -859,35 +866,10 @@ export default function App() {
           <span className="nav-sep" aria-hidden="true" />
           <button
             type="button"
-            className={tab === 'listes' ? 'tab active' : 'tab'}
-            onClick={() => setTab('listes')}
+            className={isMarketTab ? 'tab active' : 'tab'}
+            onClick={() => setTab(lastMarketTab)}
           >
-            Listes
-          </button>
-          <span className="nav-sep" aria-hidden="true" />
-          <button
-            type="button"
-            className={tab === 'estimation' ? 'tab active' : 'tab'}
-            onClick={() => setTab('estimation')}
-          >
-            Classeur
-            <span className="tab-value">{money(globalOwnedValue)}</span>
-          </button>
-          <span className="nav-sep" aria-hidden="true" />
-          <button
-            type="button"
-            className={tab === 'bulles' ? 'tab active' : 'tab'}
-            onClick={() => setTab('bulles')}
-          >
-            Bulles
-          </button>
-          <span className="nav-sep" aria-hidden="true" />
-          <button
-            type="button"
-            className={tab === 'pepites' ? 'tab active' : 'tab'}
-            onClick={() => setTab('pepites')}
-          >
-            Pépites
+            Marché
           </button>
           <span className="nav-sep" aria-hidden="true" />
           <button
@@ -899,6 +881,52 @@ export default function App() {
           </button>
         </nav>
       </header>
+      {isCollectionGroup || isMarketTab ? (
+        <nav className="subtabs" aria-label="Sous-sections">
+          {isCollectionGroup ? (
+            <>
+              <button
+                type="button"
+                className={tab === 'collection' ? 'subtab active' : 'subtab'}
+                onClick={() => setTab('collection')}
+              >
+                Séries
+              </button>
+              <button
+                type="button"
+                className={tab === 'estimation' ? 'subtab active' : 'subtab'}
+                onClick={() => setTab('estimation')}
+              >
+                Classeur <span className="tab-value">{money(globalOwnedValue)}</span>
+              </button>
+              <button
+                type="button"
+                className={tab === 'listes' ? 'subtab active' : 'subtab'}
+                onClick={() => setTab('listes')}
+              >
+                Listes
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={tab === 'pepites' ? 'subtab active' : 'subtab'}
+                onClick={() => setTab('pepites')}
+              >
+                Pépites
+              </button>
+              <button
+                type="button"
+                className={tab === 'bulles' ? 'subtab active' : 'subtab'}
+                onClick={() => setTab('bulles')}
+              >
+                Bulles
+              </button>
+            </>
+          )}
+        </nav>
+      ) : null}
 
       {tab === 'accueil' ? (
         <HomePage
