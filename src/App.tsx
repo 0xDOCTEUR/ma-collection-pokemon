@@ -10,6 +10,7 @@ import { HomePage } from './components/HomePage'
 import { PreGradePage } from './components/PreGradePage'
 import { PokedocLogo } from './components/PokedocLogo'
 import { NavIcon } from './components/NavIcon'
+import { NavLinksProvider, type NavLinksApi } from './components/NavLinks'
 import { CardScan } from './components/CardScan'
 import { CatalogCardSheet } from './components/CatalogCardSheet'
 import { MarketBubbles } from './components/MarketBubbles'
@@ -50,6 +51,7 @@ import {
   type CardPotential,
   type PsaHuntCard,
   type PsaHuntData,
+  frenchPsaAlias,
 } from './utils/psaHunt'
 import './App.css'
 
@@ -804,670 +806,730 @@ export default function App() {
       })}`
     : 'Sauvegarde automatique'
 
+  const collectionSetIndex = useMemo(() => {
+    const byId = new Map<string, string>()
+    const byName = new Map<string, string>()
+    const key = (n: string) =>
+      n
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '')
+    for (const set of allCollectionSets) {
+      byId.set(set.id, set.id)
+      if (set.huntSetId) byId.set(set.huntSetId, set.id)
+      if (!byName.has(key(set.name))) byName.set(key(set.name), set.id)
+    }
+    return { byId, byName, key }
+  }, [allCollectionSets])
+
+  const navLinks = useMemo<NavLinksApi>(
+    () => ({
+      resolveSeries: (setId, name) => {
+        const { byId, byName, key } = collectionSetIndex
+        const alias = frenchPsaAlias(setId)
+        return (
+          byId.get(setId) ??
+          (alias ? byId.get(alias) : undefined) ??
+          (name ? byName.get(key(name)) : undefined) ??
+          null
+        )
+      },
+      openSeries: (collectionSetId) => {
+        setDetailCard(null)
+        setCatalogCard(null)
+        setReturnTab(null)
+        setQuery('')
+        setFilter('all')
+        setRarity('all')
+        setSelectedSetId(collectionSetId)
+        setTab('collection')
+        window.scrollTo({ top: 0 })
+      },
+      openPokemon: (name) => {
+        setDetailCard(null)
+        setCatalogCard(null)
+        setReturnTab(null)
+        searchPokemonEverywhere(name)
+        window.scrollTo({ top: 0 })
+      },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [collectionSetIndex],
+  )
+
   return (
-    <div className="app">
-      <div
-        className={
-          isCollectionTab && (activeSet?.logo || activeSet?.chaseImage)
-            ? 'atmosphere has-set-art'
-            : 'atmosphere'
-        }
-        aria-hidden="true"
-      >
-        {isCollectionTab && activeSet?.logo ? (
-          <img
-            src={activeSet.logo}
-            alt=""
-            className="set-page-logo"
-            onError={(e) => {
-              const img = e.currentTarget as HTMLImageElement
-              if (activeSet.logoFallback && img.dataset.fallbackTried !== '1') {
-                img.dataset.fallbackTried = '1'
-                img.src = activeSet.logoFallback
-              } else {
-                img.style.display = 'none'
-              }
-            }}
-          />
-        ) : null}
-        {isCollectionTab && activeSet?.chaseImage ? (
-          <img
-            src={activeSet.chaseImage}
-            alt=""
-            className="set-page-chase"
-            onError={(e) => {
-              ;(e.currentTarget as HTMLImageElement).style.display = 'none'
-            }}
-          />
-        ) : null}
-      </div>
-
-      <header className={navCollapsed ? 'site-top is-collapsed' : 'site-top'}>
-        <div className="site-top-head">
-          <PokedocLogo onClick={goHome} />
-          <button
-            type="button"
-            className="nav-collapse-btn"
-            onClick={toggleNav}
-            aria-label={navCollapsed ? 'Déplier le menu' : 'Replier le menu'}
-            title={navCollapsed ? 'Déplier le menu' : 'Replier le menu'}
-          >
-            <NavIcon name={navCollapsed ? 'expand' : 'collapse'} />
-          </button>
+    <NavLinksProvider value={navLinks}>
+      <div className="app">
+        <div
+          className={
+            isCollectionTab && (activeSet?.logo || activeSet?.chaseImage)
+              ? 'atmosphere has-set-art'
+              : 'atmosphere'
+          }
+          aria-hidden="true"
+        >
+          {isCollectionTab && activeSet?.logo ? (
+            <img
+              src={activeSet.logo}
+              alt=""
+              className="set-page-logo"
+              onError={(e) => {
+                const img = e.currentTarget as HTMLImageElement
+                if (activeSet.logoFallback && img.dataset.fallbackTried !== '1') {
+                  img.dataset.fallbackTried = '1'
+                  img.src = activeSet.logoFallback
+                } else {
+                  img.style.display = 'none'
+                }
+              }}
+            />
+          ) : null}
+          {isCollectionTab && activeSet?.chaseImage ? (
+            <img
+              src={activeSet.chaseImage}
+              alt=""
+              className="set-page-chase"
+              onError={(e) => {
+                ;(e.currentTarget as HTMLImageElement).style.display = 'none'
+              }}
+            />
+          ) : null}
         </div>
-        <nav className="tabs" aria-label="Navigation">
-          <CollectionMenu
-            sets={allCollectionSets}
-            activeSetId={activeSet?.id ?? null}
-            selectedSetId={selectedSetId}
-            isCollectionActive={tab === 'collection'}
-            ownedCountBySet={ownedCountBySet}
-            hunt={hunt}
-            huntSearchIndex={huntSearchIndex}
+
+        <header className={navCollapsed ? 'site-top is-collapsed' : 'site-top'}>
+          <div className="site-top-head">
+            <PokedocLogo onClick={goHome} />
+            <button
+              type="button"
+              className="nav-collapse-btn"
+              onClick={toggleNav}
+              aria-label={navCollapsed ? 'Déplier le menu' : 'Replier le menu'}
+              title={navCollapsed ? 'Déplier le menu' : 'Replier le menu'}
+            >
+              <NavIcon name={navCollapsed ? 'expand' : 'collapse'} />
+            </button>
+          </div>
+          <nav className="tabs" aria-label="Navigation">
+            <CollectionMenu
+              sets={allCollectionSets}
+              activeSetId={activeSet?.id ?? null}
+              selectedSetId={selectedSetId}
+              isCollectionActive={tab === 'collection'}
+              ownedCountBySet={ownedCountBySet}
+              hunt={hunt}
+              huntSearchIndex={huntSearchIndex}
+              onOpenCollection={() => setTab('collection')}
+              onSelectSet={(setId) => {
+                setSelectedSetId(setId)
+                setTab('collection')
+              }}
+              onSearchPokemon={searchPokemonEverywhere}
+            />
+            <button
+              type="button"
+              className={tab === 'estimation' ? 'tab active tab-binder' : 'tab tab-binder'}
+              onClick={() => setTab('estimation')}
+              title="Classeur"
+            >
+              <NavIcon name="binder" />
+              <span className="tab-label">Classeur</span>
+              <span className="tab-value">{money(globalOwnedValue)}</span>
+            </button>
+            <button
+              type="button"
+              className={tab === 'listes' ? 'tab active tab-lists' : 'tab tab-lists'}
+              onClick={() => setTab('listes')}
+              title="Listes"
+            >
+              <NavIcon name="lists" />
+              <span className="tab-label">Listes</span>
+            </button>
+            <button
+              type="button"
+              className={tab === 'scan' ? 'tab active tab-scan' : 'tab tab-scan'}
+              onClick={() => setTab('scan')}
+              title="Scanner"
+            >
+              <NavIcon name="scan" />
+              <span className="tab-label">Scanner</span>
+            </button>
+            <button
+              type="button"
+              className={tab === 'pepites' ? 'tab active tab-pepites' : 'tab tab-pepites'}
+              onClick={() => setTab('pepites')}
+              title="Pépites"
+            >
+              <NavIcon name="pepites" />
+              <span className="tab-label">Pépites</span>
+            </button>
+            <button
+              type="button"
+              className={tab === 'bulles' ? 'tab active tab-bulles' : 'tab tab-bulles'}
+              onClick={() => setTab('bulles')}
+              title="Bulles"
+            >
+              <NavIcon name="bulles" />
+              <span className="tab-label">Bulles</span>
+            </button>
+            <button
+              type="button"
+              className={tab === 'pregrade' ? 'tab active tab-pregrade' : 'tab tab-pregrade'}
+              onClick={() => setTab('pregrade')}
+              title="Pré-grade"
+            >
+              <NavIcon name="pregrade" />
+              <span className="tab-label">Pré-grade</span>
+            </button>
+          </nav>
+        </header>
+
+        {tab === 'accueil' ? (
+          <HomePage
             onOpenCollection={() => setTab('collection')}
-            onSelectSet={(setId) => {
-              setSelectedSetId(setId)
-              setTab('collection')
-            }}
-            onSearchPokemon={searchPokemonEverywhere}
+            onOpenScan={() => setTab('scan')}
+            onOpenLists={() => setTab('listes')}
+            onOpenEstimate={() => setTab('estimation')}
+            onOpenPreGrade={() => setTab('pregrade')}
           />
-          <button
-            type="button"
-            className={tab === 'estimation' ? 'tab active tab-binder' : 'tab tab-binder'}
-            onClick={() => setTab('estimation')}
-            title="Classeur"
-          >
-            <NavIcon name="binder" />
-            <span className="tab-label">Classeur</span>
-            <span className="tab-value">{money(globalOwnedValue)}</span>
-          </button>
-          <button
-            type="button"
-            className={tab === 'listes' ? 'tab active tab-lists' : 'tab tab-lists'}
-            onClick={() => setTab('listes')}
-            title="Listes"
-          >
-            <NavIcon name="lists" />
-            <span className="tab-label">Listes</span>
-          </button>
-          <button
-            type="button"
-            className={tab === 'scan' ? 'tab active tab-scan' : 'tab tab-scan'}
-            onClick={() => setTab('scan')}
-            title="Scanner"
-          >
-            <NavIcon name="scan" />
-            <span className="tab-label">Scanner</span>
-          </button>
-          <button
-            type="button"
-            className={tab === 'pepites' ? 'tab active tab-pepites' : 'tab tab-pepites'}
-            onClick={() => setTab('pepites')}
-            title="Pépites"
-          >
-            <NavIcon name="pepites" />
-            <span className="tab-label">Pépites</span>
-          </button>
-          <button
-            type="button"
-            className={tab === 'bulles' ? 'tab active tab-bulles' : 'tab tab-bulles'}
-            onClick={() => setTab('bulles')}
-            title="Bulles"
-          >
-            <NavIcon name="bulles" />
-            <span className="tab-label">Bulles</span>
-          </button>
-          <button
-            type="button"
-            className={tab === 'pregrade' ? 'tab active tab-pregrade' : 'tab tab-pregrade'}
-            onClick={() => setTab('pregrade')}
-            title="Pré-grade"
-          >
-            <NavIcon name="pregrade" />
-            <span className="tab-label">Pré-grade</span>
-          </button>
-        </nav>
-      </header>
-
-      {tab === 'accueil' ? (
-        <HomePage
-          onOpenCollection={() => setTab('collection')}
-          onOpenScan={() => setTab('scan')}
-          onOpenLists={() => setTab('listes')}
-          onOpenEstimate={() => setTab('estimation')}
-          onOpenPreGrade={() => setTab('pregrade')}
-        />
-      ) : tab === 'bulles' ? (
-        <MarketBubbles
-          hunt={hunt}
-          onOpenCard={(card) => {
-            setDetailCard(null)
-            setScannedCondition(null)
-            setCatalogCard(card)
-          }}
-        />
-      ) : tab === 'pepites' ? (
-        <Pepites
-          hunt={hunt}
-          onOpenCard={(card) => {
-            setDetailCard(null)
-            setScannedCondition(null)
-            setCatalogCard(card)
-          }}
-          onOpenFrenchCard={openFrenchCard}
-        />
-      ) : tab === 'pregrade' ? (
-        <PreGradePage hunt={hunt} scanTargets={scanTargets} scanReady={!loading} />
-      ) : tab === 'scan' ? (
-        loading ? (
-          <p className="state-msg">Chargement des séries pour le scan…</p>
-        ) : (
-          <CardScan
-            targets={scanTargets}
-            embedded
-            onConfirm={(target, conditionId) => {
-              setScannedCondition(conditionId)
-              if (target.collectionCard) {
+        ) : tab === 'bulles' ? (
+          <MarketBubbles
+            hunt={hunt}
+            onOpenCard={(card) => {
+              setDetailCard(null)
+              setScannedCondition(null)
+              setCatalogCard(card)
+            }}
+          />
+        ) : tab === 'pepites' ? (
+          <Pepites
+            hunt={hunt}
+            onOpenCard={(card) => {
+              setDetailCard(null)
+              setScannedCondition(null)
+              setCatalogCard(card)
+            }}
+            onOpenFrenchCard={openFrenchCard}
+          />
+        ) : tab === 'pregrade' ? (
+          <PreGradePage hunt={hunt} scanTargets={scanTargets} scanReady={!loading} />
+        ) : tab === 'scan' ? (
+          loading ? (
+            <p className="state-msg">Chargement des séries pour le scan…</p>
+          ) : (
+            <CardScan
+              targets={scanTargets}
+              embedded
+              onConfirm={(target, conditionId) => {
+                setScannedCondition(conditionId)
+                if (target.collectionCard) {
+                  setCatalogCard(null)
+                  setDetailCard(target.collectionCard)
+                } else if (target.hunt) {
+                  setDetailCard(null)
+                  setCatalogCard(target.hunt)
+                }
+              }}
+            />
+          )
+        ) : tab === 'estimation' ? (
+          loading ? (
+            <p className="state-msg">Chargement des séries…</p>
+          ) : error ? (
+            <p className="state-msg error">{error}</p>
+          ) : (
+            <GlobalEstimate
+              sets={trackedSets}
+              cardsBySet={allCardsBySet}
+              getStatus={getStatus}
+              onOpenCard={(setId, card) => {
                 setCatalogCard(null)
-                setDetailCard(target.collectionCard)
-              } else if (target.hunt) {
-                setDetailCard(null)
-                setCatalogCard(target.hunt)
-              }
-            }}
-          />
-        )
-      ) : tab === 'estimation' ? (
-        loading ? (
-          <p className="state-msg">Chargement des séries…</p>
-        ) : error ? (
-          <p className="state-msg error">{error}</p>
+                setDetailCard({ ...card, setId })
+              }}
+            />
+          )
+        ) : tab === 'listes' ? (
+          loading ? (
+            <p className="state-msg">Chargement des séries…</p>
+          ) : error ? (
+            <p className="state-msg error">{error}</p>
+          ) : (
+            <CustomLists
+              sets={trackedSets}
+              cardsBySet={allCardsBySet}
+              getStatus={getStatus}
+              lists={customLists.lists}
+              createList={customLists.createList}
+              renameList={customLists.renameList}
+              deleteList={customLists.deleteList}
+              removeCard={customLists.removeCard}
+              clearSelection={customLists.clearSelection}
+            />
+          )
         ) : (
-          <GlobalEstimate
-            sets={trackedSets}
-            cardsBySet={allCardsBySet}
-            getStatus={getStatus}
-            onOpenCard={(setId, card) => {
-              setCatalogCard(null)
-              setDetailCard({ ...card, setId })
-            }}
-          />
-        )
-      ) : tab === 'listes' ? (
-        loading ? (
-          <p className="state-msg">Chargement des séries…</p>
-        ) : error ? (
-          <p className="state-msg error">{error}</p>
-        ) : (
-          <CustomLists
-            sets={trackedSets}
-            cardsBySet={allCardsBySet}
-            getStatus={getStatus}
-            lists={customLists.lists}
-            createList={customLists.createList}
-            renameList={customLists.renameList}
-            deleteList={customLists.deleteList}
-            removeCard={customLists.removeCard}
-            clearSelection={customLists.clearSelection}
-          />
-        )
-      ) : (
-        <>
-          <header className="hero hero-compact panel">
-            <div className="hero-compact-main">
-              {activeSet?.logo ? (
-                <img
-                  src={activeSet.logo}
-                  alt=""
-                  className="set-logo-mark"
-                  onError={(e) => {
-                    const img = e.currentTarget as HTMLImageElement
-                    if (activeSet.logoFallback && img.dataset.fallbackTried !== '1') {
-                      img.dataset.fallbackTried = '1'
-                      img.src = activeSet.logoFallback
-                    } else {
-                      img.style.display = 'none'
-                    }
-                  }}
-                />
-              ) : null}
-              <div className="hero-compact-copy">
-                <div className="hero-title-row">
-                  <h1>{isAllSets ? 'Toutes les séries' : (activeSet?.name ?? 'Collection')}</h1>
-                  <span className="save-pill">{savedLabel}</span>
-                </div>
-                <p className="hero-sub">
-                  {isAllSets ? (
-                    <>
-                      Tape un nom ou un numéro pour voir toutes les variantes · ajoute-les à une
-                      liste d’achat avec « + Liste »
-                    </>
-                  ) : (
-                    <>
-                      {stats.owned}/{stats.totalSlots} cartes ·{' '}
-                      <strong>{money(stats.ownedValue)}</strong> · reste{' '}
-                      <strong>{money(stats.missingValue)}</strong>
-                    </>
-                  )}
-                </p>
-              </div>
-              {!isAllSets && (
-                <div
-                  className="progress-ring progress-ring-sm"
-                  style={{ ['--p' as string]: `${stats.progress}%` }}
-                >
-                  <strong>{Math.round(stats.progress)}%</strong>
-                  <span>complétée</span>
-                </div>
-              )}
-            </div>
-
-            {!isAllSets && (
-              <div className="hero-tools-bar">
-                <div className="hero-tool-actions">
-                  <button
-                    type="button"
-                    className={openTool === 'quick' ? 'btn ghost filter-btn-active' : 'btn ghost'}
-                    aria-expanded={openTool === 'quick'}
-                    onClick={() => setOpenTool((t) => (t === 'quick' ? null : 'quick'))}
-                  >
-                    + Ajout rapide
-                  </button>
-                  <button
-                    type="button"
-                    className={openTool === 'export' ? 'btn ghost filter-btn-active' : 'btn ghost'}
-                    aria-expanded={openTool === 'export'}
-                    onClick={() => setOpenTool((t) => (t === 'export' ? null : 'export'))}
-                  >
-                    Exporter
-                  </button>
-                  <button
-                    type="button"
-                    className="btn ghost danger"
-                    onClick={() => {
-                      if (
-                        activeSet &&
-                        window.confirm(
-                          `Vider toutes tes cartes cochées dans « ${activeSet.name} » ?`,
-                        )
-                      ) {
-                        resetSet(activeSet.id)
+          <>
+            <header className="hero hero-compact panel">
+              <div className="hero-compact-main">
+                {activeSet?.logo ? (
+                  <img
+                    src={activeSet.logo}
+                    alt=""
+                    className="set-logo-mark"
+                    onError={(e) => {
+                      const img = e.currentTarget as HTMLImageElement
+                      if (activeSet.logoFallback && img.dataset.fallbackTried !== '1') {
+                        img.dataset.fallbackTried = '1'
+                        img.src = activeSet.logoFallback
+                      } else {
+                        img.style.display = 'none'
                       }
                     }}
+                  />
+                ) : null}
+                <div className="hero-compact-copy">
+                  <div className="hero-title-row">
+                    <h1>{isAllSets ? 'Toutes les séries' : (activeSet?.name ?? 'Collection')}</h1>
+                    <span className="save-pill">{savedLabel}</span>
+                  </div>
+                  <p className="hero-sub">
+                    {isAllSets ? (
+                      <>
+                        Tape un nom ou un numéro pour voir toutes les variantes · ajoute-les à une
+                        liste d’achat avec « + Liste »
+                      </>
+                    ) : (
+                      <>
+                        {stats.owned}/{stats.totalSlots} cartes ·{' '}
+                        <strong>{money(stats.ownedValue)}</strong> · reste{' '}
+                        <strong>{money(stats.missingValue)}</strong>
+                      </>
+                    )}
+                  </p>
+                </div>
+                {!isAllSets && (
+                  <div
+                    className="progress-ring progress-ring-sm"
+                    style={{ ['--p' as string]: `${stats.progress}%` }}
                   >
-                    Vider
+                    <strong>{Math.round(stats.progress)}%</strong>
+                    <span>complétée</span>
+                  </div>
+                )}
+              </div>
+
+              {!isAllSets && (
+                <div className="hero-tools-bar">
+                  <div className="hero-tool-actions">
+                    <button
+                      type="button"
+                      className={openTool === 'quick' ? 'btn ghost filter-btn-active' : 'btn ghost'}
+                      aria-expanded={openTool === 'quick'}
+                      onClick={() => setOpenTool((t) => (t === 'quick' ? null : 'quick'))}
+                    >
+                      + Ajout rapide
+                    </button>
+                    <button
+                      type="button"
+                      className={
+                        openTool === 'export' ? 'btn ghost filter-btn-active' : 'btn ghost'
+                      }
+                      aria-expanded={openTool === 'export'}
+                      onClick={() => setOpenTool((t) => (t === 'export' ? null : 'export'))}
+                    >
+                      Exporter
+                    </button>
+                    <button
+                      type="button"
+                      className="btn ghost danger"
+                      onClick={() => {
+                        if (
+                          activeSet &&
+                          window.confirm(
+                            `Vider toutes tes cartes cochées dans « ${activeSet.name} » ?`,
+                          )
+                        ) {
+                          resetSet(activeSet.id)
+                        }
+                      }}
+                    >
+                      Vider
+                    </button>
+                  </div>
+                </div>
+              )}
+            </header>
+
+            {openTool === 'quick' && activeSet && (
+              <QuickAdd
+                cards={cards}
+                onApply={(ids, status, variant) => markMany(activeSet.id, ids, status, variant)}
+              />
+            )}
+
+            {openTool === 'export' && activeSet && (
+              <ExportPanel setName={activeSet.name} cards={cards} getStatus={getActiveStatus} />
+            )}
+
+            <section className="controls-stack panel" id="grille">
+              {!isAllSets && (
+                <div className="status-pills" role="group" aria-label="Filtrer par statut">
+                  {(
+                    [
+                      ['all', 'Toutes', statusCounts.all],
+                      ['owned', 'Possédées', statusCounts.owned],
+                      ['missing', 'Manquantes', statusCounts.missing],
+                      ...(setHasAnyReverse
+                        ? ([
+                            ['reverse-missing', 'Reverse manquantes', statusCounts.reverseMissing],
+                            ['reverse-owned', 'Reverse possédées', statusCounts.reverseOwned],
+                          ] as [FilterStatus, string, number][])
+                        : []),
+                    ] as [FilterStatus, string, number][]
+                  ).map(([id, label, count]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={filter === id ? 'status-pill active' : 'status-pill'}
+                      onClick={() => setFilter(id)}
+                    >
+                      <span>{label}</span>
+                      <small>{count}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="controls-row">
+                <div className="search-block">
+                  <label className="search">
+                    Recherche
+                    <SearchField
+                      value={query}
+                      onChange={setQuery}
+                      placeholder={
+                        isAllSets
+                          ? 'Ex. Dracaufeu, Pikachu, GG70…'
+                          : 'Nom ou numéro dans cette série…'
+                      }
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
+                    />
+                  </label>
+                  {!isAllSets && (
+                    <>
+                      <div className="search-scope" role="group" aria-label="Où chercher">
+                        <button
+                          type="button"
+                          className="is-on"
+                          aria-pressed
+                          title="Chercher seulement dans la série ouverte"
+                        >
+                          Cette série
+                        </button>
+                        <button
+                          type="button"
+                          title="Chercher un Pokémon dans toutes les séries"
+                          onClick={searchInAllSets}
+                        >
+                          Toutes
+                        </button>
+                      </div>
+                      {query.trim().length >= 2 && (
+                        <button
+                          type="button"
+                          className="search-expand-link"
+                          onClick={searchInAllSets}
+                        >
+                          Chercher « {query.trim()} » dans toutes les séries →
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                <label>
+                  Rareté
+                  <select value={rarity} onChange={(e) => setRarity(e.target.value)}>
+                    <option value="all">Toutes les raretés</option>
+                    {rarities.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Tri
+                  <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                    <option value="number">Numéro</option>
+                    <option value="name">Nom</option>
+                    <option value="price-desc">Côte décroissante</option>
+                    <option value="price-asc">Côte croissante</option>
+                    <option value="pop-asc">PSA 10 : plus rares d’abord</option>
+                    <option value="pop-desc">PSA 10 : plus courantes d’abord</option>
+                  </select>
+                </label>
+
+                <div className="density-toggle" role="group" aria-label="Affichage des cartes">
+                  <button
+                    type="button"
+                    className={density === 'normal' ? 'is-on' : ''}
+                    aria-pressed={density === 'normal'}
+                    onClick={() => setDensity('normal')}
+                  >
+                    Grandes
+                  </button>
+                  <button
+                    type="button"
+                    className={density === 'compact' ? 'is-on' : ''}
+                    aria-pressed={density === 'compact'}
+                    onClick={() => setDensity('compact')}
+                  >
+                    Petites
+                  </button>
+                  <button
+                    type="button"
+                    className={density === 'list' ? 'is-on' : ''}
+                    aria-pressed={density === 'list'}
+                    onClick={() => setDensity('list')}
+                  >
+                    Liste
                   </button>
                 </div>
               </div>
-            )}
-          </header>
 
-          {openTool === 'quick' && activeSet && (
-            <QuickAdd
-              cards={cards}
-              onApply={(ids, status, variant) => markMany(activeSet.id, ids, status, variant)}
-            />
-          )}
-
-          {openTool === 'export' && activeSet && (
-            <ExportPanel setName={activeSet.name} cards={cards} getStatus={getActiveStatus} />
-          )}
-
-          <section className="controls-stack panel" id="grille">
-            {!isAllSets && (
-              <div className="status-pills" role="group" aria-label="Filtrer par statut">
-                {(
-                  [
-                    ['all', 'Toutes', statusCounts.all],
-                    ['owned', 'Possédées', statusCounts.owned],
-                    ['missing', 'Manquantes', statusCounts.missing],
-                    ...(setHasAnyReverse
-                      ? ([
-                          ['reverse-missing', 'Reverse manquantes', statusCounts.reverseMissing],
-                          ['reverse-owned', 'Reverse possédées', statusCounts.reverseOwned],
-                        ] as [FilterStatus, string, number][])
-                      : []),
-                  ] as [FilterStatus, string, number][]
-                ).map(([id, label, count]) => (
+              {hasActiveCollectionFilters && (
+                <div className="active-filters-bar" aria-label="Filtres actifs">
+                  {filter !== 'all' && (
+                    <button type="button" className="filter-tag" onClick={() => setFilter('all')}>
+                      <span>Statut : {FILTER_STATUS_LABEL[filter]}</span>
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  )}
+                  {query.trim() && (
+                    <button type="button" className="filter-tag" onClick={() => setQuery('')}>
+                      <span>Recherche : « {query.trim()} »</span>
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  )}
+                  {rarity !== 'all' && (
+                    <button type="button" className="filter-tag" onClick={() => setRarity('all')}>
+                      <span>Rareté : {rarity}</span>
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  )}
+                  {sort !== 'number' && (
+                    <button type="button" className="filter-tag" onClick={() => setSort('number')}>
+                      <span>Tri modifié</span>
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  )}
                   <button
-                    key={id}
                     type="button"
-                    className={filter === id ? 'status-pill active' : 'status-pill'}
-                    onClick={() => setFilter(id)}
+                    className="filter-clear-link"
+                    onClick={clearCollectionFilters}
                   >
-                    <span>{label}</span>
-                    <small>{count}</small>
+                    Effacer les filtres
                   </button>
-                ))}
-              </div>
-            )}
+                </div>
+              )}
+            </section>
 
-            <div className="controls-row">
-              <div className="search-block">
-                <label className="search">
-                  Recherche
-                  <SearchField
-                    value={query}
-                    onChange={setQuery}
-                    placeholder={
-                      isAllSets
-                        ? 'Ex. Dracaufeu, Pikachu, GG70…'
-                        : 'Nom ou numéro dans cette série…'
-                    }
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                  />
-                </label>
-                {!isAllSets && (
-                  <>
-                    <div className="search-scope" role="group" aria-label="Où chercher">
-                      <button
-                        type="button"
-                        className="is-on"
-                        aria-pressed
-                        title="Chercher seulement dans la série ouverte"
-                      >
-                        Cette série
-                      </button>
-                      <button
-                        type="button"
-                        title="Chercher un Pokémon dans toutes les séries"
-                        onClick={searchInAllSets}
-                      >
-                        Toutes
-                      </button>
-                    </div>
-                    {query.trim().length >= 2 && (
-                      <button
-                        type="button"
-                        className="search-expand-link"
-                        onClick={searchInAllSets}
-                      >
-                        Chercher « {query.trim()} » dans toutes les séries →
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-
-              <label>
-                Rareté
-                <select value={rarity} onChange={(e) => setRarity(e.target.value)}>
-                  <option value="all">Toutes les raretés</option>
-                  {rarities.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label>
-                Tri
-                <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-                  <option value="number">Numéro</option>
-                  <option value="name">Nom</option>
-                  <option value="price-desc">Côte décroissante</option>
-                  <option value="price-asc">Côte croissante</option>
-                  <option value="pop-asc">PSA 10 : plus rares d’abord</option>
-                  <option value="pop-desc">PSA 10 : plus courantes d’abord</option>
-                </select>
-              </label>
-
-              <div className="density-toggle" role="group" aria-label="Affichage des cartes">
-                <button
-                  type="button"
-                  className={density === 'normal' ? 'is-on' : ''}
-                  aria-pressed={density === 'normal'}
-                  onClick={() => setDensity('normal')}
-                >
-                  Grandes
-                </button>
-                <button
-                  type="button"
-                  className={density === 'compact' ? 'is-on' : ''}
-                  aria-pressed={density === 'compact'}
-                  onClick={() => setDensity('compact')}
-                >
-                  Petites
-                </button>
-                <button
-                  type="button"
-                  className={density === 'list' ? 'is-on' : ''}
-                  aria-pressed={density === 'list'}
-                  onClick={() => setDensity('list')}
-                >
-                  Liste
-                </button>
-              </div>
-            </div>
-
-            {hasActiveCollectionFilters && (
-              <div className="active-filters-bar" aria-label="Filtres actifs">
-                {filter !== 'all' && (
-                  <button type="button" className="filter-tag" onClick={() => setFilter('all')}>
-                    <span>Statut : {FILTER_STATUS_LABEL[filter]}</span>
-                    <span aria-hidden="true">×</span>
-                  </button>
-                )}
-                {query.trim() && (
-                  <button type="button" className="filter-tag" onClick={() => setQuery('')}>
-                    <span>Recherche : « {query.trim()} »</span>
-                    <span aria-hidden="true">×</span>
-                  </button>
-                )}
-                {rarity !== 'all' && (
-                  <button type="button" className="filter-tag" onClick={() => setRarity('all')}>
-                    <span>Rareté : {rarity}</span>
-                    <span aria-hidden="true">×</span>
-                  </button>
-                )}
-                {sort !== 'number' && (
-                  <button type="button" className="filter-tag" onClick={() => setSort('number')}>
-                    <span>Tri modifié</span>
-                    <span aria-hidden="true">×</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="filter-clear-link"
-                  onClick={clearCollectionFilters}
-                >
-                  Effacer les filtres
-                </button>
-              </div>
-            )}
-          </section>
-
-          {populationFile && !setHasPopulation && activeSet && (
-            <p className="pop-hint">
-              Pas encore de population PSA pour {activeSet.name} : les chiffres ne sont pas encore
-              publiés.
-            </p>
-          )}
-          {loading && <p className="state-msg">Chargement des séries…</p>}
-          {error && <p className="state-msg error">{error}</p>}
-
-          {isAllSets && deferredQuery.trim().length < 2 && !loading && (
-            <p className="state-msg">
-              Écris au moins 2 lettres pour chercher un Pokémon dans toutes les séries, ou choisis
-              une série dans le menu Collection.
-            </p>
-          )}
-
-          {!loading && (isAllSets ? deferredQuery.trim().length >= 2 : cards.length > 0) && (
-            <>
-              {visibleResult.corrected ? (
-                <p className="search-corrected">
-                  Aucun résultat pour « {deferredQuery.trim()} ». Résultats pour «{' '}
-                  <strong>{visibleResult.corrected}</strong> ».
-                </p>
-              ) : null}
-              <p className="result-count">
-                {visible.length} carte{visible.length > 1 ? 's' : ''} affichée
-                {visible.length > 1 ? 's' : ''}
-                {!isAllSets && (
-                  <> · valeur de ta collection dans cette série : {money(stats.ownedValue)}</>
-                )}
+            {populationFile && !setHasPopulation && activeSet && (
+              <p className="pop-hint">
+                Pas encore de population PSA pour {activeSet.name} : les chiffres ne sont pas encore
+                publiés.
               </p>
-              <div
-                className={
-                  density === 'compact'
-                    ? 'grid grid-compact'
-                    : density === 'list'
-                      ? 'grid grid-list'
-                      : 'grid'
+            )}
+            {loading && <p className="state-msg">Chargement des séries…</p>}
+            {error && <p className="state-msg error">{error}</p>}
+
+            {isAllSets && deferredQuery.trim().length < 2 && !loading && (
+              <p className="state-msg">
+                Écris au moins 2 lettres pour chercher un Pokémon dans toutes les séries, ou choisis
+                une série dans le menu Collection.
+              </p>
+            )}
+
+            {!loading && (isAllSets ? deferredQuery.trim().length >= 2 : cards.length > 0) && (
+              <>
+                {visibleResult.corrected ? (
+                  <p className="search-corrected">
+                    Aucun résultat pour « {deferredQuery.trim()} ». Résultats pour «{' '}
+                    <strong>{visibleResult.corrected}</strong> ».
+                  </p>
+                ) : null}
+                <p className="result-count">
+                  {visible.length} carte{visible.length > 1 ? 's' : ''} affichée
+                  {visible.length > 1 ? 's' : ''}
+                  {!isAllSets && (
+                    <> · valeur de ta collection dans cette série : {money(stats.ownedValue)}</>
+                  )}
+                </p>
+                <div
+                  className={
+                    density === 'compact'
+                      ? 'grid grid-compact'
+                      : density === 'list'
+                        ? 'grid grid-list'
+                        : 'grid'
+                  }
+                >
+                  {visible.map(({ card, setId, setName, normalStatus, reverseStatus }) => (
+                    <PokemonCardTile
+                      key={`${setId}:${card.id}`}
+                      card={card}
+                      normalStatus={normalStatus}
+                      reverseStatus={reverseStatus}
+                      setLabel={isAllSets ? setName : null}
+                      onOpenSet={
+                        isAllSets
+                          ? () => {
+                              setSelectedSetId(setId)
+                              setQuery('')
+                              window.scrollTo({ top: 0, behavior: 'smooth' })
+                            }
+                          : undefined
+                      }
+                      onSetStatus={(variant, status) => setStatus(setId, card.id, status, variant)}
+                      onOpenDetail={() => {
+                        setScannedCondition(null)
+                        setDetailCard(card)
+                      }}
+                      population={
+                        !isAllSets && setHasPopulation
+                          ? (populationFile?.cards[card.id]?.printings ?? [])
+                          : null
+                      }
+                      potential={!isAllSets ? (potentialByCardId.get(card.id) ?? null) : null}
+                      listActions={
+                        <AddToListMenu
+                          compact
+                          lists={customLists.lists}
+                          setId={setId}
+                          cardId={card.id}
+                          createList={customLists.createList}
+                          addCard={customLists.addCard}
+                          removeCard={customLists.removeCard}
+                        />
+                      }
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {catalogCard &&
+          (() => {
+            const mappedSetId = HUNT_TO_COLLECTION_SET[catalogCard.set.id] ?? catalogCard.set.id
+            const mappedCardId =
+              HUNT_TO_COLLECTION_SET[catalogCard.set.id] && cardsBySet[mappedSetId]
+                ? (cardsBySet[mappedSetId].find((c) => c.number === catalogCard.number)?.id ??
+                  catalogCard.cardId)
+                : catalogCard.cardId
+            const variant: CardVariant = /reverse/i.test(catalogCard.printing)
+              ? 'reverse'
+              : 'normal'
+            return (
+              <CatalogCardSheet
+                card={catalogCard}
+                highlightedCondition={scannedCondition}
+                collectionStatus={getStatus(mappedSetId, mappedCardId, variant)}
+                collectionVariantLabel={variant === 'reverse' ? 'Reverse' : 'Normale'}
+                onSetCollectionStatus={(next) =>
+                  setStatus(mappedSetId, mappedCardId, next, variant)
                 }
-              >
-                {visible.map(({ card, setId, setName, normalStatus, reverseStatus }) => (
-                  <PokemonCardTile
-                    key={`${setId}:${card.id}`}
-                    card={card}
-                    normalStatus={normalStatus}
-                    reverseStatus={reverseStatus}
-                    setLabel={isAllSets ? setName : null}
-                    onOpenSet={
-                      isAllSets
-                        ? () => {
-                            setSelectedSetId(setId)
-                            setQuery('')
-                            window.scrollTo({ top: 0, behavior: 'smooth' })
-                          }
-                        : undefined
-                    }
-                    onSetStatus={(variant, status) => setStatus(setId, card.id, status, variant)}
-                    onOpenDetail={() => {
-                      setScannedCondition(null)
-                      setDetailCard(card)
-                    }}
-                    population={
-                      !isAllSets && setHasPopulation
-                        ? (populationFile?.cards[card.id]?.printings ?? [])
-                        : null
-                    }
-                    potential={!isAllSets ? (potentialByCardId.get(card.id) ?? null) : null}
-                    listActions={
-                      <AddToListMenu
-                        compact
-                        lists={customLists.lists}
-                        setId={setId}
-                        cardId={card.id}
-                        createList={customLists.createList}
-                        addCard={customLists.addCard}
-                        removeCard={customLists.removeCard}
-                      />
-                    }
+                onClose={() => {
+                  setCatalogCard(null)
+                  setScannedCondition(null)
+                }}
+              />
+            )
+          })()}
+
+        {detailCard &&
+          (() => {
+            const detailPop =
+              populationBySet[detailCard.setId] ??
+              (detailCard.setId === activeSet?.id ? populationFile : null)
+            return (
+              <CardDetailSheet
+                card={detailCard}
+                onClose={() => {
+                  setDetailCard(null)
+                  setScannedCondition(null)
+                  // Ouverte depuis Pépites : on y revient en fermant la fiche.
+                  if (returnTab) {
+                    setTab(returnTab)
+                    setReturnTab(null)
+                    window.scrollTo({ top: returnScroll.current })
+                  }
+                }}
+                normalStatus={getStatus(detailCard.setId, detailCard.id, 'normal')}
+                reverseStatus={
+                  detailCard.hasReverse
+                    ? getStatus(detailCard.setId, detailCard.id, 'reverse')
+                    : 'missing'
+                }
+                onSetStatus={(variant, next) =>
+                  setStatus(detailCard.setId, detailCard.id, next, variant)
+                }
+                population={detailPop?.cards[detailCard.id]?.printings ?? null}
+                rank={
+                  detailCard.setId === activeSet?.id
+                    ? (populationRank.rankById.get(detailCard.id) ?? null)
+                    : null
+                }
+                comparableCount={detailCard.setId === activeSet?.id ? populationRank.comparable : 0}
+                sourceUrl={detailPop?.source ?? null}
+                sourceName={detailPop?.sourceName ?? 'CardPrice'}
+                censusDate={latestCensusDate(detailPop)}
+                frenchSourceUrl={detailPop?.frenchSource ?? null}
+                frenchSourceName={detailPop?.frenchSourceName ?? null}
+                frenchCensusDate={detailPop?.frenchFetchedAt ?? null}
+                potential={potentialByCardId.get(detailCard.id) ?? null}
+                scannedCondition={scannedCondition}
+                listActions={
+                  <AddToListMenu
+                    lists={customLists.lists}
+                    setId={detailCard.setId}
+                    cardId={detailCard.id}
+                    createList={customLists.createList}
+                    addCard={customLists.addCard}
+                    removeCard={customLists.removeCard}
                   />
-                ))}
-              </div>
-            </>
-          )}
-        </>
-      )}
-
-      {catalogCard &&
-        (() => {
-          const mappedSetId = HUNT_TO_COLLECTION_SET[catalogCard.set.id] ?? catalogCard.set.id
-          const mappedCardId =
-            HUNT_TO_COLLECTION_SET[catalogCard.set.id] && cardsBySet[mappedSetId]
-              ? (cardsBySet[mappedSetId].find((c) => c.number === catalogCard.number)?.id ??
-                catalogCard.cardId)
-              : catalogCard.cardId
-          const variant: CardVariant = /reverse/i.test(catalogCard.printing) ? 'reverse' : 'normal'
-          return (
-            <CatalogCardSheet
-              card={catalogCard}
-              highlightedCondition={scannedCondition}
-              collectionStatus={getStatus(mappedSetId, mappedCardId, variant)}
-              collectionVariantLabel={variant === 'reverse' ? 'Reverse' : 'Normale'}
-              onSetCollectionStatus={(next) => setStatus(mappedSetId, mappedCardId, next, variant)}
-              onClose={() => {
-                setCatalogCard(null)
-                setScannedCondition(null)
-              }}
-            />
-          )
-        })()}
-
-      {detailCard &&
-        (() => {
-          const detailPop =
-            populationBySet[detailCard.setId] ??
-            (detailCard.setId === activeSet?.id ? populationFile : null)
-          return (
-            <CardDetailSheet
-              card={detailCard}
-              onClose={() => {
-                setDetailCard(null)
-                setScannedCondition(null)
-                // Ouverte depuis Pépites : on y revient en fermant la fiche.
-                if (returnTab) {
-                  setTab(returnTab)
-                  setReturnTab(null)
-                  window.scrollTo({ top: returnScroll.current })
                 }
-              }}
-              normalStatus={getStatus(detailCard.setId, detailCard.id, 'normal')}
-              reverseStatus={
-                detailCard.hasReverse
-                  ? getStatus(detailCard.setId, detailCard.id, 'reverse')
-                  : 'missing'
-              }
-              onSetStatus={(variant, next) =>
-                setStatus(detailCard.setId, detailCard.id, next, variant)
-              }
-              population={detailPop?.cards[detailCard.id]?.printings ?? null}
-              rank={
-                detailCard.setId === activeSet?.id
-                  ? (populationRank.rankById.get(detailCard.id) ?? null)
-                  : null
-              }
-              comparableCount={detailCard.setId === activeSet?.id ? populationRank.comparable : 0}
-              sourceUrl={detailPop?.source ?? null}
-              sourceName={detailPop?.sourceName ?? 'CardPrice'}
-              censusDate={latestCensusDate(detailPop)}
-              frenchSourceUrl={detailPop?.frenchSource ?? null}
-              frenchSourceName={detailPop?.frenchSourceName ?? null}
-              frenchCensusDate={detailPop?.frenchFetchedAt ?? null}
-              potential={potentialByCardId.get(detailCard.id) ?? null}
-              scannedCondition={scannedCondition}
-              listActions={
-                <AddToListMenu
-                  lists={customLists.lists}
-                  setId={detailCard.setId}
-                  cardId={detailCard.id}
-                  createList={customLists.createList}
-                  addCard={customLists.addCard}
-                  removeCard={customLists.removeCard}
-                />
-              }
-            />
-          )
-        })()}
+              />
+            )
+          })()}
 
-      {showScrollTop && (
-        <button
-          type="button"
-          className="scroll-top-btn"
-          aria-label="Remonter en haut de la page"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        >
-          ↑ Haut
-        </button>
-      )}
+        {showScrollTop && (
+          <button
+            type="button"
+            className="scroll-top-btn"
+            aria-label="Remonter en haut de la page"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            ↑ Haut
+          </button>
+        )}
 
-      <BackupPanel />
+        <BackupPanel />
 
-      <footer className="footer">
-        <PokedocLogo compact onClick={goHome} />
-        <p>
-          POKEDOC — ta collection sur toutes les séries, tes listes d’achat, et le scan pour
-          reconnaître une carte. Côtes Cardmarket (prix européens) quand elles sont disponibles,
-          sinon TCGPlayer converties en euros. Données sauvegardées dans ton navigateur.
-        </p>
-      </footer>
-    </div>
+        <footer className="footer">
+          <PokedocLogo compact onClick={goHome} />
+          <p>
+            POKEDOC — ta collection sur toutes les séries, tes listes d’achat, et le scan pour
+            reconnaître une carte. Côtes Cardmarket (prix européens) quand elles sont disponibles,
+            sinon TCGPlayer converties en euros. Données sauvegardées dans ton navigateur.
+          </p>
+        </footer>
+      </div>
+    </NavLinksProvider>
   )
 }

@@ -7927,3 +7927,19 @@ button.rank-row:hover {
     display: none;
   }
 }
+
+/* Noms cliquables (série → Collection, Pokémon → recherche) */
+.nav-link {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.22);
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible {
+  color: #f0c24b;
+  text-decoration-color: currentColor;
+  outline: none;
+}

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { PokemonLink, SeriesLink } from './NavLinks'
 import { formatEuro } from '../api/pokemon'
 import { fetchPsaPrices, loosePrices, type PsaPriceQuote } from '../utils/advicePrice'
 import {
@@ -115,9 +116,14 @@ export function CatalogCardSheet({
         <header className="card-sheet-head">
           <div>
             <p className="card-sheet-num">
-              #{card.number || '—'} · {catalogSetName(card.set)}
+              #{card.number || '—'} ·{' '}
+              <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
+                {catalogSetName(card.set)}
+              </SeriesLink>
             </p>
-            <h2 id={titleId}>{displayName}</h2>
+            <h2 id={titleId}>
+              <PokemonLink name={displayName}>{displayName}</PokemonLink>
+            </h2>
             <p className="muted">
               {languageLabel(card.set.language)} · {huntPrintingLabel(card.printing)}
             </p>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import { catalogSetName, huntImageUrl, type PsaHuntCard, type PsaHuntData } from '../utils/psaHunt'
 
@@ -378,8 +379,23 @@ function MoverList({
             <li key={itemKey(item)}>
               <button type="button" onClick={() => onOpenItem(item)}>
                 <span className="bubbles-list-name">
-                  {itemName(item)}
-                  <small>{itemSub(item)}</small>
+                  {item.series ? (
+                    itemName(item)
+                  ) : (
+                    <PokemonLink name={itemName(item)}>{itemName(item)}</PokemonLink>
+                  )}
+                  <small>
+                    {item.series ? (
+                      itemSub(item)
+                    ) : (
+                      <>
+                        <SeriesLink setId={item.card.set.id} name={catalogSetName(item.card.set)}>
+                          {catalogSetName(item.card.set)}
+                        </SeriesLink>{' '}
+                        · {item.card.number}
+                      </>
+                    )}
+                  </small>
                 </span>
                 <span className="bubbles-list-price">{money(item.eur)}</span>
                 <span className={item.change >= 0 ? 'is-up' : 'is-down'}>

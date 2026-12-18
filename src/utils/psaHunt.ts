@@ -383,6 +383,11 @@ export function cardImageUrl(cardId: string): string | null {
 /** Série française du recensement PSA → série anglaise équivalente (pour les images). */
 const FRENCH_PSA_ALIAS = new Map<string, string>()
 
+/** Série anglaise équivalente d'une série PSA française (ou undefined). */
+export function frenchPsaAlias(setId: string): string | undefined {
+  return FRENCH_PSA_ALIAS.get(setId)
+}
+
 const SERIES_PREFIX =
   /^(ex|platinum|black & white|diamond & pearl|heartgold soulsilver|xy|sun & moon|sword & shield|sv|scarlet & violet)\s+/i
 

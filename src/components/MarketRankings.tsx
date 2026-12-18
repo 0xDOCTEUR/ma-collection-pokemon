@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import {
   catalogSetName,
@@ -326,9 +327,13 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
                 </span>
                 <span className="rank-txt">
                   <strong>
-                    {row.name} <em>#{row.number}</em>
+                    <PokemonLink name={row.name}>{row.name}</PokemonLink> <em>#{row.number}</em>
                   </strong>
-                  <small>{row.set}</small>
+                  <small>
+                    <SeriesLink setId={row.setId} name={row.set}>
+                      {row.set}
+                    </SeriesLink>
+                  </small>
                 </span>
                 <span className="rank-val">
                   <b>{money(row.eur)}</b>
@@ -369,10 +374,15 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
               </span>
               <span className="rank-txt">
                 <strong>
-                  {frenchCardName(card.name.replace(/-Holo$/i, ''))} <em>#{card.number}</em>
+                  <PokemonLink name={frenchCardName(card.name.replace(/-Holo$/i, ''))}>
+                    {frenchCardName(card.name.replace(/-Holo$/i, ''))}
+                  </PokemonLink>{' '}
+                  <em>#{card.number}</em>
                 </strong>
                 <small>
-                  {catalogSetName(card.set)}
+                  <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
+                    {catalogSetName(card.set)}
+                  </SeriesLink>
                   {card.printing ? ` · ${card.printing}` : ''}
                 </small>
               </span>

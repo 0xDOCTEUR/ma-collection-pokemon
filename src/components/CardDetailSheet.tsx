@@ -1,4 +1,5 @@
 import { betterPopUrl, ebaySoldUrl, englishCardName } from '../utils/generations'
+import { PokemonLink } from './NavLinks'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import {
   fetchCardmarketLive,
@@ -158,7 +159,9 @@ export function CardDetailSheet({
             <p className="card-sheet-num">
               {card.number}/{card.printedTotal}
             </p>
-            <h2 id={titleId}>{card.name}</h2>
+            <h2 id={titleId}>
+              <PokemonLink name={card.name}>{card.name}</PokemonLink>
+            </h2>
             <p className="muted">{card.rarity}</p>
           </div>
           <button type="button" className="btn ghost" onClick={onClose}>
@@ -274,9 +277,7 @@ export function CardDetailSheet({
               <div>
                 <span className="stat-label">TCGPlayer</span>
                 <strong>{formatTcgPrice(card, 'normal')}</strong>
-                {card.hasReverse && (
-                  <small>Reverse {formatTcgPrice(card, 'reverse')}</small>
-                )}
+                {card.hasReverse && <small>Reverse {formatTcgPrice(card, 'reverse')}</small>}
               </div>
               <div>
                 <span className="stat-label">Cardmarket</span>
@@ -285,9 +286,7 @@ export function CardDetailSheet({
                     ? formatEuro(liveCardmarket)
                     : formatCardmarketPrice(card, 'normal')}
                 </strong>
-                {card.hasReverse && (
-                  <small>Reverse {formatCardmarketPrice(card, 'reverse')}</small>
-                )}
+                {card.hasReverse && <small>Reverse {formatCardmarketPrice(card, 'reverse')}</small>}
               </div>
             </div>
 
@@ -446,9 +445,13 @@ function PopulationBlock({
           </thead>
           <tbody>
             {rows.map((row) => {
-              const compared = primary != null && row.label === primary.label && row.total === primary.total
+              const compared =
+                primary != null && row.label === primary.label && row.total === primary.total
               return (
-                <tr key={`${row.label}-${row.total}`} className={compared ? 'is-compared' : undefined}>
+                <tr
+                  key={`${row.label}-${row.total}`}
+                  className={compared ? 'is-compared' : undefined}
+                >
                   <td>
                     {printingLabel(row.label)}
                     {compared && rows.length > 1 ? <small> comparée</small> : null}

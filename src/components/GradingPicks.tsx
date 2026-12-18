@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import {
   catalogSetName,
@@ -229,10 +230,15 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
               </div>
               <div className="pepite-body">
                 <strong>
-                  {frenchCardName(card.name)} <em>#{card.number}</em>
+                  <PokemonLink name={frenchCardName(card.name)}>
+                    {frenchCardName(card.name)}
+                  </PokemonLink>{' '}
+                  <em>#{card.number}</em>
                 </strong>
                 <small>
-                  {catalogSetName(card.set)}
+                  <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
+                    {catalogSetName(card.set)}
+                  </SeriesLink>
                   {card.printing ? ` · ${card.printing}` : ''}
                 </small>
                 <div className="grading-prices">

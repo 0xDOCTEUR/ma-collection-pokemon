@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import { GradingPicks } from './GradingPicks'
 import { MarketRankings } from './MarketRankings'
@@ -258,9 +259,16 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
                   </div>
                   <div className="pepite-body">
                     <strong>
-                      {frenchCardName(card.name)} <em>#{card.number}</em>
+                      <PokemonLink name={frenchCardName(card.name)}>
+                        {frenchCardName(card.name)}
+                      </PokemonLink>{' '}
+                      <em>#{card.number}</em>
                     </strong>
-                    <small>{catalogSetName(card.set)}</small>
+                    <small>
+                      <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
+                        {catalogSetName(card.set)}
+                      </SeriesLink>
+                    </small>
                     <div className="pepite-price">
                       <b>{money(eur)}</b>
                       <span>contre {money(baseEur)} il y a 2-4 mois</span>
