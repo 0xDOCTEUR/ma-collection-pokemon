@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import { catalogSetName, huntImageUrl, type PsaHuntCard, type PsaHuntData } from '../utils/psaHunt'
+import { resolveSetLogo } from '../utils/frenchSets'
 
 /**
  * Bulles du marché : chaque bulle est une carte, sa taille suit l'ampleur de
@@ -92,7 +93,18 @@ function formatDay(iso: string): string {
 const imageCache = new Map<string, HTMLImageElement | null>()
 
 function cardImage(card: PsaHuntCard): HTMLImageElement | null {
-  const url = huntImageUrl(card, 'low')
+  return loadImage(huntImageUrl(card, 'low'))
+}
+
+/** Logo officiel d'une série (pour les bulles de séries). */
+function seriesLogo(setId: string): HTMLImageElement | null {
+  const { logo, logoFallback } = resolveSetLogo(setId)
+  const img = loadImage(logo)
+  if (img === null && logoFallback) return loadImage(logoFallback)
+  return img
+}
+
+function loadImage(url: string | null | undefined): HTMLImageElement | null {
   if (!url) return null
   const cached = imageCache.get(url)
   if (cached !== undefined) return cached
@@ -116,7 +128,21 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
   const [band, setBand] = useState<Band>('mid')
   const [count, setCount] = useState(60)
   const [activeOnly, setActiveOnly] = useState(true)
-  const [view, setView] = useState<'cards' | 'series'>('cards')
+  const [view, setViewState] = useState<'cards' | 'series'>(() => {
+    try {
+      return localStorage.getItem('pokedoc-bubbles-view') === 'series' ? 'series' : 'cards'
+    } catch {
+      return 'cards'
+    }
+  })
+  const setView = (next: 'cards' | 'series') => {
+    setViewState(next)
+    try {
+      localStorage.setItem('pokedoc-bubbles-view', next)
+    } catch {
+      /* stockage indisponible */
+    }
+  }
   const [seriesFilter, setSeriesFilter] = useState<{ id: string; name: string } | null>(null)
 
   useEffect(() => {
@@ -152,7 +178,8 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
     for (const row of file.cards) {
       const [cardId, eur, , , , activity] = row
       const change = row[2 + period] as number | null
-      if (change == null || eur < range.min || eur >= range.max) continue
+      if (change == null) continue
+      if (!seriesFilter && (eur < range.min || eur >= range.max)) continue
       if (activeOnly && activity < MIN_ACTIVITY) continue
       const card = cardById.get(cardId)
       if (!card) continue
@@ -282,7 +309,7 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
             </button>
           ))}
         </div>
-        {view === 'cards' ? (
+        {view === 'cards' && !seriesFilter ? (
           <div className="bubbles-seg" role="tablist" aria-label="Tranche de prix">
             {BANDS.map((b) => (
               <button
@@ -321,8 +348,17 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
       {view === 'cards' && seriesFilter ? (
         <p className="bubbles-filter">
           Série : <strong>{seriesFilter.name}</strong>
+          <button
+            type="button"
+            onClick={() => {
+              setSeriesFilter(null)
+              setView('series')
+            }}
+          >
+            ← Retour aux séries
+          </button>
           <button type="button" onClick={() => setSeriesFilter(null)}>
-            Toutes les séries ✕
+            Toutes les cartes ✕
           </button>
         </p>
       ) : null}
@@ -651,7 +687,18 @@ function drawBubble(ctx: CanvasRenderingContext2D, b: Body, hovered: boolean) {
   const showName = b.r >= 40
   let textY = b.y
 
-  if (showImage) {
+  const logo = b.item.series ? seriesLogo(b.item.series.setId) : null
+  if (showImage && logo && logo.complete && logo.naturalWidth > 0) {
+    // Bulle de série : logo entier, centré au-dessus du nom.
+    const maxW = b.r * 1.25
+    const maxH = b.r * (showName ? 0.55 : 0.7)
+    const k = Math.min(maxW / logo.naturalWidth, maxH / logo.naturalHeight)
+    const w = logo.naturalWidth * k
+    const h = logo.naturalHeight * k
+    const top = b.y - b.r * (showName ? 0.62 : 0.45)
+    ctx.drawImage(logo, b.x - w / 2, top, w, h)
+    textY = top + h + Math.max(10, b.r * 0.16)
+  } else if (showImage) {
     const img = cardImage(b.item.card)
     const ir = b.r * (showName ? 0.32 : 0.38)
     const iy = b.y - b.r * (showName ? 0.36 : 0.22)
