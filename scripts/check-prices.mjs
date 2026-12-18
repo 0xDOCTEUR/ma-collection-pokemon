@@ -45,7 +45,8 @@ async function main() {
   for (const row of hunt.cards) {
     const set = hunt.sets[row[0]]
     if (!set || set.language !== 'en') continue
-    if (/reverse/i.test(row[4] || '')) continue
+    // Version normale seulement (pas reverse, Poké Ball, Master Ball, tampons…).
+    if (row[4]) continue
     const meta = huntToTcgdex.get(set.id)
     const usd = row[8]
     if (!meta || !usd) continue
