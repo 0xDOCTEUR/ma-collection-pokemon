@@ -197,7 +197,7 @@ export function MarketRankings({ mode, hunt, onOpenCard }: Props) {
       <ol className="rank-list">
         {rows.map(({ card, value }, i) => {
           const french = card.set.language === 'fr'
-          const img = french ? null : huntImageUrl(card, 'low')
+          const img = huntImageUrl(card, 'low')
           const content = (
             <>
               <span className="rank-n">{i + 1}</span>

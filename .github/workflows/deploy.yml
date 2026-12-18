@@ -31,6 +31,20 @@ jobs:
       # le fichier déjà présent dans le dépôt est utilisé.
       - run: npm run bubbles
         continue-on-error: true
+      # Prix Cardmarket de toutes les cartes françaises : récupérés une fois par
+      # jour (publication planifiée ou manuelle), gardés en cache pour les autres.
+      - id: today
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: public/data/fr-prices.json
+          key: fr-prices-${{ steps.today.outputs.date }}
+          restore-keys: fr-prices-
+      - name: Prix Cardmarket FR
+        if: github.event_name != 'push' || hashFiles('public/data/fr-prices.json') == ''
+        run: npm run fr-prices
+        continue-on-error: true
+        timeout-minutes: 25
       - run: npm run build
         env:
           BASE_PATH: /ma-collection-pokemon/

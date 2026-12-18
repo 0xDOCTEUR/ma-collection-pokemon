@@ -333,14 +333,29 @@ export function cardImageUrl(cardId: string): string | null {
   return `https://api.cardprice.com/images/cards/${encodeURIComponent(cardId)}.png`
 }
 
+/** Séries françaises du recensement PSA → dossier d'images TCGdex (français). */
+const PSA_FRENCH_TO_TCGDEX: Record<string, { path: string; pad: boolean }> = {
+  french: { path: 'base/base1', pad: false },
+  'french-mew-fr-151': { path: 'sv/sv03.5', pad: true },
+  'french-svp-fr-sv-black-star-promo': { path: 'sv/svp', pad: true },
+  'french-paf-fr-paldean-fates': { path: 'sv/sv04.5', pad: true },
+  'french-ssp-fr-surging-sparks': { path: 'sv/sv08', pad: true },
+  'french-pfl-fr-phantasmal-flames': { path: 'me/me02', pad: true },
+  'french-obf-fr-obsidian-flames': { path: 'sv/sv03', pad: true },
+  'french-mep-fr-me-black-star-promo': { path: 'me/mep', pad: true },
+  'french-pal-fr-paldea-evolved': { path: 'sv/sv02', pad: true },
+  'french-par-fr-paradox-rift': { path: 'sv/sv04', pad: true },
+}
+
 /** Image française TCGdex quand la série existe en français. Sinon l’image de la source anglaise. */
 export function huntImageUrl(
   card: PsaHuntCard,
   quality: 'low' | 'high' = 'low',
 ): string | null {
-  if (card.set.id === 'french-mew-fr-151' && /^\d+$/.test(card.number)) {
-    const localId = card.number.padStart(3, '0')
-    return `https://assets.tcgdex.net/fr/sv/sv03.5/${localId}/${quality}.webp`
+  const psaFr = PSA_FRENCH_TO_TCGDEX[card.set.id]
+  if (psaFr && /^\d+$/.test(card.number)) {
+    const localId = psaFr.pad ? card.number.padStart(3, '0') : String(Number(card.number))
+    return `https://assets.tcgdex.net/fr/${psaFr.path}/${localId}/${quality}.webp`
   }
   if (card.set.language !== 'ja') {
     const frUrl = frenchCardImageUrl(card.set.id, card.number, quality)

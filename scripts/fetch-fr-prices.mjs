@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+/**
+ * Prix Cardmarket (en euros) de TOUTES les cartes françaises, via l'API TCGdex.
+ *
+ * Écrit public/data/fr-prices.json :
+ * {
+ *   updated, source,
+ *   sets: [{ id, name }],
+ *   cards: [[tcgdexId, nom, setIndex, numéro, tendance €, moyenne 30 j €, prix bas €, moyenne 7 j €, image]]
+ * }
+ * Lancé chaque matin par le workflow de publication. ~20 000 cartes : une
+ * requête par carte, en parallèle limité, avec reprises en cas d'erreur.
+ */
+import { mkdir, writeFile } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const API = 'https://api.tcgdex.net/v2/fr'
+const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '../public/data/fr-prices.json')
+const CONCURRENCY = Number(process.env.FR_PRICES_CONCURRENCY || 16)
+const MIN_CARDS = 2000
+
+async function getJson(url, tries = 4) {
+  let last
+  for (let i = 0; i < tries; i += 1) {
+    try {
+      const res = await fetch(url, { headers: { accept: 'application/json' } })
+      if (res.status === 404) return null
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      return await res.json()
+    } catch (error) {
+      last = error
+      await new Promise((r) => setTimeout(r, 500 * 2 ** i))
+    }
+  }
+  throw last
+}
+
+function num(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? Math.round(value * 100) / 100
+    : null
+}
+
+async function pool(items, worker) {
+  let next = 0
+  let done = 0
+  const runners = Array.from({ length: CONCURRENCY }, async () => {
+    while (next < items.length) {
+      const i = next
+      next += 1
+      await worker(items[i], i)
+      done += 1
+      if (done % 2000 === 0) console.log(`  ${done}/${items.length} cartes`)
+    }
+  })
+  await Promise.all(runners)
+}
+
+async function main() {
+  const started = Date.now()
+  const setList = (await getJson(`${API}/sets`)) ?? []
+  console.log(`${setList.length} séries françaises`)
+
+  const sets = []
+  const jobs = []
+  await pool(setList, async (brief) => {
+    const set = await getJson(`${API}/sets/${encodeURIComponent(brief.id)}`).catch(() => null)
+    if (!set?.cards?.length) return
+    const index = sets.length
+    sets.push({ id: set.id, name: set.name })
+    for (const card of set.cards) {
+      jobs.push({ id: card.id, name: card.name, localId: card.localId, image: card.image, index })
+    }
+  })
+  console.log(`${jobs.length} cartes à interroger`)
+
+  const rows = []
+  let failed = 0
+  await pool(jobs, async (job) => {
+    let card
+    try {
+      card = await getJson(`${API}/cards/${encodeURIComponent(job.id)}`)
+    } catch {
+      failed += 1
+      return
+    }
+    const cm = card?.pricing?.cardmarket
+    if (!cm) return
+    // Version holo quand elle existe et que la normale n'a pas de prix.
+    const trend = num(cm.trend) ?? num(cm['trend-holo'])
+    const avg30 = num(cm.avg30) ?? num(cm['avg30-holo'])
+    const low = num(cm.low) ?? num(cm['low-holo'])
+    const avg7 = num(cm.avg7) ?? num(cm['avg7-holo'])
+    if (trend == null && avg30 == null && low == null) return
+    rows.push([job.id, job.name, job.index, job.localId, trend, avg30, low, avg7, job.image ?? null])
+  })
+
+  console.log(`${rows.length} cartes avec un prix Cardmarket (${failed} échecs)`)
+  if (rows.length < MIN_CARDS) {
+    throw new Error(`Trop peu de prix (${rows.length}) : fichier non écrit`)
+  }
+
+  rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+  await mkdir(dirname(OUT), { recursive: true })
+  await writeFile(
+    OUT,
+    JSON.stringify({
+      updated: new Date().toISOString().slice(0, 10),
+      source: 'Cardmarket via TCGdex',
+      sets,
+      cards: rows,
+    }),
+  )
+  console.log(`fr-prices.json écrit en ${Math.round((Date.now() - started) / 1000)} s`)
+}
+
+main().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})

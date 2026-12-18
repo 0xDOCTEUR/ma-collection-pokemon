@@ -12,7 +12,8 @@
     "population": "node scripts/fetch-population.mjs",
     "psa": "node scripts/fetch-psa-hunt.mjs",
     "psa-french": "node scripts/fetch-psa-french.mjs",
-    "bubbles": "node scripts/build-bubbles.mjs"
+    "bubbles": "node scripts/build-bubbles.mjs",
+    "fr-prices": "node scripts/fetch-fr-prices.mjs"
   },
   "dependencies": {
     "html-to-image": "^1.11.13",
