@@ -12,7 +12,8 @@ export const PSA_HUNT_VERSION = '2026-11-25b'
 const SET_SEARCH: Record<string, string> = {
   me55: '30e anniversaire collection 30 ans 30th celebration',
   'french-30c-fr-30th-celebration': '30e anniversaire collection 30 ans 30th celebration',
-  me55c: '30e anniversaire collection 30 ans collection classique 30th celebration classic collection',
+  me55c:
+    '30e anniversaire collection 30 ans collection classique 30th celebration classic collection',
   'french-30c-fr-30th-celebration-classic-collection':
     '30e anniversaire collection 30 ans collection classique 30th celebration classic collection',
   'jp-24721': '30e anniversaire collection 30 ans 30th celebration japon',
@@ -20,7 +21,53 @@ const SET_SEARCH: Record<string, string> = {
 }
 
 export function catalogSetName(set: { id: string; name: string }): string {
-  return frenchSetName(set.id, set.name)
+  const direct = frenchSetName(set.id, '')
+  if (direct) return direct
+  // Série du recensement PSA français (« Svi FR-Scarlet & Violet ») : nom
+  // français de la série anglaise correspondante (« Écarlate et Violet »).
+  const alias = FRENCH_PSA_ALIAS.get(set.id)
+  if (alias) {
+    const viaAlias = frenchSetName(alias, '')
+    if (viaAlias) return viaAlias
+  }
+  return frenchPsaLabel(set.name.replace(/^\w+ FR-/, ''))
+}
+
+/** Libellés anglais du recensement PSA français → noms compréhensibles en français. */
+function frenchPsaLabel(name: string): string {
+  const exact: Record<string, string> = {
+    Expedition: 'Expedition',
+    'Expedition Box Topper': 'Expedition — cartes de boîte',
+    'Basic Energies': 'Méga-Évolution — Énergie de base',
+    'Chaos Rising': 'Chaos Ascendant',
+    'Perfect Order': 'Équilibre Parfait',
+    'Pitch Black': 'Nuit Noire',
+    'Battle Academy': 'Académie de Combat',
+    'Holiday Calendar': 'Calendrier de l’Avent',
+    "Mcdonald's Collection": 'Collection McDonald’s',
+    "McDonald's Collection": 'Collection McDonald’s',
+    "Mcdonald's Collection French": 'Collection McDonald’s',
+    'Me Black Star Promo': 'Promos Méga-Évolution',
+    'Mega Evolution Black Star Promos': 'Promos Méga-Évolution',
+    'Diamond & Pearl Lucario Deck': 'Deck Lucario (Diamant et Perle)',
+    'Diamond & Pearl Manaphy Deck': 'Deck Manaphy (Diamant et Perle)',
+    'EX Trainer Kit Latias': 'Kit du dresseur EX Latias',
+    'EX Trainer Kit Latios': 'Kit du dresseur EX Latios',
+    '2023 World Championship Deck: Lost Box Kyogre': 'Deck Championnats du monde 2023 (Kyogre)',
+  }
+  if (exact[name]) return exact[name]
+  const prize = name.match(/^Play! Pokemon Prize Pack: Series (\d+)$/)
+  if (prize) return `Prize Pack Play! Pokémon série ${prize[1]}`
+  const first = name.match(/^My First Battle-(\w+) Deck$/)
+  if (first) {
+    const fr: Record<string, string> = {
+      Bulbasaur: 'Bulbizarre',
+      Pikachu: 'Pikachu',
+      Squirtle: 'Carapuce',
+    }
+    return `Mon premier combat — deck ${fr[first[1]!] ?? first[1]}`
+  }
+  return name
 }
 
 export function catalogSetSearch(set: { id: string; name: string }): string {
@@ -336,7 +383,8 @@ export function cardImageUrl(cardId: string): string | null {
 /** Série française du recensement PSA → série anglaise équivalente (pour les images). */
 const FRENCH_PSA_ALIAS = new Map<string, string>()
 
-const SERIES_PREFIX = /^(ex|platinum|black & white|diamond & pearl|heartgold soulsilver|xy|sun & moon|sword & shield|sv|scarlet & violet)\s+/i
+const SERIES_PREFIX =
+  /^(ex|platinum|black & white|diamond & pearl|heartgold soulsilver|xy|sun & moon|sword & shield|sv|scarlet & violet)\s+/i
 
 function setKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -356,7 +404,8 @@ const FRENCH_PSA_MANUAL: Record<string, string> = {
 function linkFrenchPsaSets(sets: Array<{ id: string; name: string; language: string }>): void {
   const english = new Map<string, string>()
   for (const set of sets) {
-    if (set.language === 'en' && !english.has(setKey(set.name))) english.set(setKey(set.name), set.id)
+    if (set.language === 'en' && !english.has(setKey(set.name)))
+      english.set(setKey(set.name), set.id)
   }
   for (const set of sets) {
     if (set.language !== 'fr') continue
@@ -394,10 +443,7 @@ const PSA_FRENCH_TO_TCGDEX: Record<string, { path: string; pad: boolean }> = {
 }
 
 /** Image française TCGdex quand la série existe en français. Sinon l’image de la source anglaise. */
-export function huntImageUrl(
-  card: PsaHuntCard,
-  quality: 'low' | 'high' = 'low',
-): string | null {
+export function huntImageUrl(card: PsaHuntCard, quality: 'low' | 'high' = 'low'): string | null {
   const psaFr = PSA_FRENCH_TO_TCGDEX[card.set.id]
   if (psaFr && /^\d+$/.test(card.number)) {
     const localId = psaFr.pad ? card.number.padStart(3, '0') : String(Number(card.number))
