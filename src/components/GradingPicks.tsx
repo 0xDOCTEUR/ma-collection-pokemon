@@ -3,6 +3,7 @@ import { frenchCardName } from '../utils/generations'
 import {
   catalogSetName,
   huntFallbackImageUrl,
+  onCardImageError,
   huntImageUrl,
   USD_TO_EUR,
   type PsaHuntCard,
@@ -221,14 +222,7 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
                     src={img}
                     alt=""
                     loading="lazy"
-                    onError={(e) => {
-                      const el = e.currentTarget
-                      const fb = huntFallbackImageUrl(card)
-                      if (fb && el.dataset.fb !== '1') {
-                        el.dataset.fb = '1'
-                        el.src = fb
-                      } else el.style.visibility = 'hidden'
-                    }}
+                    onError={(e) => onCardImageError(e.currentTarget, huntFallbackImageUrl(card))}
                   />
                 ) : null}
                 <span className="pepite-rise is-mult">×{multiple.toFixed(1)}</span>

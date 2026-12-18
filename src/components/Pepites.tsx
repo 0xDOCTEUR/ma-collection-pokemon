@@ -5,6 +5,7 @@ import { MarketRankings } from './MarketRankings'
 import {
   catalogSetName,
   huntFallbackImageUrl,
+  onCardImageError,
   huntImageUrl,
   type PsaHuntCard,
   type PsaHuntData,
@@ -60,7 +61,6 @@ function formatDay(iso: string): string {
   const d = new Date(`${iso}T12:00:00`)
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('fr-FR')
 }
-
 
 /**
  * Pépites : cartes dont la hausse TIENT (plusieurs semaines, assez de ventes),
@@ -130,9 +130,7 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
       .filter((row): row is typeof row & { card: PsaHuntCard } => Boolean(row.card))
       .filter((row) => test(row.eur))
       .filter((row) => !setFilter || row.card.set.id === setFilter)
-    rows.sort((a, b) =>
-      sort === 'price' ? b.eur - a.eur : b.rise - a.rise,
-    )
+    rows.sort((a, b) => (sort === 'price' ? b.eur - a.eur : b.rise - a.rise))
     return rows
   }, [file, cardById, band, sort, setFilter])
 
@@ -251,14 +249,9 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
                         src={img}
                         alt=""
                         loading="lazy"
-                        onError={(e) => {
-                          const el = e.currentTarget
-                          const fb = huntFallbackImageUrl(card)
-                          if (fb && el.dataset.fb !== '1') {
-                            el.dataset.fb = '1'
-                            el.src = fb
-                          } else el.style.visibility = 'hidden'
-                        }}
+                        onError={(e) =>
+                          onCardImageError(e.currentTarget, huntFallbackImageUrl(card))
+                        }
                       />
                     ) : null}
                     <span className="pepite-rise">+{Math.round(rise)} %</span>

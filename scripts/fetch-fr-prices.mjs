@@ -68,7 +68,7 @@ async function main() {
     const set = await getJson(`${API}/sets/${encodeURIComponent(brief.id)}`).catch(() => null)
     if (!set?.cards?.length) return
     const index = sets.length
-    sets.push({ id: set.id, name: set.name })
+    sets.push({ id: set.id, name: set.name, serie: set.serie?.id ?? null })
     for (const card of set.cards) {
       jobs.push({ id: card.id, name: card.name, localId: card.localId, image: card.image, index })
     }
@@ -93,7 +93,12 @@ async function main() {
     const low = num(cm.low) ?? num(cm['low-holo'])
     const avg7 = num(cm.avg7) ?? num(cm['avg7-holo'])
     if (trend == null && avg30 == null && low == null) return
-    rows.push([job.id, job.name, job.index, job.localId, trend, avg30, low, avg7, job.image ?? null])
+    // Sans image française chez TCGdex : chemin de l'image anglaise de la même carte.
+    const serie = sets[job.index]?.serie
+    const image =
+      job.image ??
+      (serie ? `https://assets.tcgdex.net/en/${serie}/${sets[job.index].id}/${job.localId}` : null)
+    rows.push([job.id, job.name, job.index, job.localId, trend, avg30, low, avg7, image])
   })
 
   console.log(`${rows.length} cartes avec un prix Cardmarket (${failed} échecs)`)

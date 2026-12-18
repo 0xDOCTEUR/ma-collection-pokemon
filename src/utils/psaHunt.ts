@@ -474,3 +474,22 @@ export function loadPsaHunt(): Promise<PsaHuntData> {
     })
   return pending
 }
+
+/**
+ * Image TCGdex introuvable en français : on essaie la même carte en anglais,
+ * puis on masque la case si rien ne vient.
+ */
+export function onCardImageError(img: HTMLImageElement, extraFallback?: string | null): void {
+  const step = img.dataset.fb ?? ''
+  if (!step && img.src.includes('assets.tcgdex.net/fr/')) {
+    img.dataset.fb = 'en'
+    img.src = img.src.replace('assets.tcgdex.net/fr/', 'assets.tcgdex.net/en/')
+    return
+  }
+  if (step !== 'extra' && extraFallback) {
+    img.dataset.fb = 'extra'
+    img.src = extraFallback
+    return
+  }
+  img.style.visibility = 'hidden'
+}

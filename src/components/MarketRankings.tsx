@@ -3,6 +3,7 @@ import { frenchCardName } from '../utils/generations'
 import {
   catalogSetName,
   huntFallbackImageUrl,
+  onCardImageError,
   huntImageUrl,
   USD_TO_EUR,
   type PsaHuntCard,
@@ -276,7 +277,6 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
             >
               Plus envoyées chez PSA
             </button>
-
           </div>
         )}
       </div>
@@ -309,9 +309,7 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
                       src={`${row.image}/low.webp`}
                       alt=""
                       loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.style.visibility = 'hidden'
-                      }}
+                      onError={(e) => onCardImageError(e.currentTarget)}
                     />
                   ) : null}
                 </span>
@@ -354,14 +352,7 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
                     src={img}
                     alt=""
                     loading="lazy"
-                    onError={(e) => {
-                      const el = e.currentTarget
-                      const fb = huntFallbackImageUrl(card)
-                      if (fb && el.dataset.fb !== '1') {
-                        el.dataset.fb = '1'
-                        el.src = fb
-                      } else el.style.visibility = 'hidden'
-                    }}
+                    onError={(e) => onCardImageError(e.currentTarget, huntFallbackImageUrl(card))}
                   />
                 ) : null}
               </span>
