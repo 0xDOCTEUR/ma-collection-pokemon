@@ -1,0 +1,210 @@
+import { useMemo, useState } from 'react'
+import { PokemonLink, SeriesLink } from './NavLinks'
+import { frenchCardName } from '../utils/generations'
+import {
+  catalogSetName,
+  huntFallbackImageUrl,
+  huntImageUrl,
+  onCardImageError,
+  USD_TO_EUR,
+  type PsaHuntCard,
+  type PsaHuntData,
+} from '../utils/psaHunt'
+
+/**
+ * Taux de PSA 10 : part des cartes envoyées chez PSA qui ont obtenu 10.
+ * Taux bas = 10 rare (carte précieuse une fois en 10, mais risquée à envoyer).
+ * Taux haut = 10 facile (moins de risque, mais PSA 10 plus courante).
+ */
+
+type Lang = 'en' | 'ja' | 'fr'
+type Sort = 'hard' | 'easy'
+
+const MIN_OPTIONS = [50, 200, 1000] as const
+const LIMIT = 100
+
+interface Props {
+  hunt: PsaHuntData | null
+  onOpenCard: (card: PsaHuntCard) => void
+}
+
+function money(value: number): string {
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: value >= 100 ? 0 : 2,
+  }).format(value)
+}
+
+function rateClass(rate: number): string {
+  if (rate < 0.2) return 'gem-rate is-hard'
+  if (rate < 0.5) return 'gem-rate is-mid'
+  return 'gem-rate is-easy'
+}
+
+export function GemRate({ hunt, onOpenCard }: Props) {
+  const [lang, setLang] = useState<Lang>('en')
+  const [sort, setSort] = useState<Sort>('hard')
+  const [minGraded, setMinGraded] = useState<number>(200)
+  const [setFilter, setSetFilter] = useState('')
+
+  const setOptions = useMemo(() => {
+    const seen = new Map<string, string>()
+    for (const set of hunt?.sets ?? []) {
+      if (set.language !== lang || seen.has(set.id)) continue
+      seen.set(set.id, catalogSetName(set))
+    }
+    return [...seen]
+      .map(([id, label]) => ({ id, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+  }, [hunt, lang])
+
+  const rows = useMemo(() => {
+    if (!hunt) return []
+    const seen = new Set<string>()
+    const list: Array<{ card: PsaHuntCard; rate: number }> = []
+    for (const card of hunt.cards) {
+      if (card.set.language !== lang) continue
+      if (setFilter && card.set.id !== setFilter) continue
+      if (/reverse/i.test(card.printing)) continue
+      // Dans une série choisie, on garde un seuil bas pour voir toutes ses cartes notées.
+      if (card.total < (setFilter ? 20 : minGraded)) continue
+      // Aucun 10 sur des centaines de notes : souvent une autre version mélangée, on écarte.
+      if (card.psa10 === 0) continue
+      const key = `${catalogSetName(card.set)}|${card.number}|${card.printing}|${card.total}|${card.psa10}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      list.push({ card, rate: card.psa10 / card.total })
+    }
+    list.sort((a, b) =>
+      sort === 'hard' ? a.rate - b.rate || b.card.total - a.card.total : b.rate - a.rate,
+    )
+    return list.slice(0, LIMIT)
+  }, [hunt, lang, sort, minGraded, setFilter])
+
+  return (
+    <div className="rankings">
+      <p className="bubbles-sub">
+        Sur toutes les cartes envoyées chez PSA, combien ont eu <b>10</b>. Un taux bas veut dire que
+        le 10 est rare : la carte vaut plus cher une fois en PSA 10, mais l’envoyer est risqué. Un
+        taux haut : le 10 est plus facile à obtenir.
+      </p>
+
+      <div className="bubbles-controls">
+        <div className="bubbles-seg" role="group" aria-label="Langue">
+          {(
+            [
+              ['en', 'Anglais'],
+              ['ja', 'Japonais'],
+              ['fr', 'Français'],
+            ] as Array<[Lang, string]>
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={lang === id ? 'is-on' : undefined}
+              onClick={() => {
+                setLang(id)
+                setSetFilter('')
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="bubbles-seg" role="group" aria-label="Tri">
+          <button
+            type="button"
+            className={sort === 'hard' ? 'is-on' : undefined}
+            onClick={() => setSort('hard')}
+          >
+            10 les plus rares
+          </button>
+          <button
+            type="button"
+            className={sort === 'easy' ? 'is-on' : undefined}
+            onClick={() => setSort('easy')}
+          >
+            10 les plus faciles
+          </button>
+        </div>
+        {!setFilter ? (
+          <label className="bubbles-select">
+            Au moins
+            <select value={minGraded} onChange={(e) => setMinGraded(Number(e.target.value))}>
+              {MIN_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n.toLocaleString('fr-FR')} notées
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <label className="bubbles-select">
+          Série
+          <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+            <option value="">Toutes les séries</option>
+            {setOptions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {!hunt ? <p className="state-msg">Chargement du catalogue…</p> : null}
+      {hunt && rows.length === 0 ? (
+        <p className="state-msg">Aucune carte avec assez de notes PSA pour ce choix.</p>
+      ) : null}
+
+      <ol className="rank-list">
+        {rows.map(({ card, rate }, i) => {
+          const img = huntImageUrl(card, 'low')
+          const name = frenchCardName(card.name.replace(/-Holo$/i, ''))
+          return (
+            <li key={`${card.cardId}-${card.printing}`}>
+              <button type="button" className="rank-row" onClick={() => onOpenCard(card)}>
+                <span className="rank-n">{i + 1}</span>
+                <span className="rank-img">
+                  {img ? (
+                    <img
+                      src={img}
+                      alt=""
+                      loading="lazy"
+                      onError={(e) => onCardImageError(e.currentTarget, huntFallbackImageUrl(card))}
+                    />
+                  ) : null}
+                </span>
+                <span className="rank-txt">
+                  <strong>
+                    <PokemonLink name={name}>{name}</PokemonLink> <em>#{card.number}</em>
+                  </strong>
+                  <small>
+                    <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
+                      {catalogSetName(card.set)}
+                    </SeriesLink>
+                    {card.printing ? ` · ${card.printing}` : ''}
+                  </small>
+                  <small>
+                    {card.psa10.toLocaleString('fr-FR')} PSA 10 sur{' '}
+                    {card.total.toLocaleString('fr-FR')} notées
+                    {card.psa10Usd != null
+                      ? ` · PSA 10 ≈ ${money(card.psa10Usd * USD_TO_EUR)}`
+                      : ''}
+                  </small>
+                </span>
+                <span className="rank-val">
+                  <b className={rateClass(rate)}>
+                    {(rate * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %
+                  </b>
+                  <small>taux de 10</small>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}

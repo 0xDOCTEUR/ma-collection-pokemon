@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { GemRate } from './GemRate'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import { GradingPicks } from './GradingPicks'
@@ -27,10 +28,11 @@ interface Props {
   onOpenFrenchCard?: (tcgdexCardId: string, localId: string) => void
 }
 
-type PepiteMode = 'rise' | 'grade' | 'wanted' | 'expensive'
+type PepiteMode = 'rise' | 'grade' | 'gemrate' | 'wanted' | 'expensive'
 const MODES: Array<{ id: PepiteMode; label: string }> = [
   { id: 'rise', label: 'Hausses qui tiennent' },
   { id: 'grade', label: 'Rentables à grader' },
+  { id: 'gemrate', label: 'Taux de PSA 10' },
   { id: 'wanted', label: 'Plus recherchées' },
   { id: 'expensive', label: 'Plus chères' },
 ]
@@ -170,6 +172,8 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
       </header>
       {mode === 'grade' ? (
         <GradingPicks hunt={hunt} onOpenCard={onOpenCard} />
+      ) : mode === 'gemrate' ? (
+        <GemRate hunt={hunt} onOpenCard={onOpenCard} />
       ) : mode === 'wanted' || mode === 'expensive' ? (
         <MarketRankings
           key={mode}

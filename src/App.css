@@ -8265,3 +8265,15 @@ button.rank-row:hover {
     height: 64px;
   }
 }
+
+.gem-rate.is-hard {
+  color: #ff6b76;
+}
+
+.gem-rate.is-mid {
+  color: #f0c24b;
+}
+
+.gem-rate.is-easy {
+  color: #3dd6c6;
+}
