@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { robustPrice, type FrPriceRow } from '../utils/frPrices'
 import { useLangPref } from './LangPref'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
@@ -144,7 +145,6 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
       sameprice.set(key, (sameprice.get(key) ?? 0) + 1)
     }
     return fr.file.cards
-      .filter((row) => (row[4] ?? row[5] ?? 0) > 0)
       .filter((row) => !setFilter || fr.file!.sets[row[2]]?.id === setFilter)
       .filter((row) => (row[4] ?? 0) < 50 || (sameprice.get(`${row[2]}|${row[4]}`) ?? 0) < 3)
       .map((row) => ({
@@ -153,10 +153,12 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
         set: fr.file!.sets[row[2]]?.name ?? '',
         setId: fr.file!.sets[row[2]]?.id ?? '',
         number: row[3],
-        eur: (row[4] ?? row[5])!,
+        // Médiane tendance / 30 j / 7 j : une vente isolée ne fausse pas le classement.
+        eur: robustPrice(row as unknown as FrPriceRow) ?? 0,
         avg30: row[5],
         image: row[8],
       }))
+      .filter((row) => row.eur > 0)
       .sort((a, b) => b.eur - a.eur)
       .slice(0, setFilter ? SET_LIMIT : LIMIT)
   }, [frExpensive, fr.file, setFilter])

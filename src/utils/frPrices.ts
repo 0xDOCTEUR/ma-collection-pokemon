@@ -7,6 +7,7 @@ export interface FrPriceLookup {
   bySetNumber: Map<string, number>
 }
 
+export type FrPriceRow = Row
 type Row = [
   string,
   string,
@@ -26,6 +27,20 @@ function numKey(number: string): string {
     .toLowerCase()
 }
 
+/**
+ * Prix retenu : la médiane des moyennes disponibles (tendance, 30 jours, 7 jours).
+ * Une seule vente aberrante ne fait donc pas bondir la cote.
+ */
+export function robustPrice(row: Row): number | null {
+  const values = [row[4], row[5], row[7]].filter(
+    (v): v is number => v != null && Number.isFinite(v) && v > 0,
+  )
+  if (values.length === 0) return null
+  values.sort((a, b) => a - b)
+  const mid = Math.floor(values.length / 2)
+  return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2
+}
+
 export async function loadFrPrices(): Promise<FrPriceLookup | null> {
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}data/fr-prices.json`, { cache: 'no-cache' })
@@ -36,11 +51,22 @@ export async function loadFrPrices(): Promise<FrPriceLookup | null> {
       cards: Row[]
     }
     const bySetNumber = new Map<string, number>()
+    // Nombre de cartes d'une même série affichant exactement le même prix :
+    // au-delà de 3 cartes identiques à plus de 50 €, c'est une erreur de fiche Cardmarket
+    // (ex. toutes les promos XY à 5 550 €), pas un vrai prix.
+    const samePrice = new Map<string, number>()
+    const picked: Array<[string, string, number]> = []
     for (const row of data.cards) {
       const setId = data.sets[row[2]]?.id
-      const eur = row[4] ?? row[5]
-      if (!setId || eur == null || eur <= 0) continue
-      bySetNumber.set(`${setId}|${numKey(row[3])}`, eur)
+      const eur = robustPrice(row)
+      if (!setId || eur == null) continue
+      picked.push([setId, numKey(row[3]), eur])
+      const k = `${setId}|${eur}`
+      samePrice.set(k, (samePrice.get(k) ?? 0) + 1)
+    }
+    for (const [setId, num, eur] of picked) {
+      if (eur >= 50 && (samePrice.get(`${setId}|${eur}`) ?? 0) >= 3) continue
+      bySetNumber.set(`${setId}|${num}`, eur)
     }
     return { updated: data.updated, bySetNumber }
   } catch {

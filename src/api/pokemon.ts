@@ -1,9 +1,4 @@
-import type {
-  CardmarketLiveStats,
-  CardPrices,
-  CardVariant,
-  PokemonCard,
-} from '../types'
+import type { CardmarketLiveStats, CardPrices, CardVariant, PokemonCard } from '../types'
 import { cardmarketPricesFor, pricesFor } from '../types'
 import type { SetInfo } from '../sets'
 import type { PopulationFile } from '../utils/population'
@@ -112,6 +107,9 @@ export function reliableCardmarketEur(
   if (cm == null || !Number.isFinite(cm) || cm <= 0) return null
   const tcg = tcgEuroValue(card, variant)
   if (tcg >= 2 && (cm < tcg / 4 || cm > tcg * 4)) return null
+  // Petites cartes : un prix européen 10× plus haut, ou quasi nul, est une erreur de fiche.
+  if (tcg >= 0.5 && tcg < 2 && cm > tcg * 10) return null
+  if (tcg >= 1 && cm <= 0.05) return null
   return cm
 }
 
@@ -138,10 +136,7 @@ export function formatPrice(card: PokemonCard, variant: CardVariant = 'normal'):
   return formatTcgPrice(card, variant)
 }
 
-export function formatCardmarketPrice(
-  card: PokemonCard,
-  variant: CardVariant = 'normal',
-): string {
+export function formatCardmarketPrice(card: PokemonCard, variant: CardVariant = 'normal'): string {
   const cm = reliableCardmarketEur(card, variant)
   return cm != null
     ? formatPrices({ eur: cm, usd: null, source: 'cardmarket', updatedAt: null })
@@ -149,17 +144,12 @@ export function formatCardmarketPrice(
 }
 
 /** Côte Cardmarket en euros (0 si absente ou incohérente). */
-export function cardmarketEuroValue(
-  card: PokemonCard,
-  variant: CardVariant = 'normal',
-): number {
+export function cardmarketEuroValue(card: PokemonCard, variant: CardVariant = 'normal'): number {
   return reliableCardmarketEur(card, variant) ?? 0
 }
 
 /** Moyennes Cardmarket live via TCGdex (avg1 / avg7 / avg30 / tendance). */
-export async function fetchCardmarketLive(
-  tcgdexId: string,
-): Promise<CardmarketLiveStats | null> {
+export async function fetchCardmarketLive(tcgdexId: string): Promise<CardmarketLiveStats | null> {
   const response = await fetch(`${TCGDEX_CARD_URL}/${encodeURIComponent(tcgdexId)}`, {
     cache: 'no-cache',
   })
