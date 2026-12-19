@@ -27,6 +27,8 @@ function blocId(series: string): string {
   return `bloc-${series.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 }
 
+const lastView = { mineOnly: false, query: '' }
+
 export function SeriesBrowser({
   sets,
   ownedCountBySet,
@@ -40,8 +42,16 @@ export function SeriesBrowser({
     [sets, ownedCountBySet],
   )
   const lang = useLangPref()
-  const [mineOnly, setMineOnly] = useState(false)
-  const [query, setQuery] = useState('')
+  const [mineOnly, setMineOnlyState] = useState(lastView.mineOnly)
+  const setMineOnly = (v: boolean) => {
+    lastView.mineOnly = v
+    setMineOnlyState(v)
+  }
+  const [query, setQueryState] = useState(lastView.query)
+  const setQuery = (q: string) => {
+    lastView.query = q
+    setQueryState(q)
+  }
 
   const groups = useMemo(() => {
     const q = query.trim()

@@ -22,9 +22,20 @@ function spriteUrl(phrase: string): string {
   return `https://img.pokemondb.net/sprites/home/normal/${slug}.png`
 }
 
+const lastView: { generation: number | null; query: string } = { generation: 1, query: '' }
+
 export function PokemonBrowser({ onOpenPokemon }: Props) {
-  const [generation, setGeneration] = useState<number | null>(1)
-  const [query, setQuery] = useState('')
+  // Gardés en mémoire pour retrouver la même vue avec « Retour ».
+  const [generation, setGenerationState] = useState<number | null>(lastView.generation)
+  const [query, setQueryState] = useState(lastView.query)
+  const setGeneration = (g: number | null) => {
+    lastView.generation = g
+    setGenerationState(g)
+  }
+  const setQuery = (q: string) => {
+    lastView.query = q
+    setQueryState(q)
+  }
   const q = query.trim()
 
   const list = useMemo(() => {

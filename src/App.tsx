@@ -838,6 +838,71 @@ export default function App() {
     return { byId, byName, key }
   }, [allCollectionSets])
 
+  // ---- Bouton « Retour » : historique de navigation (onglet, série, recherche, défilement).
+  type NavSnap = { tab: AppTab; setId: string | 'all'; query: string; scroll: number }
+  const navStack = useRef<NavSnap[]>([])
+  const navCurrent = useRef<NavSnap | null>(null)
+  const navRestoring = useRef(false)
+  const [navDepth, setNavDepth] = useState(0)
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (navCurrent.current) navCurrent.current.scroll = window.scrollY
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    const prev = navCurrent.current
+    navCurrent.current = { tab, setId: selectedSetId, query, scroll: 0 }
+    if (navRestoring.current) {
+      navRestoring.current = false
+      return
+    }
+    if (prev && (prev.tab !== tab || prev.setId !== selectedSetId)) {
+      navStack.current.push(prev)
+      if (navStack.current.length > 50) navStack.current.shift()
+      setNavDepth(navStack.current.length)
+      try {
+        window.history.pushState({ pokedoc: navStack.current.length }, '')
+      } catch {
+        /* historique indisponible */
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, selectedSetId])
+
+  useEffect(() => {
+    if (navCurrent.current) navCurrent.current.query = query
+  }, [query])
+
+  const goBackRef = useRef<() => void>(() => {})
+  goBackRef.current = () => {
+    const snap = navStack.current.pop()
+    setNavDepth(navStack.current.length)
+    if (!snap) return
+    setDetailCard(null)
+    setCatalogCard(null)
+    if (snap.tab !== tab || snap.setId !== selectedSetId) navRestoring.current = true
+    setTab(snap.tab)
+    setSelectedSetId(snap.setId)
+    setQuery(snap.query)
+    window.setTimeout(() => window.scrollTo({ top: snap.scroll }), 60)
+  }
+
+  useEffect(() => {
+    const onPop = () => goBackRef.current()
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  const goBack = () => {
+    if (navStack.current.length === 0) return
+    // Passe par l'historique du navigateur : le geste « retour » du téléphone fait pareil.
+    window.history.back()
+  }
+
   const navLinks = useMemo<NavLinksApi>(
     () => ({
       resolveSeries: (setId, name) => {
@@ -1027,6 +1092,11 @@ export default function App() {
               <span className="tab-label">Replier le menu</span>
             </button>
           </header>
+          {navDepth > 0 ? (
+            <button type="button" className="back-btn" onClick={goBack}>
+              ← Retour
+            </button>
+          ) : null}
 
           {tab === 'pokemon' ? (
             <PokemonBrowser

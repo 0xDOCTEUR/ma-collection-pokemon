@@ -8328,3 +8328,29 @@ button.rank-row:hover {
     width: 11rem;
   }
 }
+
+/* Bouton Retour (toutes les pages) */
+.back-btn {
+  position: sticky;
+  top: 0.6rem;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0 0 0.6rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 19, 27, 0.92);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.back-btn:hover {
+  border-color: rgba(240, 194, 75, 0.6);
+  color: #f0c24b;
+}
