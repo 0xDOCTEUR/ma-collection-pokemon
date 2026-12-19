@@ -9719,3 +9719,10 @@ button.rank-row:hover {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+.price-src-tcg {
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #f07178;
+  letter-spacing: 0.03em;
+}
