@@ -3,7 +3,6 @@ import { matchesSearchText } from '../utils/frenchNames'
 import { SERIES_ORDER, seriesLabel } from '../utils/psaHunt'
 import type { CollectionSetInfo } from '../utils/collectionSets'
 import { SearchField } from './SearchField'
-import { useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { pokemonSearchName } from './NavLinks'
 import { buildPokemonSuggestionsFromIndex, type HuntSearchEntry } from '../utils/huntSearchIndex'
@@ -27,7 +26,11 @@ function blocId(series: string): string {
   return `bloc-${series.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 }
 
-const lastView = { mineOnly: false, query: '' }
+const lastView: { mineOnly: boolean; query: string; lang: 'all' | 'fr' | 'en' | 'ja' } = {
+  mineOnly: false,
+  query: '',
+  lang: 'all',
+}
 
 export function SeriesBrowser({
   sets,
@@ -41,7 +44,11 @@ export function SeriesBrowser({
     () => sets.some((s) => s.featured || (ownedCountBySet[s.id] ?? 0) > 0),
     [sets, ownedCountBySet],
   )
-  const lang = useLangPref()
+  const [lang, setLangState] = useState<'all' | 'fr' | 'en' | 'ja'>(lastView.lang)
+  const setLang = (v: 'all' | 'fr' | 'en' | 'ja') => {
+    lastView.lang = v
+    setLangState(v)
+  }
   const [mineOnly, setMineOnlyState] = useState(lastView.mineOnly)
   const setMineOnly = (v: boolean) => {
     lastView.mineOnly = v
@@ -119,6 +126,27 @@ export function SeriesBrowser({
           placeholder="Nom de série ou de Pokémon (151, Évolutions, Mewtwo…)"
           aria-label="Chercher une série"
         />
+        {!q ? (
+          <div className="bubbles-seg" role="group" aria-label="Langue">
+            {(
+              [
+                ['all', 'Toutes'],
+                ['fr', 'FR'],
+                ['en', 'EN'],
+                ['ja', 'JP'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={lang === id ? 'is-on' : undefined}
+                onClick={() => setLang(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {!q && hasMine ? (
           <div className="bubbles-seg" role="group" aria-label="Séries affichées">
             <button

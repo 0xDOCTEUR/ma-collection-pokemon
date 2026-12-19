@@ -14,13 +14,7 @@ import { PreGradePage } from './components/PreGradePage'
 import { PokedocLogo } from './components/PokedocLogo'
 import { NavIcon } from './components/NavIcon'
 import { CloudSync } from './components/CloudSync'
-import {
-  LANG_OPTIONS,
-  LangProvider,
-  readLangPref,
-  saveLangPref,
-  type LangPref,
-} from './components/LangPref'
+import { LangProvider } from './components/LangPref'
 import { NavLinksProvider, type NavLinksApi } from './components/NavLinks'
 import { CardScan } from './components/CardScan'
 import { CatalogCardSheet } from './components/CatalogCardSheet'
@@ -191,11 +185,6 @@ export default function App() {
       return false
     }
   })
-  const [langPref, setLangPrefState] = useState<LangPref>(readLangPref)
-  const setLangPref = (value: LangPref) => {
-    setLangPrefState(value)
-    saveLangPref(value)
-  }
   const toggleNav = () =>
     setNavCollapsed((v) => {
       try {
@@ -1029,7 +1018,7 @@ export default function App() {
   )
 
   return (
-    <LangProvider value={langPref}>
+    <LangProvider value="all">
       <NavLinksProvider value={navLinks}>
         <div className="app">
           <div
@@ -1071,19 +1060,6 @@ export default function App() {
           <header className={navCollapsed ? 'site-top is-collapsed' : 'site-top'}>
             <div className="site-top-head">
               <PokedocLogo onClick={goHome} />
-            </div>
-            <div className="lang-pref" role="group" aria-label="Langue des cartes">
-              {LANG_OPTIONS.map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  title={o.title}
-                  className={langPref === o.id ? 'is-on' : undefined}
-                  onClick={() => setLangPref(o.id)}
-                >
-                  {o.label}
-                </button>
-              ))}
             </div>
             <nav className="tabs" aria-label="Navigation">
               <button
