@@ -16,9 +16,12 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const API = 'https://api.tcgdex.net/v2/fr'
+const API_EN = 'https://api.tcgdex.net/v2/en'
 const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '../public/data/fr-prices.json')
 const CONCURRENCY = Number(process.env.FR_PRICES_CONCURRENCY || 16)
 const MIN_CARDS = 2000
+/** Séries anglaises sans équivalent français chez TCGdex. */
+const EXTRA_EN_SETS = ['sma']
 
 async function getJson(url, tries = 4) {
   let last
@@ -64,6 +67,7 @@ async function main() {
 
   const sets = []
   const jobs = []
+  const frLocal = new Map()
   await pool(setList, async (brief) => {
     const set = await getJson(`${API}/sets/${encodeURIComponent(brief.id)}`).catch(() => null)
     if (!set?.cards?.length) return
@@ -74,15 +78,53 @@ async function main() {
     for (const card of set.cards) {
       jobs.push({ id: card.id, name: card.name, localId: card.localId, image: card.image, index })
     }
+    frLocal.set(set.id, {
+      index,
+      ids: new Set(set.cards.map((c) => String(c.localId).toLowerCase())),
+    })
   })
   console.log(`${jobs.length} cartes à interroger`)
+
+  // Cartes absentes de la version française chez TCGdex (Galerie de Galar GG, Coffres
+  // Étincelants SV, Trainer Gallery…) : même produit Cardmarket, on prend la fiche anglaise.
+  const enTargets = [...new Set([...frLocal.keys(), ...EXTRA_EN_SETS])]
+  let extra = 0
+  await pool(enTargets, async (setId) => {
+    const set = await getJson(`${API_EN}/sets/${encodeURIComponent(setId)}`).catch(() => null)
+    if (!set?.cards?.length) return
+    let target = frLocal.get(setId)
+    if (!target) {
+      const index = sets.length
+      sets.push({
+        id: set.id,
+        name: set.name,
+        serie: set.serie?.id ?? null,
+        logo: set.logo ?? null,
+      })
+      target = { index, ids: new Set() }
+      frLocal.set(setId, target)
+    }
+    for (const card of set.cards) {
+      if (target.ids.has(String(card.localId).toLowerCase())) continue
+      jobs.push({
+        id: card.id,
+        name: card.name,
+        localId: card.localId,
+        image: card.image,
+        index: target.index,
+        api: API_EN,
+      })
+      extra += 1
+    }
+  })
+  console.log(`+ ${extra} cartes prises dans la version anglaise (absentes en français)`)
 
   const rows = []
   let failed = 0
   await pool(jobs, async (job) => {
     let card
     try {
-      card = await getJson(`${API}/cards/${encodeURIComponent(job.id)}`)
+      card = await getJson(`${job.api ?? API}/cards/${encodeURIComponent(job.id)}`)
     } catch {
       failed += 1
       return
