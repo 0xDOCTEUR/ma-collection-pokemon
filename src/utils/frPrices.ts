@@ -5,6 +5,8 @@ import { FRENCH_SETS } from './frenchSets'
 export interface FrPriceLookup {
   updated: string
   bySetNumber: Map<string, number>
+  /** Logo officiel TCGdex de chaque série FR (sans extension). */
+  logos: Map<string, string>
 }
 
 export type FrPriceRow = Row
@@ -47,7 +49,7 @@ export async function loadFrPrices(): Promise<FrPriceLookup | null> {
     if (!res.ok) return null
     const data = (await res.json()) as {
       updated: string
-      sets: Array<{ id: string }>
+      sets: Array<{ id: string; logo?: string | null }>
       cards: Row[]
     }
     const bySetNumber = new Map<string, number>()
@@ -68,7 +70,9 @@ export async function loadFrPrices(): Promise<FrPriceLookup | null> {
       if (eur >= 50 && (samePrice.get(`${setId}|${eur}`) ?? 0) >= 3) continue
       bySetNumber.set(`${setId}|${num}`, eur)
     }
-    return { updated: data.updated, bySetNumber }
+    const logos = new Map<string, string>()
+    for (const set of data.sets) if (set.logo) logos.set(set.id, `${set.logo}.webp`)
+    return { updated: data.updated, bySetNumber, logos }
   } catch {
     return null
   }

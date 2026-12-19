@@ -315,7 +315,18 @@ export default function App() {
     }
   }, [])
 
-  const allCollectionSets = useMemo(() => buildAllCollectionSets(hunt), [hunt])
+  const [frPrices, setFrPrices] = useState<FrPriceLookup | null>(null)
+  const allCollectionSets = useMemo(() => {
+    const sets = buildAllCollectionSets(hunt)
+    if (!frPrices) return sets
+    // Logo officiel publié par TCGdex (ex. une série toute récente) : il remplace l'image de secours.
+    return sets.map((set) => {
+      const logo = frPrices.logos.get(FRENCH_SETS[set.id]?.tcgdexId || set.id)
+      return logo && set.language === 'fr' && !/\/logo\./.test(set.logo)
+        ? { ...set, logo, logoFallback: set.logo }
+        : set
+    })
+  }, [hunt, frPrices])
   const huntSearchIndex = useMemo(() => getHuntSearchIndex(hunt, HUNT_TO_COLLECTION_SET), [hunt])
 
   const activeSet =
@@ -419,7 +430,6 @@ export default function App() {
   // Cartes déjà construites par série : on ne les refait que si le catalogue ou
   // les noms FR de cette série changent (avant : toutes les séries à chaque lettre tapée).
   // Prix Cardmarket du jour (cartes françaises) : appliqués à toutes les séries.
-  const [frPrices, setFrPrices] = useState<FrPriceLookup | null>(null)
   useEffect(() => {
     let cancelled = false
     void loadFrPrices().then((lookup) => {
