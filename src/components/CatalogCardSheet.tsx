@@ -239,12 +239,9 @@ export function CatalogCardSheet({
                 </div>
               )}
 
-              <div>
-                <h3>Prix conseillé, carte notée PSA</h3>
-                <p className="muted">
-                  Prix du marché anglais, converti en euros. Le numéro est le même en français, pas
-                  la quantité imprimée.
-                </p>
+              <div className="advice-head">
+                <h3>Carte notée PSA</h3>
+                <p className="muted">Prix du marché anglais en euros</p>
               </div>
               {quoteState === 'loading' && <p className="pop-note">Chargement des prix notés…</p>}
               {quoteState === 'error' && (
