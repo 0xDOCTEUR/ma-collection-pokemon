@@ -9094,3 +9094,22 @@ button.rank-row:hover {
   border-top: 0;
   padding-top: 0;
 }
+
+/* Tuile : l'image prend sa vraie hauteur (plus de bandes vides au-dessus et en dessous). */
+.grid:not(.grid-list) .tile-media img {
+  aspect-ratio: auto;
+  height: auto;
+  display: block;
+}
+
+/* Lignes PSA : une ligne chacune, sans les détails de version (ils sont dans la fiche). */
+.tile .tile-pop {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0.1rem 0 0;
+}
+
+.tile .tile-pop span {
+  display: none;
+}
