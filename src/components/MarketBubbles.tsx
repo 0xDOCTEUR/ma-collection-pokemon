@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { matchesLangPref, useLangPref } from './LangPref'
+import { FRENCH_SETS } from '../utils/frenchSets'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import { catalogSetName, huntImageUrl, type PsaHuntCard, type PsaHuntData } from '../utils/psaHunt'
@@ -128,6 +130,7 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
   const [band, setBand] = useState<Band>('mid')
   const [count, setCount] = useState(60)
   const [activeOnly, setActiveOnly] = useState(true)
+  const lang = useLangPref()
   const [view, setViewState] = useState<'cards' | 'series'>(() => {
     try {
       return localStorage.getItem('pokedoc-bubbles-view') === 'series' ? 'series' : 'cards'
@@ -183,6 +186,7 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
       if (activeOnly && activity < MIN_ACTIVITY) continue
       const card = cardById.get(cardId)
       if (!card) continue
+      if (!matchesLangPref(lang, card.set, (id) => Boolean(FRENCH_SETS[id]))) continue
       if (seriesFilter && card.set.id !== seriesFilter.id) continue
       out.push({ card, eur, change })
     }
@@ -192,7 +196,7 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
     for (const it of top) seen.set(it.card.name, (seen.get(it.card.name) ?? 0) + 1)
     for (const it of top) if ((seen.get(it.card.name) ?? 0) > 1) it.dup = true
     return top
-  }, [file, cardById, band, period, count, activeOnly, seriesFilter])
+  }, [file, cardById, band, period, count, activeOnly, seriesFilter, lang])
 
   // Bulles par série : variation de la valeur totale des cartes suivies de la série
   // (comme un indice : les cartes chères pèsent plus).
@@ -206,6 +210,7 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
       if (activeOnly && activity < MIN_ACTIVITY) continue
       const card = cardById.get(cardId)
       if (!card) continue
+      if (!matchesLangPref(lang, card.set, (id) => Boolean(FRENCH_SETS[id]))) continue
       const g = groups.get(card.set.id)
       const before = eur / (1 + change / 100)
       if (!g) groups.set(card.set.id, { now: eur, before, count: 1, top: { card, eur, change } })
@@ -228,7 +233,7 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
     }
     out.sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
     return out.slice(0, count)
-  }, [file, cardById, period, count, activeOnly])
+  }, [file, cardById, period, count, activeOnly, lang])
 
   const shown = view === 'series' ? seriesItems : items
   const openItem = (item: Item) => {

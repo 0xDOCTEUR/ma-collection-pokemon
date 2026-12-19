@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLangPref } from './LangPref'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import {
@@ -43,7 +44,12 @@ function rateClass(rate: number): string {
 }
 
 export function GemRate({ hunt, onOpenCard }: Props) {
-  const [lang, setLang] = useState<Lang>('en')
+  const pref = useLangPref()
+  const [lang, setLang] = useState<Lang>(pref === 'all' ? 'en' : pref)
+  // Suit la langue choisie dans la barre.
+  useEffect(() => {
+    if (pref !== 'all') setLang(pref)
+  }, [pref])
   const [sort, setSort] = useState<Sort>('hard')
   const [minGraded, setMinGraded] = useState<number>(200)
   const [setFilter, setSetFilter] = useState('')

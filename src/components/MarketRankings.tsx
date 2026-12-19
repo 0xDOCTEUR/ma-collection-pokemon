@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLangPref } from './LangPref'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import {
@@ -117,7 +118,12 @@ function useFrPrices(enabled: boolean): { file: FrPricesFile | null; missing: bo
  * les plus échangées ce mois) et les plus chères, par langue.
  */
 export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Props) {
-  const [lang, setLang] = useState<Lang>('fr')
+  const pref = useLangPref()
+  const [lang, setLang] = useState<Lang>(pref === 'all' ? 'fr' : pref)
+  // Suit la langue choisie dans la barre.
+  useEffect(() => {
+    if (pref !== 'all') setLang(pref)
+  }, [pref])
   /** '' = toutes les séries ; sinon l'identifiant de la série choisie. */
   const [setFilter, setSetFilter] = useState('')
   const [wantedSort] = useState<WantedSort>('graded')

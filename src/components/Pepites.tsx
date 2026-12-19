@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { matchesLangPref, useLangPref } from './LangPref'
+import { FRENCH_SETS } from '../utils/frenchSets'
 import { GemRate } from './GemRate'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
@@ -111,6 +113,7 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
     }
   }, [])
 
+  const lang = useLangPref()
   const cardById = useMemo(() => {
     const map = new Map<string, PsaHuntCard>()
     for (const card of hunt?.cards ?? []) {
@@ -132,10 +135,11 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
       }))
       .filter((row): row is typeof row & { card: PsaHuntCard } => Boolean(row.card))
       .filter((row) => test(row.eur))
+      .filter((row) => matchesLangPref(lang, row.card.set, (id) => Boolean(FRENCH_SETS[id])))
       .filter((row) => !setFilter || row.card.set.id === setFilter)
     rows.sort((a, b) => (sort === 'price' ? b.eur - a.eur : b.rise - a.rise))
     return rows
-  }, [file, cardById, band, sort, setFilter])
+  }, [file, cardById, band, sort, setFilter, lang])
 
   // Séries présentes parmi les pépites du jour.
   const setOptions = useMemo(() => {

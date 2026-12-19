@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLangPref } from './LangPref'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import {
@@ -53,7 +54,13 @@ function readFee(text: string): number {
 export function GradingPicks({ hunt, onOpenCard }: Props) {
   const [minMultiple, setMinMultiple] = useState<number>(3)
   const [band, setBand] = useState<BandId>('all')
-  const [lang, setLang] = useState<Lang>('all')
+  const pref = useLangPref()
+  const [lang, setLang] = useState<Lang>(pref === 'en' || pref === 'ja' ? pref : 'all')
+  // Suit la langue choisie dans la barre (pas de cotes PSA françaises ici).
+  useEffect(() => {
+    if (pref === 'en' || pref === 'ja') setLang(pref)
+    else if (pref === 'all') setLang('all')
+  }, [pref])
   const [sort, setSort] = useState<Sort>('multiple')
   const [feeText, setFeeText] = useState('25')
   const [setFilter, setSetFilter] = useState('')

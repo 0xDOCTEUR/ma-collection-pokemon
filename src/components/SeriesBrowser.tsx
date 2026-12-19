@@ -3,6 +3,8 @@ import { matchesSearchText } from '../utils/frenchNames'
 import { SERIES_ORDER, seriesLabel } from '../utils/psaHunt'
 import type { CollectionSetInfo } from '../utils/collectionSets'
 import { SearchField } from './SearchField'
+import { useLangPref } from './LangPref'
+import { FRENCH_SETS } from '../utils/frenchSets'
 import { pokemonSearchName } from './NavLinks'
 import { buildPokemonSuggestionsFromIndex, type HuntSearchEntry } from '../utils/huntSearchIndex'
 import { frenchCardName } from '../utils/generations'
@@ -11,8 +13,6 @@ import { frenchCardName } from '../utils/generations'
  * Page « Séries » : toutes les extensions en grille, avec leur logo, rangées par bloc
  * (Méga-Évolution, Écarlate et Violet…). Remplace le long menu déroulant.
  */
-
-type View = 'mine' | 'intl' | 'ja'
 
 interface Props {
   sets: CollectionSetInfo[]
@@ -39,15 +39,18 @@ export function SeriesBrowser({
     () => sets.some((s) => s.featured || (ownedCountBySet[s.id] ?? 0) > 0),
     [sets, ownedCountBySet],
   )
-  const [view, setView] = useState<View>('intl')
+  const lang = useLangPref()
+  const [mineOnly, setMineOnly] = useState(false)
   const [query, setQuery] = useState('')
 
   const groups = useMemo(() => {
     const q = query.trim()
     const filtered = sets.filter((set) => {
       if (q) return matchesSearchText(set.searchText, q)
-      if (view === 'mine') return set.featured || (ownedCountBySet[set.id] ?? 0) > 0
-      return view === 'ja' ? set.language === 'ja' : set.language !== 'ja'
+      if (mineOnly && !(set.featured || (ownedCountBySet[set.id] ?? 0) > 0)) return false
+      if (lang === 'all') return true
+      if (lang === 'fr') return set.language === 'fr' || Boolean(FRENCH_SETS[set.id])
+      return set.language === lang
     })
     const map = new Map<string, CollectionSetInfo[]>()
     for (const set of filtered) {
@@ -62,7 +65,7 @@ export function SeriesBrowser({
         return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib)
       })
       .map((series) => ({ series, label: seriesLabel(series), items: map.get(series) ?? [] }))
-  }, [sets, query, view, ownedCountBySet])
+  }, [sets, query, mineOnly, lang, ownedCountBySet])
 
   const total = groups.reduce((n, g) => n + g.items.length, 0)
   const q = query.trim()
@@ -106,36 +109,21 @@ export function SeriesBrowser({
           placeholder="Nom de série ou de Pokémon (151, Évolutions, Mewtwo…)"
           aria-label="Chercher une série"
         />
-        {!q ? (
-          <div className="bubbles-seg" role="tablist" aria-label="Séries affichées">
-            {hasMine ? (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={view === 'mine'}
-                className={view === 'mine' ? 'is-on' : undefined}
-                onClick={() => setView('mine')}
-              >
-                Mes séries
-              </button>
-            ) : null}
+        {!q && hasMine ? (
+          <div className="bubbles-seg" role="group" aria-label="Séries affichées">
             <button
               type="button"
-              role="tab"
-              aria-selected={view === 'intl'}
-              className={view === 'intl' ? 'is-on' : undefined}
-              onClick={() => setView('intl')}
+              className={!mineOnly ? 'is-on' : undefined}
+              onClick={() => setMineOnly(false)}
             >
-              Français / anglais
+              Toutes
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={view === 'ja'}
-              className={view === 'ja' ? 'is-on' : undefined}
-              onClick={() => setView('ja')}
+              className={mineOnly ? 'is-on' : undefined}
+              onClick={() => setMineOnly(true)}
             >
-              Japon
+              Mes séries
             </button>
           </div>
         ) : null}

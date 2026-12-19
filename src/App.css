@@ -8277,3 +8277,54 @@ button.rank-row:hover {
 .gem-rate.is-easy {
   color: #3dd6c6;
 }
+
+/* Sélecteur de langue (barre) */
+.lang-pref {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lang-pref button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.3rem 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.lang-pref button.is-on {
+  background: #f0c24b;
+  color: #0b0f15;
+}
+
+@media (min-width: 900px) {
+  .site-top.is-collapsed .lang-pref {
+    grid-template-columns: 1fr;
+  }
+
+  .site-top.is-collapsed .lang-pref button:not(.is-on) {
+    display: none;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .site-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+
+  .lang-pref {
+    width: 11rem;
+  }
+}
