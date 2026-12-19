@@ -83,7 +83,7 @@ export function CardDetailSheet({
     return v
   })()
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [, setError] = useState<string | null>(null)
   const [zoomOpen, setZoomOpen] = useState(false)
   const [variantId, setVariantId] = useState('normal')
   const buyLinks = useMemo(() => buyLinksForCard(card), [card])
@@ -171,9 +171,15 @@ export function CardDetailSheet({
 
   const cmPoints = buildTrendPoints(historyKey, stats, range)
   const rareboxPoints = useMemo(
-    () => buildCollectionTrendFromRarebox({ card: rarebox }, euroValue(card, 'normal'), range),
+    // Recalée sur la même cote Cardmarket que celle affichée dans le tableau de prix.
+    () =>
+      buildCollectionTrendFromRarebox(
+        { card: rarebox },
+        liveCardmarket ?? euroValue(card, 'normal'),
+        range,
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rarebox, range],
+    [rarebox, range, liveCardmarket],
   )
   const points = rareboxPoints.length >= cmPoints.length ? rareboxPoints : cmPoints
   const artSrc = activeVariant?.imageUrl || card.imageLarge || card.imageSmall
@@ -194,7 +200,12 @@ export function CardDetailSheet({
               {card.number}/{card.printedTotal}
             </p>
             <h2 id={titleId}>
-              <PokemonLink name={card.name}>{card.name}</PokemonLink>
+              <PokemonLink
+                name={card.name}
+                number={card.printedTotal ? `${card.number}/${card.printedTotal}` : card.number}
+              >
+                {card.name}
+              </PokemonLink>
             </h2>
             <p className="muted">{card.rarity}</p>
           </div>
@@ -311,62 +322,53 @@ export function CardDetailSheet({
               </div>
             </div>
 
-            <div className="card-sheet-prices">
-              <div>
-                <span className="stat-label">TCGPlayer</span>
-                <strong>{formatTcgPrice(card, 'normal')}</strong>
-                {card.hasReverse && <small>Reverse {formatTcgPrice(card, 'reverse')}</small>}
-              </div>
-              <div>
-                <span className="stat-label">Cardmarket</span>
-                <strong>
-                  {liveCardmarket != null
-                    ? formatEuro(liveCardmarket)
-                    : formatCardmarketPrice(card, 'normal')}
-                </strong>
-                {card.hasReverse && <small>Reverse {formatCardmarketPrice(card, 'reverse')}</small>}
-              </div>
-            </div>
-
             {/* Évolution du prix, en haut de la fiche (avant prix conseillés et population). */}
             <PriceTrendChart points={points} range={range} onRangeChange={setRange} />
 
-            {loading && <p className="state-msg">Chargement des moyennes…</p>}
-            {error && <p className="state-msg error">{error}</p>}
-
-            {!loading && stats && (
-              <>
-                <table className="pop-table avgs-table">
-                  <thead>
+            {/* Un seul tableau de prix : Cardmarket (Europe) d'abord, TCGPlayer (USA) en repère. */}
+            <section className="advice-block">
+              <h3>Prix</h3>
+              <table className="pop-table advice-table">
+                <tbody>
+                  <tr className="is-compared">
+                    <td>Cardmarket</td>
+                    <td>
+                      {liveCardmarket != null
+                        ? formatEuro(liveCardmarket)
+                        : formatCardmarketPrice(card, 'normal')}
+                    </td>
+                  </tr>
+                  {card.hasReverse && (
                     <tr>
-                      <th>Tendance</th>
-                      <th>1 j</th>
-                      <th>7 j</th>
-                      <th>30 j</th>
-                      <th>Plus bas</th>
+                      <td>Cardmarket reverse</td>
+                      <td>{formatCardmarketPrice(card, 'reverse')}</td>
                     </tr>
-                  </thead>
-                  <tbody>
+                  )}
+                  {!loading && stats?.avg7 != null && (
                     <tr>
-                      <td>{formatEuro(stats.trend)}</td>
-                      <td>{formatEuro(stats.avg1)}</td>
+                      <td>Moyenne 7 jours</td>
                       <td>{formatEuro(stats.avg7)}</td>
+                    </tr>
+                  )}
+                  {!loading && stats?.avg30 != null && (
+                    <tr>
+                      <td>Moyenne 30 jours</td>
                       <td>{formatEuro(stats.avg30)}</td>
+                    </tr>
+                  )}
+                  {!loading && stats?.low != null && (
+                    <tr>
+                      <td>Plus bas en vente</td>
                       <td>{formatEuro(stats.low)}</td>
                     </tr>
-                  </tbody>
-                </table>
-                {stats.updated && (
-                  <p className="muted card-sheet-updated">
-                    Mis à jour{' '}
-                    {new Intl.DateTimeFormat('fr-FR', {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    }).format(new Date(stats.updated))}
-                  </p>
-                )}
-              </>
-            )}
+                  )}
+                  <tr>
+                    <td>TCGPlayer (USA)</td>
+                    <td>{formatTcgPrice(card, 'normal')}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
 
             <AdvicePrices card={card} stats={stats} highlightedCondition={scannedCondition}>
               <PopulationBlock

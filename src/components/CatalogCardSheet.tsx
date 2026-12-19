@@ -123,7 +123,9 @@ export function CatalogCardSheet({
               </SeriesLink>
             </p>
             <h2 id={titleId}>
-              <PokemonLink name={displayName}>{displayName}</PokemonLink>
+              <PokemonLink name={displayName} number={card.number || undefined}>
+                {displayName}
+              </PokemonLink>
             </h2>
             <p className="muted">
               {languageLabel(card.set.language)} · {huntPrintingLabel(card.printing)}
