@@ -8501,3 +8501,188 @@ button.rank-row:hover {
 #binder-cards {
   scroll-margin-top: 4rem;
 }
+
+/* ---------- Classeur : en-tête compact + séries à gauche, cartes à droite ---------- */
+.estimate-top {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) 2fr;
+  gap: 1.2rem;
+  align-items: center;
+  padding: 1rem 1.2rem;
+}
+
+.estimate-top-value {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.estimate-top-value .eyebrow {
+  margin: 0;
+}
+
+.estimate-top-value strong {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  line-height: 1.05;
+}
+
+.estimate-top-value small {
+  color: var(--muted);
+}
+
+.estimate-top-chart {
+  min-width: 0;
+}
+
+.estimate-top-chart .price-trend {
+  margin: 0;
+}
+
+.estimate-body {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.estimate-sets {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 0.9rem 0.6rem;
+}
+
+.estimate-sets h3 {
+  margin: 0 0.4rem 0.6rem;
+  font-size: 0.95rem;
+}
+
+.estimate-sets ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.estimate-set {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'name value'
+    'meta value';
+  gap: 0 0.5rem;
+  text-align: left;
+  padding: 0.5rem 0.55rem;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.estimate-set:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.estimate-set.is-on {
+  background: rgba(240, 194, 75, 0.14);
+}
+
+.estimate-set-name {
+  grid-area: name;
+  font-weight: 600;
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+
+.estimate-set-meta {
+  grid-area: meta;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.estimate-set b {
+  grid-area: value;
+  align-self: center;
+  font-size: 0.85rem;
+  color: #f0c24b;
+  white-space: nowrap;
+}
+
+.estimate-set-open {
+  display: block;
+  padding: 0.1rem 0.55rem 0.4rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.estimate-cards {
+  min-width: 0;
+}
+
+.estimate-cards .binder-cards {
+  margin-top: 0;
+}
+
+@media (max-width: 1099.98px) {
+  .estimate-top {
+    grid-template-columns: 1fr;
+  }
+
+  .estimate-body {
+    grid-template-columns: 1fr;
+  }
+
+  .estimate-sets {
+    position: static;
+    max-height: none;
+  }
+
+  .estimate-sets ul {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    padding-bottom: 0.3rem;
+  }
+
+  .estimate-sets li {
+    flex: 0 0 auto;
+  }
+
+  .estimate-set {
+    width: auto;
+    min-width: 150px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .estimate-set-open {
+    display: none;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .site-top {
+    flex-wrap: nowrap;
+  }
+
+  .site-top .lang-pref {
+    width: auto;
+    flex: 0 1 11rem;
+    margin-left: auto;
+  }
+
+  .site-top .pokedoc-word {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .site-top .pokedoc-word {
+    display: none;
+  }
+}

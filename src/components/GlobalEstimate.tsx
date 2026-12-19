@@ -439,22 +439,35 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     </section>
   )
 
+  const ownedSets = breakdowns
+    .filter((row) => row.ownedCount > 0)
+    .sort((a, b) => b.ownedValue - a.ownedValue)
+
+  const pickSet = (setId: string) => {
+    setSetFilter(setId)
+    setQuery('')
+    setSpreadIndex(0)
+    // Sur petit écran, les cartes sont sous la liste : on y descend.
+    if (window.innerWidth < 1100) {
+      window.setTimeout(
+        () =>
+          document
+            .getElementById('binder-cards')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        50,
+      )
+    }
+  }
+
   return (
     <section className="estimate-page">
-      <header className="estimate-hero panel">
-        <div>
+      <header className="estimate-top panel">
+        <div className="estimate-top-value">
           <p className="eyebrow">Mon classeur</p>
-          <h2>Toute ta collection</h2>
-          <p className="muted">
-            Toutes les cartes marquées « possédées », avec le prix unitaire et la valeur totale. La
-            courbe utilise les côtes Cardmarket de tes cartes.
-          </p>
-        </div>
-        <div className="estimate-hero-value">
-          <span>Valeur estimée</span>
           <strong>{money(ownedValue)}</strong>
           <small>
-            {ownedTotal} version{ownedTotal > 1 ? 's' : ''} possédée{ownedTotal > 1 ? 's' : ''}
+            {ownedTotal} version{ownedTotal > 1 ? 's' : ''} possédée{ownedTotal > 1 ? 's' : ''} ·{' '}
+            {ownedSets.length} série{ownedSets.length > 1 ? 's' : ''}
           </small>
           {delta.delta != null && delta.pct != null ? (
             <small
@@ -471,102 +484,78 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
             </small>
           ) : null}
         </div>
-      </header>
-
-      <section className="panel binder-chart">
-        <div className="binder-chart-head">
-          <h3>Évolution de la collection</h3>
-          <p className="muted">
-            Historique marché (TCGPlayer via Rarebox, recalé sur tes côtes €). Survole un point pour
-            le détail.
-          </p>
-        </div>
-        {ownedSlots.length === 0 ? (
-          <p className="muted binder-chart-empty">
-            Marque des cartes « possédées » pour voir l’évolution de la valeur.
-          </p>
-        ) : history.length === 0 ? (
-          <p className="muted binder-chart-empty">
-            {chartLoading ? 'Chargement des côtes Cardmarket…' : 'Pas encore de données de prix.'}
-          </p>
-        ) : (
-          <>
-            {chartLoading && (
-              <p className="muted binder-chart-loading">Mise à jour des côtes en cours…</p>
-            )}
+        <div className="estimate-top-chart">
+          {ownedSlots.length === 0 ? (
+            <p className="muted binder-chart-empty">
+              Marque des cartes « possédées » pour voir l’évolution de la valeur.
+            </p>
+          ) : history.length === 0 ? (
+            <p className="muted binder-chart-empty">
+              {chartLoading ? 'Chargement des côtes…' : 'Pas encore de données de prix.'}
+            </p>
+          ) : (
             <PriceTrendChart
               points={history}
               range={range}
               onRangeChange={setRange}
-              title="Valeur"
+              title="Évolution"
               emptyLabel="Pas encore d’historique pour le classeur."
               compact
             />
-          </>
-        )}
-      </section>
+          )}
+        </div>
+      </header>
 
-      <section className="panel estimate-table-wrap">
-        <h3>Par série</h3>
-        <p className="muted">Uniquement les extensions où tu as au moins une carte possédée.</p>
-        <table className="estimate-table">
-          <thead>
-            <tr>
-              <th>Extension</th>
-              <th>Possédées</th>
-              <th>Valeur</th>
-            </tr>
-          </thead>
-          <tbody>
-            {breakdowns
-              .filter((row) => row.ownedCount > 0)
-              .sort((a, b) => b.ownedValue - a.ownedValue)
-              .map((row) => (
-                <tr key={row.setId}>
-                  <td>
-                    <button
-                      type="button"
-                      className="binder-set-btn"
-                      title="Voir mes cartes de cette série"
-                      onClick={() => {
-                        setSetFilter(row.setId)
-                        setQuery('')
-                        setSpreadIndex(0)
-                        window.setTimeout(
-                          () =>
-                            document
-                              .getElementById('binder-cards')
-                              ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-                          50,
-                        )
-                      }}
-                    >
-                      {row.setName}
-                    </button>{' '}
-                    <SeriesLink setId={row.setId} name={row.setName}>
-                      <span className="binder-set-open" title="Ouvrir la série complète">
-                        ↗
-                      </span>
-                    </SeriesLink>
-                  </td>
-                  <td>
+      <div className="estimate-body">
+        <aside className="panel estimate-sets" aria-label="Mes séries">
+          <h3>Mes séries</h3>
+          <ul>
+            <li>
+              <button
+                type="button"
+                className={setFilter === 'all' ? 'estimate-set is-on' : 'estimate-set'}
+                onClick={() => pickSet('all')}
+              >
+                <span className="estimate-set-name">Toutes les séries</span>
+                <span className="estimate-set-meta">{ownedTotal}</span>
+                <b>{money(ownedValue)}</b>
+              </button>
+            </li>
+            {ownedSets.map((row) => (
+              <li key={row.setId}>
+                <button
+                  type="button"
+                  className={setFilter === row.setId ? 'estimate-set is-on' : 'estimate-set'}
+                  onClick={() => pickSet(row.setId)}
+                  title="Voir mes cartes de cette série"
+                >
+                  <span className="estimate-set-name">{row.setName}</span>
+                  <span className="estimate-set-meta">
                     {row.ownedCount}/{row.totalSlots}
-                  </td>
-                  <td>{money(row.ownedValue)}</td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </section>
+                  </span>
+                  <b>{money(row.ownedValue)}</b>
+                </button>
+                {setFilter === row.setId ? (
+                  <SeriesLink setId={row.setId} name={row.setName}>
+                    <span className="estimate-set-open">Ouvrir la série complète ↗</span>
+                  </SeriesLink>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </aside>
 
-      {binderFullscreen ? (
-        <>
-          <div className="panel binder-cards binder-cards-placeholder" aria-hidden="true" />
-          {createPortal(binderSection, document.body)}
-        </>
-      ) : (
-        binderSection
-      )}
+        <div className="estimate-cards">
+          {binderFullscreen ? (
+            <>
+              <div className="panel binder-cards binder-cards-placeholder" aria-hidden="true" />
+              {createPortal(binderSection, document.body)}
+            </>
+          ) : (
+            binderSection
+          )}
+        </div>
+      </div>
     </section>
   )
 }
