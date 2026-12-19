@@ -8954,3 +8954,143 @@ button.rank-row:hover {
     gap: 1.1rem;
   }
 }
+
+/* ---------- Page d'une série : en-tête, courbe repliable, filtres, tuiles ---------- */
+.hero.hero-compact .series-trend {
+  flex: 1 1 100%;
+  order: 5;
+  margin-top: 0.2rem;
+}
+
+.series-trend-msg {
+  flex: 1 1 100%;
+  order: 5;
+}
+
+.series-trend-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  width: 100%;
+  padding: 0.55rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.series-trend-summary:hover {
+  border-color: rgba(240, 194, 75, 0.4);
+}
+
+.series-trend-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.series-trend-summary strong {
+  font-size: 1rem;
+}
+
+.series-trend-pct {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.series-trend-pct.up {
+  color: #3dd6c6;
+}
+
+.series-trend-pct.down {
+  color: #ff6b76;
+}
+
+.series-trend-summary .sparkline small {
+  display: none;
+}
+
+.series-trend-toggle {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.series-trend.is-open .price-chart {
+  margin-top: 0.6rem;
+}
+
+/* Filtres sur une seule ligne, sans étiquettes encombrantes. */
+.controls-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem !important;
+}
+
+.controls-row .search-block {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.controls-row label {
+  margin: 0;
+}
+
+.controls-row select {
+  min-width: 160px;
+}
+
+.search-expand-link {
+  margin-top: 0.35rem;
+}
+
+/* Tuiles de cartes plus épurées. */
+.tile.status-missing,
+.tile.status-owned {
+  border-width: 1px;
+}
+
+.tile.status-missing {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.tile.status-owned {
+  border-color: rgba(61, 214, 198, 0.55);
+}
+
+.tile .variant-title {
+  display: none;
+}
+
+.tile .tile-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+
+.tile .tile-actions > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tile .tile-actions .chip,
+.tile .tile-actions .add-list-trigger {
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+
+.tile .tile-pop {
+  font-size: 0.74rem;
+  opacity: 0.75;
+}
+
+.tile .variant-block {
+  border-top: 0;
+  padding-top: 0;
+}

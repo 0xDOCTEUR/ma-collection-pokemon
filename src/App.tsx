@@ -1344,7 +1344,7 @@ export default function App() {
                 <div className="controls-row">
                   <div className="search-block">
                     <label className="search">
-                      Recherche
+                      <span className="sr-only">Recherche</span>
                       <SearchField
                         value={query}
                         onChange={setQuery}
@@ -1361,23 +1361,6 @@ export default function App() {
                     </label>
                     {!isAllSets && (
                       <>
-                        <div className="search-scope" role="group" aria-label="Où chercher">
-                          <button
-                            type="button"
-                            className="is-on"
-                            aria-pressed
-                            title="Chercher seulement dans la série ouverte"
-                          >
-                            Cette série
-                          </button>
-                          <button
-                            type="button"
-                            title="Chercher un Pokémon dans toutes les séries"
-                            onClick={searchInAllSets}
-                          >
-                            Toutes
-                          </button>
-                        </div>
                         {query.trim().length >= 2 && (
                           <button
                             type="button"
@@ -1392,7 +1375,7 @@ export default function App() {
                   </div>
 
                   <label>
-                    Rareté
+                    <span className="sr-only">Rareté</span>
                     <select value={rarity} onChange={(e) => setRarity(e.target.value)}>
                       <option value="all">Toutes les raretés</option>
                       {rarities.map((r) => (
@@ -1404,7 +1387,7 @@ export default function App() {
                   </label>
 
                   <label>
-                    Tri
+                    <span className="sr-only">Tri</span>
                     <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
                       <option value="number">Numéro</option>
                       <option value="name">Nom</option>
