@@ -8474,3 +8474,30 @@ button.rank-row:hover {
   text-align: center;
   font-size: 0.78rem !important;
 }
+
+.binder-set-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.22);
+  text-underline-offset: 3px;
+}
+
+.binder-set-btn:hover {
+  color: #f0c24b;
+}
+
+.binder-set-open {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+#binder-cards {
+  scroll-margin-top: 4rem;
+}

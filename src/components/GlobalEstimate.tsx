@@ -337,7 +337,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
 
   const binderBody = (
     <>
-      <div className="binder-cards-head">
+      <div className="binder-cards-head" id="binder-cards">
         <div>
           <h3>Mes cartes</h3>
           <p className="muted">
@@ -524,8 +524,29 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
               .map((row) => (
                 <tr key={row.setId}>
                   <td>
-                    <SeriesLink setId={row.setId} name={row.setName}>
+                    <button
+                      type="button"
+                      className="binder-set-btn"
+                      title="Voir mes cartes de cette série"
+                      onClick={() => {
+                        setSetFilter(row.setId)
+                        setQuery('')
+                        setSpreadIndex(0)
+                        window.setTimeout(
+                          () =>
+                            document
+                              .getElementById('binder-cards')
+                              ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                          50,
+                        )
+                      }}
+                    >
                       {row.setName}
+                    </button>{' '}
+                    <SeriesLink setId={row.setId} name={row.setName}>
+                      <span className="binder-set-open" title="Ouvrir la série complète">
+                        ↗
+                      </span>
                     </SeriesLink>
                   </td>
                   <td>
