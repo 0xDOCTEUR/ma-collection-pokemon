@@ -125,7 +125,10 @@ export function CardDetailSheet({
       try {
         setLoading(true)
         setError(null)
-        const live = await fetchCardmarketLive(card.tcgdexId)
+        const live = await fetchCardmarketLive(
+          card.tcgdexId,
+          card.setId.startsWith('jp-') ? 'ja' : 'fr',
+        )
         if (cancelled) return
         if (!live) {
           setError('Impossible de charger les moyennes Cardmarket.')

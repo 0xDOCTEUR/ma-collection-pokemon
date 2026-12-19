@@ -7,6 +7,7 @@ import type { PopulationFile } from '../utils/population'
 const DATA_VERSION = '2026-11-23-fr'
 
 const TCGDEX_CARD_URL = 'https://api.tcgdex.net/v2/fr/cards'
+const TCGDEX_JA_CARD_URL = 'https://api.tcgdex.net/v2/ja/cards'
 
 function numOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
@@ -149,8 +150,12 @@ export function cardmarketEuroValue(card: PokemonCard, variant: CardVariant = 'n
 }
 
 /** Moyennes Cardmarket live via TCGdex (avg1 / avg7 / avg30 / tendance). */
-export async function fetchCardmarketLive(tcgdexId: string): Promise<CardmarketLiveStats | null> {
-  const response = await fetch(`${TCGDEX_CARD_URL}/${encodeURIComponent(tcgdexId)}`, {
+export async function fetchCardmarketLive(
+  tcgdexId: string,
+  language: 'fr' | 'ja' = 'fr',
+): Promise<CardmarketLiveStats | null> {
+  const base = language === 'ja' ? TCGDEX_JA_CARD_URL : TCGDEX_CARD_URL
+  const response = await fetch(`${base}/${encodeURIComponent(tcgdexId)}`, {
     cache: 'no-cache',
   })
   if (!response.ok) return null

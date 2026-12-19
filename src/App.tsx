@@ -45,6 +45,11 @@ import { correctSearchQuery } from './utils/generations'
 import { loadFrPrices, withFrPrices, type FrPriceLookup } from './utils/frPrices'
 import { FRENCH_SETS } from './utils/frenchSets'
 import { fetchTcgdexFrenchSet, type TcgdexFrenchCardInfo } from './utils/frenchSets'
+import {
+  fetchTcgdexJapaneseSet,
+  japaneseTcgdexSetId,
+  type TcgdexJapaneseCardInfo,
+} from './utils/japaneseSets'
 import { findHuntSetIds, getHuntSearchIndex } from './utils/huntSearchIndex'
 import { sortRarities } from './utils/rarity'
 import {
@@ -172,7 +177,10 @@ const PRICED_SETS = new Map<
 >()
 
 /** Cartes déjà construites par série (voir allCardsBySet). */
-const BUILT_SETS = new Map<string, { hunt: unknown; fr: unknown; cards: PokemonCard[] }>()
+const BUILT_SETS = new Map<
+  string,
+  { hunt: unknown; fr: unknown; ja: unknown; cards: PokemonCard[] }
+>()
 
 export default function App() {
   const [tab, setTab] = useState<AppTab>(() => readInitialTab())
@@ -221,6 +229,9 @@ export default function App() {
   const [hunt, setHunt] = useState<PsaHuntData | null>(null)
   const [tcgdexFrBySet, setTcgdexFrBySet] = useState<
     Record<string, Map<string, TcgdexFrenchCardInfo> | null>
+  >({})
+  const [tcgdexJaBySet, setTcgdexJaBySet] = useState<
+    Record<string, Map<string, TcgdexJapaneseCardInfo> | null>
   >({})
   const { collections, getStatus, setStatus, markMany, resetSet, savedAt } = useCollection()
   const customLists = useCustomLists()
@@ -352,6 +363,23 @@ export default function App() {
     }
   }, [activeSet, tcgdexFrBySet])
 
+  useEffect(() => {
+    if (!activeSet || activeSet.featured || activeSet.language !== 'ja') return
+    if (!japaneseTcgdexSetId(activeSet.id)) return
+    if (activeSet.id in tcgdexJaBySet) return
+    let cancelled = false
+    fetchTcgdexJapaneseSet(activeSet.id)
+      .then((map) => {
+        if (!cancelled) {
+          setTcgdexJaBySet((prev) => ({ ...prev, [activeSet.id]: map }))
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [activeSet, tcgdexJaBySet])
+
   const ownedCountBySet = useMemo(() => {
     const counts: Record<string, number> = {}
     for (const [setId, map] of Object.entries(collections)) {
@@ -386,6 +414,8 @@ export default function App() {
 
   const tcgdexFrBySetRef = useRef(tcgdexFrBySet)
   tcgdexFrBySetRef.current = tcgdexFrBySet
+  const tcgdexJaBySetRef = useRef(tcgdexJaBySet)
+  tcgdexJaBySetRef.current = tcgdexJaBySet
   const tcgdexFetchRef = useRef(new Set<string>())
 
   useEffect(() => {
@@ -393,7 +423,23 @@ export default function App() {
     let cancelled = false
     for (const setId of globalSearchSetIds.slice(0, 16)) {
       const set = allCollectionSets.find((s) => s.id === setId)
-      if (!set || set.featured || set.language === 'ja') continue
+      if (!set || set.featured) continue
+      if (set.language === 'ja') {
+        if (!japaneseTcgdexSetId(setId)) continue
+        if (setId in tcgdexJaBySetRef.current) continue
+        if (tcgdexFetchRef.current.has(`ja:${setId}`)) continue
+        tcgdexFetchRef.current.add(`ja:${setId}`)
+        fetchTcgdexJapaneseSet(setId)
+          .then((map) => {
+            if (!cancelled) {
+              setTcgdexJaBySet((prev) => (setId in prev ? prev : { ...prev, [setId]: map }))
+            }
+          })
+          .catch(() => {
+            tcgdexFetchRef.current.delete(`ja:${setId}`)
+          })
+        continue
+      }
       if (setId in tcgdexFrBySetRef.current) continue
       if (tcgdexFetchRef.current.has(setId)) continue
       tcgdexFetchRef.current.add(setId)
@@ -428,6 +474,29 @@ export default function App() {
     return allCollectionSets.filter((s) => needed.has(s.id))
   }, [allCollectionSets, collections, customLists.lists, activeSet, globalSearchSetIds])
 
+  useEffect(() => {
+    let cancelled = false
+    for (const set of trackedSets) {
+      if (set.featured || set.language !== 'ja') continue
+      if (!japaneseTcgdexSetId(set.id)) continue
+      if (set.id in tcgdexJaBySetRef.current) continue
+      if (tcgdexFetchRef.current.has(`ja:${set.id}`)) continue
+      tcgdexFetchRef.current.add(`ja:${set.id}`)
+      fetchTcgdexJapaneseSet(set.id)
+        .then((map) => {
+          if (!cancelled) {
+            setTcgdexJaBySet((prev) => (set.id in prev ? prev : { ...prev, [set.id]: map }))
+          }
+        })
+        .catch(() => {
+          tcgdexFetchRef.current.delete(`ja:${set.id}`)
+        })
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [trackedSets])
+
   // Cartes déjà construites par série : on ne les refait que si le catalogue ou
   // les noms FR de cette série changent (avant : toutes les séries à chaque lettre tapée).
   // Prix Cardmarket du jour (cartes françaises) : appliqués à toutes les séries.
@@ -450,17 +519,18 @@ export default function App() {
       // Toujours reconstruire avec les données FR TCGdex dès qu’elles arrivent
       // (sinon on garderait les noms/images anglais du 1er passage).
       const fr = tcgdexFrBySet[set.id]
+      const ja = tcgdexJaBySet[set.id]
       const hit = cache.get(set.id)
-      if (hit && hit.hunt === hunt && hit.fr === fr) {
+      if (hit && hit.hunt === hunt && hit.fr === fr && hit.ja === ja) {
         next[set.id] = hit.cards
         continue
       }
-      const built = buildCatalogSetCards(set.id, hunt, fr)
-      cache.set(set.id, { hunt, fr, cards: built })
+      const built = buildCatalogSetCards(set.id, hunt, fr, ja)
+      cache.set(set.id, { hunt, fr, ja, cards: built })
       next[set.id] = built
     }
     return next
-  }, [cardsBySet, hunt, trackedSets, tcgdexFrBySet])
+  }, [cardsBySet, hunt, trackedSets, tcgdexFrBySet, tcgdexJaBySet])
 
   const allCardsBySet = useMemo(() => {
     if (!frPrices) return allCardsBySetRaw
@@ -479,6 +549,12 @@ export default function App() {
   }, [allCardsBySetRaw, frPrices])
 
   const cards = activeSet ? (allCardsBySet[activeSet.id] ?? []) : []
+
+  useEffect(() => {
+    if (!detailCard || detailCard.tcgdexId) return
+    const latest = allCardsBySet[detailCard.setId]?.find((card) => card.id === detailCard.id)
+    if (latest?.tcgdexId) setDetailCard(latest)
+  }, [allCardsBySet, detailCard])
 
   /** Ouvre une carte française (identifiant TCGdex, ex. sv03.5-199) dans la Collection. */
   const openFrenchCard = useCallback(

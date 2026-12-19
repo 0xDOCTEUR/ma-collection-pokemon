@@ -1,6 +1,7 @@
 import { SETS, type SetInfo } from '../sets'
 import type { PokemonCard } from '../types'
 import { normalizeCardNum, resolveSetLogo, type TcgdexFrenchCardInfo } from './frenchSets'
+import type { TcgdexJapaneseCardInfo } from './japaneseSets'
 import { frenchCardName } from './generations'
 import type { PopulationFile, PsaPrinting } from './population'
 import {
@@ -176,6 +177,7 @@ export function buildCatalogSetCards(
   setId: string,
   hunt: PsaHuntData,
   frenchCards?: Map<string, TcgdexFrenchCardInfo> | null,
+  japaneseCards?: Map<string, TcgdexJapaneseCardInfo> | null,
 ): PokemonCard[] {
   const byCardId = new Map<string, PsaHuntCard[]>()
   for (const row of hunt.cards) {
@@ -197,6 +199,7 @@ export function buildCatalogSetCards(
       )[0] ?? rows[0]
 
     const frInfo = frenchCards?.get(normalizeCardNum(primary.number)) ?? null
+    const jaInfo = japaneseCards?.get(normalizeCardNum(primary.number)) ?? null
     // Image confirmée TCGdex seulement (les URL « devinées » 404 souvent sur V/VSTAR/TG).
     const cardpriceImg = cardImageUrl(cardId) ?? ''
     const frSmall = frInfo?.imageSmall || ''
@@ -208,7 +211,7 @@ export function buildCatalogSetCards(
     cards.push({
       id: cardId,
       setId,
-      tcgdexId: frInfo?.id,
+      tcgdexId: frInfo?.id ?? jaInfo?.id,
       name: frInfo?.name || frenchCardName(primary.name),
       number: primary.number,
       rarity: primary.rarity || 'Autre',
