@@ -20,6 +20,21 @@ const API_EN = 'https://api.tcgdex.net/v2/en'
 const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '../public/data/fr-prices.json')
 const CONCURRENCY = Number(process.env.FR_PRICES_CONCURRENCY || 16)
 const MIN_CARDS = 2000
+/**
+ * Sous-séries sans aucun prix Cardmarket chez TCGdex (Galerie de Galar, Coffres Étincelants,
+ * Galeries des Dresseurs…) : prix Cardmarket repris de l'API gratuite pokemontcg.io.
+ * Clé = série pokemontcg.io, valeur = identifiant TCGdex utilisé par le site.
+ */
+const PTCG_SUBSETS = {
+  swsh12pt5gg: 'swsh12.5gg',
+  swsh12tg: 'swsh12tg',
+  swsh11tg: 'swsh11tg',
+  swsh10tg: 'swsh10tg',
+  swsh9tg: 'swsh9tg',
+  cel25c: 'cel25cc',
+  swsh45sv: 'swsh4.5sv',
+  sma: 'sma',
+}
 /** Séries anglaises sans équivalent français chez TCGdex. */
 const EXTRA_EN_SETS = ['sma']
 
@@ -156,13 +171,53 @@ async function main() {
     `  ${retry.length} cartes sans prix en français, ${rows.length - before} trouvées en anglais`,
   )
 
+  let ptcg = 0
+  for (const [ptcgId, siteId] of Object.entries(PTCG_SUBSETS)) {
+    const data = await getJson(
+      `https://api.pokemontcg.io/v2/cards?q=set.id:${ptcgId}&pageSize=250&select=id,name,number,cardmarket,images`,
+      2,
+    ).catch(() => null)
+    const list = data?.data ?? []
+    if (!list.length) {
+      console.log(`  pokemontcg.io ${ptcgId} : rien`)
+      continue
+    }
+    let index = sets.findIndex((set) => set.id === siteId)
+    if (index === -1) {
+      index = sets.length
+      sets.push({ id: siteId, name: ptcgId, serie: null, logo: null })
+    }
+    for (const card of list) {
+      const p = card.cardmarket?.prices
+      if (!p) continue
+      const trend = num(p.trendPrice) ?? num(p.reverseHoloTrend)
+      const avg30 = num(p.avg30)
+      const low = num(p.lowPrice)
+      const avg7 = num(p.avg7)
+      if (trend == null && avg30 == null && low == null) continue
+      rows.push([
+        `${siteId}-${card.number}`,
+        card.name,
+        index,
+        card.number,
+        trend,
+        avg30,
+        low,
+        avg7,
+        card.images?.small ?? null,
+      ])
+      ptcg += 1
+    }
+  }
+  console.log(`  ${ptcg} cartes de sous-séries prises sur pokemontcg.io`)
+
   console.log(`${rows.length} cartes avec un prix Cardmarket (${failed} échecs)`)
   // Contrôle des numéros spéciaux (Galerie de Galar, Coffre Étincelant, promos).
   for (const [setId, prefix] of [
-    ['swsh12.5', 'GG'],
+    ['swsh12.5gg', 'GG'],
     ['sma', 'SV'],
-    ['sm115', 'SV'],
-    ['swsh4.5', 'SV'],
+    ['swsh4.5sv', 'SV'],
+    ['swsh9tg', 'TG'],
     ['svp', ''],
     ['swshp', 'SWSH'],
   ]) {
