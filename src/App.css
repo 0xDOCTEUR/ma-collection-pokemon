@@ -9209,3 +9209,109 @@ button.rank-row:hover {
   font-size: 0.74rem;
   opacity: 0.7;
 }
+
+/* ---------- Classeur plein écran : vrai classeur, pochettes au format carte ---------- */
+.binder-cards.is-fullscreen {
+  --slot-h: calc((100dvh - 250px) / 3);
+  --slot-w: calc(var(--slot-h) * 0.716);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(240, 194, 75, 0.06), transparent 60%),
+    #07090d;
+  padding: 0.7rem 1rem 0.8rem;
+}
+
+.binder-cards.is-fullscreen .binder-book {
+  flex: 0 0 auto;
+  align-self: center;
+  grid-template-columns: auto 18px auto;
+  gap: 0;
+  padding: 0.6rem;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #1b1f27, #12151b);
+  box-shadow:
+    0 30px 60px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.binder-cards.is-fullscreen .binder-spine {
+  width: 18px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.55));
+  border-radius: 4px;
+}
+
+.binder-cards.is-fullscreen .binder-page {
+  height: auto;
+  padding: 0.45rem 0.55rem 0.55rem;
+  background: transparent;
+  border: 0;
+}
+
+.binder-cards.is-fullscreen .binder-page-grid {
+  flex: 0 0 auto;
+  grid-template-columns: repeat(3, var(--slot-w));
+  grid-template-rows: repeat(3, var(--slot-h));
+  gap: 0.45rem;
+}
+
+/* Pochette transparente */
+.binder-cards.is-fullscreen .binder-slot {
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01) 45%),
+    rgba(255, 255, 255, 0.02);
+}
+
+.binder-cards.is-fullscreen .binder-slot:hover {
+  border-color: rgba(240, 194, 75, 0.5);
+}
+
+.binder-cards.is-fullscreen .binder-slot img {
+  border-radius: 6px;
+}
+
+.binder-cards.is-fullscreen .binder-slot.is-empty {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+/* Prix en pastille ; le nom n'apparaît qu'au survol. */
+.binder-cards.is-fullscreen .binder-slot-meta {
+  left: auto;
+  right: 8px;
+  bottom: 8px;
+  padding: 0.15rem 0.45rem;
+  border-radius: 99px;
+  background: rgba(4, 8, 14, 0.85);
+  backdrop-filter: blur(4px);
+}
+
+.binder-cards.is-fullscreen .binder-slot-meta strong {
+  display: none;
+}
+
+.binder-cards.is-fullscreen .binder-slot-meta em {
+  color: #f0c24b;
+  font-style: normal;
+}
+
+.binder-cards.is-fullscreen .binder-slot:hover .binder-slot-meta {
+  left: 8px;
+  border-radius: 8px;
+}
+
+.binder-cards.is-fullscreen .binder-slot:hover .binder-slot-meta strong {
+  display: block;
+}
+
+.binder-cards.is-fullscreen .binder-page-label {
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .binder-cards.is-fullscreen {
+    --slot-w: calc((100vw - 4rem) / 6);
+    --slot-h: calc(var(--slot-w) / 0.716);
+  }
+}
