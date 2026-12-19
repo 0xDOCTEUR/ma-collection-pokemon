@@ -216,6 +216,9 @@ export function SeriesBrowser({
                     <span className="series-logo-text">{set.name}</span>
                   </span>
                   <span className="series-name">{set.name}</span>
+                  {set.frEquivalent ? (
+                    <span className="series-equiv">≈ {set.frEquivalent}</span>
+                  ) : null}
                   <span className="series-meta">
                     {set.language === 'ja' ? 'JP' : set.language === 'fr' ? 'FR' : 'EN'}
                     {set.cardCount ? ` · ${set.cardCount} cartes` : ''}

@@ -1,15 +1,12 @@
 import { SETS, type SetInfo } from '../sets'
 import type { PokemonCard } from '../types'
-import {
-  normalizeCardNum,
-  resolveSetLogo,
-  type TcgdexFrenchCardInfo,
-} from './frenchSets'
+import { normalizeCardNum, resolveSetLogo, type TcgdexFrenchCardInfo } from './frenchSets'
 import { frenchCardName } from './generations'
 import type { PopulationFile, PsaPrinting } from './population'
 import {
   cardImageUrl,
   catalogSetName,
+  japaneseSetFrenchEquivalent,
   catalogSetSearch,
   huntImageUrl,
   SERIES_ORDER,
@@ -25,6 +22,8 @@ export interface CollectionSetInfo {
   shortName: string
   series: string
   language: 'fr' | 'en' | 'ja'
+  /** Série japonaise : série française qui reprend ces cartes. */
+  frEquivalent?: string | null
   /** Logo officiel de la série (jamais une carte). */
   logo: string
   logoFallback?: string
@@ -105,9 +104,7 @@ export function buildAllCollectionSets(hunt: PsaHuntData | null): CollectionSetI
     return (hero ? huntImageUrl(hero, 'high') : null) ?? undefined
   }
 
-  const featured = SETS.map((set) =>
-    toFeaturedMeta(set, chaseFor(FEATURED_HUNT_ALIAS[set.id])),
-  )
+  const featured = SETS.map((set) => toFeaturedMeta(set, chaseFor(FEATURED_HUNT_ALIAS[set.id])))
 
   const fromHunt: CollectionSetInfo[] = []
   for (const set of hunt.sets) {
@@ -131,6 +128,7 @@ export function buildAllCollectionSets(hunt: PsaHuntData | null): CollectionSetI
       cardCount: count,
       featured: false,
       huntSetId: set.id,
+      frEquivalent: japaneseSetFrenchEquivalent(set),
       searchText: `${catalogSetSearch(set)} ${seriesLabel(set.series)} ${set.id}`,
     })
   }
@@ -218,8 +216,7 @@ export function buildCatalogSetCards(
       types: [],
       imageSmall: frSmall || cardpriceImg,
       imageLarge: frLarge || cardpriceImg,
-      imageFallback:
-        frSmall && cardpriceImg && frSmall !== cardpriceImg ? cardpriceImg : undefined,
+      imageFallback: frSmall && cardpriceImg && frSmall !== cardpriceImg ? cardpriceImg : undefined,
       hasNormal: true,
       hasReverse: reverseRow != null,
       prices: {

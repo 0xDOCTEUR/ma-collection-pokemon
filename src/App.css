@@ -8795,3 +8795,12 @@ button.rank-row:hover {
   object-fit: contain;
   border-radius: 3px;
 }
+
+.series-equiv {
+  font-size: 0.76rem;
+  color: #f0c24b;
+}
+
+.series-tile {
+  grid-template-rows: 86px auto auto auto;
+}

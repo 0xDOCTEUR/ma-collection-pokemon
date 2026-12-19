@@ -37,6 +37,71 @@ function rawCatalogSetName(set: { id: string; name: string }): string {
   return frenchPsaLabel(set.name.replace(/^\w+ FR-/, ''))
 }
 
+/**
+ * Séries japonaises : il n'existe pas de nom français officiel, on garde le nom usuel
+ * (anglais) et on indique la série française qui reprend ces cartes.
+ */
+const JP_FR_EQUIVALENT: Record<string, string> = {
+  'Scarlet ex': 'Écarlate et Violet',
+  'Violet ex': 'Écarlate et Violet',
+  'Triplet Beat': 'Évolutions à Paldea',
+  'Snow Hazard': 'Évolutions à Paldea',
+  'Clay Burst': 'Évolutions à Paldea',
+  'Pokemon Card 151': '151',
+  'Ruler of the Black Flame': 'Flammes Obsidiennes',
+  'Raging Surf': 'Faille Paradoxe',
+  'Ancient Roar': 'Faille Paradoxe',
+  'Future Flash': 'Faille Paradoxe',
+  'Shiny Treasure ex': 'Destinées de Paldea',
+  'Wild Force': 'Forces Temporelles',
+  'Cyber Judge': 'Forces Temporelles',
+  'Crimson Haze': 'Mascarade Crépusculaire',
+  'Transformation Mask': 'Mascarade Crépusculaire',
+  'Night Wanderer': 'Fable Nébuleuse',
+  'Stellar Miracle': 'Couronne Stellaire',
+  'Paradise Dragona': 'Couronne Stellaire',
+  'Super Electric Breaker': 'Étincelles Déferlantes',
+  'Terastal Fest ex': 'Évolutions Prismatiques',
+  'Battle Partners': 'Aventures Ensemble',
+  'Heat Wave Arena': 'Rivaux Destinés',
+  'The Glory of Team Rocket': 'Rivaux Destinés',
+  'Black Bolt': 'Foudre Noire',
+  'White Flare': 'Flamme Blanche',
+  'Mega Brave': 'Méga-Évolution',
+  'Mega Symphonia': 'Méga-Évolution',
+  'VSTAR Universe': 'Zénith Suprême',
+  'Paradigm Trigger': 'Tempête Argentée',
+  'Lost Abyss': 'Origine Perdue',
+  'Dark Phantasma': 'Origine Perdue',
+  'Pokemon GO': 'Pokémon GO',
+  'Time Gazer': 'Astres Radieux',
+  'Space Juggler': 'Astres Radieux',
+  'Star Birth': 'Stars Étincelantes',
+  'Battle Region': 'Stars Étincelantes',
+  'Fusion Arts': 'Poing de Fusion',
+  'Skyscraping Perfection': 'Évolution Céleste',
+  'Blue Sky Stream': 'Évolution Céleste',
+  'Eevee Heroes': 'Évolution Céleste',
+  'Silver Lance': 'Règne de Glace',
+  'Jet-Black Spirit': 'Règne de Glace',
+  'Single Strike Master': 'Styles de Combat',
+  'Rapid Strike Master': 'Styles de Combat',
+  'Shiny Star V': 'Destinées Radieuses',
+  'Amazing Volt Tackle': 'Voltage Éclatant',
+  'Legendary Heartbeat': 'Voltage Éclatant',
+  '25th Anniversary Collection': 'Célébrations',
+}
+
+/** Série française équivalente d'une série japonaise (« Night Wanderer » → « Fable Nébuleuse »). */
+export function japaneseSetFrenchEquivalent(set: {
+  name: string
+  language?: string
+}): string | null {
+  if (set.language && set.language !== 'ja') return null
+  const base = set.name.replace(/\s*\((Japanese|JP)\)$/, '')
+  return JP_FR_EQUIVALENT[base] ?? null
+}
+
 /** Noms officiels français corrigés (fautes, anglais restant, formes incohérentes). */
 const SET_NAME_FIXES: Record<string, string> = {
   'Tempète Plasma': 'Tempête Plasma',
@@ -77,6 +142,11 @@ export function tidySetName(name: string): string {
   const fixed = SET_NAME_FIXES[name]
   if (fixed) return fixed
   return name
+    .replace(/\s*\(Japanese\)$/, ' (JP)')
+    .replace(/^Pokemon Card 151 \(JP\)$/, '151 (JP)')
+    .replace(/^(.+?) Promotional [Cc]ards \(JP\)$/, 'Promos $1 (JP)')
+    .replace(/^Unnumbered Promos \(JP\)$/, 'Promos non numérotées (JP)')
+    .replace(/^Vending Machine cards Series (\d) \((\w+)\) \(JP\)$/, 'Cartes distributeur série $1 ($2) (JP)')
     .replace(/^McDonald['’]s Collection (\d{4})$/, 'Collection McDonald’s $1')
     .replace(/^McDonald['’]s Promos (\d{4})$/, 'Promos McDonald’s $1')
     .replace(/^McDonald['’]s 25th Anniversary Promos$/, 'Promos McDonald’s 25ᵉ anniversaire')
@@ -124,7 +194,7 @@ function frenchPsaLabel(name: string): string {
 }
 
 export function catalogSetSearch(set: { id: string; name: string }): string {
-  return `${catalogSetName(set)} ${set.name} ${SET_SEARCH[set.id] ?? ''}`
+  return `${catalogSetName(set)} ${set.name} ${SET_SEARCH[set.id] ?? ''} ${japaneseSetFrenchEquivalent(set as { name: string; language?: string }) ?? ''}`
 }
 
 export interface PsaHuntSet {
