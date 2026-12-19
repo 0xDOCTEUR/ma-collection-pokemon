@@ -27,6 +27,10 @@ export const GRADING_COMPANIES: Array<{ id: string; label: string; origin: strin
   { id: 'ACE', label: 'ACE', origin: 'Royaume-Uni' },
   { id: 'PCA', label: 'PCA', origin: 'France' },
   { id: 'CollectAura', label: 'Collect Aura', origin: 'France' },
+  { id: 'CCC', label: 'CCC', origin: 'France' },
+  { id: 'SFG', label: 'SFG (Société Française de Gradation)', origin: 'France' },
+  { id: 'MTGGrade', label: 'MTG Grade', origin: 'France' },
+  { id: 'PureGrading', label: 'Pure Grading', origin: 'France' },
   { id: 'EGS', label: 'EGS', origin: 'Europe' },
   { id: 'GetGraded', label: 'Get Graded', origin: 'Royaume-Uni' },
   { id: 'MNT', label: 'MNT', origin: 'Canada' },
@@ -80,5 +84,5 @@ export function useGraded(): GradedMap {
 
 export function gradedLabel(info: GradedInfo): string {
   const company = GRADING_COMPANIES.find((c) => c.id === info.company)?.label ?? info.company
-  return `${company.replace(' (Beckett)', '')} ${info.grade}`
+  return `${company.replace(/ \(.*\)$/, '')} ${info.grade}`
 }
