@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { SeriesLink } from './NavLinks'
 import { SearchField } from './SearchField'
 import { createPortal } from 'react-dom'
 import { euroValue, fetchCardmarketLive, formatPrice } from '../api/pokemon'
@@ -11,10 +12,7 @@ import {
   recordCollectionValueSnapshot,
 } from '../utils/collectionValueHistory'
 import { recordPriceSnapshot } from '../utils/priceHistory'
-import {
-  buildCollectionTrendFromRarebox,
-  loadRareboxSeriesForSlots,
-} from '../utils/rareboxHistory'
+import { buildCollectionTrendFromRarebox, loadRareboxSeriesForSlots } from '../utils/rareboxHistory'
 import type { PriceHistoryPoint } from '../types'
 import { PriceTrendChart } from './PriceTrendChart'
 
@@ -158,7 +156,14 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
 
   const ownedChartKeys = useMemo(() => {
     const ranked = [...ownedSlots].sort((a, b) => b.value - a.value)
-    return [...new Set(ranked.slice(0, 60).map((s) => s.historyKey).filter(Boolean))]
+    return [
+      ...new Set(
+        ranked
+          .slice(0, 60)
+          .map((s) => s.historyKey)
+          .filter(Boolean),
+      ),
+    ]
   }, [ownedSlots])
 
   // Historique long : Rarebox (TCGPlayer, depuis 2024) + moyennes Cardmarket en secours.
@@ -217,13 +222,9 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
 
   const snapshotDelta = useMemo(() => getCollectionValueDelta(ownedValue), [ownedValue])
   const chartDelta = useMemo(() => deltaFromPoints(history), [history])
-  const delta =
-    snapshotDelta.delta != null ? snapshotDelta : chartDelta
+  const delta = snapshotDelta.delta != null ? snapshotDelta : chartDelta
 
-  const setsWithOwned = useMemo(
-    () => breakdowns.filter((b) => b.ownedCount > 0),
-    [breakdowns],
-  )
+  const setsWithOwned = useMemo(() => breakdowns.filter((b) => b.ownedCount > 0), [breakdowns])
 
   const visibleSlots = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -315,18 +316,18 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
                 disabled={!onOpenCard}
                 title={`${slot.card.name} · ${formatPrice(slot.card, slot.variant)}`}
               >
-                <img
-                  src={slot.card.imageSmall}
-                  alt=""
-                  loading="lazy"
-                />
+                <img src={slot.card.imageSmall} alt="" loading="lazy" />
                 <span className="binder-slot-meta">
                   <strong>{slot.card.name}</strong>
                   <em>{formatPrice(slot.card, slot.variant)}</em>
                 </span>
               </button>
             ) : (
-              <div key={`empty-${pageLabel}-${index}`} className="binder-slot is-empty" aria-hidden="true" />
+              <div
+                key={`empty-${pageLabel}-${index}`}
+                className="binder-slot is-empty"
+                aria-hidden="true"
+              />
             ),
           )}
         </div>
@@ -445,8 +446,8 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
           <p className="eyebrow">Mon classeur</p>
           <h2>Toute ta collection</h2>
           <p className="muted">
-            Toutes les cartes marquées « possédées », avec le prix unitaire et la valeur totale.
-            La courbe utilise les côtes Cardmarket de tes cartes.
+            Toutes les cartes marquées « possédées », avec le prix unitaire et la valeur totale. La
+            courbe utilise les côtes Cardmarket de tes cartes.
           </p>
         </div>
         <div className="estimate-hero-value">
@@ -522,7 +523,11 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
               .sort((a, b) => b.ownedValue - a.ownedValue)
               .map((row) => (
                 <tr key={row.setId}>
-                  <td>{row.setName}</td>
+                  <td>
+                    <SeriesLink setId={row.setId} name={row.setName}>
+                      {row.setName}
+                    </SeriesLink>
+                  </td>
                   <td>
                     {row.ownedCount}/{row.totalSlots}
                   </td>
