@@ -8736,3 +8736,38 @@ button.rank-row:hover {
   margin: 0.6rem 0 0;
   font-size: 0.85rem;
 }
+
+/* Cartes des séries : toujours visibles en entier (plus de rognage), coins arrondis. */
+.tile-media {
+  padding: 8px 8px 0;
+  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.05), transparent 70%), #070a0f;
+}
+
+.tile-media img {
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.grid.grid-list .tile-media {
+  padding: 0;
+}
+
+/* Téléphone : deux cartes par ligne au lieu d'une énorme. */
+@media (max-width: 560px) {
+  .grid:not(.grid-list) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .grid:not(.grid-list) .tile-body {
+    padding: 0.55rem 0.6rem 0.7rem;
+  }
+
+  .grid:not(.grid-list) .tile-name {
+    font-size: 0.92rem;
+  }
+
+  .grid:not(.grid-list) .tile-pop {
+    display: none;
+  }
+}
