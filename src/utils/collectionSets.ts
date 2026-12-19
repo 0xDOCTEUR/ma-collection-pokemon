@@ -70,6 +70,7 @@ function toFeaturedMeta(set: SetInfo, chaseImage?: string): CollectionSetInfo {
     logoFallback: set.logoFallback || resolved.logoFallback,
     chaseImage: chaseImage || cardAsLogo,
     featured: true,
+    cardCount: set.cardCount,
     huntSetId: FEATURED_HUNT_ALIAS[set.id],
     searchText: `${set.name} ${set.shortName} ${seriesLabel(series)} ${set.id}`,
   }

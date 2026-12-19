@@ -1,4 +1,6 @@
 export interface SetInfo {
+  /** Nombre de cartes de la série (fichier public/data/sets/<id>.json). */
+  cardCount?: number
   id: string
   name: string
   shortName: string
@@ -15,6 +17,7 @@ const base = import.meta.env.BASE_URL
 export const SETS: SetInfo[] = [
   {
     id: 'sv03.5',
+    cardCount: 207,
     name: 'Pokémon 151',
     shortName: '151',
     dataUrl: `${base}data/sets/sv03.5.json`,
@@ -25,6 +28,7 @@ export const SETS: SetInfo[] = [
   },
   {
     id: 'me06',
+    cardCount: 141,
     name: 'Règne Delta',
     shortName: 'Règne Delta',
     dataUrl: `${base}data/sets/me06.json`,
