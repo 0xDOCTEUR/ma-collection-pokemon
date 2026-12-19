@@ -145,7 +145,7 @@ export function tidySetName(name: string): string {
     .replace(/\s*\(Japanese\)$/, ' (JP)')
     .replace(/^Pokemon Card 151 \(JP\)$/, '151 (JP)')
     .replace(/^(.+?) Promotional [Cc]ards \(JP\)$/, 'Promos $1 (JP)')
-    .replace(/^Unnumbered Promos \(JP\)$/, 'Promos non numérotées (JP)')
+    .replace(/^Promos Unnumbered \(JP\)$/, 'Promos non numérotées (JP)')
     .replace(/^Vending Machine cards Series (\d) \((\w+)\) \(JP\)$/, 'Cartes distributeur série $1 ($2) (JP)')
     .replace(/^McDonald['’]s Collection (\d{4})$/, 'Collection McDonald’s $1')
     .replace(/^McDonald['’]s Promos (\d{4})$/, 'Promos McDonald’s $1')
