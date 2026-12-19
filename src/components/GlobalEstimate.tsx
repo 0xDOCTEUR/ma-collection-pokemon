@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react'
+import { useNarrow } from '../hooks/useNarrow'
 import { gradedKey, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
 import { Sparkline } from './Sparkline'
 import { SeriesLink } from './NavLinks'
@@ -309,7 +310,24 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     return mergeMultipart(sorted)
   }, [ownedSlots, query, sort, setFilter])
 
-  const spreadCount = Math.max(1, Math.ceil(visibleSlots.length / BINDER_SPREAD_SIZE))
+  // Téléphone : une seule page à la fois (en grand), qu'on tourne en glissant le doigt.
+  const narrow = useNarrow(720)
+  const viewSize = narrow ? BINDER_PAGE_SIZE : BINDER_SPREAD_SIZE
+  const spreadCount = Math.max(1, Math.ceil(visibleSlots.length / viewSize))
+  const swipeStart = useRef<{ x: number; y: number } | null>(null)
+  function onSwipeStart(e: ReactTouchEvent) {
+    const t = e.touches[0]
+    swipeStart.current = t ? { x: t.clientX, y: t.clientY } : null
+  }
+  function onSwipeEnd(e: ReactTouchEvent) {
+    const start = swipeStart.current
+    const t = e.changedTouches[0]
+    swipeStart.current = null
+    if (!start || !t) return
+    const dx = t.clientX - start.x
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(t.clientY - start.y) * 1.3) return
+    setSpreadIndex((n) => (dx < 0 ? Math.min(spreadCount - 1, n + 1) : Math.max(0, n - 1)))
+  }
   const safeSpread = Math.min(spreadIndex, spreadCount - 1)
 
   useEffect(() => {
@@ -343,9 +361,9 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
   }, [binderFullscreen, spreadCount])
 
   const spreadSlots = useMemo(() => {
-    const start = safeSpread * BINDER_SPREAD_SIZE
-    return visibleSlots.slice(start, start + BINDER_SPREAD_SIZE)
-  }, [visibleSlots, safeSpread])
+    const start = safeSpread * viewSize
+    return visibleSlots.slice(start, start + viewSize)
+  }, [visibleSlots, safeSpread, viewSize])
 
   const leftPage = spreadSlots.slice(0, BINDER_PAGE_SIZE)
   const rightPage = spreadSlots.slice(BINDER_PAGE_SIZE, BINDER_SPREAD_SIZE)
@@ -411,7 +429,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
           <p className="muted">
             {visibleSlots.length} carte{visibleSlots.length > 1 ? 's' : ''}
             {query || setFilter !== 'all' ? ' (filtre actif)' : ''}
-            {binderFullscreen ? ' · flèches ← → pour tourner les pages' : ''}
+            {binderFullscreen && !narrow ? ' · flèches ← → pour tourner les pages' : ''}
           </p>
         </div>
         <div className="binder-filters">
@@ -445,7 +463,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
             className="btn ghost binder-fullscreen-btn"
             onClick={() => setBinderFullscreen((open) => !open)}
           >
-            {binderFullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+            {binderFullscreen ? (narrow ? 'Fermer' : 'Quitter le plein écran') : 'Plein écran'}
           </button>
         </div>
       </div>
@@ -463,32 +481,45 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
               type="button"
               className="btn ghost"
               disabled={safeSpread <= 0}
+              aria-label="Page précédente"
               onClick={() => setSpreadIndex((n) => Math.max(0, n - 1))}
             >
-              ← Page précédente
+              {narrow ? '←' : '← Page précédente'}
             </button>
             <span className="binder-nav-status">
-              Double page {safeSpread + 1} / {spreadCount}
+              {narrow ? 'Page' : 'Double page'} {safeSpread + 1} / {spreadCount}
               <small>
                 {' '}
-                · cartes {safeSpread * BINDER_SPREAD_SIZE + 1}–
-                {Math.min((safeSpread + 1) * BINDER_SPREAD_SIZE, visibleSlots.length)}
+                · cartes {safeSpread * viewSize + 1}–
+                {Math.min((safeSpread + 1) * viewSize, visibleSlots.length)}
               </small>
             </span>
             <button
               type="button"
               className="btn ghost"
               disabled={safeSpread >= spreadCount - 1}
+              aria-label="Page suivante"
               onClick={() => setSpreadIndex((n) => Math.min(spreadCount - 1, n + 1))}
             >
-              Page suivante →
+              {narrow ? '→' : 'Page suivante →'}
             </button>
           </div>
 
-          <div className="binder-book" aria-label="Classeur ouvert sur deux pages 3×3">
-            {renderBinderPage(leftPage, `Page ${safeSpread * 2 + 1}`)}
-            <div className="binder-spine" aria-hidden="true" />
-            {renderBinderPage(rightPage, `Page ${safeSpread * 2 + 2}`)}
+          <div
+            className={narrow ? 'binder-book is-single' : 'binder-book'}
+            aria-label={narrow ? 'Classeur, une page 3×3' : 'Classeur ouvert sur deux pages 3×3'}
+            onTouchStart={onSwipeStart}
+            onTouchEnd={onSwipeEnd}
+          >
+            {narrow ? (
+              renderBinderPage(leftPage, `Page ${safeSpread + 1} · glisse pour tourner`)
+            ) : (
+              <>
+                {renderBinderPage(leftPage, `Page ${safeSpread * 2 + 1}`)}
+                <div className="binder-spine" aria-hidden="true" />
+                {renderBinderPage(rightPage, `Page ${safeSpread * 2 + 2}`)}
+              </>
+            )}
           </div>
         </>
       )}

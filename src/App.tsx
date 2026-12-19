@@ -1102,22 +1102,17 @@ export default function App() {
               </button>
               <button
                 type="button"
-                className={tab === 'estimation' ? 'tab active tab-binder' : 'tab tab-binder'}
+                className={
+                  tab === 'estimation' || tab === 'listes'
+                    ? 'tab active tab-binder'
+                    : 'tab tab-binder'
+                }
                 onClick={() => setTab('estimation')}
                 title="Classeur"
               >
                 <NavIcon name="binder" />
                 <span className="tab-label">Classeur</span>
                 <span className="tab-value">{money(globalOwnedValue)}</span>
-              </button>
-              <button
-                type="button"
-                className={tab === 'listes' ? 'tab active tab-lists' : 'tab tab-lists'}
-                onClick={() => setTab('listes')}
-                title="Listes"
-              >
-                <NavIcon name="lists" />
-                <span className="tab-label">Listes</span>
               </button>
               <button
                 type="button"
@@ -1234,40 +1229,59 @@ export default function App() {
                 }}
               />
             )
-          ) : tab === 'estimation' ? (
-            loading ? (
-              <p className="state-msg">Chargement des séries…</p>
-            ) : error ? (
-              <p className="state-msg error">{error}</p>
-            ) : (
-              <GlobalEstimate
-                sets={trackedSets}
-                cardsBySet={allCardsBySet}
-                getStatus={getStatus}
-                onOpenCard={(setId, card) => {
-                  setCatalogCard(null)
-                  setDetailCard({ ...card, setId })
-                }}
-              />
-            )
-          ) : tab === 'listes' ? (
-            loading ? (
-              <p className="state-msg">Chargement des séries…</p>
-            ) : error ? (
-              <p className="state-msg error">{error}</p>
-            ) : (
-              <CustomLists
-                sets={trackedSets}
-                cardsBySet={allCardsBySet}
-                getStatus={getStatus}
-                lists={customLists.lists}
-                createList={customLists.createList}
-                renameList={customLists.renameList}
-                deleteList={customLists.deleteList}
-                removeCard={customLists.removeCard}
-                clearSelection={customLists.clearSelection}
-              />
-            )
+          ) : tab === 'estimation' || tab === 'listes' ? (
+            <>
+              {/* Les listes d'achat font partie du Classeur : un seul onglet en bas. */}
+              <div className="binder-switch bubbles-seg" role="group" aria-label="Classeur">
+                <button
+                  type="button"
+                  className={tab === 'estimation' ? 'is-on' : undefined}
+                  onClick={() => setTab('estimation')}
+                >
+                  Mes cartes
+                </button>
+                <button
+                  type="button"
+                  className={tab === 'listes' ? 'is-on' : undefined}
+                  onClick={() => setTab('listes')}
+                >
+                  Mes listes{customLists.lists.length ? ` (${customLists.lists.length})` : ''}
+                </button>
+              </div>
+              {tab === 'listes' ? (
+                loading ? (
+                  <p className="state-msg">Chargement des séries…</p>
+                ) : error ? (
+                  <p className="state-msg error">{error}</p>
+                ) : (
+                  <CustomLists
+                    sets={trackedSets}
+                    cardsBySet={allCardsBySet}
+                    getStatus={getStatus}
+                    lists={customLists.lists}
+                    createList={customLists.createList}
+                    renameList={customLists.renameList}
+                    deleteList={customLists.deleteList}
+                    removeCard={customLists.removeCard}
+                    clearSelection={customLists.clearSelection}
+                  />
+                )
+              ) : loading ? (
+                <p className="state-msg">Chargement des séries…</p>
+              ) : error ? (
+                <p className="state-msg error">{error}</p>
+              ) : (
+                <GlobalEstimate
+                  sets={trackedSets}
+                  cardsBySet={allCardsBySet}
+                  getStatus={getStatus}
+                  onOpenCard={(setId, card) => {
+                    setCatalogCard(null)
+                    setDetailCard({ ...card, setId })
+                  }}
+                />
+              )}
+            </>
           ) : (
             <>
               <header className="hero hero-compact panel">

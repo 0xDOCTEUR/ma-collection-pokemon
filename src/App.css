@@ -7817,7 +7817,7 @@ button.rank-row:hover {
     bottom: 0;
     z-index: 70;
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 0;
     width: 100%;
     padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
@@ -9539,5 +9539,131 @@ button.rank-row:hover {
   /* Bas de page : le texte de présentation se répète sur chaque page. */
   .footer p {
     display: none;
+  }
+}
+
+/* Classeur : « Mes cartes / Mes listes » */
+.binder-switch {
+  display: inline-flex;
+  margin: 0 0 0.8rem;
+}
+
+@media (max-width: 720px) {
+  /* Barre du bas : libellés jamais coupés ni superposés. */
+  .tabs .tab .tab-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.6rem;
+    letter-spacing: -0.01em;
+  }
+
+  .binder-switch {
+    display: flex;
+  }
+
+  .binder-switch button {
+    flex: 1;
+  }
+
+  /* Classeur : recherche sur toute la largeur, série + tri + plein écran sur une ligne. */
+  .binder-cards-head {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .binder-cards-head h3 {
+    margin: 0;
+  }
+
+  .binder-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  .binder-filters > .binder-filter:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .binder-filter,
+  .binder-filter input,
+  .binder-filter select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .binder-filter select,
+  .binder-fullscreen-btn {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.82rem;
+  }
+
+  /* Pages : flèches et numéro sur une seule ligne. */
+  .binder-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin: 0.5rem 0;
+  }
+
+  .binder-nav .btn {
+    padding: 0.4rem 0.9rem;
+    font-size: 1rem;
+  }
+
+  .binder-nav-status {
+    text-align: center;
+    font-size: 0.85rem;
+  }
+
+  .binder-nav-status small {
+    display: block;
+  }
+
+  /* Une seule page, en grand. */
+  .binder-book.is-single {
+    grid-template-columns: minmax(0, 1fr);
+    touch-action: pan-y;
+  }
+
+  .binder-book.is-single .binder-page {
+    padding: 0.5rem 0.45rem 0.6rem;
+  }
+
+  .binder-book.is-single .binder-page-grid {
+    gap: 0.35rem;
+  }
+
+  /* Plein écran sur téléphone : la page remplit l'écran, réglages ramassés en haut. */
+  .binder-cards.is-fullscreen {
+    overflow: hidden;
+    padding: calc(0.4rem + env(safe-area-inset-top)) 0.5rem
+      calc(0.5rem + env(safe-area-inset-bottom));
+  }
+
+  .binder-cards.is-fullscreen .binder-cards-head .muted {
+    display: none;
+  }
+
+  .binder-cards.is-fullscreen .binder-cards-head h3 {
+    display: none;
+  }
+
+  .binder-cards.is-fullscreen .binder-book.is-single {
+    align-self: stretch;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.35rem;
+  }
+
+  .binder-cards.is-fullscreen .binder-book.is-single .binder-page-grid {
+    --slot-w: min(calc((100vw - 2.6rem) / 3), calc((100dvh - 15rem) / 3 * 0.716));
+    --slot-h: calc(var(--slot-w) / 0.716);
+    justify-content: center;
+    grid-template-columns: repeat(3, var(--slot-w));
+    grid-template-rows: repeat(3, var(--slot-h));
   }
 }
