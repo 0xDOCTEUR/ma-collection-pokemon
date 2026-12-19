@@ -121,7 +121,8 @@ async function main() {
 
   const rows = []
   let failed = 0
-  await pool(jobs, async (job) => {
+  const retry = []
+  const priceJob = async (job) => {
     let card
     try {
       card = await getJson(`${job.api ?? API}/cards/${encodeURIComponent(job.id)}`)
@@ -130,7 +131,11 @@ async function main() {
       return
     }
     const cm = card?.pricing?.cardmarket
-    if (!cm) return
+    // Pas de prix sur la fiche française : on retente avec la fiche anglaise (même produit).
+    if (!cm) {
+      if (!job.api) retry.push({ ...job, api: API_EN })
+      return
+    }
     // Version holo quand elle existe et que la normale n'a pas de prix.
     const trend = num(cm.trend) ?? num(cm['trend-holo'])
     const avg30 = num(cm.avg30) ?? num(cm['avg30-holo'])
@@ -143,7 +148,13 @@ async function main() {
       job.image ??
       (serie ? `https://assets.tcgdex.net/en/${serie}/${sets[job.index].id}/${job.localId}` : null)
     rows.push([job.id, job.name, job.index, job.localId, trend, avg30, low, avg7, image])
-  })
+  }
+  await pool(jobs, priceJob)
+  const before = rows.length
+  await pool(retry, priceJob)
+  console.log(
+    `  ${retry.length} cartes sans prix en français, ${rows.length - before} trouvées en anglais`,
+  )
 
   console.log(`${rows.length} cartes avec un prix Cardmarket (${failed} échecs)`)
   // Contrôle des numéros spéciaux (Galerie de Galar, Coffre Étincelant, promos).
