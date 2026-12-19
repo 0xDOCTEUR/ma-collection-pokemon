@@ -11,6 +11,7 @@ import { HomePage } from './components/HomePage'
 import { PreGradePage } from './components/PreGradePage'
 import { PokedocLogo } from './components/PokedocLogo'
 import { NavIcon } from './components/NavIcon'
+import { CloudSync } from './components/CloudSync'
 import {
   LANG_OPTIONS,
   LangProvider,
@@ -1081,6 +1082,7 @@ export default function App() {
                 <span className="tab-label">Scanner</span>
               </button>
             </nav>
+            <CloudSync />
             <button
               type="button"
               className="nav-collapse-btn"

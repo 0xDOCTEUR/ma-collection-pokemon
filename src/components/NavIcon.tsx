@@ -1,6 +1,7 @@
 type IconName =
   | 'collection'
   | 'binder'
+  | 'cloud'
   | 'pokemon'
   | 'lists'
   | 'pepites'
@@ -15,6 +16,7 @@ const PATHS: Record<IconName, string> = {
   collection: 'M4 5h6v14H4zM14 5h6v14h-6zM7 9h0M17 9h0',
   pokemon:
     'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM4 12h5M15 12h5M14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
+  cloud: 'M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18zM10 14l2 2 3-4',
   binder: 'M6 4h12v16H6zM9 4v16M12 9h4M12 13h4',
   lists: 'M9 6h11M9 12h11M9 18h11M4.5 6h0M4.5 12h0M4.5 18h0',
   pepites: 'M6 4h12l3 5-9 11L3 9zM3 9h18M12 20 9 9l3-5 3 5z',
