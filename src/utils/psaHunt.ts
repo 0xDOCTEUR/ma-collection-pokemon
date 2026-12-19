@@ -229,6 +229,14 @@ export function tidySetName(name: string): string {
     .replace(/^Collection McDonald's/, 'Collection McDonald’s')
     .replace(/^POP Series (\d+)$/, 'POP Série $1')
     .replace(/^(SM|XY|BW|HGSS|DP) Trainer Kit: (.*)$/, 'Kit du Dresseur $1 : $2')
+    .replace(/^Kit du Dresseur BW/, 'Kit du Dresseur Noir & Blanc')
+    .replace(/^Kit du Dresseur DP/, 'Kit du Dresseur Diamant & Perle')
+    .replace(/^Kit du Dresseur HGSS/, 'Kit du Dresseur HeartGold SoulSilver')
+    .replace(/^Kit du Dresseur SM/, 'Kit du Dresseur Soleil et Lune')
+    .replace('Excadrill', 'Minotaupe')
+    .replace('Gyarados', 'Léviator')
+    .replace('Alolan Sandslash & Alolan Ninetales', 'Sablaireau d’Alola & Feunard d’Alola')
+    .replace('Pikachu Libre', 'Pikachu Catcheur')
     .replace(/^Trick or Trade BOOster Bundle/, 'Trick or Trade')
 }
 
