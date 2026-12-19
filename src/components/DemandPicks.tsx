@@ -17,7 +17,7 @@ interface Props {
   onOpenCard: (card: PsaHuntCard) => void
 }
 
-type Sort = 'demand' | 'gain'
+type Sort = 'demand' | 'gain' | 'recent'
 type Lang = 'all' | 'en' | 'ja'
 type BandId = 'all' | 'low' | 'mid' | 'high'
 
@@ -54,7 +54,38 @@ function count(value: number): string {
  * Cartes assez demandées pour qu’un gain de gradation soit pertinent.
  * On classe d’abord par popularité, pas par le plus gros multiplicateur.
  */
+/** Nouvelles cartes notées PSA sur 7 et 30 jours (historique quotidien du site). */
+function usePopGrowth(): {
+  since: string
+  days: number
+  cards: Record<string, [number | null, number | null]>
+} | null {
+  const [data, setData] = useState<{
+    since: string
+    days: number
+    cards: Record<string, [number | null, number | null]>
+  } | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetch(`${import.meta.env.BASE_URL}data/pop-growth.json`, { cache: 'no-cache' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled && json?.cards) setData(json)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  return data
+}
+
 export function DemandPicks({ hunt, onOpenCard }: Props) {
+  const growth = usePopGrowth()
+  const growth30 = (card: PsaHuntCard): number | null => {
+    const g = growth?.cards[`${card.cardId}|${card.printing || ''}`]
+    return g?.[1] ?? g?.[0] ?? null
+  }
   const pref = useLangPref()
   const [lang, setLang] = useState<Lang>(pref === 'en' || pref === 'ja' ? pref : 'all')
   useEffect(() => {
@@ -107,13 +138,19 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
       })
     }
 
+    const recent = (c: PsaHuntCard) => {
+      const g = growth?.cards[`${c.cardId}|${c.printing || ''}`]
+      return g?.[1] ?? g?.[0] ?? 0
+    }
     list.sort((a, b) =>
-      sort === 'gain'
-        ? b.gain - a.gain || b.card.total - a.card.total
-        : b.card.total - a.card.total || b.gain - a.gain,
+      sort === 'recent'
+        ? recent(b.card) - recent(a.card) || b.card.total - a.card.total
+        : sort === 'gain'
+          ? b.gain - a.gain || b.card.total - a.card.total
+          : b.card.total - a.card.total || b.gain - a.gain,
     )
     return list
-  }, [hunt, band, lang, sort, setFilter])
+  }, [hunt, band, lang, sort, setFilter, growth])
 
   const setOptions = useMemo(() => {
     const seen = new Map<string, string>()
@@ -185,6 +222,7 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
           Trier
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="demand">Plus envoyées chez PSA</option>
+            <option value="recent">Plus notées récemment</option>
             <option value="gain">Plus gros gain</option>
           </select>
         </label>
@@ -202,7 +240,7 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
       ) : null}
 
       <div className="pepites-grid">
-        {shown.map(({ card, raw, psa, multiple, gain, rate }) => {
+        {shown.map(({ card, raw, psa, gain, rate }) => {
           const img = huntImageUrl(card, 'low')
           const risky = rate < 0.2
           return (
@@ -221,7 +259,7 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
                     onError={(e) => onCardImageError(e.currentTarget, huntFallbackImageUrl(card))}
                   />
                 ) : null}
-                <span className="pepite-rise is-mult">×{multiple.toFixed(1)}</span>
+                <span className="pepite-rise is-mult">+{money(gain)}</span>
               </div>
               <div className="pepite-body">
                 <strong>
@@ -239,20 +277,18 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
                 </small>
                 <div className="grading-prices">
                   <span>
-                    Loose <b>{money(raw)}</b>
-                  </span>
-                  <span>
-                    PSA 10 <b>{money(psa)}</b>
+                    {money(raw)} → PSA 10 <b>{money(psa)}</b>
                   </span>
                 </div>
                 <div className="pepite-tags">
                   <span>
-                    {count(card.total)} envoyées · {count(card.psa10)} en 10
+                    {growth30(card) != null
+                      ? `+${count(growth30(card)!)} notées en 30 j`
+                      : `${count(card.total)} notées`}
                   </span>
-                  <span className="is-gain">+{money(gain)} si 10</span>
-                  <span className={risky ? 'is-risky' : undefined}>
-                    Taux de 10 : {Math.round(rate * 100)} %
-                  </span>
+                  {risky ? (
+                    <span className="is-risky">10 rare ({Math.round(rate * 100)} %)</span>
+                  ) : null}
                 </div>
               </div>
             </button>
