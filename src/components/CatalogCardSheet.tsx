@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { buyLinksForCard } from '../utils/marketplace'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { formatEuro } from '../api/pokemon'
 import { fetchPsaPrices, loosePrices, type PsaPriceQuote } from '../utils/advicePrice'
@@ -342,6 +343,25 @@ export function CatalogCardSheet({
                 >
                   Dernières ventes eBay ↗
                 </a>
+              </div>
+              <div className="buy-bar">
+                <span className="stat-label">Acheter</span>
+                <div className="buy-markets" aria-label="Sites d’achat">
+                  {buyLinksForCard({
+                    name: `${card.name}${card.set.language === 'ja' ? ' japanese' : ''}`,
+                    number: card.number,
+                  }).map((link) => (
+                    <a
+                      key={link.id}
+                      className="btn primary buy-market-btn"
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
               </div>
             </section>
           </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { matchesSearchText } from '../utils/frenchNames'
 import { SERIES_ORDER, seriesLabel } from '../utils/psaHunt'
 import type { CollectionSetInfo } from '../utils/collectionSets'
@@ -195,7 +195,14 @@ export function SeriesBrowser({
                   className={set.id === activeSetId ? 'series-tile is-active' : 'series-tile'}
                   onClick={() => onPick(set.id)}
                 >
-                  <span className="series-logo">
+                  <span
+                    className="series-logo"
+                    style={
+                      set.chaseImage
+                        ? ({ ['--art' as string]: `url("${set.chaseImage}")` } as CSSProperties)
+                        : undefined
+                    }
+                  >
                     {set.logo ? (
                       <img
                         src={set.logo}
@@ -220,10 +227,17 @@ export function SeriesBrowser({
                     <span className="series-equiv">≈ {set.frEquivalent}</span>
                   ) : null}
                   <span className="series-meta">
-                    {set.language === 'ja' ? 'JP' : set.language === 'fr' ? 'FR' : 'EN'}
-                    {set.cardCount ? ` · ${set.cardCount} cartes` : ''}
-                    {owned > 0 ? <b> · {owned} à toi</b> : null}
+                    <span className={`series-lang is-${set.language}`}>
+                      {set.language === 'ja' ? 'JP' : set.language === 'fr' ? 'FR' : 'EN'}
+                    </span>
+                    {set.cardCount ? <span>{set.cardCount} cartes</span> : null}
+                    {owned > 0 ? <b>{owned} à toi</b> : null}
                   </span>
+                  {owned > 0 && set.cardCount ? (
+                    <span className="series-progress" aria-hidden="true">
+                      <span style={{ width: `${Math.min(100, (owned / set.cardCount) * 100)}%` }} />
+                    </span>
+                  ) : null}
                 </button>
               )
             })}

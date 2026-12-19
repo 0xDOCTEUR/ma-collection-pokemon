@@ -8804,3 +8804,145 @@ button.rank-row:hover {
 .series-tile {
   grid-template-rows: 86px auto auto auto;
 }
+
+/* ---------- Tuiles de séries, version soignée ---------- */
+.series-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.8rem;
+}
+
+.series-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+.series-tile:hover {
+  transform: translateY(-3px);
+  border-color: rgba(240, 194, 75, 0.45);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+}
+
+.series-logo {
+  position: relative;
+  height: 112px;
+  border-radius: 0;
+  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.09), rgba(8, 12, 18, 0.9) 75%);
+  isolation: isolate;
+}
+
+/* Illustration de la carte phare de la série, floutée en fond. */
+.series-logo::before {
+  content: '';
+  position: absolute;
+  inset: -20px;
+  z-index: -1;
+  background: var(--art, none) center 30% / cover no-repeat;
+  filter: blur(14px) saturate(1.2);
+  opacity: 0.35;
+}
+
+.series-logo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, transparent 40%, rgba(10, 14, 20, 0.75));
+}
+
+.series-logo img {
+  max-width: 84%;
+  max-height: 84px;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+}
+
+.series-logo-text {
+  font-size: 1.05rem;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.series-name,
+.series-equiv,
+.series-meta,
+.series-progress {
+  margin: 0 0.8rem;
+}
+
+.series-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.92rem;
+  margin-top: 0.35rem;
+}
+
+.series-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: auto;
+  margin-bottom: 0.75rem;
+}
+
+.series-meta b {
+  margin-left: auto;
+}
+
+.series-lang {
+  padding: 0.05rem 0.4rem;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.series-lang.is-ja {
+  background: rgba(230, 57, 70, 0.18);
+  color: #ff8a94;
+}
+
+.series-lang.is-fr {
+  background: rgba(66, 133, 244, 0.18);
+  color: #8fb6ff;
+}
+
+.series-progress {
+  display: block;
+  height: 4px;
+  margin-top: -0.4rem;
+  margin-bottom: 0.75rem;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.series-progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #3dd6c6, #f0c24b);
+}
+
+.series-tile.is-active {
+  border-color: #e63946;
+}
+
+@media (max-width: 560px) {
+  .series-logo {
+    height: 84px;
+  }
+
+  .series-logo img {
+    max-height: 62px;
+  }
+}

@@ -7,6 +7,7 @@ export const BUY_MARKETPLACES: Array<{ id: Marketplace; label: string }> = [
   { id: 'cardmarket', label: 'Cardmarket' },
   { id: 'leboncoin', label: 'Leboncoin' },
   { id: 'vinted', label: 'Vinted' },
+  { id: 'ebay', label: 'eBay' },
 ]
 
 export function encodeQuery(text: string): string {
