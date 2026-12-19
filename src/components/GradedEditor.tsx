@@ -4,6 +4,7 @@ import {
   GRADES,
   GRADING_COMPANIES,
   gradedKey,
+  gradedLabel,
   setGraded,
   useGraded,
   type GradedInfo,
@@ -21,7 +22,7 @@ export function GradedEditor({
 }) {
   const key = gradedKey(setId, cardId, variant)
   const current = useGraded()[key] ?? null
-  const [open, setOpen] = useState(Boolean(current))
+  const [open, setOpen] = useState(false)
   const [psaPrices, setPsaPrices] = useState<Record<string, number>>({})
 
   useEffect(() => {
@@ -54,9 +55,19 @@ export function GradedEditor({
   }
 
   if (!open) {
-    return (
+    return current ? (
+      <button
+        type="button"
+        className="chip graded-open is-set"
+        onClick={() => setOpen(true)}
+        title="Modifier la gradation"
+      >
+        {gradedLabel(current)}
+        {current.value != null ? ` · ${current.value.toLocaleString('fr-FR')} €` : ''} · Modifier
+      </button>
+    ) : (
       <button type="button" className="chip graded-open" onClick={() => setOpen(true)}>
-        + Carte gradée
+        + Carte gradée{variant === 'reverse' ? ' (reverse)' : ''}
       </button>
     )
   }
@@ -104,6 +115,17 @@ export function GradedEditor({
           />
           <span>€</span>
         </label>
+        <button
+          type="button"
+          className="chip"
+          onClick={() => {
+            // Valide la gradation affichée même si rien n'a été changé.
+            if (!current) setGraded(key, info)
+            setOpen(false)
+          }}
+        >
+          ✓ OK
+        </button>
         <button
           type="button"
           className="chip"
