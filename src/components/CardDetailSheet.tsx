@@ -389,7 +389,17 @@ function PopulationBlock({
   frenchCensusDate: string | null
   potential: CardPotential | null
 }) {
-  if (printings == null) return null
+  // Sans chiffres PSA chargés, on garde au moins les liens Better Pop et eBay.
+  if (printings == null) {
+    return (
+      <section className="pop-block">
+        <div className="pop-block-head">
+          <h3>Population PSA</h3>
+        </div>
+        <PopLinks cardName={cardName} cardNumber={cardNumber} />
+      </section>
+    )
+  }
 
   const primary = primaryPrinting(printings)
   const rows = [...printings].sort((a, b) => a.psa10 - b.psa10 || a.total - b.total)
@@ -412,24 +422,7 @@ function PopulationBlock({
         )}
       </div>
 
-      <div className="pop-links">
-        <a
-          className="pop-betterpop"
-          href={betterPopUrl(englishCardName(cardName))}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Population détaillée sur Better Pop ↗
-        </a>
-        <a
-          className="pop-betterpop is-ebay"
-          href={ebaySoldUrl(`${cardName} ${cardNumber}`.trim(), 'fr')}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Dernières ventes eBay ↗
-        </a>
-      </div>
+      <PopLinks cardName={cardName} cardNumber={cardNumber} />
 
       {rows.length === 0 ? (
         <p className="pop-note">Pas encore de chiffre PSA pour cette carte.</p>
@@ -512,5 +505,28 @@ function PopulationBlock({
         .
       </p>
     </section>
+  )
+}
+
+function PopLinks({ cardName, cardNumber }: { cardName: string; cardNumber: string }) {
+  return (
+    <div className="pop-links">
+      <a
+        className="pop-betterpop"
+        href={betterPopUrl(englishCardName(cardName))}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Population détaillée sur Better Pop ↗
+      </a>
+      <a
+        className="pop-betterpop is-ebay"
+        href={ebaySoldUrl(`${cardName} ${cardNumber}`.trim(), 'fr')}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Dernières ventes eBay ↗
+      </a>
+    </div>
   )
 }
