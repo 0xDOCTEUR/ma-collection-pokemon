@@ -1128,7 +1128,7 @@ export function guessCondition(image: ImageSource): ConditionGuess {
   if (!context) {
     return {
       id: 'nm',
-      label: 'Quasi neuf',
+      label: 'Near Mint',
       reason: 'Impossible d’analyser la photo. Choisis l’état à la main.',
       confidence: 'faible',
     }
@@ -1178,7 +1178,7 @@ export function guessCondition(image: ImageSource): ConditionGuess {
     reason = 'Bords usés ou photo sombre. La carte semble jouée. Confirme.'
   } else if (whiteRate > 0.12) {
     id = 'lp'
-    reason = 'Un peu de blanc sur les bords. La carte semble en léger jeu. Confirme.'
+    reason = 'Un peu de blanc sur les bords. La carte semble Light Played. Confirme.'
   } else if (whiteRate > 0.07) {
     id = 'gd'
     reason = 'Quelques traces sur les bords. La carte semble en bon état. Confirme.'
@@ -1190,7 +1190,7 @@ export function guessCondition(image: ImageSource): ConditionGuess {
     reason = 'Bords propres et couleurs vives. La carte semble neuve. Confirme.'
   }
 
-  const label = LOOSE_CONDITIONS.find((row) => row.id === id)?.label ?? 'Quasi neuf'
+  const label = LOOSE_CONDITIONS.find((row) => row.id === id)?.label ?? 'Near Mint'
   return {
     id,
     label,

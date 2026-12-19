@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import { buyLinksForCard } from '../utils/marketplace'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { formatEuro } from '../api/pokemon'
@@ -204,45 +205,38 @@ export function CatalogCardSheet({
             )}
 
             <section className="advice-block">
-              <div>
-                <h3>Prix conseillé, carte sans note</h3>
-                <p className="muted">
-                  Le quasi neuf suit le prix marché du catalogue. Les autres états sont un conseil à
-                  partir de ce prix, pas une vente relevée.
-                </p>
+              <div className="advice-head">
+                <h3>Carte sans note</h3>
+                <p className="muted">Prix conseillé selon l’état · Near Mint = prix du marché</p>
               </div>
               {loose.length === 0 ? (
                 <p className="pop-note">Pas de prix sans note pour cette carte.</p>
               ) : (
-                <table className="pop-table">
-                  <thead>
-                    <tr>
-                      <th>État</th>
-                      <th>Prix conseillé</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {loose.map((row) => {
-                      const highlighted = highlightedCondition === row.id
-                      return (
-                        <tr
-                          key={row.id}
-                          className={highlighted || row.reference ? 'is-compared' : undefined}
-                        >
-                          <td>
-                            {row.label}
-                            {highlighted ? (
-                              <small> état confirmé après le scan</small>
-                            ) : (
-                              <small>{row.hint}</small>
-                            )}
-                          </td>
-                          <td>{formatEuro(row.eur)}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
+                <div className="advice-grid">
+                  {loose.map((row) => {
+                    const highlighted = highlightedCondition === row.id
+                    return (
+                      <div
+                        key={row.id}
+                        className={
+                          highlighted
+                            ? 'advice-cell is-scan'
+                            : row.reference
+                              ? 'advice-cell is-ref'
+                              : 'advice-cell'
+                        }
+                        title={row.hint}
+                      >
+                        <span className="advice-abbr">
+                          {LOOSE_CONDITIONS.find((c) => c.id === row.id)?.abbr ?? ''}
+                        </span>
+                        <span className="advice-label">{row.label}</span>
+                        <strong>{formatEuro(row.eur)}</strong>
+                        {highlighted ? <small>état du scan</small> : null}
+                      </div>
+                    )
+                  })}
+                </div>
               )}
 
               <div>

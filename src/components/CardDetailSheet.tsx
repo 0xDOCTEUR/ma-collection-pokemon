@@ -451,8 +451,7 @@ function PopulationBlock({
       <div className="pop-block-head">
         <h3>Population PSA</h3>
         <p className="muted">
-          Nombre d’exemplaires déjà notés par PSA. La note 10 est la note parfaite. Moins il y en a,
-          plus cette version est rare parmi les cartes notées.
+          Exemplaires déjà notés par PSA · moins il y a de 10, plus la carte est rare en 10.
         </p>
         {potential && (
           <p className="pop-note">
