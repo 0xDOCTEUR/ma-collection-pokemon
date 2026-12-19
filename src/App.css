@@ -8453,3 +8453,24 @@ button.rank-row:hover {
     bottom: auto;
   }
 }
+
+.cloud-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  background: #fff;
+  color: #1f1f1f;
+  border: 0;
+  font-weight: 700;
+}
+
+.cloud-google-g {
+  font-weight: 900;
+  color: #4285f4;
+}
+
+.cloud-or {
+  text-align: center;
+  font-size: 0.78rem !important;
+}

@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { sendLoginLink, signOut, supabase, syncOnce, type SyncStatus } from '../utils/cloudSync'
+import {
+  sendLoginLink,
+  signInWithGoogle,
+  signOut,
+  supabase,
+  syncOnce,
+  type SyncStatus,
+} from '../utils/cloudSync'
 import { NavIcon } from './NavIcon'
 
 /** Bouton « Synchro » : connexion par e-mail et synchronisation PC ↔ téléphone. */
@@ -134,9 +141,25 @@ export function CloudSync() {
             >
               <strong>Synchroniser PC et téléphone</strong>
               <p className="muted">
-                Entre ton e-mail : tu reçois un lien de connexion. Utilise la même adresse sur
-                chaque appareil, et ta collection sera la même partout.
+                Connecte-toi avec le même compte sur chaque appareil, et ta collection sera la même
+                partout.
               </p>
+              <button
+                type="button"
+                className="btn cloud-google"
+                onClick={() => {
+                  setError(null)
+                  signInWithGoogle().catch((err) =>
+                    setError(err instanceof Error ? err.message : String(err)),
+                  )
+                }}
+              >
+                <span aria-hidden="true" className="cloud-google-g">
+                  G
+                </span>{' '}
+                Continuer avec Google
+              </button>
+              <p className="muted cloud-or">ou recevoir un lien par e-mail</p>
               <input
                 type="email"
                 required
@@ -144,7 +167,7 @@ export function CloudSync() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
-              <button type="submit" className="btn">
+              <button type="submit" className="btn ghost">
                 Recevoir le lien
               </button>
               {error ? <p className="cloud-sync-err">{error}</p> : null}

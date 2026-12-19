@@ -187,6 +187,15 @@ export async function sendLoginLink(email: string): Promise<void> {
   if (error) throw error
 }
 
+export async function signInWithGoogle(): Promise<void> {
+  const redirect = `${window.location.origin}${window.location.pathname}`
+  const { error } = await supabase().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: redirect },
+  })
+  if (error) throw error
+}
+
 export async function signOut(): Promise<void> {
   await supabase().auth.signOut()
   localStorage.removeItem(META_KEY)
