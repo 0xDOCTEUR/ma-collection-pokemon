@@ -8771,3 +8771,27 @@ button.rank-row:hover {
     display: none;
   }
 }
+
+/* Cartes en plusieurs morceaux assemblées dans le classeur */
+.binder-multi {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  aspect-ratio: 245 / 342;
+  align-content: center;
+}
+
+.binder-multi.is-grid {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.binder-multi.is-row {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.binder-multi img {
+  width: 100%;
+  aspect-ratio: 245 / 342;
+  object-fit: contain;
+  border-radius: 3px;
+}

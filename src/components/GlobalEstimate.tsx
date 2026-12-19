@@ -25,6 +25,49 @@ export interface OwnedSlot {
   value: number
   historyKey: string
   language?: 'fr' | 'en' | 'ja'
+  /** Carte en plusieurs morceaux (V-UNION, LÉGENDE) : les morceaux, dans l'ordre. */
+  parts?: OwnedSlot[]
+}
+
+/** Carte en plusieurs morceaux : V-UNION (4 cartes) ou LÉGENDE (haut + bas). */
+function multipartKey(slot: OwnedSlot): string | null {
+  const name = slot.card.name
+  if (/V[\s-]?UNION/i.test(name)) return `${slot.setId}|${name.toLowerCase()}|vunion`
+  if (/L[ÉE]GENDE|LEGEND/i.test(name)) return `${slot.setId}|${name.toLowerCase()}|legend`
+  return null
+}
+
+/** Regroupe les morceaux possédés d'une même carte en un seul emplacement du classeur. */
+function mergeMultipart(slots: OwnedSlot[]): OwnedSlot[] {
+  const groups = new Map<string, OwnedSlot[]>()
+  for (const slot of slots) {
+    const key = multipartKey(slot)
+    if (!key) continue
+    const g = groups.get(key) ?? []
+    g.push(slot)
+    groups.set(key, g)
+  }
+  const out: OwnedSlot[] = []
+  const done = new Set<string>()
+  for (const slot of slots) {
+    const key = multipartKey(slot)
+    const group = key ? groups.get(key) : undefined
+    if (!key || !group || group.length < 2) {
+      out.push(slot)
+      continue
+    }
+    if (done.has(key)) continue
+    done.add(key)
+    const parts = [...group].sort((a, b) =>
+      a.card.number.localeCompare(b.card.number, undefined, { numeric: true }),
+    )
+    out.push({
+      ...parts[0],
+      value: parts.reduce((sum, p) => sum + p.value, 0),
+      parts,
+    })
+  }
+  return out
 }
 
 interface SetBreakdown {
@@ -256,7 +299,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
       }
       return a.card.number.localeCompare(b.card.number, undefined, { numeric: true })
     })
-    return sorted
+    return mergeMultipart(sorted)
   }, [ownedSlots, query, sort, setFilter])
 
   const spreadCount = Math.max(1, Math.ceil(visibleSlots.length / BINDER_SPREAD_SIZE))
@@ -317,9 +360,23 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
                 disabled={!onOpenCard}
                 title={`${slot.card.name} · ${formatPrice(slot.card, slot.variant)}`}
               >
-                <img src={slot.card.imageSmall} alt="" loading="lazy" />
+                {slot.parts ? (
+                  <span
+                    className={`binder-multi is-${slot.parts.length >= 3 ? 'grid' : 'row'}`}
+                    title={slot.parts.map((p) => `${p.card.name} ${p.card.number}`).join(' + ')}
+                  >
+                    {slot.parts.map((p) => (
+                      <img key={p.card.id} src={p.card.imageSmall} alt="" loading="lazy" />
+                    ))}
+                  </span>
+                ) : (
+                  <img src={slot.card.imageSmall} alt="" loading="lazy" />
+                )}
                 <span className="binder-slot-meta">
-                  <strong>{slot.card.name}</strong>
+                  <strong>
+                    {slot.card.name}
+                    {slot.parts ? ` (${slot.parts.length} morceaux)` : ''}
+                  </strong>
                   <em>{formatPrice(slot.card, slot.variant)}</em>
                 </span>
               </button>
