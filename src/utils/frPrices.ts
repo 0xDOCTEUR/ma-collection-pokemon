@@ -7,6 +7,8 @@ export interface FrPriceLookup {
   bySetNumber: Map<string, number>
   /** Logo officiel TCGdex de chaque série FR (sans extension). */
   logos: Map<string, string>
+  /** Nombre de cartes de chaque série FR (id TCGdex). */
+  counts: Map<string, number>
 }
 
 export type FrPriceRow = Row
@@ -57,6 +59,11 @@ export async function loadFrPrices(): Promise<FrPriceLookup | null> {
     // au-delà de 3 cartes identiques à plus de 50 €, c'est une erreur de fiche Cardmarket
     // (ex. toutes les promos XY à 5 550 €), pas un vrai prix.
     const samePrice = new Map<string, number>()
+    const counts = new Map<string, number>()
+    for (const row of data.cards) {
+      const id = data.sets[row[2]]?.id
+      if (id) counts.set(id, (counts.get(id) ?? 0) + 1)
+    }
     const picked: Array<[string, string, number]> = []
     for (const row of data.cards) {
       const setId = data.sets[row[2]]?.id
@@ -72,7 +79,7 @@ export async function loadFrPrices(): Promise<FrPriceLookup | null> {
     }
     const logos = new Map<string, string>()
     for (const set of data.sets) if (set.logo) logos.set(set.id, `${set.logo}.webp`)
-    return { updated: data.updated, bySetNumber, logos }
+    return { updated: data.updated, bySetNumber, logos, counts }
   } catch {
     return null
   }

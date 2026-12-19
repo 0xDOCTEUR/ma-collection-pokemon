@@ -9407,3 +9407,137 @@ button.rank-row:hover {
   font-size: 0.98rem;
   cursor: pointer;
 }
+
+
+/* ===== Téléphone : place à l'essentiel ===== */
+@media (max-width: 720px) {
+  /* L'en-tête (logo + synchro) ne reste plus collé en haut : il prenait une bande entière. */
+  .site-top {
+    position: static;
+    margin-bottom: 0.6rem;
+    padding: 0.3rem 0.6rem;
+  }
+
+  .back-btn {
+    position: static;
+    margin: 0 0 0.5rem;
+    padding: 0.32rem 0.75rem;
+    font-size: 0.82rem;
+  }
+
+  /* Fiche carte : plein écran en bas, plus rien de coupé à droite. */
+  .card-sheet-backdrop {
+    padding: 0;
+  }
+
+  .card-sheet {
+    max-height: 94dvh;
+    border-radius: 18px 18px 0 0;
+    padding: 0.85rem 0.8rem 1.4rem;
+  }
+
+  .card-sheet-body,
+  .card-sheet-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card-sheet-body > *,
+  .card-sheet-main > * {
+    min-width: 0;
+  }
+
+  .price-chart,
+  .buy-bar,
+  .advice-block {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .price-chart-head {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .card-sheet-head h2 {
+    font-size: 1.25rem;
+  }
+
+  /* L'image ne prend plus tout l'écran : les prix restent visibles sans défiler. */
+  .card-sheet-art {
+    max-width: 150px;
+  }
+
+  /* Filtres d'une série : rareté et tri côte à côte, moins de hauteur. */
+  .controls-stack {
+    gap: 0.55rem;
+    padding: 0.7rem 0.75rem;
+  }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .controls-row > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .controls-row > label {
+    flex: 1 1 40%;
+  }
+
+  .controls-row > label select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Séries : la recherche sur toute la largeur, les filtres sur une seule ligne. */
+  .series-head {
+    gap: 0.5rem;
+  }
+
+  .series-head .muted,
+  .series-head .btn {
+    display: none;
+  }
+
+  .series-toolbar {
+    gap: 0.45rem;
+    padding: 0.45rem 0;
+  }
+
+  .series-toolbar > :first-child {
+    flex: 1 1 100%;
+  }
+
+  .series-toolbar .bubbles-seg button {
+    padding: 0.35rem 0.6rem;
+  }
+
+  /* Rangées de filtres : on fait défiler sur le côté au lieu d'empiler. */
+  .series-blocs,
+  .status-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-right: -0.6rem;
+    padding-right: 0.6rem;
+  }
+
+  .series-blocs::-webkit-scrollbar,
+  .status-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .series-blocs > *,
+  .status-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* Bas de page : le texte de présentation se répète sur chaque page. */
+  .footer p {
+    display: none;
+  }
+}

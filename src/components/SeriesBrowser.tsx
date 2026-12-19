@@ -258,8 +258,15 @@ export function SeriesBrowser({
                     <span className={`series-lang is-${set.language}`}>
                       {set.language === 'ja' ? 'JP' : set.language === 'fr' ? 'FR' : 'EN'}
                     </span>
-                    {set.cardCount ? <span>{set.cardCount} cartes</span> : null}
-                    {owned > 0 ? <b>{owned} à toi</b> : null}
+                    {owned > 0 ? (
+                      <b>
+                        {set.cardCount
+                          ? `${Math.min(owned, set.cardCount)} / ${set.cardCount}`
+                          : `${owned} possédée${owned > 1 ? 's' : ''}`}
+                      </b>
+                    ) : set.cardCount ? (
+                      <span>{set.cardCount} cartes</span>
+                    ) : null}
                   </span>
                   {owned > 0 && set.cardCount ? (
                     <span className="series-progress" aria-hidden="true">

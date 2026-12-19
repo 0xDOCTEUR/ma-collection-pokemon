@@ -322,10 +322,15 @@ export default function App() {
     if (!frPrices) return sets
     // Logo officiel publié par TCGdex (ex. une série toute récente) : il remplace l'image de secours.
     return sets.map((set) => {
-      const logo = frPrices.logos.get(FRENCH_SETS[set.id]?.tcgdexId || set.id)
+      const key = FRENCH_SETS[set.id]?.tcgdexId || set.id
+      const logo = frPrices.logos.get(key)
+      // Séries mises en avant (FR) : le nombre de cartes vient des prix du jour.
+      const cardCount =
+        set.cardCount || (set.language === 'fr' ? frPrices.counts.get(key) : undefined)
+      const next = cardCount !== set.cardCount ? { ...set, cardCount } : set
       return logo && set.language === 'fr' && !/\/logo\.|\/Logo_/i.test(set.logo)
-        ? { ...set, logo, logoFallback: set.logo }
-        : set
+        ? { ...next, logo, logoFallback: set.logo }
+        : next
     })
   }, [hunt, frPrices])
   const huntSearchIndex = useMemo(() => getHuntSearchIndex(hunt, HUNT_TO_COLLECTION_SET), [hunt])
@@ -372,10 +377,12 @@ export default function App() {
   const ownedCountBySet = useMemo(() => {
     const counts: Record<string, number> = {}
     for (const [setId, map] of Object.entries(collections)) {
-      let n = 0
-      for (const status of Object.values(map)) {
-        if (status === 'owned') n += 1
+      // Une carte compte une fois, qu'on ait la version normale, la reverse ou les deux.
+      const ids = new Set<string>()
+      for (const [key, status] of Object.entries(map)) {
+        if (status === 'owned') ids.add(key.replace(/:reverse$/, ''))
       }
+      const n = ids.size
       if (n > 0) counts[setId] = n
     }
     return counts
@@ -948,6 +955,8 @@ export default function App() {
       } catch {
         /* historique indisponible */
       }
+      // Nouvelle page : on repart du haut (sinon on arrive au milieu, ou en bas, de la page).
+      if (prev.tab !== tab) window.scrollTo({ top: 0 })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, selectedSetId])
