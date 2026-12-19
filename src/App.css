@@ -8686,3 +8686,53 @@ button.rank-row:hover {
     display: none;
   }
 }
+
+/* Mini-courbes */
+.sparkline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sparkline svg path {
+  stroke: #8a94a6;
+}
+
+.sparkline.is-up svg path,
+.sparkline.is-up small {
+  stroke: #3dd6c6;
+  color: #3dd6c6;
+}
+
+.sparkline.is-down svg path,
+.sparkline.is-down small {
+  stroke: #ff6b76;
+  color: #ff6b76;
+}
+
+.sparkline small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.estimate-set {
+  grid-template-areas:
+    'name value'
+    'meta value'
+    'spark spark';
+}
+
+.estimate-set-spark {
+  grid-area: spark;
+  margin-top: 0.2rem;
+}
+
+.series-trend {
+  margin-top: 0.8rem;
+}
+
+.series-trend-msg {
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
+}

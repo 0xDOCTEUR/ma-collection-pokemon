@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Sparkline } from './Sparkline'
 import { SeriesLink } from './NavLinks'
 import { SearchField } from './SearchField'
 import { createPortal } from 'react-dom'
@@ -439,6 +440,24 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     </section>
   )
 
+  // Mini-courbe par série : historique des cartes possédées de chaque série.
+  const trendBySet = useMemo(() => {
+    const bySet = new Map<string, Record<string, PriceHistoryPoint[]>>()
+    for (const [slotId, pts] of Object.entries(rareboxBySlot)) {
+      const setId = slotId.slice(0, slotId.indexOf(':'))
+      const group = bySet.get(setId) ?? {}
+      group[slotId] = pts
+      bySet.set(setId, group)
+    }
+    const out = new Map<string, PriceHistoryPoint[]>()
+    for (const row of breakdowns) {
+      const group = bySet.get(row.setId)
+      if (!group || row.ownedValue <= 0) continue
+      out.set(row.setId, buildCollectionTrendFromRarebox(group, row.ownedValue, range))
+    }
+    return out
+  }, [rareboxBySlot, breakdowns, range])
+
   const ownedSets = breakdowns
     .filter((row) => row.ownedCount > 0)
     .sort((a, b) => b.ownedValue - a.ownedValue)
@@ -534,6 +553,9 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
                     {row.ownedCount}/{row.totalSlots}
                   </span>
                   <b>{money(row.ownedValue)}</b>
+                  <span className="estimate-set-spark">
+                    <Sparkline points={trendBySet.get(row.setId) ?? []} />
+                  </span>
                 </button>
                 {setFilter === row.setId ? (
                   <SeriesLink setId={row.setId} name={row.setName}>

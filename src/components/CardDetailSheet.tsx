@@ -1,4 +1,5 @@
 import { betterPopUrl, ebaySoldUrl, englishCardName } from '../utils/generations'
+import { buildCollectionTrendFromRarebox, loadRareboxSeriesForSlots } from '../utils/rareboxHistory'
 import { PokemonLink } from './NavLinks'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import {
@@ -7,6 +8,7 @@ import {
   formatEuro,
   formatTcgPrice,
   tcgEuroValue,
+  euroValue,
 } from '../api/pokemon'
 import type {
   CardmarketLiveStats,
@@ -14,6 +16,7 @@ import type {
   CardVariant,
   PokemonCard,
   PriceRangeDays,
+  PriceHistoryPoint,
 } from '../types'
 import { buildVisualVariants } from '../utils/cardVariants'
 import { buyLinksForCard, cardBuyQuery } from '../utils/marketplace'
@@ -141,7 +144,42 @@ export function CardDetailSheet({
     }
   }, [card.tcgdexId, historyKey])
 
-  const points = buildTrendPoints(historyKey, stats, range)
+  // Historique long de la carte (Rarebox / TCGplayer, recalé en euros) : sert de courbe
+  // quand Cardmarket ne donne que quelques moyennes.
+  const [rarebox, setRarebox] = useState<PriceHistoryPoint[]>([])
+  useEffect(() => {
+    let cancelled = false
+    setRarebox([])
+    const currentEur = euroValue(card, 'normal')
+    if (currentEur <= 0) return
+    const slotId = `${card.setId}:${card.id}:normal`
+    loadRareboxSeriesForSlots([
+      {
+        id: slotId,
+        setId: card.setId,
+        number: card.number,
+        variant: 'normal',
+        currentEur,
+        language: card.setId.startsWith('jp-') ? 'ja' : 'en',
+      },
+    ])
+      .then((res) => {
+        if (!cancelled) setRarebox(res[slotId] ?? [])
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card.setId, card.id])
+
+  const cmPoints = buildTrendPoints(historyKey, stats, range)
+  const rareboxPoints = useMemo(
+    () => buildCollectionTrendFromRarebox({ card: rarebox }, euroValue(card, 'normal'), range),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rarebox, range],
+  )
+  const points = rareboxPoints.length >= cmPoints.length ? rareboxPoints : cmPoints
   const artSrc = activeVariant?.imageUrl || card.imageLarge || card.imageSmall
   const artFallback = activeVariant?.fallbackUrl || card.imageFallback || card.imageSmall
 
@@ -290,6 +328,9 @@ export function CardDetailSheet({
               </div>
             </div>
 
+            {/* Évolution du prix, en haut de la fiche (avant prix conseillés et population). */}
+            <PriceTrendChart points={points} range={range} onRangeChange={setRange} />
+
             {loading && <p className="state-msg">Chargement des moyennes…</p>}
             {error && <p className="state-msg error">{error}</p>}
 
@@ -345,8 +386,6 @@ export function CardDetailSheet({
               frenchCensusDate={frenchCensusDate}
               potential={potential}
             />
-
-            <PriceTrendChart points={points} range={range} onRangeChange={setRange} />
           </div>
         </div>
       </aside>

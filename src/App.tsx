@@ -3,6 +3,7 @@ import { euroValue, fetchPopulation, fetchSetCards } from './api/pokemon'
 import { BackupPanel } from './components/BackupPanel'
 import { CardDetailSheet } from './components/CardDetailSheet'
 import { SeriesBrowser } from './components/SeriesBrowser'
+import { SeriesTrend } from './components/SeriesTrend'
 import { PokemonBrowser } from './components/PokemonBrowser'
 import { CustomLists } from './components/CustomLists'
 import { ExportPanel } from './components/ExportPanel'
@@ -1243,6 +1244,14 @@ export default function App() {
                     </div>
                   )}
                 </div>
+
+                {!isAllSets && activeSet ? (
+                  <SeriesTrend
+                    setId={activeSet.id}
+                    language={activeSet.language}
+                    cards={allCardsBySet[activeSet.id] ?? []}
+                  />
+                ) : null}
 
                 {!isAllSets && (
                   <div className="hero-tools-bar">
