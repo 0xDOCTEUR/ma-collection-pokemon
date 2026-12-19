@@ -36,7 +36,6 @@ const MIN_MULTIPLE = 3
 const MAX_MULTIPLE = 15
 const MIN_GAIN = 20
 const FEE = 25
-const MIN_SALES = 5
 const SHOWN = 90
 
 function money(value: number): string {
@@ -49,27 +48,6 @@ function money(value: number): string {
 
 function count(value: number): string {
   return value.toLocaleString('fr-FR')
-}
-
-/** Mouvements de prix sur 30 jours, quand le suivi existe. */
-function useSales(): Map<string, number> | null {
-  const [map, setMap] = useState<Map<string, number> | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    fetch(`${import.meta.env.BASE_URL}data/bubbles.json`, { cache: 'no-cache' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { cards?: Array<[string, number, number, number, number, number]> } | null) => {
-        if (cancelled || !data?.cards) return
-        setMap(new Map(data.cards.map((row) => [row[0], row[5]])))
-      })
-      .catch(() => {
-        /* sans ventes, le filtre de demande PSA reste actif */
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-  return map
 }
 
 /**
@@ -86,7 +64,6 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
   const [band, setBand] = useState<BandId>('all')
   const [sort, setSort] = useState<Sort>('demand')
   const [setFilter, setSetFilter] = useState('')
-  const sales = useSales()
 
   const rows = useMemo(() => {
     if (!hunt) return []
@@ -109,7 +86,6 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
       multiple: number
       gain: number
       rate: number
-      sales: number | null
     }> = []
 
     for (const card of best.values()) {
@@ -121,8 +97,6 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
       if (multiple < MIN_MULTIPLE || multiple > MAX_MULTIPLE) continue
       const gain = psa - raw - FEE
       if (gain < MIN_GAIN) continue
-      const sold = sales?.get(card.cardId) ?? null
-      if (sold != null && sold < MIN_SALES) continue
       list.push({
         card,
         raw,
@@ -130,7 +104,6 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
         multiple,
         gain,
         rate: card.psa10 / card.total,
-        sales: sold,
       })
     }
 
@@ -140,15 +113,14 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
         : b.card.total - a.card.total || b.gain - a.gain,
     )
     return list
-  }, [hunt, band, lang, sort, setFilter, sales])
+  }, [hunt, band, lang, sort, setFilter])
 
   const setOptions = useMemo(() => {
     const seen = new Map<string, string>()
     for (const set of hunt?.sets ?? []) {
       if (set.language === 'fr') continue
       if (lang !== 'all' && set.language !== lang) continue
-      if (!seen.has(set.id))
-        seen.set(set.id, `${catalogSetName(set)}${set.language === 'ja' ? ' (JP)' : ''}`)
+      if (!seen.has(set.id)) seen.set(set.id, catalogSetName(set))
     }
     return [...seen]
       .map(([id, label]) => ({ id, label }))
@@ -230,7 +202,7 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
       ) : null}
 
       <div className="pepites-grid">
-        {shown.map(({ card, raw, psa, multiple, gain, rate, sales: sold }) => {
+        {shown.map(({ card, raw, psa, multiple, gain, rate }) => {
           const img = huntImageUrl(card, 'low')
           const risky = rate < 0.2
           return (
@@ -281,7 +253,6 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
                   <span className={risky ? 'is-risky' : undefined}>
                     Taux de 10 : {Math.round(rate * 100)} %
                   </span>
-                  {sold != null ? <span>{count(sold)} ventes / 30 j</span> : null}
                 </div>
               </div>
             </button>
@@ -290,8 +261,7 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
       </div>
 
       <p className="bubbles-sub pepites-foot">
-        Gain = PSA 10 − loose − 25 € de frais, si la carte obtient bien 10. Une carte sans chiffre de
-        ventes reste affichée si elle est assez envoyée chez PSA.
+        Gain = PSA 10 − prix sans note − 25 € de frais, si la carte obtient bien 10.
       </p>
     </div>
   )

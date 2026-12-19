@@ -6,7 +6,6 @@ import { GemRate } from './GemRate'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import { DemandPicks } from './DemandPicks'
-import { GradingPicks } from './GradingPicks'
 import { MarketRankings } from './MarketRankings'
 import {
   catalogSetName,
@@ -32,12 +31,11 @@ interface Props {
   onOpenFrenchCard?: (tcgdexCardId: string, localId: string) => void
 }
 
-type PepiteMode = 'bubbles' | 'rise' | 'grade' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
+type PepiteMode = 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
 const MODES: Array<{ id: PepiteMode; label: string }> = [
   { id: 'bubbles', label: 'Bulles' },
   { id: 'rise', label: 'Hausses' },
-  { id: 'grade', label: 'À grader' },
-  { id: 'demand', label: 'Opportunités' },
+  { id: 'demand', label: 'À grader' },
   { id: 'gemrate', label: 'Taux de PSA 10' },
   { id: 'wanted', label: 'Recherchées' },
   { id: 'expensive', label: 'Plus chères' },
@@ -83,7 +81,9 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
   const [setFilter, setSetFilter] = useState('')
   const [mode, setMode] = useState<PepiteMode>(() => {
     try {
-      const saved = localStorage.getItem('pokedoc-pepites-mode')
+      const raw = localStorage.getItem('pokedoc-pepites-mode')
+      // Ancien onglet « À grader » : fusionné dans la nouvelle vue.
+      const saved = raw === 'grade' ? 'demand' : raw
       return MODES.some((m) => m.id === saved) ? (saved as PepiteMode) : 'rise'
     } catch {
       return 'rise'
@@ -180,8 +180,6 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
       </header>
       {mode === 'bubbles' ? (
         <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} />
-      ) : mode === 'grade' ? (
-        <GradingPicks hunt={hunt} onOpenCard={onOpenCard} />
       ) : mode === 'demand' ? (
         <DemandPicks hunt={hunt} onOpenCard={onOpenCard} />
       ) : mode === 'gemrate' ? (
