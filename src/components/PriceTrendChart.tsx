@@ -328,17 +328,6 @@ export function PriceTrendChart({
   const periodDeltaClass =
     periodDelta == null ? '' : periodDelta > 0 ? 'is-up' : periodDelta < 0 ? 'is-down' : 'is-flat'
 
-  const dataSpanDays =
-    points.length >= 2
-      ? Math.max(
-          1,
-          Math.round(
-            (parseDay(points[points.length - 1]!.date) - parseDay(points[0]!.date)) /
-              (24 * 60 * 60 * 1000),
-          ),
-        )
-      : 0
-
   function clientToSvg(clientX: number, clientY: number): { x: number; y: number } | null {
     const svg = svgRef.current
     if (!svg) return null
@@ -591,12 +580,6 @@ export function PriceTrendChart({
           </div>
 
           <div className="price-chart-legend">
-            {dataSpanDays > 0 && dataSpanDays < range * 0.8 && (
-              <span className="muted">
-                Historique marché ≈ {dataSpanDays} j (souvent depuis début 2024). Au-delà, pas de
-                cote fiable à afficher.
-              </span>
-            )}
             {hasApprox && !compact && (
               <span className="muted">
                 Secours : moyennes Cardmarket 1 / 7 / 30 j quand l’historique long est absent.

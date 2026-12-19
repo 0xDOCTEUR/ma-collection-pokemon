@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import { formatEuro } from '../api/pokemon'
 import { cardmarketEuroValue } from '../api/pokemon'
 import type { CardmarketLiveStats, PokemonCard } from '../types'
 import { fetchPsaPrices, loosePrices, type PsaPriceQuote } from '../utils/advicePrice'
-import { formatCensusDate } from '../utils/population'
 
 function nearMintEuro(card: PokemonCard, stats: CardmarketLiveStats | null): number | null {
   const live = stats?.trend ?? stats?.avg7 ?? stats?.avg30 ?? null
@@ -15,15 +14,63 @@ function nearMintEuro(card: PokemonCard, stats: CardmarketLiveStats | null): num
   return reverse > 0 ? reverse : null
 }
 
+/** Prix conseillé selon l'état, en tableau (Near Mint en doré). */
+export function ConditionTable({
+  rows,
+  highlighted = null,
+}: {
+  rows: ReturnType<typeof loosePrices>
+  highlighted?: string | null
+}) {
+  return (
+    <table className="pop-table advice-table">
+      <tbody>
+        {rows.map((row) => {
+          const abbr = LOOSE_CONDITIONS.find((c) => c.id === row.id)?.abbr ?? ''
+          const cls = highlighted === row.id ? 'is-scan' : row.reference ? 'is-compared' : undefined
+          return (
+            <tr key={row.id} className={cls} title={row.hint}>
+              <td>
+                <span className="advice-abbr">{abbr}</span> {row.label}
+                {highlighted === row.id ? <small> état du scan</small> : null}
+              </td>
+              <td>{formatEuro(row.eur)}</td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
+/** Prix conseillé par note PSA (PSA 10 en doré). */
+export function PsaPriceTable({ quote }: { quote: PsaPriceQuote }) {
+  return (
+    <table className="pop-table advice-table">
+      <tbody>
+        {quote.rows.map((row) => (
+          <tr key={row.label} className={row.label === 'PSA 10' ? 'is-compared' : undefined}>
+            <td>{row.label}</td>
+            <td>{formatEuro(row.eur)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 export function AdvicePrices({
   card,
   stats,
   highlightedCondition = null,
+  children,
 }: {
   card: PokemonCard
   stats: CardmarketLiveStats | null
   /** État choisi après un scan, pour le mettre en avant dans le tableau. */
   highlightedCondition?: string | null
+  /** Population PSA, affichée dans le même bloc que les prix PSA. */
+  children?: ReactNode
 }) {
   const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading')
@@ -48,67 +95,23 @@ export function AdvicePrices({
     }
   }, [card.id])
 
-  const condition = (id: string) => LOOSE_CONDITIONS.find((c) => c.id === id)
   return (
-    <section className="advice-block">
-      <div className="advice-head">
-        <h3>Carte sans note</h3>
-        <p className="muted">Prix conseillé selon l’état · Near Mint = prix Cardmarket</p>
-      </div>
-      {loose.length === 0 ? (
-        <p className="pop-note">Pas de prix Near Mint pour cette carte.</p>
-      ) : (
-        <div className="advice-grid">
-          {loose.map((row) => {
-            const highlighted = highlightedCondition === row.id
-            return (
-              <div
-                key={row.id}
-                className={
-                  highlighted
-                    ? 'advice-cell is-scan'
-                    : row.reference
-                      ? 'advice-cell is-ref'
-                      : 'advice-cell'
-                }
-                title={row.hint}
-              >
-                <span className="advice-abbr">{condition(row.id)?.abbr ?? ''}</span>
-                <span className="advice-label">{row.label}</span>
-                <strong>{formatEuro(row.eur)}</strong>
-                {highlighted ? <small>état du scan</small> : null}
-              </div>
-            )
-          })}
-        </div>
-      )}
+    <>
+      <section className="advice-block">
+        <h3>Prix selon l’état</h3>
+        {loose.length === 0 ? (
+          <p className="pop-note">Pas de prix pour cette carte.</p>
+        ) : (
+          <ConditionTable rows={loose} highlighted={highlightedCondition} />
+        )}
+      </section>
 
-      <div className="advice-head">
-        <h3>Carte notée PSA</h3>
-        <p className="muted">
-          Prix du marché anglais en euros
-          {quote?.date && formatCensusDate(quote.date)
-            ? ` · relevé du ${formatCensusDate(quote.date)}`
-            : ''}
-        </p>
-      </div>
-      {state === 'loading' && <p className="pop-note">Chargement des prix notés…</p>}
-      {state === 'error' && <p className="pop-note">Les prix notés n’ont pas pu être chargés.</p>}
-      {state === 'empty' && <p className="pop-note">Pas encore de prix noté pour cette carte.</p>}
-      {state === 'ready' && quote && (
-        <div className="advice-grid is-psa">
-          {quote.rows.map((row) => (
-            <div
-              key={row.label}
-              className={row.label === 'PSA 10' ? 'advice-cell is-ref' : 'advice-cell'}
-            >
-              <span className="advice-abbr">{row.label.replace('PSA ', '')}</span>
-              <span className="advice-label">{row.label}</span>
-              <strong>{formatEuro(row.eur)}</strong>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+      <section className="advice-block psa-block">
+        <h3>PSA</h3>
+        {state === 'loading' && <p className="pop-note">Chargement…</p>}
+        {state === 'ready' && quote && <PsaPriceTable quote={quote} />}
+        {children}
+      </section>
+    </>
   )
 }

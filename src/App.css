@@ -9667,3 +9667,55 @@ button.rank-row:hover {
     grid-template-rows: repeat(3, var(--slot-h));
   }
 }
+
+/* Fiche carte : prix en tableaux compacts au lieu de tuiles */
+.advice-block {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.advice-block > h3 {
+  margin: 0.2rem 0 0;
+  font-size: 1rem;
+}
+
+.advice-table td {
+  padding: 0.38rem 0.35rem;
+}
+
+.advice-table td:last-child {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.advice-table .advice-abbr {
+  display: inline-block;
+  min-width: 2.1rem;
+  margin-right: 0.35rem;
+  text-align: center;
+}
+
+.advice-table tr.is-compared .advice-abbr {
+  background: #f0c24b;
+  color: #0b0f15;
+}
+
+.advice-table tr.is-scan td {
+  color: #3dd6c6;
+}
+
+.psa-block .pop-table + .pop-table {
+  margin-top: 0.3rem;
+}
+
+.avgs-table th,
+.avgs-table td {
+  text-align: center !important;
+  padding: 0.35rem 0.2rem;
+}
+
+.avgs-table td {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

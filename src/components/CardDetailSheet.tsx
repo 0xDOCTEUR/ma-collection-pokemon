@@ -29,10 +29,8 @@ import { PotentialStamp } from './PotentialStamp'
 import type { CardPotential } from '../utils/psaHunt'
 import {
   MIN_POPULATION_SAMPLE,
-  formatCensusDate,
   formatCount,
   formatGemRate,
-  isFrenchPrinting,
   primaryPrinting,
   printingLabel,
   type PsaPrinting,
@@ -65,12 +63,6 @@ export function CardDetailSheet({
   population,
   rank,
   comparableCount,
-  sourceUrl,
-  sourceName,
-  censusDate,
-  frenchSourceUrl = null,
-  frenchSourceName = null,
-  frenchCensusDate = null,
   potential = null,
   scannedCondition = null,
   normalStatus = 'missing',
@@ -252,12 +244,6 @@ export function CardDetailSheet({
               />
             </button>
             {activeVariant?.note && <p className="variant-note">{activeVariant.note}</p>}
-            {activeVariant?.psa && (
-              <p className="variant-psa">
-                PSA · {activeVariant.label} : {formatCount(activeVariant.psa.total)} notées ·{' '}
-                {formatCount(activeVariant.psa.psa10)} en 10
-              </p>
-            )}
           </div>
 
           <div className="card-sheet-main">
@@ -350,28 +336,26 @@ export function CardDetailSheet({
 
             {!loading && stats && (
               <>
-                <div className="card-sheet-avgs">
-                  <div>
-                    <span className="stat-label">Tendance</span>
-                    <strong>{formatEuro(stats.trend)}</strong>
-                  </div>
-                  <div>
-                    <span className="stat-label">Moy. 1 j</span>
-                    <strong>{formatEuro(stats.avg1)}</strong>
-                  </div>
-                  <div>
-                    <span className="stat-label">Moy. 7 j</span>
-                    <strong>{formatEuro(stats.avg7)}</strong>
-                  </div>
-                  <div>
-                    <span className="stat-label">Moy. 30 j</span>
-                    <strong>{formatEuro(stats.avg30)}</strong>
-                  </div>
-                  <div>
-                    <span className="stat-label">Plus bas</span>
-                    <strong>{formatEuro(stats.low)}</strong>
-                  </div>
-                </div>
+                <table className="pop-table avgs-table">
+                  <thead>
+                    <tr>
+                      <th>Tendance</th>
+                      <th>1 j</th>
+                      <th>7 j</th>
+                      <th>30 j</th>
+                      <th>Plus bas</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>{formatEuro(stats.trend)}</td>
+                      <td>{formatEuro(stats.avg1)}</td>
+                      <td>{formatEuro(stats.avg7)}</td>
+                      <td>{formatEuro(stats.avg30)}</td>
+                      <td>{formatEuro(stats.low)}</td>
+                    </tr>
+                  </tbody>
+                </table>
                 {stats.updated && (
                   <p className="muted card-sheet-updated">
                     Mis à jour{' '}
@@ -384,22 +368,16 @@ export function CardDetailSheet({
               </>
             )}
 
-            <AdvicePrices card={card} stats={stats} highlightedCondition={scannedCondition} />
-
-            <PopulationBlock
-              cardName={card.name}
-              cardNumber={card.localId ?? ''}
-              printings={population}
-              rank={rank}
-              comparableCount={comparableCount}
-              sourceUrl={sourceUrl}
-              sourceName={sourceName}
-              censusDate={censusDate}
-              frenchSourceUrl={frenchSourceUrl}
-              frenchSourceName={frenchSourceName}
-              frenchCensusDate={frenchCensusDate}
-              potential={potential}
-            />
+            <AdvicePrices card={card} stats={stats} highlightedCondition={scannedCondition}>
+              <PopulationBlock
+                cardName={card.name}
+                cardNumber={card.localId ?? ''}
+                printings={population}
+                rank={rank}
+                comparableCount={comparableCount}
+                potential={potential}
+              />
+            </AdvicePrices>
           </div>
         </div>
       </aside>
@@ -421,12 +399,6 @@ function PopulationBlock({
   printings,
   rank,
   comparableCount,
-  sourceUrl,
-  sourceName,
-  censusDate,
-  frenchSourceUrl,
-  frenchSourceName,
-  frenchCensusDate,
   potential,
 }: {
   cardName: string
@@ -434,73 +406,38 @@ function PopulationBlock({
   printings: PsaPrinting[] | null
   rank: number | null
   comparableCount: number
-  sourceUrl: string | null
-  sourceName: string
-  censusDate: string | null
-  frenchSourceUrl: string | null
-  frenchSourceName: string | null
-  frenchCensusDate: string | null
   potential: CardPotential | null
 }) {
-  // Sans chiffres PSA chargés, on garde au moins les liens Better Pop et eBay.
-  if (printings == null) {
-    return (
-      <section className="pop-block">
-        <div className="pop-block-head">
-          <h3>Population PSA</h3>
-        </div>
-        <PopLinks cardName={cardName} cardNumber={cardNumber} />
-      </section>
-    )
-  }
-
-  const primary = primaryPrinting(printings)
-  const rows = [...printings].sort((a, b) => a.psa10 - b.psa10 || a.total - b.total)
-  const hasFrench = rows.some((row) => isFrenchPrinting(row.label))
-  const censusLabel = formatCensusDate(censusDate)
-  const frenchCensusLabel = formatCensusDate(frenchCensusDate)
+  const primary = printings ? primaryPrinting(printings) : null
+  const rows = printings
+    ? [...printings].sort((a, b) => a.psa10 - b.psa10 || a.total - b.total)
+    : []
 
   return (
-    <section className="pop-block">
-      <div className="pop-block-head">
-        <h3>Population PSA</h3>
-        <p className="muted">
-          Exemplaires déjà notés par PSA · moins il y a de 10, plus la carte est rare en 10.
-        </p>
-        {potential && (
-          <p className="pop-note">
-            <PotentialStamp potential={potential} inline /> {potential.reason}
-          </p>
-        )}
-      </div>
-
-      <PopLinks cardName={cardName} cardNumber={cardNumber} />
-
-      {rows.length === 0 ? (
-        <p className="pop-note">Pas encore de chiffre PSA pour cette carte.</p>
-      ) : (
+    <>
+      {rows.length > 0 && (
         <table className="pop-table">
           <thead>
             <tr>
-              <th>Version</th>
-              <th>Cartes notées</th>
-              <th>Notes 10</th>
-              <th>Part de 10</th>
+              <th>Population</th>
+              <th>Notées</th>
+              <th>En 10</th>
+              <th>Taux</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => {
               const compared =
-                primary != null && row.label === primary.label && row.total === primary.total
+                rows.length > 1 &&
+                primary != null &&
+                row.label === primary.label &&
+                row.total === primary.total
               return (
                 <tr
                   key={`${row.label}-${row.total}`}
                   className={compared ? 'is-compared' : undefined}
                 >
-                  <td>
-                    {printingLabel(row.label)}
-                    {compared && rows.length > 1 ? <small> comparée</small> : null}
-                  </td>
+                  <td>{printingLabel(row.label)}</td>
                   <td>{formatCount(row.total)}</td>
                   <td>{formatCount(row.psa10)}</td>
                   <td>{formatGemRate(row)}</td>
@@ -513,50 +450,18 @@ function PopulationBlock({
 
       {primary && primary.total >= MIN_POPULATION_SAMPLE && rank != null && (
         <p className="pop-note">
-          Classement dans la série : <strong>{rank === 1 ? '1re' : `${rank}e`}</strong> plus rare
-          sur {comparableCount} cartes, pour la version {printingLabel(primary.label).toLowerCase()}{' '}
-          ({formatCount(primary.psa10)} notes 10). La 1re est celle qui a le moins de notes 10.
+          <strong>{rank === 1 ? '1re' : `${rank}e`}</strong> plus rare en 10 de la série (sur{' '}
+          {comparableCount})
         </p>
       )}
-      {primary && primary.total < MIN_POPULATION_SAMPLE && (
-        <p className="pop-note">
-          Moins de {MIN_POPULATION_SAMPLE} cartes notées pour la version{' '}
-          {printingLabel(primary.label).toLowerCase()}. On ne la classe pas : un petit chiffre veut
-          surtout dire que presque personne ne l’envoie chez PSA.
+      {potential && (
+        <p className="pop-note" title={potential.reason}>
+          <PotentialStamp potential={potential} inline />
         </p>
       )}
 
-      <p className="pop-note">
-        {hasFrench
-          ? 'Les lignes « Français » comptent les cartes françaises. Les autres lignes comptent les cartes anglaises. Ce n’est pas la même quantité imprimée. '
-          : 'Ces chiffres comptent les cartes anglaises. Le numéro est le même en français, pas la quantité imprimée. '}
-        Source anglaise : {sourceName}
-        {censusLabel ? `, recensement du ${censusLabel}` : ''}
-        {sourceUrl && (
-          <>
-            .{' '}
-            <a href={sourceUrl} target="_blank" rel="noreferrer">
-              Voir la source anglaise
-            </a>
-          </>
-        )}
-        {hasFrench && frenchSourceName && (
-          <>
-            . Source française : {frenchSourceName}
-            {frenchCensusLabel ? `, recensement du ${frenchCensusLabel}` : ''}
-            {frenchSourceUrl && (
-              <>
-                .{' '}
-                <a href={frenchSourceUrl} target="_blank" rel="noreferrer">
-                  Voir la source française
-                </a>
-              </>
-            )}
-          </>
-        )}
-        .
-      </p>
-    </section>
+      <PopLinks cardName={cardName} cardNumber={cardNumber} />
+    </>
   )
 }
 
