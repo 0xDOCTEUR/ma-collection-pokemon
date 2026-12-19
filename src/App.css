@@ -8946,3 +8946,11 @@ button.rank-row:hover {
     max-height: 62px;
   }
 }
+
+/* Séries : moins de cartes par ligne, plus grandes. */
+@media (min-width: 561px) {
+  .grid:not(.grid-list):not(.grid-compact) {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 1.1rem;
+  }
+}
