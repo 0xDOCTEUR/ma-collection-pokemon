@@ -68,7 +68,8 @@ async function main() {
     const set = await getJson(`${API}/sets/${encodeURIComponent(brief.id)}`).catch(() => null)
     if (!set?.cards?.length) return
     const index = sets.length
-    sets.push({ id: set.id, name: set.name, serie: set.serie?.id ?? null })
+    sets.push({ id: set.id, name: set.name, serie: set.serie?.id ?? null, logo: set.logo ?? null })
+    if (/^(me0[5-9]|30th)/.test(set.id)) console.log(`Logo ${set.id} (${set.name}) : ${set.logo ?? 'aucun'}`)
     for (const card of set.cards) {
       jobs.push({ id: card.id, name: card.name, localId: card.localId, image: card.image, index })
     }

@@ -78,7 +78,7 @@ export function CardDetailSheet({
   listActions = null,
 }: Props) {
   const titleId = useId()
-  const [range, setRange] = useState<PriceRangeDays>(30)
+  const [range, setRange] = useState<PriceRangeDays>(1825)
   const [stats, setStats] = useState<CardmarketLiveStats | null>(null)
   // Côte Cardmarket en direct, écartée si elle contredit TCGplayer de plus de 4×
   // (carte rare associée par erreur à sa version commune).

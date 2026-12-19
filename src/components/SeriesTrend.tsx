@@ -19,7 +19,7 @@ export function SeriesTrend({
   cards: PokemonCard[]
 }) {
   const [bySlot, setBySlot] = useState<Record<string, PriceHistoryPoint[]> | null>(null)
-  const [range, setRange] = useState<PriceRangeDays>(365)
+  const [range, setRange] = useState<PriceRangeDays>(1825)
   const [total, setTotal] = useState(0)
   const [open, setOpen] = useState(false)
 
