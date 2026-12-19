@@ -1,4 +1,5 @@
 import { betterPopUrl, ebaySoldUrl, englishCardName } from '../utils/generations'
+import { GradedEditor } from './GradedEditor'
 import { buildCollectionTrendFromRarebox, loadRareboxSeriesForSlots } from '../utils/rareboxHistory'
 import { PokemonLink } from './NavLinks'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
@@ -290,6 +291,16 @@ export function CardDetailSheet({
                   )}
                   {listActions}
                 </div>
+                {(normalStatus === 'owned' || (card.hasReverse && reverseStatus === 'owned')) && (
+                  <div className="sheet-graded">
+                    {normalStatus === 'owned' ? (
+                      <GradedEditor setId={card.setId} cardId={card.id} variant="normal" />
+                    ) : null}
+                    {card.hasReverse && reverseStatus === 'owned' ? (
+                      <GradedEditor setId={card.setId} cardId={card.id} variant="reverse" />
+                    ) : null}
+                  </div>
+                )}
               </div>
             )}
 

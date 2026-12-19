@@ -4,6 +4,7 @@ import { BackupPanel } from './components/BackupPanel'
 import { CardDetailSheet } from './components/CardDetailSheet'
 import { SeriesBrowser } from './components/SeriesBrowser'
 import { SeriesTrend } from './components/SeriesTrend'
+import { gradedKey, useGraded } from './utils/graded'
 import { PokemonBrowser } from './components/PokemonBrowser'
 import { CustomLists } from './components/CustomLists'
 import { ExportPanel } from './components/ExportPanel'
@@ -665,20 +666,22 @@ export default function App() {
     }
   }, [enriched])
 
+  const gradedMap = useGraded()
   const globalOwnedValue = useMemo(() => {
     let total = 0
     for (const set of trackedSets) {
       for (const card of allCardsBySet[set.id] ?? []) {
-        if (getStatus(set.id, card.id, 'normal') === 'owned') {
-          total += euroValue(card, 'normal')
-        }
-        if (card.hasReverse && getStatus(set.id, card.id, 'reverse') === 'owned') {
-          total += euroValue(card, 'reverse')
+        for (const variant of ['normal', 'reverse'] as const) {
+          if (variant === 'reverse' && !card.hasReverse) continue
+          if (getStatus(set.id, card.id, variant) !== 'owned') continue
+          const graded = gradedMap[gradedKey(set.id, card.id, variant)]
+          total +=
+            graded?.value != null && graded.value > 0 ? graded.value : euroValue(card, variant)
         }
       }
     }
     return total
-  }, [trackedSets, allCardsBySet, getStatus])
+  }, [trackedSets, allCardsBySet, getStatus, gradedMap])
 
   const visibleResult = useMemo(() => {
     const baseQuery = isAllSets ? globalSearch.query : deferredQuery

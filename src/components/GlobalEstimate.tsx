@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { gradedKey, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
 import { Sparkline } from './Sparkline'
 import { SeriesLink } from './NavLinks'
 import { SearchField } from './SearchField'
@@ -25,6 +26,8 @@ export interface OwnedSlot {
   value: number
   historyKey: string
   language?: 'fr' | 'en' | 'ja'
+  /** Carte gradée (société + note) : sa valeur remplace le prix sans note. */
+  graded?: GradedInfo
   /** Carte en plusieurs morceaux (V-UNION, LÉGENDE) : les morceaux, dans l'ordre. */
   parts?: OwnedSlot[]
 }
@@ -147,6 +150,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
   const [binderFullscreen, setBinderFullscreen] = useState(false)
   const binderSectionRef = useRef<HTMLElement>(null)
 
+  const gradedMap = useGraded()
   const { breakdowns, ownedSlots, ownedTotal, ownedValue } = useMemo(() => {
     const breakdowns: SetBreakdown[] = []
     const ownedSlots: OwnedSlot[] = []
@@ -170,8 +174,10 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
         for (const variant of variants) {
           row.totalSlots += 1
           const status = getStatus(set.id, card.id, variant)
-          const value = euroValue(card, variant)
           if (status !== 'owned') continue
+          const graded = gradedMap[gradedKey(set.id, card.id, variant)]
+          const value =
+            graded?.value != null && graded.value > 0 ? graded.value : euroValue(card, variant)
           row.ownedCount += 1
           row.ownedValue += value
           ownedTotal += 1
@@ -182,6 +188,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
             setId: set.id,
             setName: set.name,
             value,
+            graded,
             historyKey: card.tcgdexId || card.id,
             language: set.language === 'ja' ? 'ja' : set.language === 'fr' ? 'fr' : 'en',
           })
@@ -191,7 +198,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     }
 
     return { breakdowns, ownedSlots, ownedTotal, ownedValue }
-  }, [sets, cardsBySet, getStatus])
+  }, [sets, cardsBySet, getStatus, gradedMap])
 
   useEffect(() => {
     if (ownedTotal === 0 && ownedValue === 0) return
@@ -373,6 +380,9 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
                   <img src={slot.card.imageSmall} alt="" loading="lazy" />
                 )}
                 <span className="binder-slot-meta">
+                  {slot.graded ? (
+                    <span className="graded-badge">{gradedLabel(slot.graded)}</span>
+                  ) : null}
                   <strong>
                     {slot.card.name}
                     {slot.parts ? ` (${slot.parts.length} morceaux)` : ''}

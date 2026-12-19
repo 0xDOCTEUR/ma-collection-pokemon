@@ -12,7 +12,12 @@ const SUPABASE_KEY = 'sb_publishable_aDSCSZGfYC_H1y4wwrlZvw_oCxrumoV'
 const TABLE = 'pokedoc_state'
 
 /** Ce qui est synchronisé : collection, listes, historique de valeur du classeur. */
-const KEYS = ['pokemon-collection-v2', 'pokemon-custom-lists-v1', 'pokedoc-collection-value-v1']
+const KEYS = [
+  'pokemon-collection-v2',
+  'pokemon-custom-lists-v1',
+  'pokedoc-collection-value-v1',
+  'pokedoc-graded-v1',
+]
 const META_KEY = 'pokedoc-sync-meta'
 
 type Payload = Record<string, unknown>
@@ -106,11 +111,12 @@ function mergeValueHistory(a: unknown, b: unknown): ValueDay[] {
 }
 
 function merge(local: Payload, remote: Payload): Payload {
-  const [c, l, v] = KEYS
+  const [c, l, v, g] = KEYS
   return {
     [c]: mergeCollections(remote[c], local[c]),
     [l]: mergeLists(remote[l], local[l]),
     [v]: mergeValueHistory(remote[v], local[v]),
+    [g]: { ...((remote[g] as object) ?? {}), ...((local[g] as object) ?? {}) },
   }
 }
 

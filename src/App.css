@@ -9315,3 +9315,69 @@ button.rank-row:hover {
     --slot-h: calc(var(--slot-w) / 0.716);
   }
 }
+
+/* Cartes gradées */
+.sheet-graded {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.graded-editor {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 12px;
+  border: 1px solid rgba(240, 194, 75, 0.35);
+  background: rgba(240, 194, 75, 0.06);
+}
+
+.graded-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.graded-fields select,
+.graded-value input {
+  min-height: 2.1rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.graded-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.graded-value input {
+  width: 7rem;
+}
+
+.graded-editor small {
+  font-size: 0.74rem;
+}
+
+.graded-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 0.05rem 0.4rem;
+  border-radius: 6px;
+  background: #f0c24b;
+  color: #0b0f15;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.binder-cards.is-fullscreen .binder-slot-meta .graded-badge {
+  margin-right: 0.3rem;
+}
