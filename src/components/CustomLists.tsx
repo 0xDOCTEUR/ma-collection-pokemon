@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { PokemonLink, SeriesLink } from './NavLinks'
 import {
   cardmarketEuroValue,
   euroValue,
@@ -7,10 +8,7 @@ import {
   tcgEuroValue,
   formatTcgPrice,
 } from '../api/pokemon'
-import {
-  parseListItemKey,
-  type CustomList,
-} from '../hooks/useCustomLists'
+import { parseListItemKey, type CustomList } from '../hooks/useCustomLists'
 import type { CardStatus, CardVariant, PokemonCard } from '../types'
 import {
   downloadText,
@@ -115,6 +113,17 @@ export function CustomLists({
     () => searchEntries.reduce((sum, e) => sum + tcgEuroValue(e.card, e.variant), 0),
     [searchEntries],
   )
+  // Montants affichés : même prix que le Classeur (Cardmarket FR si fiable, sinon US).
+  const listTotals = useMemo(() => {
+    let total = 0
+    let owned = 0
+    for (const e of selectedEntries) {
+      const v = euroValue(e.card, e.variant)
+      total += v
+      if (e.status === 'owned') owned += v
+    }
+    return { total, owned, toBuy: total - owned }
+  }, [selectedEntries])
 
   const money = (n: number) =>
     new Intl.NumberFormat('fr-FR', {
@@ -124,21 +133,23 @@ export function CustomLists({
     }).format(n)
 
   const listValues = useMemo(() => {
-    const map = new Map<string, { count: number; toBuy: number }>()
+    const map = new Map<string, { count: number; toBuy: number; total: number }>()
     for (const list of lists) {
       let count = 0
       let toBuy = 0
+      let total = 0
       for (const key of list.selected) {
         const parsed = parseListItemKey(key)
         if (!parsed) continue
         const card = (cardsBySet[parsed.setId] ?? []).find((c) => c.id === parsed.cardId)
         if (!card) continue
         count += 1
+        total += euroValue(card, parsed.variant)
         if (getStatus(parsed.setId, parsed.cardId, parsed.variant) !== 'owned') {
           toBuy += euroValue(card, parsed.variant)
         }
       }
-      map.set(list.id, { count, toBuy })
+      map.set(list.id, { count, toBuy, total })
     }
     return map
   }, [lists, cardsBySet, getStatus])
@@ -212,7 +223,8 @@ export function CustomLists({
       <aside className="panel lists-sidebar">
         <h2>Mes listes</h2>
         <p className="muted lists-intro">
-          Listes d’achat multi-séries. Ajoute des cartes depuis Collection avec le bouton « + Liste ».
+          Listes d’achat multi-séries. Ajoute des cartes depuis Collection avec le bouton « + Liste
+          ».
         </p>
 
         <div className="lists-create">
@@ -232,7 +244,9 @@ export function CustomLists({
         </div>
 
         {lists.length === 0 ? (
-          <p className="state-msg">Aucune liste. Crée-en une, puis ajoute des cartes depuis Collection.</p>
+          <p className="state-msg">
+            Aucune liste. Crée-en une, puis ajoute des cartes depuis Collection.
+          </p>
         ) : (
           <ul className="lists-nav">
             {lists.map((list) => {
@@ -248,7 +262,7 @@ export function CustomLists({
                     <span className="lists-nav-name">{list.name}</span>
                     <span className="lists-nav-meta">
                       {values?.count ?? 0} carte{(values?.count ?? 0) > 1 ? 's' : ''}
-                      {values && values.toBuy > 0 ? ` · ${money(values.toBuy)}` : ''}
+                      {values && values.total > 0 ? ` · ${money(values.total)}` : ''}
                     </span>
                   </button>
                 </li>
@@ -274,11 +288,16 @@ export function CustomLists({
                   />
                 </label>
                 <p className="hero-sub">
-                  {selectedEntries.length} carte{selectedEntries.length > 1 ? 's' : ''} · à acheter{' '}
-                  <strong>{money(toBuyValue)}</strong>
-                  {alreadyOwnedCount > 0
-                    ? ` · ${alreadyOwnedCount} déjà possédée${alreadyOwnedCount > 1 ? 's' : ''}`
-                    : ''}
+                  {selectedEntries.length} carte{selectedEntries.length > 1 ? 's' : ''} · valeur
+                  totale <strong>{money(listTotals.total)}</strong>
+                  {alreadyOwnedCount > 0 ? (
+                    <>
+                      {' '}
+                      · {alreadyOwnedCount} déjà possédée{alreadyOwnedCount > 1 ? 's' : ''} (
+                      {money(listTotals.owned)}) · reste à acheter{' '}
+                      <strong>{money(listTotals.toBuy)}</strong>
+                    </>
+                  ) : null}
                 </p>
               </div>
               <div className="hero-tool-actions">
@@ -330,11 +349,15 @@ export function CustomLists({
                       />
                       <div className="lists-cart-copy">
                         <strong>
-                          {entry.card.number} — {entry.card.name}
+                          {entry.card.number} —{' '}
+                          <PokemonLink name={entry.card.name}>{entry.card.name}</PokemonLink>
                           {entry.variant === 'reverse' ? ' (reverse)' : ''}
                         </strong>
                         <span>
-                          {entry.setName} · {entry.card.rarity} · {formatPrice(entry.card, entry.variant)}
+                          <SeriesLink setId={entry.card.setId} name={entry.setName}>
+                            {entry.setName}
+                          </SeriesLink>{' '}
+                          · {entry.card.rarity} · {formatPrice(entry.card, entry.variant)}
                           {entry.status === 'owned' ? ' · déjà possédée' : ''}
                         </span>
                       </div>
@@ -361,10 +384,7 @@ export function CustomLists({
               <div className="controls-row">
                 <label>
                   Format
-                  <select
-                    value={format}
-                    onChange={(e) => setFormat(e.target.value as ListFormat)}
-                  >
+                  <select value={format} onChange={(e) => setFormat(e.target.value as ListFormat)}>
                     <option value="numbers-names">Numéros + noms</option>
                     <option value="numbers">Numéros seuls</option>
                     <option value="csv">CSV</option>
