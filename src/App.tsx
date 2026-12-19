@@ -323,7 +323,7 @@ export default function App() {
     // Logo officiel publié par TCGdex (ex. une série toute récente) : il remplace l'image de secours.
     return sets.map((set) => {
       const logo = frPrices.logos.get(FRENCH_SETS[set.id]?.tcgdexId || set.id)
-      return logo && set.language === 'fr' && !/\/logo\./.test(set.logo)
+      return logo && set.language === 'fr' && !/\/logo\.|\/Logo_/i.test(set.logo)
         ? { ...set, logo, logoFallback: set.logo }
         : set
     })

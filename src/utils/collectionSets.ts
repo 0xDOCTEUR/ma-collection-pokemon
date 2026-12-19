@@ -38,7 +38,7 @@ export interface CollectionSetInfo {
 }
 
 function isOfficialLogoUrl(url: string | undefined): boolean {
-  return Boolean(url && /\/logo\./i.test(url))
+  return Boolean(url && /\/logo\.|\/Logo_/i.test(url))
 }
 
 /** Correspondance entre une série locale française (`SETS`) et son équivalent anglais dans `psa-hunt.json`. */
