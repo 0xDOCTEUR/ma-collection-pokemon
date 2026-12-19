@@ -234,21 +234,23 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
       </p>
 
       <div className="bubbles-controls">
-        <div className="bubbles-seg" role="group" aria-label="Langue">
-          {langs.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              className={effectiveLang === l.id ? 'is-on' : undefined}
-              onClick={() => {
-                setLang(l.id)
-                setSetFilter('')
-              }}
-            >
-              {l.label}
-            </button>
-          ))}
-        </div>
+        {pref === 'all' ? (
+          <div className="bubbles-seg" role="group" aria-label="Langue">
+            {langs.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                className={effectiveLang === l.id ? 'is-on' : undefined}
+                onClick={() => {
+                  setLang(l.id)
+                  setSetFilter('')
+                }}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <label className="bubbles-select">
           Série
           <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>

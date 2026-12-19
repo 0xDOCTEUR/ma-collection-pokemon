@@ -22,7 +22,6 @@ import {
 import { NavLinksProvider, type NavLinksApi } from './components/NavLinks'
 import { CardScan } from './components/CardScan'
 import { CatalogCardSheet } from './components/CatalogCardSheet'
-import { MarketBubbles } from './components/MarketBubbles'
 import { Pepites } from './components/Pepites'
 import { AddToListMenu } from './components/AddToListMenu'
 import { PokemonCardTile } from './components/PokemonCardTile'
@@ -1047,21 +1046,16 @@ export default function App() {
               </button>
               <button
                 type="button"
-                className={tab === 'pepites' ? 'tab active tab-pepites' : 'tab tab-pepites'}
+                className={
+                  tab === 'pepites' || tab === 'bulles'
+                    ? 'tab active tab-pepites'
+                    : 'tab tab-pepites'
+                }
                 onClick={() => setTab('pepites')}
-                title="Pépites"
+                title="Marché"
               >
-                <NavIcon name="pepites" />
-                <span className="tab-label">Pépites</span>
-              </button>
-              <button
-                type="button"
-                className={tab === 'bulles' ? 'tab active tab-bulles' : 'tab tab-bulles'}
-                onClick={() => setTab('bulles')}
-                title="Bulles"
-              >
-                <NavIcon name="bulles" />
-                <span className="tab-label">Bulles</span>
+                <NavIcon name="market" />
+                <span className="tab-label">Marché</span>
               </button>
               <button
                 type="button"
@@ -1134,16 +1128,7 @@ export default function App() {
               onOpenEstimate={() => setTab('estimation')}
               onOpenPreGrade={() => setTab('pregrade')}
             />
-          ) : tab === 'bulles' ? (
-            <MarketBubbles
-              hunt={hunt}
-              onOpenCard={(card) => {
-                setDetailCard(null)
-                setScannedCondition(null)
-                setCatalogCard(card)
-              }}
-            />
-          ) : tab === 'pepites' ? (
+          ) : tab === 'pepites' || tab === 'bulles' ? (
             <Pepites
               hunt={hunt}
               onOpenCard={(card) => {

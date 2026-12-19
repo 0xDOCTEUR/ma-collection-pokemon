@@ -97,27 +97,29 @@ export function GemRate({ hunt, onOpenCard }: Props) {
       </p>
 
       <div className="bubbles-controls">
-        <div className="bubbles-seg" role="group" aria-label="Langue">
-          {(
-            [
-              ['en', 'Anglais'],
-              ['ja', 'Japonais'],
-              ['fr', 'Français'],
-            ] as Array<[Lang, string]>
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={lang === id ? 'is-on' : undefined}
-              onClick={() => {
-                setLang(id)
-                setSetFilter('')
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {pref === 'all' ? (
+          <div className="bubbles-seg" role="group" aria-label="Langue">
+            {(
+              [
+                ['en', 'Anglais'],
+                ['ja', 'Japonais'],
+                ['fr', 'Français'],
+              ] as Array<[Lang, string]>
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={lang === id ? 'is-on' : undefined}
+                onClick={() => {
+                  setLang(id)
+                  setSetFilter('')
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="bubbles-seg" role="group" aria-label="Tri">
           <button
             type="button"

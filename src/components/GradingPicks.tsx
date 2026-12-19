@@ -157,20 +157,22 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
             </button>
           ))}
         </div>
-        <label className="bubbles-select">
-          Langue
-          <select
-            value={lang}
-            onChange={(e) => {
-              setLang(e.target.value as Lang)
-              setSetFilter('')
-            }}
-          >
-            <option value="all">Anglais + japonais</option>
-            <option value="en">Anglais</option>
-            <option value="ja">Japonais</option>
-          </select>
-        </label>
+        {pref === 'all' || pref === 'fr' ? (
+          <label className="bubbles-select">
+            Langue
+            <select
+              value={lang}
+              onChange={(e) => {
+                setLang(e.target.value as Lang)
+                setSetFilter('')
+              }}
+            >
+              <option value="all">Anglais + japonais</option>
+              <option value="en">Anglais</option>
+              <option value="ja">Japonais</option>
+            </select>
+          </label>
+        ) : null}
         <label className="bubbles-select">
           Série
           <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>

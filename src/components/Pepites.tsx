@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { MarketBubbles } from './MarketBubbles'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { GemRate } from './GemRate'
@@ -30,12 +31,13 @@ interface Props {
   onOpenFrenchCard?: (tcgdexCardId: string, localId: string) => void
 }
 
-type PepiteMode = 'rise' | 'grade' | 'gemrate' | 'wanted' | 'expensive'
+type PepiteMode = 'bubbles' | 'rise' | 'grade' | 'gemrate' | 'wanted' | 'expensive'
 const MODES: Array<{ id: PepiteMode; label: string }> = [
-  { id: 'rise', label: 'Hausses qui tiennent' },
-  { id: 'grade', label: 'Rentables à grader' },
+  { id: 'bubbles', label: 'Bulles' },
+  { id: 'rise', label: 'Hausses' },
+  { id: 'grade', label: 'À grader' },
   { id: 'gemrate', label: 'Taux de PSA 10' },
-  { id: 'wanted', label: 'Plus recherchées' },
+  { id: 'wanted', label: 'Recherchées' },
   { id: 'expensive', label: 'Plus chères' },
 ]
 
@@ -158,7 +160,7 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
   return (
     <section className="pepites-page">
       <header className="pepites-head">
-        <h2>Pépites</h2>
+        <h2>Marché</h2>
         <div className="bubbles-seg pepites-modes" role="tablist" aria-label="Type de pépites">
           {MODES.map((m) => (
             <button
@@ -174,7 +176,9 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
           ))}
         </div>
       </header>
-      {mode === 'grade' ? (
+      {mode === 'bubbles' ? (
+        <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} />
+      ) : mode === 'grade' ? (
         <GradingPicks hunt={hunt} onOpenCard={onOpenCard} />
       ) : mode === 'gemrate' ? (
         <GemRate hunt={hunt} onOpenCard={onOpenCard} />
