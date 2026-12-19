@@ -69,7 +69,8 @@ async function main() {
     if (!set?.cards?.length) return
     const index = sets.length
     sets.push({ id: set.id, name: set.name, serie: set.serie?.id ?? null, logo: set.logo ?? null })
-    if (/^(me0[5-9]|30th)/.test(set.id)) console.log(`Logo ${set.id} (${set.name}) : ${set.logo ?? 'aucun'}`)
+    if (/^(me0[5-9]|30th)/.test(set.id))
+      console.log(`Logo ${set.id} (${set.name}) : ${set.logo ?? 'aucun'}`)
     for (const card of set.cards) {
       jobs.push({ id: card.id, name: card.name, localId: card.localId, image: card.image, index })
     }
@@ -103,6 +104,20 @@ async function main() {
   })
 
   console.log(`${rows.length} cartes avec un prix Cardmarket (${failed} échecs)`)
+  // Contrôle des numéros spéciaux (Galerie de Galar, Coffre Étincelant, promos).
+  for (const [setId, prefix] of [
+    ['swsh12.5', 'GG'],
+    ['sma', 'SV'],
+    ['sm115', 'SV'],
+    ['swsh4.5', 'SV'],
+    ['svp', ''],
+    ['swshp', 'SWSH'],
+  ]) {
+    const n = rows.filter(
+      (r) => sets[r[2]]?.id === setId && String(r[3]).toUpperCase().startsWith(prefix),
+    ).length
+    console.log(`  contrôle ${setId} ${prefix || '*'} : ${n} cartes avec prix`)
+  }
   if (rows.length < MIN_CARDS) {
     throw new Error(`Trop peu de prix (${rows.length}) : fichier non écrit`)
   }

@@ -25,10 +25,22 @@ type Row = [
 ]
 
 function numKey(number: string): string {
+  // « SV06 » = « SV6 », « 044 » = « 44 » : on retire les zéros de tête, même après un préfixe.
   return number
     .trim()
-    .replace(/^0+(?=\d)/, '')
     .toLowerCase()
+    .replace(/^([a-z]*)0+(?=\d)/, '$1')
+}
+
+/**
+ * Sous-séries rangées ailleurs chez TCGdex : la Galerie de Galar est dans Zénith Suprême
+ * (GG44), le Coffre Étincelant dans Destinées Radieuses (SV107), etc.
+ */
+const FALLBACK_SETS: Record<string, string[]> = {
+  'swsh12.5gg': ['swsh12.5'],
+  'swsh4.5sv': ['swsh4.5'],
+  sma: ['sm115'],
+  sm115: ['sma'],
 }
 
 /**
@@ -99,7 +111,12 @@ export function withFrPrices(cards: PokemonCard[], lookup: FrPriceLookup): Pokem
   return cards.map((card) => {
     const set = tcgdexSetOf(card)
     if (!set) return card
-    const eur = lookup.bySetNumber.get(`${set}|${numKey(card.localId ?? card.number)}`)
+    const num = numKey(card.localId ?? card.number)
+    let eur: number | undefined
+    for (const candidate of [set, ...(FALLBACK_SETS[set] ?? [])]) {
+      eur = lookup.bySetNumber.get(`${candidate}|${num}`)
+      if (eur != null) break
+    }
     if (eur == null) return card
     return {
       ...card,
