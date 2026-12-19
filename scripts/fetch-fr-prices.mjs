@@ -173,10 +173,15 @@ async function main() {
 
   let ptcg = 0
   for (const [ptcgId, siteId] of Object.entries(PTCG_SUBSETS)) {
+    // API lente et limitée sans clé : on espace les appels et on insiste un peu.
+    await new Promise((r) => setTimeout(r, 1500))
     const data = await getJson(
       `https://api.pokemontcg.io/v2/cards?q=set.id:${ptcgId}&pageSize=250&select=id,name,number,cardmarket,images`,
-      2,
-    ).catch(() => null)
+      6,
+    ).catch((error) => {
+      console.log(`  pokemontcg.io ${ptcgId} : ${error?.message ?? error}`)
+      return null
+    })
     const list = data?.data ?? []
     if (!list.length) {
       console.log(`  pokemontcg.io ${ptcgId} : rien`)
