@@ -3,7 +3,13 @@ import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
-import { catalogSetName, huntImageUrl, type PsaHuntCard, type PsaHuntData } from '../utils/psaHunt'
+import {
+  catalogSetName,
+  huntFallbackImageUrl,
+  huntImageUrl,
+  type PsaHuntCard,
+  type PsaHuntData,
+} from '../utils/psaHunt'
 import { resolveSetLogo } from '../utils/frenchSets'
 
 /**
@@ -95,7 +101,10 @@ function formatDay(iso: string): string {
 const imageCache = new Map<string, HTMLImageElement | null>()
 
 function cardImage(card: PsaHuntCard): HTMLImageElement | null {
-  return loadImage(huntImageUrl(card, 'low'))
+  // Image FR introuvable (carte récente, numéro spécial…) : on prend l'image de secours.
+  const img = loadImage(huntImageUrl(card, 'low'))
+  if (img === null) return loadImage(huntFallbackImageUrl(card))
+  return img
 }
 
 /** Logo officiel d'une série (pour les bulles de séries). */
@@ -688,7 +697,8 @@ function drawBubble(ctx: CanvasRenderingContext2D, b: Body, hovered: boolean) {
   ctx.strokeStyle = `rgba(${r},${g},${bl},${hovered ? 1 : 0.85})`
   ctx.stroke()
 
-  const showImage = b.r >= 30
+  // Même les petites bulles montrent leur illustration (le nom reste réservé aux grandes).
+  const showImage = b.r >= 16
   const showName = b.r >= 40
   let textY = b.y
 

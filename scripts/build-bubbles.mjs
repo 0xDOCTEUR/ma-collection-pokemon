@@ -123,7 +123,8 @@ function median(values) {
  * Pépites : hausse qui TIENT, pas un pic d'un jour.
  * - prix de référence = médiane des prix d'il y a 60 à 120 jours ;
  * - niveau actuel = médiane des 7 derniers jours (un pic isolé ne compte pas) ;
- * - au moins +20 % sur la référence, tenu au moins 18 des 21 derniers jours ;
+ * - au moins +20 % sur la référence, et au-dessus sur au moins 85 % des vrais relevés
+ *   de prix des 3 dernières semaines (5 relevés minimum) ;
  * - pas en train de retomber (prix ≥ 95 % de celui d'il y a 14 jours) ;
  * - assez de mouvements de prix sur 30 jours (= assez de ventes).
  */
@@ -145,12 +146,12 @@ function pepiteSignal(sorted, day, usd, activity) {
   if (usd / recent > 1.25 || usd / recent < 0.85) return null
   const twoWeeks = valueAt(sorted, day - 14)
   if (twoWeeks && usd < twoWeeks * 0.95) return null
-  let held = 0
-  for (let i = 0; i < 21; i += 1) {
-    const v = valueAt(sorted, day - i)
-    if (v && v >= base * 1.1) held += 1
-  }
-  if (held < 18) return null
+  // Seuls les vrais relevés de prix comptent : un prix qui n'a pas été mis à jour
+  // ne prouve pas que la hausse tient (avant, il comptait comme un jour « tenu »).
+  const recentPoints = sorted.filter(([d]) => d > day - 21 && d <= day).map(([, v]) => v)
+  if (recentPoints.length < 5) return null
+  const held = recentPoints.filter((v) => v >= base * 1.1).length
+  if (held / recentPoints.length < 0.85) return null
   return {
     rise: Math.round(rise * 1000) / 10,
     held,
@@ -183,7 +184,12 @@ async function main() {
   for (const { row } of order) {
     const [setIndex, cardId, name, number, printing] = row
     if (seen.has(cardId)) continue
-    if (String(printing || '').toLowerCase().includes('reverse')) continue
+    if (
+      String(printing || '')
+        .toLowerCase()
+        .includes('reverse')
+    )
+      continue
     seen.add(cardId)
     const set = hunt.sets[setIndex]
     const loc = set && setLocation(set, groups)

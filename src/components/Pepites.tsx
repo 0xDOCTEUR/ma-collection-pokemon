@@ -193,8 +193,8 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
           <header className="pepites-head">
             <p className="bubbles-sub">
               Cartes dont la cote monte <b>et tient</b> : au moins +20 % par rapport à il y a 2 à 4
-              mois, maintenu au moins 18 jours sur les 3 dernières semaines, avec des ventes
-              régulières. Les pics d’un jour sont écartés.
+              mois, confirmé par au moins 5 relevés de prix sur les 3 dernières semaines, avec des
+              ventes régulières. Les pics d’un jour sont écartés.
             </p>
             <p className="pepites-warn">
               Un mouvement repéré dans les prix passés, pas une prédiction ni un conseil d’achat.
@@ -245,7 +245,7 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
           ) : null}
 
           <div className="pepites-grid">
-            {items.map(({ card, eur, rise, held, baseEur }) => {
+            {items.map(({ card, eur, rise, baseEur }) => {
               const img = huntImageUrl(card, 'low')
               return (
                 <button
@@ -282,9 +282,6 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
                     <div className="pepite-price">
                       <b>{money(eur)}</b>
                       <span>contre {money(baseEur)} il y a 2-4 mois</span>
-                    </div>
-                    <div className="pepite-tags">
-                      <span>Tenu {held}/21 jours</span>
                     </div>
                   </div>
                 </button>
