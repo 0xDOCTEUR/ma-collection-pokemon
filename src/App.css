@@ -9386,3 +9386,24 @@ button.rank-row:hover {
   border-color: rgba(240, 194, 75, 0.6);
   color: #f0c24b;
 }
+
+/* Marché : un seul menu déroulant au lieu de six onglets */
+.pepites-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.pepites-view select {
+  min-width: 240px;
+  padding: 0.55rem 2.2rem 0.55rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(240, 194, 75, 0.45);
+  background: rgba(240, 194, 75, 0.08);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.98rem;
+  cursor: pointer;
+}

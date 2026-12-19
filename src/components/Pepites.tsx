@@ -33,11 +33,11 @@ interface Props {
 
 type PepiteMode = 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
 const MODES: Array<{ id: PepiteMode; label: string }> = [
-  { id: 'bubbles', label: 'Bulles' },
-  { id: 'rise', label: 'Hausses' },
-  { id: 'demand', label: 'À grader' },
+  { id: 'bubbles', label: 'Bulles (variations de prix)' },
+  { id: 'rise', label: 'Hausses qui tiennent' },
+  { id: 'demand', label: 'Cartes à faire grader' },
   { id: 'gemrate', label: 'Taux de PSA 10' },
-  { id: 'wanted', label: 'Recherchées' },
+  { id: 'wanted', label: 'Plus recherchées' },
   { id: 'expensive', label: 'Plus chères' },
 ]
 
@@ -163,20 +163,16 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
     <section className="pepites-page">
       <header className="pepites-head">
         <h2>Marché</h2>
-        <div className="bubbles-seg pepites-modes" role="tablist" aria-label="Type de pépites">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="tab"
-              aria-selected={mode === m.id}
-              className={mode === m.id ? 'is-on' : undefined}
-              onClick={() => switchMode(m.id)}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <label className="pepites-view">
+          <span className="sr-only">Vue du marché</span>
+          <select value={mode} onChange={(e) => switchMode(e.target.value as PepiteMode)}>
+            {MODES.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
       {mode === 'bubbles' ? (
         <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} />
