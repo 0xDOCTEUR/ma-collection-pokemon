@@ -10149,6 +10149,7 @@ button.rank-row {
   border: 1px solid var(--line);
   border-radius: 14px;
   overflow: hidden;
+  background: rgba(12, 16, 24, 0.96);
 }
 
 .grade-row {
