@@ -1357,7 +1357,11 @@ export default function App() {
                   ← Retour
                 </button>
                 {/* Titre de la page : même place, même police, même taille sur chaque onglet. */}
-                {PAGE_HEADS[tab] ? <h1 className="page-title">{PAGE_HEADS[tab].title}</h1> : null}
+                {PAGE_HEADS[tab] ? (
+                  <h1 className="page-title">{PAGE_HEADS[tab].title}</h1>
+                ) : isAllSets ? (
+                  <h1 className="page-title">Toutes les séries</h1>
+                ) : null}
                 <div className="page-search-slot" ref={setSearchSlot} />
               </div>
 
@@ -1485,7 +1489,11 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  <header className="hero hero-compact panel">
+                  <header
+                    className={
+                      isAllSets ? 'hero hero-compact panel is-hidden' : 'hero hero-compact panel'
+                    }
+                  >
                     <div className="hero-compact-main">
                       {activeSet?.logo ? (
                         <img
@@ -1698,7 +1706,7 @@ export default function App() {
                       </label>
 
                       <div
-                        className="density-toggle"
+                        className="density-toggle bubbles-seg"
                         role="group"
                         aria-label="Affichage des cartes"
                       >

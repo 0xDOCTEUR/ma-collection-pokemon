@@ -11484,3 +11484,64 @@ main select,
   color: var(--red) !important;
   -webkit-text-fill-color: var(--red);
 }
+
+/* « Toutes les séries » : le titre est dans la barre du haut, plus d'encadré avec texte d'explication. */
+.hero.is-hidden {
+  display: none;
+}
+
+/* Filtres d'une série ou de toutes les séries : une rangée nue, alignée à gauche, comme partout. */
+.controls-stack {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+  margin: 0 0 1.2rem !important;
+}
+
+.controls-stack .controls-row {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* ===== Logo : les lettres font la hauteur de l'icône (hauteur des majuscules = côté de l'icône) ===== */
+.pokedoc-logo .dockex-mark {
+  width: 24px;
+  height: 24px;
+}
+
+.pokedoc-logo .pokedoc-word {
+  /* Fredoka : majuscules = 0,70 em → 24 px de haut pour 34,3 px de police. */
+  font-size: 34.3px !important;
+  line-height: 1 !important;
+}
+
+.pokedoc-logo.compact .dockex-mark {
+  width: 28px;
+  height: 28px;
+}
+
+.pokedoc-logo.compact .pokedoc-word {
+  font-size: 40px !important;
+}
+
+/* Un petit espace entre le « e » de Bubble et le « D » de Dex. */
+.pokedoc-word .pokedoc-dex {
+  margin-left: 0.04em;
+}
+
+/* La recherche est montée dans la barre du haut : son ancien emplacement ne doit plus prendre de place. */
+.controls-row .search-block:empty {
+  display: none;
+}
+
+@media (min-width: 721px) {
+  /* Titre long (« Toutes les séries ») : la largeur s'adapte, sans passer sous la recherche. */
+  .page-title {
+    width: auto;
+    min-width: 8.5rem;
+  }
+}
