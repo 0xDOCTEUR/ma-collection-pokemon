@@ -194,12 +194,12 @@ const PAGE_HEADS: Record<string, { eyebrow: string; title: string; lead: string 
   },
   estimation: {
     eyebrow: 'Collection',
-    title: 'Classeur',
+    title: 'Collection',
     lead: 'Tes cartes, leur valeur, et tes listes de cartes à acheter.',
   },
   listes: {
     eyebrow: 'Collection',
-    title: 'Classeur',
+    title: 'Collection',
     lead: 'Tes cartes, leur valeur, et tes listes de cartes à acheter.',
   },
   pepites: {
@@ -1274,10 +1274,10 @@ export default function App() {
                       : 'tab tab-binder'
                   }
                   onClick={() => setTab('estimation')}
-                  title="Classeur"
+                  title="Collection"
                 >
                   <NavIcon name="binder" />
-                  <span className="tab-label">Classeur</span>
+                  <span className="tab-label">Collection</span>
                   <span className="tab-value">{money(globalOwnedValue)}</span>
                 </button>
                 <button
@@ -1416,7 +1416,7 @@ export default function App() {
               ) : tab === 'estimation' || tab === 'listes' ? (
                 <>
                   {/* Les listes d'achat font partie du Classeur : un seul onglet en bas. */}
-                  <div className="binder-switch bubbles-seg" role="group" aria-label="Classeur">
+                  <div className="binder-switch bubbles-seg" role="group" aria-label="Collection">
                     <button
                       type="button"
                       className={tab === 'estimation' ? 'is-on' : undefined}

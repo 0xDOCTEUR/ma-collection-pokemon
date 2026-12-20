@@ -169,7 +169,7 @@ export function HomePage({
           </li>
           <li>
             <button type="button" className="home-path" onClick={onOpenEstimate}>
-              <span className="home-path-label">Classeur</span>
+              <span className="home-path-label">Collection</span>
               <span className="home-path-desc">Tes cartes, leur valeur et tes listes d’achat.</span>
             </button>
           </li>
