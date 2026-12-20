@@ -943,7 +943,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .binder-slot.is-empty {
   border-style: dashed;
-  background: rgba(12, 16, 24, 0.88);
+  background: rgba(12, 16, 24, 0.96);
   min-height: 9rem;
   pointer-events: none;
 }
@@ -1669,7 +1669,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .btn.ghost {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(12, 16, 24, 0.96);
   border-color: var(--line);
 }
 
@@ -3270,7 +3270,7 @@ textarea:focus {
 .hunt-view button {
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(12, 16, 24, 0.96);
   color: var(--text);
   padding: 0.35rem 0.8rem;
   font-size: 0.85rem;
@@ -4931,7 +4931,7 @@ button.tile-set-label.is-link:hover {
   padding: 0.95rem 1.05rem;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(12, 16, 24, 0.94);
+  background: rgba(12, 16, 24, 0.96);
   cursor: pointer;
   transition:
     border-color 0.18s ease,
@@ -4941,7 +4941,7 @@ button.tile-set-label.is-link:hover {
 
 .home-path:hover {
   border-color: rgba(61, 214, 198, 0.4);
-  background: rgba(22, 32, 44, 0.9);
+  background: rgba(22, 32, 44, 0.96);
   transform: translateX(4px);
 }
 
@@ -8064,7 +8064,7 @@ button.rank-row {
   padding: 0.7rem 0.9rem;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(12, 16, 24, 0.96);
   color: var(--text);
   font: inherit;
 }
@@ -9276,7 +9276,7 @@ button.rank-row {
 
 .binder-cards.is-fullscreen .binder-slot.is-empty {
   border-style: dashed;
-  background: rgba(12, 16, 24, 0.88);
+  background: rgba(12, 16, 24, 0.96);
 }
 
 .binder-cards.is-fullscreen .binder-slot-meta {
@@ -10397,7 +10397,7 @@ input.site-search-input,
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b4becb' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
       no-repeat 0.85rem center / 16px 16px,
-    rgba(255, 255, 255, 0.04);
+    rgba(12, 16, 24, 0.96);
   color: var(--text);
   font: inherit;
   font-size: var(--fs-body);
@@ -10480,11 +10480,11 @@ input.site-search-input:focus {
   border: 0;
 }
 
-/* ===== Une seule surface pour toutes les petites tuiles (boutons, recherche, filtres, puces) =====
-   Copie exacte du fond des tuiles de séries : léger dégradé, fin liseré, texte clair. */
+/* ===== Une seule surface pour boutons, recherche, filtres et puces =====
+   Même fond opaque que les tuiles (cartes, logos, séries). */
 :root {
-  --chip-bg: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.016));
-  --chip-bg-hover: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
+  --chip-bg: rgba(12, 16, 24, 0.96);
+  --chip-bg-hover: rgba(18, 24, 34, 0.96);
   --chip-border: rgba(255, 255, 255, 0.07);
   --chip-text: #f4f1ec;
 }
@@ -10503,7 +10503,8 @@ main select,
 .buy-pill:not(.is-on),
 .pgr-chip,
 .status-pill:not(.is-on),
-.chip:not(.is-on) {
+.chip:not(.is-on),
+.hunt-view button:not(.is-on) {
   background: var(--chip-bg) !important;
   border: 1px solid var(--chip-border) !important;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
@@ -10536,8 +10537,18 @@ input.site-search-input {
 .series-blocs a:not(.is-on):hover,
 .series-blocs button:not(.is-on):hover,
 .series-poke-search:hover,
-.buy-pill:hover {
+.buy-pill:hover,
+.hunt-view button:not(.is-on):hover {
   background: var(--chip-bg-hover) !important;
+}
+
+/* Boutons du menu : même opacité que les tuiles, sans changer leur forme. */
+.tab:not(.active) {
+  background: var(--chip-bg);
+}
+
+.tab:not(.active):hover {
+  background: var(--chip-bg-hover);
 }
 
 /* Les listes déroulantes gardent leur flèche par-dessus le fond commun. */
