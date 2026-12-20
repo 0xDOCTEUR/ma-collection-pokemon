@@ -827,7 +827,7 @@ button.pokedoc-logo.is-link:focus-visible {
   gap: 0;
   align-items: stretch;
   border-radius: 0.85rem;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background:
     linear-gradient(90deg, rgba(10, 14, 22, 0.94), rgba(12, 16, 24, 0.92) 42%, rgba(10, 14, 22, 0.94));
@@ -1870,7 +1870,6 @@ textarea:focus {
     transform 0.25s ease,
     border-color 0.25s ease,
     box-shadow 0.25s ease;
-  animation: rise 0.5s ease both;
   /* Les cartes hors écran ne sont ni mises en page ni peintes : défilement et recherche plus fluides. */
   content-visibility: auto;
   contain-intrinsic-size: auto 420px;
@@ -10733,4 +10732,45 @@ main select,
 .pokedoc-word .pokedoc-dex {
   color: inherit;
   text-shadow: none;
+}
+
+/* Tuiles : glissent depuis hors de l'écran, un bord différent par tuile, puis restent stables. */
+.tile-enter {
+  animation: tile-enter-slide 0.68s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--enter-delay, 0ms);
+}
+
+.tile-enter.from-left {
+  --enter-x: -150vw;
+  --enter-y: 0px;
+}
+
+.tile-enter.from-right {
+  --enter-x: 150vw;
+  --enter-y: 0px;
+}
+
+.tile-enter.from-top {
+  --enter-x: 0px;
+  --enter-y: -200vh;
+}
+
+.tile-enter.from-bottom {
+  --enter-x: 0px;
+  --enter-y: 200vh;
+}
+
+@keyframes tile-enter-slide {
+  from {
+    transform: translate3d(var(--enter-x, 0px), var(--enter-y, 0px), 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-enter {
+    animation: none;
+  }
 }

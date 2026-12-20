@@ -33,6 +33,7 @@ import {
 } from './utils/collectionSets'
 import { buildScanTargets } from './utils/scanTargets'
 import { useCollection } from './hooks/useCollection'
+import { useTileEnterFromEdges } from './hooks/useTileEnterFromEdges'
 import { parseListItemKey, useCustomLists } from './hooks/useCustomLists'
 import { SETS, type AppTab } from './sets'
 import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from './types'
@@ -222,6 +223,7 @@ const PAGE_HEADS: Record<string, { eyebrow: string; title: string; lead: string 
 }
 
 export default function App() {
+  useTileEnterFromEdges()
   const [tab, setTab] = useState<AppTab>(() => readInitialTab())
   const [navCollapsed, setNavCollapsed] = useState(() => {
     try {
