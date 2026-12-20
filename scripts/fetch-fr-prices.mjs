@@ -162,7 +162,22 @@ async function main() {
     const image =
       job.image ??
       (serie ? `https://assets.tcgdex.net/en/${serie}/${sets[job.index].id}/${job.localId}` : null)
-    rows.push([job.id, job.name, job.index, job.localId, trend, avg30, low, avg7, image])
+    // Version reverse (« holo » chez TCGdex quand la normale a son propre prix) : pour le master set.
+    const revTrend = num(cm.trend) != null ? num(cm['trend-holo']) : null
+    const revAvg30 = num(cm.avg30) != null ? num(cm['avg30-holo']) : null
+    rows.push([
+      job.id,
+      job.name,
+      job.index,
+      job.localId,
+      trend,
+      avg30,
+      low,
+      avg7,
+      image,
+      revTrend,
+      revAvg30,
+    ])
   }
   await pool(jobs, priceJob)
   const before = rows.length
@@ -210,6 +225,8 @@ async function main() {
         low,
         avg7,
         card.images?.small ?? null,
+        num(p.trendPrice) != null ? num(p.reverseHoloTrend) : null,
+        num(p.avg30) != null ? num(p.reverseHoloAvg30) : null,
       ])
       ptcg += 1
     }

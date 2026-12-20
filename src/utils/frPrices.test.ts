@@ -12,6 +12,7 @@ const lookup: FrPriceLookup = {
   ]),
   logos: new Map(),
   counts: new Map(),
+  setValues: new Map(),
 }
 
 const card = (setId: string, number: string) =>

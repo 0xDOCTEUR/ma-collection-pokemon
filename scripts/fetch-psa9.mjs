@@ -75,8 +75,11 @@ async function worker() {
     const id = c.cardId.replace(/^me06-/, 'me6-')
     const detail = await getJson(`https://api.cardprice.com/api/card/${encodeURIComponent(id)}`)
     const graded = detail?.graded
-    const psa9 = positive(graded?.grade9)
-    const psa8 = positive(graded?.grade8)
+    // Un PSA 9 égal (ou presque) au PSA 10 est une erreur de cote : on ne le garde pas.
+    let psa9 = positive(graded?.grade9)
+    let psa8 = positive(graded?.grade8)
+    if (psa9 != null && psa9 >= c.psa10Usd * 0.9) psa9 = null
+    if (psa8 != null && psa8 >= c.psa10Usd * 0.9) psa8 = null
     if (psa9 != null || psa8 != null) {
       cards[c.cardId] = [psa9, psa8]
       ok += 1

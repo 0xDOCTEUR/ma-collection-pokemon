@@ -9,6 +9,14 @@ export interface FrPriceLookup {
   logos: Map<string, string>
   /** Nombre de cartes de chaque série FR (id TCGdex). */
   counts: Map<string, number>
+  /** Valeur de chaque série (somme des cartes) et variation sur 30 jours (en %). */
+  setValues: Map<string, SetValue>
+}
+
+export interface SetValue {
+  value: number
+  /** Variation sur 30 jours en %, ou null si pas assez de données. */
+  change30: number | null
 }
 
 export type FrPriceRow = Row
@@ -22,6 +30,9 @@ type Row = [
   number | null,
   number | null,
   string | null,
+  /** Reverse : tendance et moyenne 30 j (absents des anciens fichiers). */
+  (number | null)?,
+  (number | null)?,
 ]
 
 function numKey(number: string): string {
@@ -90,12 +101,50 @@ export async function loadFrPrices(): Promise<FrPriceLookup | null> {
       if (eur >= 50 && (samePrice.get(`${setId}|${eur}`) ?? 0) >= 3) continue
       bySetNumber.set(`${setId}|${num}`, eur)
     }
+    // Valeur de la série complète : somme des cartes ; variation = cote du jour vs moyenne 30 j.
+    const sums = new Map<string, { value: number; now: number; ref: number }>()
+    for (const row of data.cards) {
+      const setId = data.sets[row[2]]?.id
+      const eur = setId ? bySetNumber.get(`${setId}|${numKey(row[3])}`) : undefined
+      if (!setId || eur == null) continue
+      const sum = sums.get(setId) ?? { value: 0, now: 0, ref: 0 }
+      sum.value += eur
+      const trend = row[4]
+      const avg30 = row[5]
+      if (trend != null && avg30 != null && avg30 > 0 && trend / avg30 < 5 && avg30 / trend < 5) {
+        sum.now += trend
+        sum.ref += avg30
+      }
+      // Master set : on ajoute la reverse quand elle a un prix plausible.
+      const revTrend = row[9] ?? null
+      const revAvg30 = row[10] ?? null
+      if (revTrend != null && revTrend > 0 && revTrend < eur * 20) {
+        sum.value += revTrend
+        if (
+          revAvg30 != null &&
+          revAvg30 > 0 &&
+          revTrend / revAvg30 < 5 &&
+          revAvg30 / revTrend < 5
+        ) {
+          sum.now += revTrend
+          sum.ref += revAvg30
+        }
+      }
+      sums.set(setId, sum)
+    }
+    const setValues = new Map<string, SetValue>()
+    for (const [setId, sum] of sums) {
+      setValues.set(setId, {
+        value: sum.value,
+        change30: sum.ref > 0 && sum.ref >= sum.value * 0.5 ? (sum.now / sum.ref - 1) * 100 : null,
+      })
+    }
     const logos = new Map<string, string>()
     for (const set of data.sets) if (set.logo) logos.set(set.id, `${set.logo}.webp`)
     // Séries japonaises : clé « ja:<id TCGdex> ».
     for (const [id, logo] of Object.entries(data.jaLogos ?? {}))
       logos.set(`ja:${id}`, `${logo}.webp`)
-    return { updated: data.updated, bySetNumber, logos, counts }
+    return { updated: data.updated, bySetNumber, logos, counts, setValues }
   } catch {
     return null
   }

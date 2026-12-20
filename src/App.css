@@ -10202,3 +10202,33 @@ button.rank-row:hover {
     font-size: 0.7rem !important;
   }
 }
+
+/* Tuiles de série : coût du master set et variation 30 j */
+.series-value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.series-value > span {
+  color: var(--muted);
+}
+
+.series-value > b {
+  color: var(--text);
+}
+
+.series-value > em {
+  font-style: normal;
+  font-weight: 700;
+}
+
+.series-value > em.is-up {
+  color: #3dd6c6;
+}
+
+.series-value > em.is-down {
+  color: #ff8a95;
+}

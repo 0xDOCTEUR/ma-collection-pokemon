@@ -106,7 +106,22 @@ export function buildAllCollectionSets(hunt: PsaHuntData | null): CollectionSetI
     return (hero ? huntImageUrl(hero, 'high') : null) ?? undefined
   }
 
-  const featured = SETS.map((set) => toFeaturedMeta(set, chaseFor(FEATURED_HUNT_ALIAS[set.id])))
+  // Séries mises en avant trop récentes pour un alias fixe : on retrouve la série anglaise par
+  // son nom (ex. Règne Delta = « Delta Reign ») pour l'image de fond et le logo.
+  const huntByEnglishName = (re: RegExp) =>
+    hunt.sets.find((s) => s.language === 'en' && re.test(s.name))?.id
+  const dynamicAlias: Record<string, string | undefined> = {
+    me06: huntByEnglishName(/delta reign/i),
+  }
+  const featured = SETS.map((set) =>
+    toFeaturedMeta(set, chaseFor(FEATURED_HUNT_ALIAS[set.id] ?? dynamicAlias[set.id])),
+  )
+  // Logo de la version française pour sa jumelle anglaise quand celle-ci n'en a pas encore.
+  const featuredLogoByHunt = new Map<string, string>()
+  for (const set of SETS) {
+    const huntId = dynamicAlias[set.id]
+    if (huntId && set.logo) featuredLogoByHunt.set(huntId, set.logo)
+  }
 
   const fromHunt: CollectionSetInfo[] = []
   for (const set of hunt.sets) {
@@ -124,8 +139,8 @@ export function buildAllCollectionSets(hunt: PsaHuntData | null): CollectionSetI
       shortName: displayName,
       series: set.series || 'Other',
       language: set.language === 'ja' ? 'ja' : 'en',
-      logo: resolved.logo,
-      logoFallback: resolved.logoFallback,
+      logo: featuredLogoByHunt.get(set.id) ?? resolved.logo,
+      logoFallback: featuredLogoByHunt.has(set.id) ? resolved.logo : resolved.logoFallback,
       chaseImage: chaseFor(set.id),
       cardCount: count,
       featured: false,

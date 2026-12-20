@@ -1,3 +1,4 @@
+import type { SetValue } from '../utils/frPrices'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { matchesSearchText } from '../utils/frenchNames'
 import { SERIES_ORDER, seriesLabel } from '../utils/psaHunt'
@@ -16,10 +17,20 @@ import { frenchCardName } from '../utils/generations'
 interface Props {
   sets: CollectionSetInfo[]
   ownedCountBySet: Record<string, number>
+  /** Coût du master set et variation sur 30 jours, par série. */
+  seriesValues?: Record<string, SetValue>
   activeSetId: string | null
   onPick: (setId: string | 'all') => void
   onSearchPokemon: (name: string) => void
   huntSearchIndex?: HuntSearchEntry[]
+}
+
+function formatSeriesEuro(value: number): string {
+  return value.toLocaleString('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: 0,
+  })
 }
 
 function blocId(series: string): string {
@@ -35,6 +46,7 @@ const lastView: { mineOnly: boolean; query: string; lang: 'all' | 'fr' | 'en' | 
 export function SeriesBrowser({
   sets,
   ownedCountBySet,
+  seriesValues = {},
   activeSetId,
   onPick,
   onSearchPokemon,
@@ -268,6 +280,27 @@ export function SeriesBrowser({
                       <span>{set.cardCount} cartes</span>
                     ) : null}
                   </span>
+                  {seriesValues[set.id] ? (
+                    <span
+                      className="series-value"
+                      title="Coût du master set (prix Cardmarket du jour)"
+                    >
+                      <span>Master set</span>
+                      <b>{formatSeriesEuro(seriesValues[set.id]!.value)}</b>
+                      {seriesValues[set.id]!.change30 != null ? (
+                        <em
+                          className={seriesValues[set.id]!.change30! >= 0 ? 'is-up' : 'is-down'}
+                          title="Variation sur 30 jours"
+                        >
+                          {seriesValues[set.id]!.change30! >= 0 ? '▲' : '▼'}{' '}
+                          {Math.abs(seriesValues[set.id]!.change30!).toLocaleString('fr-FR', {
+                            maximumFractionDigits: 1,
+                          })}{' '}
+                          %
+                        </em>
+                      ) : null}
+                    </span>
+                  ) : null}
                   {owned > 0 && set.cardCount ? (
                     <span className="series-progress" aria-hidden="true">
                       <span style={{ width: `${Math.min(100, (owned / set.cardCount) * 100)}%` }} />

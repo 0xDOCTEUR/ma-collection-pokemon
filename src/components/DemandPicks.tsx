@@ -46,7 +46,6 @@ function money(value: number): string {
   })
 }
 
-
 /**
  * Cartes assez demandées pour qu’un gain de gradation soit pertinent.
  * On classe d’abord par popularité, pas par le plus gros multiplicateur.
@@ -146,7 +145,9 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
       if (gain < MIN_GAIN) continue
       const rate = card.psa10 / card.total
       const usd9 = psa9Prices?.[card.cardId]?.[0] ?? null
-      const psa9 = usd9 != null ? usd9 * USD_TO_EUR : null
+      // Prix PSA 9 douteux (égal ou presque au PSA 10, ou très sous le brut) : on l'écarte.
+      const psa9Raw = usd9 != null ? usd9 * USD_TO_EUR : null
+      const psa9 = psa9Raw != null && psa9Raw < psa * 0.9 && psa9Raw >= raw * 0.5 ? psa9Raw : null
       const gain9 = psa9 != null ? psa9 - raw - FEE : null
       if (safeIn9 && (gain9 == null || gain9 < 0)) continue
       // Gain moyen : 10 selon le taux de PSA 10 de la carte, sinon 9 (ou rien si pas de prix PSA 9).

@@ -36,7 +36,7 @@ import { SETS, type AppTab } from './sets'
 import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from './types'
 import { matchesSearchText } from './utils/frenchNames'
 import { correctSearchQuery } from './utils/generations'
-import { loadFrPrices, withFrPrices, type FrPriceLookup } from './utils/frPrices'
+import { type SetValue, loadFrPrices, withFrPrices, type FrPriceLookup } from './utils/frPrices'
 import { FRENCH_SETS } from './utils/frenchSets'
 import { fetchTcgdexFrenchSet, type TcgdexFrenchCardInfo } from './utils/frenchSets'
 import {
@@ -391,6 +391,64 @@ export default function App() {
       cancelled = true
     }
   }, [activeSet, tcgdexJaBySet])
+
+  // Valeur de chaque série complète (master set) et sa variation sur 30 jours.
+  // Séries françaises : prix Cardmarket du jour (normales + reverses).
+  // Séries anglaises / japonaises : cotes du marché (bulles), cartes normales.
+  const [bubbleRows, setBubbleRows] = useState<Array<[string, number, number | null]> | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetch(`${import.meta.env.BASE_URL}data/bubbles.json`, { cache: 'no-cache' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.cards) return
+        setBubbleRows(
+          (json.cards as Array<[string, number, unknown, unknown, number | null]>).map((r) => [
+            r[0],
+            r[1],
+            r[4],
+          ]),
+        )
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  const seriesValues = useMemo(() => {
+    const out: Record<string, SetValue> = {}
+    if (frPrices) {
+      for (const set of allCollectionSets) {
+        if (set.language !== 'fr') continue
+        const v = frPrices.setValues.get(FRENCH_SETS[set.id]?.tcgdexId || set.id)
+        if (v) out[set.id] = v
+      }
+    }
+    if (hunt && bubbleRows) {
+      const setOf = new Map(hunt.cards.map((c) => [c.cardId, c.set.id]))
+      const sums = new Map<string, { value: number; now: number; ref: number }>()
+      for (const [cardId, eur, ch30] of bubbleRows) {
+        const setId = setOf.get(cardId)
+        if (!setId || !(eur > 0)) continue
+        const sum = sums.get(setId) ?? { value: 0, now: 0, ref: 0 }
+        sum.value += eur
+        if (ch30 != null && ch30 > -95) {
+          sum.now += eur
+          sum.ref += eur / (1 + ch30 / 100)
+        }
+        sums.set(setId, sum)
+      }
+      for (const [setId, sum] of sums) {
+        if (out[setId]) continue
+        out[setId] = {
+          value: sum.value,
+          change30:
+            sum.ref > 0 && sum.now >= sum.value * 0.5 ? (sum.now / sum.ref - 1) * 100 : null,
+        }
+      }
+    }
+    return out
+  }, [frPrices, hunt, bubbleRows, allCollectionSets])
 
   const ownedCountBySet = useMemo(() => {
     const counts: Record<string, number> = {}
@@ -1193,6 +1251,7 @@ export default function App() {
             <SeriesBrowser
               sets={allCollectionSets}
               ownedCountBySet={ownedCountBySet}
+              seriesValues={seriesValues}
               activeSetId={activeSet?.id ?? null}
               onPick={(setId) => {
                 setQuery('')
