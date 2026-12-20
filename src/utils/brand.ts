@@ -43,7 +43,7 @@ export function drawPokedocLogo(
 
   const textX = x + ballSize + ballSize * 0.28
   const textY = cy + ballSize * 0.18
-  ctx.font = `700 ${fontSize}px Fredoka, Outfit, system-ui, sans-serif`
+  ctx.font = `600 ${fontSize}px Fredoka, Outfit, system-ui, sans-serif`
   ctx.textBaseline = 'alphabetic'
   // « Bubble » en blanc cassé, « Dex » en rouge : les couleurs du site.
   ctx.fillStyle = '#f4f1ec'

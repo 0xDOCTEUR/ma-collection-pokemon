@@ -11478,7 +11478,9 @@ main select,
 }
 
 .pokedoc-word .pokedoc-dex {
-  font-weight: 700;
+  /* Même taille et même épaisseur que « Bubble » : seule la couleur change. */
+  font-size: inherit !important;
+  font-weight: inherit !important;
   color: var(--red) !important;
   -webkit-text-fill-color: var(--red);
 }
