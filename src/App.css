@@ -11293,3 +11293,34 @@ main select,
   color: #1a1408;
   box-shadow: 0 2px 8px rgba(240, 194, 75, 0.35) !important;
 }
+
+/* ===== Même mise en page sur chaque onglet =====
+   Sous la barre du haut (Retour · titre · recherche), une rangée de filtres « nue », sans cadre,
+   collée au bord gauche du contenu, puis le contenu. */
+.pepites-page .bubbles-controls {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+  margin: 0 0 1.2rem !important;
+}
+
+/* Scanner : aligné à gauche comme les autres pages, sans le long texte d'explication. */
+.scan-sheet.is-embedded {
+  margin: 0 !important;
+}
+
+.scan-sheet.is-embedded .card-sheet-head .muted {
+  display: none;
+}
+
+.pepites-page .bubbles-controls .bubbles-select {
+  flex: 0 1 auto;
+}
+
+.pepites-page .bubbles-controls .bubbles-select select {
+  width: auto;
+  max-width: 16rem;
+}

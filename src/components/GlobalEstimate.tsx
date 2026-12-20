@@ -595,7 +595,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     <section className="estimate-page">
       <header className="estimate-top panel">
         <div className="estimate-top-value">
-          <p className="eyebrow">Mon classeur</p>
+          <p className="eyebrow">Ma collection</p>
           <strong>{money(ownedValue)}</strong>
           <small>
             {ownedTotal} version{ownedTotal > 1 ? 's' : ''} possédée{ownedTotal > 1 ? 's' : ''} ·{' '}
