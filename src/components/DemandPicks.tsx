@@ -46,9 +46,6 @@ function money(value: number): string {
   })
 }
 
-function count(value: number): string {
-  return value.toLocaleString('fr-FR')
-}
 
 /**
  * Cartes assez demandées pour qu’un gain de gradation soit pertinent.
@@ -102,10 +99,6 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
   const growth = usePopGrowth()
   const psa9Prices = usePsa9()
   const [safeIn9, setSafeIn9] = useState(false)
-  const growth30 = (card: PsaHuntCard): number | null => {
-    const g = growth?.cards[`${card.cardId}|${card.printing || ''}`]
-    return g?.[1] ?? g?.[0] ?? null
-  }
   const pref = useLangPref()
   const [lang, setLang] = useState<Lang>(pref === 'en' || pref === 'ja' ? pref : 'all')
   useEffect(() => {
@@ -194,13 +187,8 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
   return (
     <div className="grading-picks">
       <p className="bubbles-sub">
-        Cartes <b>assez demandées</b> pour qu’un gain de gradation compte : au moins 200 envois chez
-        PSA, prix sans note d’au moins 8 €, et un vrai gain si la carte obtient 10. Les cartes trop
-        peu envoyées sont cachées, même si elles ont peu de PSA 10.
-      </p>
-      <p className="pepites-warn">
-        Classées d’abord par popularité. Pas un conseil d’achat. Les prix PSA sont ceux du marché
-        américain, convertis en euros.
+        Cartes assez demandées (200 notées au moins, 8 € minimum) avec un vrai gain en PSA 10. Prix
+        PSA du marché américain, en euros, 25 € de frais déduits. Pas un conseil d’achat.
       </p>
 
       <div className="bubbles-controls">
@@ -269,18 +257,28 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
         </p>
       ) : null}
 
-      <div className="pepites-grid">
+      {/* Une ligne par carte : prix et gains alignés en colonnes, comme un tableau. */}
+      <div className="grade-list" role="list">
+        <div className="grade-row grade-head" aria-hidden="true">
+          <span />
+          <span>Carte</span>
+          <span>Brut</span>
+          <span>PSA 9</span>
+          <span>PSA 10</span>
+          <span>Gain si 9</span>
+          <span>Gain si 10</span>
+        </div>
         {shown.map(({ card, raw, psa, gain, rate, psa9, gain9 }) => {
           const img = huntImageUrl(card, 'low')
           const risky = rate < 0.2
           return (
-            <button
+            <div
               key={card.cardId}
-              type="button"
-              className="pepite"
+              role="listitem"
+              className="grade-row"
               onClick={() => onOpenCard(card)}
             >
-              <div className="pepite-img">
+              <span className="grade-thumb">
                 {img ? (
                   <img
                     src={img}
@@ -289,9 +287,8 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
                     onError={(e) => onCardImageError(e.currentTarget, huntFallbackImageUrl(card))}
                   />
                 ) : null}
-                <span className="pepite-rise is-mult">+{money(gain)}</span>
-              </div>
-              <div className="pepite-body">
+              </span>
+              <span className="grade-name">
                 <strong>
                   <PokemonLink name={frenchCardName(card.name)}>
                     {frenchCardName(card.name)}
@@ -299,42 +296,42 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
                   <em>#{card.number}</em>
                 </strong>
                 <small>
+                  {card.set.language === 'ja' ? <span className="grade-lang">JP</span> : null}
                   <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
                     {catalogSetName(card.set)}
                   </SeriesLink>
-                  {card.set.language === 'ja' ? ' · JP' : ''}
-                  {card.printing ? ` · ${card.printing}` : ''}
-                </small>
-                <div className="grading-prices">
-                  <span>
-                    {money(raw)} → {psa9 != null ? <>PSA 9 {money(psa9)} · </> : null}PSA 10{' '}
-                    <b>{money(psa)}</b>
-                  </span>
-                </div>
-                <div className="pepite-tags">
-                  <span>
-                    {growth30(card) != null
-                      ? `+${count(growth30(card)!)} notées en 30 j`
-                      : `${count(card.total)} notées`}
-                  </span>
-                  {gain9 != null ? (
-                    <span className={gain9 >= 0 ? 'is-safe' : 'is-risky'}>
-                      {gain9 >= 0 ? `+${money(gain9)} même en 9` : `${money(gain9)} si 9`}
+                  {risky ? (
+                    <span className="grade-lang is-risky" title="Peu de cartes obtiennent 10">
+                      10 rare
                     </span>
                   ) : null}
-                  {risky ? (
-                    <span className="is-risky">10 rare ({Math.round(rate * 100)} %)</span>
-                  ) : null}
-                </div>
-              </div>
-            </button>
+                </small>
+              </span>
+              <span className="grade-num" data-label="Brut">
+                {money(raw)}
+              </span>
+              <span className="grade-num" data-label="PSA 9">
+                {psa9 != null ? money(psa9) : '—'}
+              </span>
+              <span className="grade-num" data-label="PSA 10">
+                {money(psa)}
+              </span>
+              <span
+                className={`grade-num grade-gain ${gain9 == null ? '' : gain9 >= 0 ? 'is-up' : 'is-down'}`}
+                data-label="Si 9"
+              >
+                {gain9 == null ? '—' : `${gain9 >= 0 ? '+' : ''}${money(gain9)}`}
+              </span>
+              <span className="grade-num grade-gain is-up" data-label="Si 10">
+                +{money(gain)}
+              </span>
+            </div>
           )
         })}
       </div>
 
       <p className="bubbles-sub pepites-foot">
-        Gain = PSA 10 − prix sans note − 25 € de frais, si la carte obtient bien 10. Gain moyen : la
-        carte obtient 10 selon son taux de PSA 10, sinon 9.
+        Gain moyen : la carte obtient 10 selon son taux de PSA 10, sinon 9.
       </p>
     </div>
   )

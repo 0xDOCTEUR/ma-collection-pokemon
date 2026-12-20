@@ -10007,3 +10007,178 @@ button.rank-row:hover {
 .lang-compare td:nth-child(2) {
   white-space: nowrap;
 }
+
+/* ===== Cartes à faire grader : liste en colonnes ===== */
+.grade-list {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.grade-row {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) repeat(5, 5.8rem);
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.75rem;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.grade-row:first-child {
+  border-top: 0;
+}
+
+.grade-row:not(.grade-head):hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.grade-head {
+  cursor: default;
+  padding-block: 0.4rem;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.grade-head span:nth-child(n + 3) {
+  text-align: right;
+}
+
+.grade-thumb img {
+  display: block;
+  width: 3.2rem;
+  aspect-ratio: 63 / 88;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.grade-name {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.grade-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.92rem;
+}
+
+.grade-name strong em {
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 500;
+}
+
+.grade-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.grade-risky {
+  color: #ff8a95;
+  font-weight: 600;
+}
+
+.grade-num {
+  text-align: right;
+  font-weight: 700;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.grade-gain.is-up {
+  color: #3dd6c6;
+}
+
+.grade-gain.is-down {
+  color: #ff8a95;
+}
+
+@media (max-width: 720px) {
+  .grade-head {
+    display: none;
+  }
+
+  /* Téléphone : image + nom sur la première ligne, les cinq chiffres alignés dessous. */
+  .grade-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 0.35rem;
+    row-gap: 0.45rem;
+    padding: 0.6rem 0.7rem;
+  }
+
+  .grade-thumb {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .grade-thumb img {
+    width: 3rem;
+  }
+
+  .grade-name {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+
+  .grade-num {
+    grid-row: 2;
+    display: grid;
+    gap: 0.1rem;
+    text-align: left;
+    font-size: 0.8rem;
+  }
+
+  .grade-num::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.62rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+}
+
+/* Noms sobres : pas de soulignement, la série en gris, la langue en petite pastille. */
+.grade-name .nav-link {
+  text-decoration: none;
+  border-bottom: 0;
+}
+
+.grade-name small {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.grade-name small .nav-link {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grade-lang {
+  flex: 0 0 auto;
+  padding: 0.02rem 0.35rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.grade-lang.is-risky {
+  background: rgba(255, 92, 108, 0.16);
+  color: #ff8a95;
+}
