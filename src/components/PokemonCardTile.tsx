@@ -119,6 +119,18 @@ function TileInner({
             loading="lazy"
             width={245}
             height={342}
+            onLoad={(e) => {
+              // Certaines sources renvoient une image vide (1 px) : on la traite comme absente.
+              const img = e.currentTarget
+              if (img.naturalWidth < 40 || img.naturalHeight < 40) {
+                if (card.imageFallback && img.dataset.fallbackTried !== '1') {
+                  img.dataset.fallbackTried = '1'
+                  img.src = card.imageFallback
+                  return
+                }
+                setImgBroken(true)
+              }
+            }}
             onError={(e) => {
               const img = e.currentTarget
               if (card.imageFallback && img.dataset.fallbackTried !== '1') {

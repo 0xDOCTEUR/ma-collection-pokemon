@@ -11825,3 +11825,17 @@ input.site-search-input {
   background: #3dd6c6 !important;
   border-color: #3dd6c6 !important;
 }
+
+/* Une carte sans photo garde la place d'une carte, avec son nom au centre. */
+.tile-media.is-broken {
+  aspect-ratio: 245 / 342;
+  min-height: 0;
+}
+
+.tile-media.is-broken .tile-media-fallback {
+  position: absolute;
+  inset: 0;
+  padding: 0.6rem;
+  text-align: center;
+  color: rgba(244, 241, 236, 0.6);
+}

@@ -228,28 +228,67 @@ export function buildCatalogSetCards(
     byCardId.set(row.cardId, list)
   }
 
-  const totalCount = byCardId.size
+  // Plusieurs produits pour un même numéro = variantes (motif Poké Ball / Master Ball des
+  // séries japonaises). On les nomme pour ne pas afficher trois cartes « identiques ».
+  const productsByNumber = new Map<string, string[]>()
+  for (const [cardId, rows] of byCardId.entries()) {
+    const num = normalizeCardNum(rows[0].number)
+    const list = productsByNumber.get(num) ?? []
+    list.push(cardId)
+    productsByNumber.set(num, list)
+  }
+  const totalCount = productsByNumber.size
   const cards: PokemonCard[] = []
 
   for (const [cardId, rows] of byCardId.entries()) {
-    const reverseRow = rows.find((r) => isReversePrinting(r.printing)) ?? null
+    const siblings = productsByNumber.get(normalizeCardNum(rows[0].number)) ?? [cardId]
+    const masterRow = rows.find((r) => /master\s*ball/i.test(r.printing)) ?? null
+    const pokeRow = rows.find((r) => /pok[eé]\s*ball/i.test(r.printing)) ?? null
+    const baseRows = rows.filter((r) => r.printing === '')
+    let variantLabel: string | null = null
+    let variantRow: PsaHuntCard | null = null
+    if (siblings.length > 1) {
+      if (masterRow) {
+        variantLabel = 'Master Ball'
+        variantRow = masterRow
+      } else if (pokeRow) {
+        variantLabel = 'Poké Ball'
+        variantRow = pokeRow
+      } else if (
+        rows.some((r) => isReversePrinting(r.printing)) &&
+        siblings.some((id) =>
+          (byCardId.get(id) ?? []).some((r) => /master\s*ball/i.test(r.printing)),
+        )
+      ) {
+        // À côté d'une Master Ball, la « reverse » TCGplayer est le motif Poké Ball.
+        variantLabel = 'Poké Ball'
+        variantRow = rows.find((r) => isReversePrinting(r.printing)) ?? null
+      } else if (baseRows.length === 0) {
+        variantLabel = 'Variante'
+      }
+    }
+
+    const reverseRow = variantRow ? null : (rows.find((r) => isReversePrinting(r.printing)) ?? null)
     const normalCandidates = rows.filter((r) => !isReversePrinting(r.printing))
     const primary =
+      variantRow ??
       normalCandidates.sort(
         (a, b) => (a.printing === '' ? -1 : 0) - (b.printing === '' ? -1 : 0) || b.total - a.total,
-      )[0] ?? rows[0]
+      )[0] ??
+      rows[0]
 
     const frInfo = frenchCards?.get(normalizeCardNum(primary.number)) ?? null
     const jaInfo = japaneseCards?.get(normalizeCardNum(primary.number)) ?? null
     // Image confirmée TCGdex seulement (les URL « devinées » 404 souvent sur V/VSTAR/TG).
     const cardpriceImg = cardImageUrl(cardId) ?? ''
-    const frSmall = frInfo?.imageSmall || ''
-    const frLarge = frInfo?.imageLarge || ''
+    // Une variante garde sa propre photo (le motif se voit), pas l'image commune TCGdex.
+    const frSmall = variantLabel && cardpriceImg ? '' : frInfo?.imageSmall || ''
+    const frLarge = variantLabel && cardpriceImg ? '' : frInfo?.imageLarge || ''
 
     // Version tamponnée seule au catalogue (Pokémon Center, Staff, avant-première…) : son prix
     // n'est pas celui de la carte ordinaire. On le laisse de côté pour que la cote Cardmarket
     // de la carte normale s'applique.
-    const stampedOnly = isStampedPrinting(primary.printing)
+    const stampedOnly = !variantLabel && isStampedPrinting(primary.printing)
     const normalUsd = stampedOnly ? null : primary.rawUsd
     const reverseUsd = reverseRow?.rawUsd ?? null
 
@@ -257,7 +296,8 @@ export function buildCatalogSetCards(
       id: cardId,
       setId,
       tcgdexId: frInfo?.id ?? jaInfo?.id,
-      name: frInfo?.name || frenchCardName(primary.name),
+      name:
+        (frInfo?.name || frenchCardName(primary.name)) + (variantLabel ? ` (${variantLabel})` : ''),
       number: primary.number,
       rarity: primary.rarity || 'Autre',
       artist: '',
