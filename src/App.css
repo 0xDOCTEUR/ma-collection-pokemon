@@ -10478,3 +10478,14 @@ input.site-search-input:focus {
     padding: 0.5rem 0.7rem;
   }
 }
+
+/* Pas de bandeau sombre derrière la recherche et les filtres : seules les tuiles ont un fond. */
+.page-topbar,
+.series-toolbar {
+  position: static;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+}
