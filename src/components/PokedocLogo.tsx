@@ -1,8 +1,12 @@
 import {
-  DOCDEX_ICON_D_TRANSFORM,
-  DOCDEX_ICON_GRADIENT,
-  DOCDEX_MARK_PATH,
+  BUBBLEDEX_BUBBLE,
+  BUBBLEDEX_BURST_PATH,
+  BUBBLEDEX_ICON_GRADIENT,
+  BUBBLEDEX_SMALL_BUBBLE,
 } from '../utils/dockexMark'
+
+const circleProps = (c: { cx: number; cy: number; r: number }) => ({ cx: c.cx, cy: c.cy, r: c.r })
+
 interface Props {
   compact?: boolean
   className?: string
@@ -16,24 +20,28 @@ export function PokedocLogo({ compact = false, className = '', onClick }: Props)
     <>
       <svg
         className="pokedoc-ball dockex-mark"
-        viewBox="20 20 300 300"
+        viewBox="0 0 200 200"
         width={compact ? 26 : 32}
         height={compact ? 26 : 32}
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="docdex-icon-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={DOCDEX_ICON_GRADIENT[0]} />
-            <stop offset="1" stopColor={DOCDEX_ICON_GRADIENT[1]} />
+          <linearGradient
+            id="bubbledex-grad"
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="0"
+            x2="200"
+            y2="200"
+          >
+            <stop offset="0" stopColor={BUBBLEDEX_ICON_GRADIENT[0]} />
+            <stop offset="1" stopColor={BUBBLEDEX_ICON_GRADIENT[1]} />
           </linearGradient>
         </defs>
-        <rect x="20" y="20" width="300" height="300" rx="70" fill="url(#docdex-icon-grad)" />
-        <path
-          fillRule="evenodd"
-          fill="#0c1118"
-          transform={DOCDEX_ICON_D_TRANSFORM}
-          d={DOCDEX_MARK_PATH}
-        />
+        <rect width="200" height="200" rx="44" fill="url(#bubbledex-grad)" />
+        <circle {...circleProps(BUBBLEDEX_BUBBLE)} fill="#fff" />
+        <path d={BUBBLEDEX_BURST_PATH} fill="url(#bubbledex-grad)" />
+        <circle {...circleProps(BUBBLEDEX_SMALL_BUBBLE)} fill="#fff" />
       </svg>
       <span className="pokedoc-word">BubbleDex</span>
     </>
