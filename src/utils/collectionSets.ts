@@ -166,6 +166,9 @@ function compareCardNumbers(a: string, b: string): number {
   return a.localeCompare(b)
 }
 
+const STAMPED_PRINTING =
+  /pok[eé]mon center|stamp|staff|pre-?release|league|winner|championship|gamestop|eb games|toys ?r ?us|professor program/i
+
 function isReversePrinting(printing: string): boolean {
   return /reverse/i.test(printing)
 }
@@ -206,7 +209,11 @@ export function buildCatalogSetCards(
     const frSmall = frInfo?.imageSmall || ''
     const frLarge = frInfo?.imageLarge || ''
 
-    const normalUsd = primary.rawUsd
+    // Version tamponnée seule au catalogue (Pokémon Center, Staff, avant-première…) : son prix
+    // n'est pas celui de la carte ordinaire. On le laisse de côté pour que la cote Cardmarket
+    // de la carte normale s'applique.
+    const stampedOnly = STAMPED_PRINTING.test(primary.printing)
+    const normalUsd = stampedOnly ? null : primary.rawUsd
     const reverseUsd = reverseRow?.rawUsd ?? null
 
     cards.push({
