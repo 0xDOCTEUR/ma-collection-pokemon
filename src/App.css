@@ -11462,3 +11462,23 @@ main select,
   background: transparent !important;
   color: var(--text);
 }
+
+/* Nom du site BubbleDex : police ronde comme la bulle, couleurs du site (blanc cassé + rouge du menu). */
+.pokedoc-word {
+  font-family: 'Fredoka', 'Outfit', sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 1.25rem !important;
+  letter-spacing: 0 !important;
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: #f4f1ec !important;
+  -webkit-text-fill-color: #f4f1ec;
+  text-shadow: none !important;
+}
+
+.pokedoc-word .pokedoc-dex {
+  font-weight: 700;
+  color: var(--red) !important;
+  -webkit-text-fill-color: var(--red);
+}

@@ -1,5 +1,6 @@
 import {
   BUBBLEDEX_BUBBLE,
+  BUBBLEDEX_BUBBLE_COLOR,
   BUBBLEDEX_BURST_PATH,
   BUBBLEDEX_ICON_GRADIENT,
   BUBBLEDEX_SMALL_BUBBLE,
@@ -39,11 +40,13 @@ export function PokedocLogo({ compact = false, className = '', onClick }: Props)
           </linearGradient>
         </defs>
         <rect width="200" height="200" rx="44" fill="url(#bubbledex-grad)" />
-        <circle {...circleProps(BUBBLEDEX_BUBBLE)} fill="#fff" />
+        <circle {...circleProps(BUBBLEDEX_BUBBLE)} fill={BUBBLEDEX_BUBBLE_COLOR} />
         <path d={BUBBLEDEX_BURST_PATH} fill="url(#bubbledex-grad)" />
-        <circle {...circleProps(BUBBLEDEX_SMALL_BUBBLE)} fill="#fff" />
+        <circle {...circleProps(BUBBLEDEX_SMALL_BUBBLE)} fill={BUBBLEDEX_BUBBLE_COLOR} />
       </svg>
-      <span className="pokedoc-word">BubbleDex</span>
+      <span className="pokedoc-word">
+        Bubble<span className="pokedoc-dex">Dex</span>
+      </span>
     </>
   )
 

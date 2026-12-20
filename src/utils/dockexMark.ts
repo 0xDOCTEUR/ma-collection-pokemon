@@ -1,6 +1,8 @@
 /** Logo BubbleDex : une bulle blanche dont l'éclat découpé laisse voir le fond, et une petite bulle.
- *  Repère 0 0 200 200 ; le fond est un carré arrondi en dégradé du jaune au rouge (couleurs du thème). */
-export const BUBBLEDEX_ICON_GRADIENT = ['#f0c24b', '#e63946'] as const
+ *  Repère 0 0 200 200 ; le fond est un carré arrondi rouge (le rouge du menu). */
+/** Couleurs du site : rouge du menu (fond), blanc cassé du texte (bulle). */
+export const BUBBLEDEX_ICON_GRADIENT = ['#e63946', '#e63946'] as const
+export const BUBBLEDEX_BUBBLE_COLOR = '#f4f1ec'
 export const BUBBLEDEX_BUBBLE = { cx: 92, cy: 108, r: 62 }
 export const BUBBLEDEX_SMALL_BUBBLE = { cx: 160, cy: 48, r: 18 }
 /** L'éclat, peint avec le même dégradé que le fond : il « perce » la bulle. */

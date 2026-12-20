@@ -1,5 +1,6 @@
 import {
   BUBBLEDEX_BUBBLE,
+  BUBBLEDEX_BUBBLE_COLOR,
   BUBBLEDEX_BURST_PATH,
   BUBBLEDEX_ICON_GRADIENT,
   BUBBLEDEX_SMALL_BUBBLE,
@@ -29,7 +30,7 @@ export function drawPokedocLogo(
   ctx.beginPath()
   ctx.roundRect(0, 0, 200, 200, 44)
   ctx.fill()
-  ctx.fillStyle = '#fff'
+  ctx.fillStyle = BUBBLEDEX_BUBBLE_COLOR
   for (const c of [BUBBLEDEX_BUBBLE, BUBBLEDEX_SMALL_BUBBLE]) {
     ctx.beginPath()
     ctx.arc(c.cx, c.cy, c.r, 0, Math.PI * 2)
@@ -42,15 +43,15 @@ export function drawPokedocLogo(
 
   const textX = x + ballSize + ballSize * 0.28
   const textY = cy + ballSize * 0.18
-  ctx.font = `800 ${fontSize}px Outfit, system-ui, sans-serif`
+  ctx.font = `700 ${fontSize}px Fredoka, Outfit, system-ui, sans-serif`
   ctx.textBaseline = 'alphabetic'
-  const word = 'BubbleDex'
-  const w = ctx.measureText(word).width
-  const grad = ctx.createLinearGradient(textX, textY - fontSize, textX + w, textY)
-  grad.addColorStop(0, '#f0c24b')
-  grad.addColorStop(1, '#e63946')
-  ctx.fillStyle = grad
-  ctx.fillText(word, textX, textY)
+  // « Bubble » en blanc cassé, « Dex » en rouge : les couleurs du site.
+  ctx.fillStyle = '#f4f1ec'
+  ctx.fillText('Bubble', textX, textY)
+  const bw = ctx.measureText('Bubble').width
+  ctx.fillStyle = '#e63946'
+  ctx.fillText('Dex', textX + bw, textY)
+  const w = bw + ctx.measureText('Dex').width
   const textWidth = w
 
   ctx.restore()
