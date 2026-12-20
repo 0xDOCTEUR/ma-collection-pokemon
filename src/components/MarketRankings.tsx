@@ -224,21 +224,6 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard, viewC
 
   return (
     <div className="rankings">
-      <p className="bubbles-sub">
-        {mode === 'expensive' ? (
-          <>
-            Les {LIMIT} cartes les plus chères, carte brute (loose) ou notée PSA 10. Prix CardPrice,
-            marché américain, convertis en euros.
-          </>
-        ) : (
-          <>
-            Mesure de la demande : les cartes que les collectionneurs envoient le plus chez PSA. On
-            ne paie la notation que pour les cartes qu’on veut garder ou revendre : c’est le
-            meilleur indicateur public de ce qui est recherché.
-          </>
-        )}
-      </p>
-
       <div className="bubbles-controls">
         {viewControl}
         {pref === 'all' ? (
@@ -288,13 +273,6 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard, viewC
           </div>
         ) : null}
       </div>
-
-      {frExpensive ? (
-        <p className="bubbles-sub">
-          Cartes françaises : prix de tendance Cardmarket, carte brute (loose), mis à jour chaque
-          matin{fr.file ? ` (relevé du ${fr.file.updated.split('-').reverse().join('/')})` : ''}.
-        </p>
-      ) : null}
       {frExpensive && fr.missing ? (
         <p className="state-msg">Les prix français ne sont pas encore disponibles.</p>
       ) : null}

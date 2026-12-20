@@ -176,17 +176,16 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
 
   return (
     <section className="pepites-page">
-      <header className="pepites-head">
-        <p className="pepites-legend">
-          Fond animé : le logo du Pokémon est sur la bulle, le pourcentage est écrit à côté. Le
-          centre suit le type. La lueur fond vers le vert si le prix monte, vers le rouge s’il
-          baisse.
-        </p>
-      </header>
+      <header className="pepites-head"></header>
       {mode === 'bubbles' ? (
         <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} viewControl={viewControl} />
       ) : mode === 'demand' ? (
-        <DemandPicks hunt={hunt} frPrices={frPrices} onOpenCard={onOpenCard} viewControl={viewControl} />
+        <DemandPicks
+          hunt={hunt}
+          frPrices={frPrices}
+          onOpenCard={onOpenCard}
+          viewControl={viewControl}
+        />
       ) : mode === 'gemrate' ? (
         <GemRate hunt={hunt} onOpenCard={onOpenCard} viewControl={viewControl} />
       ) : mode === 'wanted' || mode === 'expensive' ? (
@@ -200,16 +199,7 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
         />
       ) : (
         <>
-          <header className="pepites-head">
-            <p className="bubbles-sub">
-              Cartes dont la cote monte <b>et tient</b> : au moins +20 % par rapport à il y a 2 à 4
-              mois, confirmé par au moins 5 relevés de prix sur les 3 dernières semaines, avec des
-              ventes régulières. Les pics d’un jour sont écartés.
-            </p>
-            <p className="pepites-warn">
-              Un mouvement repéré dans les prix passés, pas une prédiction ni un conseil d’achat.
-            </p>
-          </header>
+          <header className="pepites-head"></header>
 
           <div className="bubbles-controls">
             {viewControl}

@@ -11230,3 +11230,26 @@ main select,
   font-size: var(--fs-small);
   color: var(--muted);
 }
+
+/* Séries : « Chercher dans toutes les séries » et les filtres sur une seule rangée, même hauteur. */
+.series-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.2rem;
+}
+
+.series-toolbar > .series-all-btn,
+.series-toolbar > .bubbles-seg {
+  min-height: 2.75rem;
+  margin: 0;
+}
+
+.series-toolbar > .series-all-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 1.1rem;
+  border-radius: 12px;
+  font-size: var(--fs-body);
+}

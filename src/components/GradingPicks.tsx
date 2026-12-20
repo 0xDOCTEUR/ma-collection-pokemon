@@ -125,12 +125,6 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
 
   return (
     <div className="grading-picks">
-      <p className="bubbles-sub">
-        La PSA 10 vaut au moins {minMultiple} fois le prix en loose, et il reste un gain une fois
-        payés les frais de gradation. Le <b>taux de 10</b> dit combien de cartes envoyées chez PSA
-        ont vraiment eu 10 : plus il est bas, plus c’est risqué.
-      </p>
-
       <div className="bubbles-controls">
         <div className="bubbles-seg" role="group" aria-label="Multiplicateur minimum">
           {MULTIPLES.map((m) => (

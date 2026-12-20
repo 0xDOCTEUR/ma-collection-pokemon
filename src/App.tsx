@@ -1344,8 +1344,6 @@ export default function App() {
                 <div className="page-search-slot" ref={setSearchSlot} />
               </div>
 
-              {PAGE_HEADS[tab] ? <p className="page-lead muted">{PAGE_HEADS[tab].lead}</p> : null}
-
               {tab === 'pokemon' ? (
                 <PokemonBrowser
                   onOpenPokemon={(name) => {

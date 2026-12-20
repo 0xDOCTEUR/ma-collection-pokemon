@@ -94,12 +94,6 @@ export function GemRate({ hunt, onOpenCard, viewControl }: Props) {
 
   return (
     <div className="rankings">
-      <p className="bubbles-sub">
-        Sur toutes les cartes envoyées chez PSA, combien ont eu <b>10</b>. Un taux bas veut dire que
-        le 10 est rare : la carte vaut plus cher une fois en PSA 10, mais l’envoyer est risqué. Un
-        taux haut : le 10 est plus facile à obtenir.
-      </p>
-
       <div className="bubbles-controls">
         {viewControl}
         {pref === 'all' ? (

@@ -200,11 +200,6 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
 
   return (
     <div className="grading-picks">
-      <p className="bubbles-sub">
-        Cartes assez demandées (200 notées au moins, 8 € minimum) avec un vrai gain en PSA 10. Prix
-        PSA du marché américain, en euros, 25 € de frais déduits. Pas un conseil d’achat.
-      </p>
-
       <div className="bubbles-controls">
         {viewControl}
         <div className="bubbles-seg" role="group" aria-label="Prix en loose">

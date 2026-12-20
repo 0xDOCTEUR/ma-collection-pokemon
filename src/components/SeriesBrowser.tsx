@@ -149,13 +149,10 @@ export function SeriesBrowser({
 
   return (
     <section className="series-page">
-      <header className="series-head">
-        <button type="button" className="btn ghost" onClick={() => onPick('all')}>
+      <div className="series-toolbar">
+        <button type="button" className="btn ghost series-all-btn" onClick={() => onPick('all')}>
           Chercher dans toutes les séries
         </button>
-      </header>
-
-      <div className="series-toolbar">
         <TopSearch>
           <SearchField
             value={query}
