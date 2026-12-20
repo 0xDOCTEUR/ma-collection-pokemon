@@ -283,6 +283,10 @@ async function main() {
   console.log(
     `bubbles.json : ${fresh.length} cartes, ${pepites.length} pépites, ${setsRead} séries, prix du ${updated}`,
   )
+  const { spawnSync } = await import('node:child_process')
+  spawnSync(process.execPath, [path.join(ROOT, 'scripts/build-bubble-backdrop.mjs')], {
+    stdio: 'inherit',
+  })
 }
 
 main().catch((error) => {

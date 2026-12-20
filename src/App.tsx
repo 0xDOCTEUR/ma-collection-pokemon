@@ -1188,7 +1188,7 @@ export default function App() {
                 />
               ) : null}
             </div>
-            <MarketBubbleBackdrop hunt={hunt} />
+            <MarketBubbleBackdrop />
 
             <header className={navCollapsed ? 'site-top is-collapsed' : 'site-top'}>
               <div className="site-top-head">

@@ -13,6 +13,7 @@
     "psa": "node scripts/fetch-psa-hunt.mjs",
     "psa-french": "node scripts/fetch-psa-french.mjs",
     "bubbles": "node scripts/build-bubbles.mjs",
+    "bubble-backdrop": "node scripts/build-bubble-backdrop.mjs",
     "fr-prices": "node scripts/fetch-fr-prices.mjs"
   },
   "dependencies": {
