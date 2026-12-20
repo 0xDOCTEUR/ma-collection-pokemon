@@ -1,0 +1,51 @@
+const MINT_YOUR_CARD_URL = 'https://app.mint-your-card.com/?parrain=YlpGuVrwl5WEG8xKTSNvEpOfFM43'
+
+const STEPS = [
+  {
+    title: 'Prends ta carte en photo',
+    text: 'Recto et verso, bien à plat, sous une lumière franche : sans rien envoyer par la poste.',
+  },
+  {
+    title: 'La communauté la note',
+    text: 'D’autres collectionneurs examinent les coins, les bords, la surface et le centrage, et donnent leur note.',
+  },
+  {
+    title: 'Tu décides en connaissance de cause',
+    text: 'Si la note vise un 9 ou un 10, regarde dans le Marché ce que la carte vaut en PSA avant de l’envoyer.',
+  },
+]
+
+/** Pré-grade : on renvoie vers Mint Your Card, spécialiste de la pré-notation par la communauté. */
+export function PreGradePartner() {
+  return (
+    <section className="pregrade-partner">
+      <div className="pregrade-partner-card">
+        <h3>Fais pré-noter tes cartes sur Mint Your Card</h3>
+        <p className="muted">
+          Une plateforme spécialisée dans la pré-gradation : la communauté estime l’état de ta
+          carte, gratuitement, avant que tu paies un envoi chez PSA.
+        </p>
+        <ol className="pregrade-partner-steps">
+          {STEPS.map((s) => (
+            <li key={s.title}>
+              <strong>{s.title}</strong>
+              <span className="muted">{s.text}</span>
+            </li>
+          ))}
+        </ol>
+        <a
+          className="btn primary pregrade-partner-cta"
+          href={MINT_YOUR_CARD_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Ouvrir Mint Your Card ↗
+        </a>
+        <p className="pregrade-partner-note">
+          Lien de parrainage : t’inscrire par ce lien me fait gagner des cadeaux sur leur boutique,
+          sans rien te coûter.
+        </p>
+      </div>
+    </section>
+  )
+}

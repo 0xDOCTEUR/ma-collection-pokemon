@@ -11164,3 +11164,58 @@ main select,
   color: var(--down);
 }
 
+
+/* ===== Pré-grade : page partenaire Mint Your Card ===== */
+.pregrade-partner-card {
+  max-width: 40rem;
+  padding: 1.4rem 1.5rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.016));
+}
+
+.pregrade-partner-card h3 {
+  margin: 0 0 0.45rem;
+  font-size: var(--fs-block);
+}
+
+.pregrade-partner-card > .muted {
+  margin: 0 0 1.1rem;
+  font-size: var(--fs-body);
+}
+
+.pregrade-partner-steps {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1.3rem;
+  padding-left: 1.3rem;
+  list-style: decimal;
+}
+
+.pregrade-partner-steps li {
+  display: grid;
+  gap: 0.15rem;
+  font-size: var(--fs-body);
+}
+
+.pregrade-partner-steps li::marker {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.pregrade-partner-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.3rem;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.pregrade-partner-note {
+  margin: 0.9rem 0 0;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
