@@ -10489,3 +10489,100 @@ input.site-search-input:focus {
   -webkit-backdrop-filter: none;
   border: 0;
 }
+
+/* ===== Une seule surface pour toutes les petites tuiles (boutons, recherche, filtres, puces) =====
+   Copie exacte du fond des tuiles de séries : léger dégradé, fin liseré, texte clair. */
+:root {
+  --chip-bg: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.016));
+  --chip-bg-hover: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
+  --chip-border: rgba(255, 255, 255, 0.07);
+  --chip-text: #f4f1ec;
+}
+
+.back-btn,
+.page-topbar .back-btn,
+.btn.ghost,
+.btn:not(.primary):not(.is-on):not(:disabled),
+main select,
+.app select,
+.series-blocs a:not(.is-on),
+.series-blocs button:not(.is-on),
+.series-poke-search,
+.bubbles-seg,
+.binder-switch,
+.buy-pill:not(.is-on),
+.pgr-chip,
+.status-pill:not(.is-on),
+.chip:not(.is-on) {
+  background: var(--chip-bg) !important;
+  border: 1px solid var(--chip-border) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--chip-text);
+}
+
+input.site-search-input {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23aab4c3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+      no-repeat 0.9rem center,
+    var(--chip-bg);
+  border: 1px solid var(--chip-border);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--chip-text);
+}
+
+/* Les segments à l'intérieur d'un groupe n'ont pas de fond à eux : seul le groupe en a un. */
+.bubbles-seg button:not(.is-on),
+.binder-switch button:not(.is-on) {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none;
+}
+
+.back-btn:hover:not(:disabled),
+.btn.ghost:hover,
+.series-blocs a:not(.is-on):hover,
+.series-blocs button:not(.is-on):hover,
+.series-poke-search:hover,
+.buy-pill:hover {
+  background: var(--chip-bg-hover) !important;
+}
+
+/* Les listes déroulantes gardent leur flèche par-dessus le fond commun. */
+main select,
+.app select {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23f4f1ec' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 0.8rem center,
+    var(--chip-bg) !important;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.2rem;
+}
+
+main select option,
+.app select option {
+  background: #121924;
+  color: var(--chip-text);
+}
+
+/* Un conteneur vidé (la recherche est montée dans la barre du haut) ne laisse aucune trace. */
+.series-toolbar:empty,
+.binder-filter:empty,
+.binder-filters:empty {
+  display: none;
+}
+
+main select,
+.app select {
+  padding-right: 2.2rem !important;
+}
+
+.series-blocs {
+  background: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
