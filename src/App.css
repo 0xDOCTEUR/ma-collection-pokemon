@@ -10376,12 +10376,6 @@ button.rank-row {
   }
 }
 
-.grade-num .grade-src {
-  color: var(--down);
-  font-size: 0.62rem !important;
-  font-weight: 800;
-}
-
 /* La ligne « Master set » garde la même marge intérieure que le reste de la tuile. */
 .series-tile .series-value {
   margin: -0.35rem 0.8rem 0.75rem;

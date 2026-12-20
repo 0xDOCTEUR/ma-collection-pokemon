@@ -131,8 +131,6 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
     const list: Array<{
       card: PsaHuntCard
       raw: number
-      /** Le prix brut vient de Cardmarket (Europe) ou, à défaut, du marché américain. */
-      rawFromUs: boolean
       psa: number
       multiple: number
       gain: number
@@ -149,7 +147,6 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
       const cm = cardmarketEurFor(frPrices, card.set.id, card.number)
       const useCm = cm != null && cm >= usRaw * 0.25 && cm <= usRaw * 4
       const raw = useCm ? cm! : usRaw
-      const rawFromUs = !useCm
       const psa = card.psa10Usd! * USD_TO_EUR
       if (raw < MIN_RAW || raw < priceBand.min || raw >= priceBand.max) continue
       const multiple = psa / raw
@@ -165,7 +162,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
       if (safeIn9 && (gain9 == null || gain9 < 0)) continue
       // Gain moyen : 10 selon le taux de PSA 10 de la carte, sinon 9 (ou rien si pas de prix PSA 9).
       const expected = rate * gain + (1 - rate) * (gain9 ?? -FEE)
-      list.push({ card, raw, rawFromUs, psa, multiple, gain, rate, psa9, gain9, expected })
+      list.push({ card, raw, psa, multiple, gain, rate, psa9, gain9, expected })
     }
 
     const recent = (c: PsaHuntCard) => {
@@ -278,7 +275,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
           <span>Gain si 9</span>
           <span>Gain si 10</span>
         </div>
-        {shown.map(({ card, raw, rawFromUs, psa, gain, rate, psa9, gain9 }) => {
+        {shown.map(({ card, raw, psa, gain, rate, psa9, gain9 }) => {
           const img = huntImageUrl(card, 'low')
           const risky = rate < 0.2
           return (
@@ -314,15 +311,6 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
               </span>
               <span className="grade-num" data-label="Brut">
                 {money(raw)}
-                {rawFromUs ? (
-                  <small
-                    className="grade-src"
-                    title="Prix du marché américain (pas de cote Cardmarket)"
-                  >
-                    {' '}
-                    US
-                  </small>
-                ) : null}
               </span>
               <span className="grade-num" data-label="PSA 9">
                 {psa9 != null ? money(psa9) : '—'}
