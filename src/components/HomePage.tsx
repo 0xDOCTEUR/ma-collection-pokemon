@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { PokedocLogo } from './PokedocLogo'
 
-/** Cartes très connues de la série 151, déjà utilisées par le site. */
+/**
+ * Cartes les plus chères du catalogue (prix brut psa-hunt.json, dollars × 0,92).
+ * Une seule entrée par carte, même si plusieurs versions existent.
+ */
 const HERO_CARDS = [
-  { name: 'Pikachu', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/025/high.webp' },
-  { name: 'Dracaufeu-ex', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/006/high.webp' },
-  { name: 'Mewtwo', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/150/high.webp' },
-  { name: 'Mew-ex', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/151/high.webp' },
-  { name: 'Évoli', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/133/high.webp' },
-  { name: 'Ronflex', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/143/high.webp' },
-  { name: 'Ectoplasma', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/094/high.webp' },
-  { name: 'Léviator', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/130/high.webp' },
-  { name: 'Dracolosse', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/149/high.webp' },
-  { name: 'Tortank-ex', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/009/high.webp' },
-  { name: 'Florizarre-ex', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/003/high.webp' },
+  { name: 'Rayquaza ★', src: 'https://api.cardprice.com/images/cards/ex8-107.png' },
+  { name: 'Noctali ★', src: 'https://api.cardprice.com/images/cards/pop5-17.png' },
+  { name: 'Mimiqui', src: 'https://api.cardprice.com/images/cards/tcg-598366.png' },
+  { name: 'Dracaufeu', src: 'https://api.cardprice.com/images/cards/ecard3-146.png' },
+  { name: 'Pikachu', src: 'https://api.cardprice.com/images/cards/tcg-602183.png' },
+  { name: 'Rayquaza Star', src: 'https://api.cardprice.com/images/cards/tcg-612315.png' },
+  { name: 'Ectoplasma', src: 'https://api.cardprice.com/images/cards/tcg-613669.png' },
+  { name: 'Pikachu Mario', src: 'https://api.cardprice.com/images/cards/tcg-602198.png' },
+  { name: 'Dracaufeu ★ δ', src: 'https://api.cardprice.com/images/cards/ex15-100.png' },
+  { name: 'Gobou ★', src: 'https://api.cardprice.com/images/cards/ex7-107.png' },
+  { name: 'Mentali ★', src: 'https://api.cardprice.com/images/cards/pop5-16.png' },
 ] as const
 
 const HERO_ROTATE_MS = 3800
