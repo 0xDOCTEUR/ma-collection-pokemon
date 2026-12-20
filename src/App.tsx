@@ -30,7 +30,9 @@ import {
   buildAllCollectionSets,
   buildCatalogSetCards,
   buildCatalogSetPopulation,
+  isOfficialLogoUrl,
 } from './utils/collectionSets'
+import { preloadImages } from './utils/preloadImages'
 import { buildScanTargets } from './utils/scanTargets'
 import { useCollection } from './hooks/useCollection'
 import { parseListItemKey, useCustomLists } from './hooks/useCustomLists'
@@ -261,6 +263,7 @@ export default function App() {
   const [scannedCondition, setScannedCondition] = useState<LooseConditionId | null>(null)
   const [populationBySet, setPopulationBySet] = useState<Record<string, PopulationFile | null>>({})
   const [hunt, setHunt] = useState<PsaHuntData | null>(null)
+  const [huntReady, setHuntReady] = useState(false)
   const [tcgdexFrBySet, setTcgdexFrBySet] = useState<
     Record<string, Map<string, TcgdexFrenchCardInfo> | null>
   >({})
@@ -356,6 +359,9 @@ export default function App() {
         if (!cancelled) setHunt(data)
       })
       .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setHuntReady(true)
+      })
     return () => {
       cancelled = true
     }
@@ -392,11 +398,15 @@ export default function App() {
       const cardCount =
         set.cardCount || (set.language === 'fr' ? frPrices.counts.get(key) : undefined)
       const next = cardCount !== set.cardCount ? { ...set, cardCount } : set
-      return logo && set.language === 'fr' && !/\/logo\.|\/Logo_/i.test(set.logo)
+      return logo && set.language === 'fr' && !isOfficialLogoUrl(set.logo)
         ? { ...next, logo, logoFallback: set.logo }
         : next
     })
   }, [hunt, frPrices])
+
+  useEffect(() => {
+    preloadImages(allCollectionSets.map((set) => set.logo))
+  }, [allCollectionSets])
   // L’index de recherche n’est pas utile au premier affichage : on le prépare juste après.
   const [searchIndexHunt, setSearchIndexHunt] = useState<PsaHuntData | null>(null)
   useEffect(() => {
@@ -1313,6 +1323,7 @@ export default function App() {
                 <span className="tab-label">Replier le menu</span>
               </button>
             </header>
+            <div key={tab} className="page-panel">
             {/* Barre du haut, identique sur chaque page : Retour à gauche, recherche à côté. */}
             <div className="page-topbar">
               <button
@@ -1343,6 +1354,7 @@ export default function App() {
                 sets={allCollectionSets}
                 ownedCountBySet={ownedCountBySet}
                 seriesValues={seriesValues}
+                catalogReady={huntReady}
                 activeSetId={activeSet?.id ?? null}
                 onPick={(setId) => {
                   setQuery('')
@@ -1824,6 +1836,7 @@ export default function App() {
                 )}
               </>
             )}
+            </div>
 
             {catalogCard &&
               (() => {

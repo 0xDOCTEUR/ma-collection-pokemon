@@ -8,6 +8,28 @@
   z-index: 1;
 }
 
+/* Ouverture d’onglet : fondu léger du contenu, sans toucher aux tuiles. */
+.page-panel {
+  animation: page-panel-in 0.22s ease-out both;
+}
+
+@keyframes page-panel-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-panel {
+    animation: none;
+  }
+}
+
 .site-top {
   display: flex;
   flex-wrap: wrap;

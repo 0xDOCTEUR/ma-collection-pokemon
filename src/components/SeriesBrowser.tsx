@@ -1,6 +1,7 @@
 import { TopSearch } from './TopSearch'
 import type { SetValue } from '../utils/frPrices'
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { waitForImages } from '../utils/preloadImages'
 import { matchesSearchText } from '../utils/frenchNames'
 import { SERIES_ORDER, seriesLabel } from '../utils/psaHunt'
 import type { CollectionSetInfo } from '../utils/collectionSets'
@@ -24,6 +25,12 @@ interface Props {
   onPick: (setId: string | 'all') => void
   onSearchPokemon: (name: string) => void
   huntSearchIndex?: HuntSearchEntry[]
+  /** Faux tant que le catalogue n’est pas là : évite d’afficher 2 séries puis toutes. */
+  catalogReady?: boolean
+}
+
+function seriesArtUrl(url: string | undefined): string | undefined {
+  return url?.replace('/high.webp', '/low.webp')
 }
 
 function formatSeriesEuro(value: number): string {
@@ -52,7 +59,9 @@ export function SeriesBrowser({
   onPick,
   onSearchPokemon,
   huntSearchIndex,
+  catalogReady = true,
 }: Props) {
+  const [logosReady, setLogosReady] = useState(false)
   const hasMine = useMemo(
     () => sets.some((s) => s.featured || (ownedCountBySet[s.id] ?? 0) > 0),
     [sets, ownedCountBySet],
@@ -116,6 +125,26 @@ export function SeriesBrowser({
     }
     return out
   }, [q, huntSearchIndex])
+
+  useEffect(() => {
+    if (!catalogReady || logosReady) return
+    const firstLogos = sets.slice(0, 24).map((set) => set.logo)
+    let cancelled = false
+    void waitForImages(firstLogos, 700).then(() => {
+      if (!cancelled) setLogosReady(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [catalogReady, logosReady, sets])
+
+  if (!catalogReady || !logosReady) {
+    return (
+      <section className="series-page">
+        <p className="state-msg">Chargement des séries…</p>
+      </section>
+    )
+  }
 
   return (
     <section className="series-page">
@@ -235,7 +264,9 @@ export function SeriesBrowser({
                     className="series-logo"
                     style={
                       set.chaseImage
-                        ? ({ ['--art' as string]: `url("${set.chaseImage}")` } as CSSProperties)
+                        ? ({
+                            ['--art' as string]: `url("${seriesArtUrl(set.chaseImage)}")`,
+                          } as CSSProperties)
                         : undefined
                     }
                   >
@@ -243,7 +274,7 @@ export function SeriesBrowser({
                       <img
                         src={set.logo}
                         alt=""
-                        loading="lazy"
+                        decoding="async"
                         onError={(e) => {
                           const img = e.currentTarget
                           if (set.logoFallback && img.dataset.fb !== '1') {

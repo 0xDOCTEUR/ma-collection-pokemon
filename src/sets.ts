@@ -33,10 +33,10 @@ export const SETS: SetInfo[] = [
     shortName: 'Règne Delta',
     dataUrl: `${base}data/sets/me06.json`,
     populationUrl: `${base}data/population/me06.json`,
-    // Logo officiel français (Poképédia) : TCGdex ne l'a pas encore publié.
-    logo: 'https://www.pokepedia.fr/images/thumb/0/0a/Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png/300px-Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png',
+    // Copie locale légère : Poképédia est plus lent, et le fichier d’origine pèse trop.
+    logo: `${base}logos/regne-delta.webp`,
     logoFallback:
-      'https://www.pokepedia.fr/images/0/0a/Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png',
+      'https://www.pokepedia.fr/images/thumb/0/0a/Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png/300px-Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png',
   },
 ]
 
