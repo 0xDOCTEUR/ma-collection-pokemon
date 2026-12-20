@@ -89,6 +89,7 @@ interface SetOption {
   id: string
   name: string
   logo?: string
+  chaseImage?: string
   language?: 'fr' | 'en' | 'ja'
 }
 
@@ -167,7 +168,8 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
       const row: SetBreakdown = {
         setId: set.id,
         setName: set.name,
-        logo: set.logo || undefined,
+        // Pas de logo officiel (beaucoup de produits japonais) : la carte phare de la série.
+        logo: set.logo || set.chaseImage || undefined,
         ownedCount: 0,
         ownedValue: 0,
         totalSlots: 0,

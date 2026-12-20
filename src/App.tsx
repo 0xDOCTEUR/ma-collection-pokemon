@@ -378,10 +378,27 @@ export default function App() {
       if (fr.logo && !frLogoByName.has(fr.name.toLowerCase()))
         frLogoByName.set(fr.name.toLowerCase(), fr.logo)
     }
+    // Plusieurs essais : la correspondance connue, le nom sans « (JP) » (ex. « 151 (JP) » → « 151 »),
+    // puis le nom d'origine de PSA (« Pokemon Card 151 (Japanese) »).
+    const frLogoForJapanese = (set: { name: string; huntSetId?: string; language?: string }) => {
+      const base = set.name.replace(/\s*\((Japanese|JP)\)$/, '').trim()
+      const huntName = set.huntSetId
+        ? hunt?.sets.find((s) => s.id === set.huntSetId)?.name
+        : undefined
+      const candidates = [
+        japaneseSetFrenchEquivalent(set),
+        base,
+        huntName ? japaneseSetFrenchEquivalent({ name: huntName, language: 'ja' }) : null,
+      ]
+      for (const c of candidates) {
+        const logo = c ? frLogoByName.get(c.toLowerCase()) : undefined
+        if (logo) return logo
+      }
+      return undefined
+    }
     const sets = built.map((set) => {
-      if (set.language !== 'ja' || set.logo) return set
-      const fr = japaneseSetFrenchEquivalent(set)
-      const logo = fr ? frLogoByName.get(fr.toLowerCase()) : undefined
+      if (set.language !== 'ja' || isOfficialLogoUrl(set.logo)) return set
+      const logo = frLogoForJapanese(set)
       return logo ? { ...set, logo } : set
     })
     if (!frPrices) return sets
@@ -389,7 +406,7 @@ export default function App() {
     return sets.map((set) => {
       const key = FRENCH_SETS[set.id]?.tcgdexId || set.id
       // Série japonaise sans logo : celui de TCGdex en japonais (relevé chaque jour).
-      if (set.language === 'ja' && !set.logo) {
+      if (set.language === 'ja' && !isOfficialLogoUrl(set.logo)) {
         const jaId = japaneseTcgdexSetId(set.id)
         const jaLogo = jaId ? frPrices.logos.get(`ja:${jaId}`) : undefined
         if (jaLogo) return { ...set, logo: jaLogo }
