@@ -5,7 +5,7 @@
  * Usage : node scripts/fetch-psa-hunt.mjs
  * Source : https://cardprice.com — à afficher avec un lien vers la source.
  */
-import { writeFile, mkdir } from 'node:fs/promises'
+import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -50,7 +50,9 @@ export function parsePopHtml(html) {
     const image = part.match(/\/images\/cards\/([^"?]+)/)
     const name = part.match(/<b>([\s\S]*?)<\/b>/)
     const small = part.match(/<small>([\s\S]*?)<\/small>/)
-    const cells = [...part.matchAll(/<td class="r[^"]*">([\s\S]*?)<\/td>/g)].map((match) => match[1])
+    const cells = [...part.matchAll(/<td class="r[^"]*">([\s\S]*?)<\/td>/g)].map(
+      (match) => match[1],
+    )
     if (!href || !name || cells.length < 4) continue
 
     const smallText = decode(small?.[1] ?? '')
@@ -97,10 +99,13 @@ function numberOrNull(value) {
 
 /** Séries trop récentes pour la page de recensement : on prend quand même la liste et les côtes. */
 async function rowsFromSetApi(slug) {
-  const response = await fetch(`https://api.cardprice.com/api/sets/${encodeURIComponent(slug)}/cards`, {
-    headers: { accept: 'application/json' },
-    signal: AbortSignal.timeout(25000),
-  })
+  const response = await fetch(
+    `https://api.cardprice.com/api/sets/${encodeURIComponent(slug)}/cards`,
+    {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(25000),
+    },
+  )
   if (!response.ok) return []
   const payload = await response.json()
   const cards = payload.cards ?? []
@@ -129,9 +134,13 @@ async function rowsFromSetApi(slug) {
       name: card.name,
       number: String(card.number ?? ''),
       psa10Usd: numberOrNull(graded?.psa10),
-      rawUsd: numberOrNull(graded?.ungraded) ?? numberOrNull(card.price) ?? numberOrNull(detail.latestPrice),
+      rawUsd:
+        numberOrNull(graded?.ungraded) ??
+        numberOrNull(card.price) ??
+        numberOrNull(detail.latestPrice),
       slug: card.slug,
-      rarity: typeof card.rarity === 'string' && card.rarity.toLowerCase() !== 'none' ? card.rarity : '',
+      rarity:
+        typeof card.rarity === 'string' && card.rarity.toLowerCase() !== 'none' ? card.rarity : '',
     }
     if (populations.length === 0) {
       rows.push({ ...base, printing: '', total: 0, psa10: 0 })
@@ -148,10 +157,13 @@ async function rowsFromSetApi(slug) {
 async function attachRarity(slug, rows) {
   if (!slug || rows.length === 0 || rows.every((row) => row.rarity)) return rows
   try {
-    const response = await fetch(`https://api.cardprice.com/api/sets/${encodeURIComponent(slug)}/cards`, {
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(25000),
-    })
+    const response = await fetch(
+      `https://api.cardprice.com/api/sets/${encodeURIComponent(slug)}/cards`,
+      {
+        headers: { accept: 'application/json' },
+        signal: AbortSignal.timeout(25000),
+      },
+    )
     if (!response.ok) return rows
     const payload = await response.json()
     const byId = new Map()
@@ -192,7 +204,7 @@ const { sets } = await setsResponse.json()
 
 const bySlug = new Map()
 for (const set of sets) {
-  if (!set.slug || set.game && set.game !== 'pokemon') continue
+  if (!set.slug || (set.game && set.game !== 'pokemon')) continue
   const previous = bySlug.get(set.slug)
   if (!previous || (set.total || 0) > (previous.total || 0)) bySlug.set(set.slug, set)
 }
@@ -232,7 +244,10 @@ const collected = await mapPool(unique, CONCURRENCY, async (set) => {
         return { set, rows }
       }
     } catch (fallbackError) {
-      console.error(`Échec ${set.slug} :`, fallbackError instanceof Error ? fallbackError.message : fallbackError)
+      console.error(
+        `Échec ${set.slug} :`,
+        fallbackError instanceof Error ? fallbackError.message : fallbackError,
+      )
     }
     failed += 1
     done += 1
@@ -281,6 +296,18 @@ const outDir = path.join(ROOT, 'public', 'data')
 await mkdir(outDir, { recursive: true })
 const outPath = path.join(outDir, 'psa-hunt.json')
 const body = JSON.stringify(payload)
+// Garde-fou : une collecte incomplète (site lent, pages en erreur) ne remplace pas le catalogue.
+try {
+  const previous = JSON.parse(await readFile(outPath, 'utf8'))
+  if (payloadCards.length < previous.cards.length * 0.9) {
+    console.error(
+      `Collecte incomplète (${payloadCards.length} lignes contre ${previous.cards.length}) : catalogue conservé.`,
+    )
+    process.exit(1)
+  }
+} catch {
+  /* pas de catalogue précédent */
+}
 await writeFile(outPath, body, 'utf8')
 console.log(
   `${payloadSets.length} séries, ${payloadCards.length} lignes, ${(body.length / 1_000_000).toFixed(1)} Mo, ${failed} échecs`,

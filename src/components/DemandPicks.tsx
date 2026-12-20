@@ -1,6 +1,7 @@
+import { cardmarketEurFor, type FrPriceLookup } from '../utils/frPrices'
+import { isStampedPrinting } from '../utils/psaHunt'
 import { useEffect, useMemo, useState } from 'react'
 import { useLangPref } from './LangPref'
-import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import {
   catalogSetName,
@@ -14,10 +15,11 @@ import {
 
 interface Props {
   hunt: PsaHuntData | null
+  frPrices?: FrPriceLookup | null
   onOpenCard: (card: PsaHuntCard) => void
 }
 
-type Sort = 'demand' | 'gain'
+type Sort = 'demand' | 'gain' | 'expected' | 'recent'
 type Lang = 'all' | 'en' | 'ja'
 type BandId = 'all' | 'low' | 'mid' | 'high'
 
@@ -36,7 +38,6 @@ const MIN_MULTIPLE = 3
 const MAX_MULTIPLE = 15
 const MIN_GAIN = 20
 const FEE = 25
-const MIN_SALES = 5
 const SHOWN = 90
 
 function money(value: number): string {
@@ -47,36 +48,58 @@ function money(value: number): string {
   })
 }
 
-function count(value: number): string {
-  return value.toLocaleString('fr-FR')
-}
-
-/** Mouvements de prix sur 30 jours, quand le suivi existe. */
-function useSales(): Map<string, number> | null {
-  const [map, setMap] = useState<Map<string, number> | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    fetch(`${import.meta.env.BASE_URL}data/bubbles.json`, { cache: 'no-cache' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { cards?: Array<[string, number, number, number, number, number]> } | null) => {
-        if (cancelled || !data?.cards) return
-        setMap(new Map(data.cards.map((row) => [row[0], row[5]])))
-      })
-      .catch(() => {
-        /* sans ventes, le filtre de demande PSA reste actif */
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-  return map
-}
-
 /**
  * Cartes assez demandées pour qu’un gain de gradation soit pertinent.
  * On classe d’abord par popularité, pas par le plus gros multiplicateur.
  */
-export function DemandPicks({ hunt, onOpenCard }: Props) {
+/** Nouvelles cartes notées PSA sur 7 et 30 jours (historique quotidien du site). */
+function usePopGrowth(): {
+  since: string
+  days: number
+  cards: Record<string, [number | null, number | null]>
+} | null {
+  const [data, setData] = useState<{
+    since: string
+    days: number
+    cards: Record<string, [number | null, number | null]>
+  } | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetch(`${import.meta.env.BASE_URL}data/pop-growth.json`, { cache: 'no-cache' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled && json?.cards) setData(json)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  return data
+}
+
+/** Prix PSA 9 / PSA 8 (USD) des cartes candidates, relevés chaque jour. */
+function usePsa9(): Record<string, [number | null, number | null]> | null {
+  const [data, setData] = useState<Record<string, [number | null, number | null]> | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetch(`${import.meta.env.BASE_URL}data/psa9.json`, { cache: 'no-cache' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled && json?.cards) setData(json.cards)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  return data
+}
+
+export function DemandPicks({ hunt, frPrices = null, onOpenCard }: Props) {
+  const growth = usePopGrowth()
+  const psa9Prices = usePsa9()
+  const [safeIn9, setSafeIn9] = useState(false)
   const pref = useLangPref()
   const [lang, setLang] = useState<Lang>(pref === 'en' || pref === 'ja' ? pref : 'all')
   useEffect(() => {
@@ -86,13 +109,14 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
   const [band, setBand] = useState<BandId>('all')
   const [sort, setSort] = useState<Sort>('demand')
   const [setFilter, setSetFilter] = useState('')
-  const sales = useSales()
 
   const rows = useMemo(() => {
     if (!hunt) return []
     const priceBand = BANDS.find((x) => x.id === band)!
     const best = new Map<string, PsaHuntCard>()
     for (const card of hunt.cards) {
+      // Versions tamponnées : population minuscule, prix gonflé, illustration identique.
+      if (isStampedPrinting(card.printing)) continue
       if (card.set.language === 'fr') continue
       if (lang !== 'all' && card.set.language !== lang) continue
       if (setFilter && card.set.id !== setFilter) continue
@@ -105,50 +129,65 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
     const list: Array<{
       card: PsaHuntCard
       raw: number
+      /** Le prix brut vient de Cardmarket (Europe) ou, à défaut, du marché américain. */
+      rawFromUs: boolean
       psa: number
       multiple: number
       gain: number
       rate: number
-      sales: number | null
+      psa9: number | null
+      gain9: number | null
+      expected: number
     }> = []
 
     for (const card of best.values()) {
       if (card.total < MIN_GRADED || card.psa10 < MIN_TENS) continue
-      const raw = card.rawUsd! * USD_TO_EUR
+      // Prix brut européen (Cardmarket) quand il existe et reste plausible, sinon américain.
+      const usRaw = card.rawUsd! * USD_TO_EUR
+      const cm = cardmarketEurFor(frPrices, card.set.id, card.number)
+      const useCm = cm != null && cm >= usRaw * 0.25 && cm <= usRaw * 4
+      const raw = useCm ? cm! : usRaw
+      const rawFromUs = !useCm
       const psa = card.psa10Usd! * USD_TO_EUR
       if (raw < MIN_RAW || raw < priceBand.min || raw >= priceBand.max) continue
       const multiple = psa / raw
       if (multiple < MIN_MULTIPLE || multiple > MAX_MULTIPLE) continue
       const gain = psa - raw - FEE
       if (gain < MIN_GAIN) continue
-      const sold = sales?.get(card.cardId) ?? null
-      if (sold != null && sold < MIN_SALES) continue
-      list.push({
-        card,
-        raw,
-        psa,
-        multiple,
-        gain,
-        rate: card.psa10 / card.total,
-        sales: sold,
-      })
+      const rate = card.psa10 / card.total
+      const usd9 = psa9Prices?.[card.cardId]?.[0] ?? null
+      // Prix PSA 9 douteux (égal ou presque au PSA 10, ou très sous le brut) : on l'écarte.
+      const psa9Raw = usd9 != null ? usd9 * USD_TO_EUR : null
+      const psa9 = psa9Raw != null && psa9Raw < psa * 0.9 && psa9Raw >= raw * 0.5 ? psa9Raw : null
+      const gain9 = psa9 != null ? psa9 - raw - FEE : null
+      if (safeIn9 && (gain9 == null || gain9 < 0)) continue
+      // Gain moyen : 10 selon le taux de PSA 10 de la carte, sinon 9 (ou rien si pas de prix PSA 9).
+      const expected = rate * gain + (1 - rate) * (gain9 ?? -FEE)
+      list.push({ card, raw, rawFromUs, psa, multiple, gain, rate, psa9, gain9, expected })
     }
 
+    const recent = (c: PsaHuntCard) => {
+      const g = growth?.cards[`${c.cardId}|${c.printing || ''}`]
+      return g?.[1] ?? g?.[0] ?? 0
+    }
     list.sort((a, b) =>
-      sort === 'gain'
-        ? b.gain - a.gain || b.card.total - a.card.total
-        : b.card.total - a.card.total || b.gain - a.gain,
+      sort === 'recent'
+        ? recent(b.card) - recent(a.card) || b.card.total - a.card.total
+        : sort === 'gain'
+          ? b.gain - a.gain || b.card.total - a.card.total
+          : sort === 'expected'
+            ? b.expected - a.expected || b.gain - a.gain
+            : b.card.total - a.card.total || b.gain - a.gain,
     )
     return list
-  }, [hunt, band, lang, sort, setFilter, sales])
+  }, [hunt, band, lang, sort, setFilter, growth, psa9Prices, safeIn9, frPrices])
 
   const setOptions = useMemo(() => {
     const seen = new Map<string, string>()
     for (const set of hunt?.sets ?? []) {
       if (set.language === 'fr') continue
       if (lang !== 'all' && set.language !== lang) continue
-      if (!seen.has(set.id))
-        seen.set(set.id, `${catalogSetName(set)}${set.language === 'ja' ? ' (JP)' : ''}`)
+      if (!seen.has(set.id)) seen.set(set.id, catalogSetName(set))
     }
     return [...seen]
       .map(([id, label]) => ({ id, label }))
@@ -160,13 +199,8 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
   return (
     <div className="grading-picks">
       <p className="bubbles-sub">
-        Cartes <b>assez demandées</b> pour qu’un gain de gradation compte : au moins 200 envois chez
-        PSA, prix sans note d’au moins 8 €, et un vrai gain si la carte obtient 10. Les cartes trop
-        peu envoyées sont cachées, même si elles ont peu de PSA 10.
-      </p>
-      <p className="pepites-warn">
-        Classées d’abord par popularité. Pas un conseil d’achat. Les prix PSA sont ceux du marché
-        américain, convertis en euros.
+        Cartes assez demandées (200 notées au moins, 8 € minimum) avec un vrai gain en PSA 10. Prix
+        PSA du marché américain, en euros, 25 € de frais déduits. Pas un conseil d’achat.
       </p>
 
       <div className="bubbles-controls">
@@ -213,8 +247,14 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
           Trier
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="demand">Plus envoyées chez PSA</option>
-            <option value="gain">Plus gros gain</option>
+            <option value="recent">Plus notées récemment</option>
+            <option value="gain">Plus gros gain (si PSA 10)</option>
+            <option value="expected">Meilleur gain moyen</option>
           </select>
+        </label>
+        <label className="bubbles-check">
+          <input type="checkbox" checked={safeIn9} onChange={(e) => setSafeIn9(e.target.checked)} />
+          Rentable même en PSA 9
         </label>
       </div>
 
@@ -229,18 +269,28 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
         </p>
       ) : null}
 
-      <div className="pepites-grid">
-        {shown.map(({ card, raw, psa, multiple, gain, rate, sales: sold }) => {
+      {/* Une ligne par carte : prix et gains alignés en colonnes, comme un tableau. */}
+      <div className="grade-list" role="list">
+        <div className="grade-row grade-head" aria-hidden="true">
+          <span />
+          <span>Carte</span>
+          <span>Brut</span>
+          <span>PSA 9</span>
+          <span>PSA 10</span>
+          <span>Gain si 9</span>
+          <span>Gain si 10</span>
+        </div>
+        {shown.map(({ card, raw, rawFromUs, psa, gain, rate, psa9, gain9 }) => {
           const img = huntImageUrl(card, 'low')
           const risky = rate < 0.2
           return (
-            <button
+            <div
               key={card.cardId}
-              type="button"
-              className="pepite"
+              role="listitem"
+              className="grade-row"
               onClick={() => onOpenCard(card)}
             >
-              <div className="pepite-img">
+              <span className="grade-thumb">
                 {img ? (
                   <img
                     src={img}
@@ -249,49 +299,55 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
                     onError={(e) => onCardImageError(e.currentTarget, huntFallbackImageUrl(card))}
                   />
                 ) : null}
-                <span className="pepite-rise is-mult">×{multiple.toFixed(1)}</span>
-              </div>
-              <div className="pepite-body">
+              </span>
+              <span className="grade-name">
                 <strong>
-                  <PokemonLink name={frenchCardName(card.name)}>
-                    {frenchCardName(card.name)}
-                  </PokemonLink>{' '}
-                  <em>#{card.number}</em>
+                  {frenchCardName(card.name)} <em>#{card.number}</em>
                 </strong>
                 <small>
-                  <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
-                    {catalogSetName(card.set)}
-                  </SeriesLink>
-                  {card.set.language === 'ja' ? ' · JP' : ''}
-                  {card.printing ? ` · ${card.printing}` : ''}
+                  {card.set.language === 'ja' ? <span className="grade-lang">JP</span> : null}
+                  {catalogSetName(card.set)}
+                  {risky ? (
+                    <span className="grade-lang is-risky" title="Peu de cartes obtiennent 10">
+                      10 rare
+                    </span>
+                  ) : null}
                 </small>
-                <div className="grading-prices">
-                  <span>
-                    Loose <b>{money(raw)}</b>
-                  </span>
-                  <span>
-                    PSA 10 <b>{money(psa)}</b>
-                  </span>
-                </div>
-                <div className="pepite-tags">
-                  <span>
-                    {count(card.total)} envoyées · {count(card.psa10)} en 10
-                  </span>
-                  <span className="is-gain">+{money(gain)} si 10</span>
-                  <span className={risky ? 'is-risky' : undefined}>
-                    Taux de 10 : {Math.round(rate * 100)} %
-                  </span>
-                  {sold != null ? <span>{count(sold)} ventes / 30 j</span> : null}
-                </div>
-              </div>
-            </button>
+              </span>
+              <span className="grade-num" data-label="Brut">
+                {money(raw)}
+                {rawFromUs ? (
+                  <small
+                    className="grade-src"
+                    title="Prix du marché américain (pas de cote Cardmarket)"
+                  >
+                    {' '}
+                    US
+                  </small>
+                ) : null}
+              </span>
+              <span className="grade-num" data-label="PSA 9">
+                {psa9 != null ? money(psa9) : '—'}
+              </span>
+              <span className="grade-num" data-label="PSA 10">
+                {money(psa)}
+              </span>
+              <span
+                className={`grade-num grade-gain ${gain9 == null ? '' : gain9 >= 0 ? 'is-up' : 'is-down'}`}
+                data-label="Si 9"
+              >
+                {gain9 == null ? '—' : `${gain9 >= 0 ? '+' : ''}${money(gain9)}`}
+              </span>
+              <span className="grade-num grade-gain is-up" data-label="Si 10">
+                +{money(gain)}
+              </span>
+            </div>
           )
         })}
       </div>
 
       <p className="bubbles-sub pepites-foot">
-        Gain = PSA 10 − loose − 25 € de frais, si la carte obtient bien 10. Une carte sans chiffre de
-        ventes reste affichée si elle est assez envoyée chez PSA.
+        Gain moyen : la carte obtient 10 selon son taux de PSA 10, sinon 9.
       </p>
     </div>
   )

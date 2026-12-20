@@ -193,7 +193,10 @@ export function CardScan({
 
   async function applyManual() {
     // « 212/172 » ou « 212 » : on garde le numéro, le total sert à départager.
-    const [rawNumber = '', rawTotal = ''] = manualNumber.trim().split('/').map((p) => p.trim())
+    const [rawNumber = '', rawTotal = ''] = manualNumber
+      .trim()
+      .split('/')
+      .map((p) => p.trim())
     const number = /^\d+$/.test(rawNumber)
       ? String(Number.parseInt(rawNumber, 10))
       : rawNumber.toUpperCase()
@@ -460,7 +463,9 @@ export function CardScan({
                 type="button"
                 className="btn primary"
                 disabled={!selected}
-                onClick={() => selected && onConfirm(selected, conditionId, { previewUrl, backUrl })}
+                onClick={() =>
+                  selected && onConfirm(selected, conditionId, { previewUrl, backUrl })
+                }
               >
                 {confirmLabel ?? `Voir le prix pour ${conditionLabel(conditionId)}`}
               </button>

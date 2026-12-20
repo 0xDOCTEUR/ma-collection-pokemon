@@ -41,10 +41,7 @@ export function AddToListMenu({
     const rect = btn.getBoundingClientRect()
     const menuWidth = 260
     const gap = 6
-    const left = Math.min(
-      Math.max(8, rect.right - menuWidth),
-      window.innerWidth - menuWidth - 8,
-    )
+    const left = Math.min(Math.max(8, rect.right - menuWidth), window.innerWidth - menuWidth - 8)
     const below = rect.bottom + gap
     const estimatedHeight = 220
     const top =

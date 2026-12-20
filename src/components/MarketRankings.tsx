@@ -1,7 +1,7 @@
+import { isStampedPrinting } from '../utils/psaHunt'
 import { useEffect, useMemo, useState } from 'react'
 import { robustPrice, type FrPriceRow } from '../utils/frPrices'
 import { useLangPref } from './LangPref'
-import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import {
   catalogSetName,
@@ -169,6 +169,8 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
     const seen = new Set<string>()
     const list: Array<{ card: PsaHuntCard; value: number }> = []
     for (const card of hunt.cards) {
+      // Versions tamponnées : population minuscule, prix gonflé, illustration identique.
+      if (isStampedPrinting(card.printing)) continue
       if (card.set.language !== effectiveLang) continue
       if (setFilter && card.set.id !== setFilter) continue
       if (/reverse/i.test(card.printing)) continue
@@ -327,13 +329,9 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
                 </span>
                 <span className="rank-txt">
                   <strong>
-                    <PokemonLink name={row.name}>{row.name}</PokemonLink> <em>#{row.number}</em>
+                    {row.name} <em>#{row.number}</em>
                   </strong>
-                  <small>
-                    <SeriesLink setId={row.setId} name={row.set}>
-                      {row.set}
-                    </SeriesLink>
-                  </small>
+                  <small>{row.set}</small>
                 </span>
                 <span className="rank-val">
                   <b>{money(row.eur)}</b>
@@ -374,15 +372,10 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
               </span>
               <span className="rank-txt">
                 <strong>
-                  <PokemonLink name={frenchCardName(card.name.replace(/-Holo$/i, ''))}>
-                    {frenchCardName(card.name.replace(/-Holo$/i, ''))}
-                  </PokemonLink>{' '}
-                  <em>#{card.number}</em>
+                  {frenchCardName(card.name.replace(/-Holo$/i, ''))} <em>#{card.number}</em>
                 </strong>
                 <small>
-                  <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
-                    {catalogSetName(card.set)}
-                  </SeriesLink>
+                  {catalogSetName(card.set)}
                   {card.printing ? ` · ${card.printing}` : ''}
                 </small>
               </span>

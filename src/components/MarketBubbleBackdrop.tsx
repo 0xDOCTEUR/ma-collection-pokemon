@@ -2,11 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { coreRgbForCardName, mixRgb, trendFromBubbleRow, trendGlowRgb } from '../utils/pokemonTypes'
+import { pokemonSpriteUrlForCardName } from '../utils/pokemonSprites'
 import type { PsaHuntCard, PsaHuntData } from '../utils/psaHunt'
 
 /**
  * Fond animé du marché : bulles en dérive continue.
- * Noyau = type du Pokémon. Lueur = dégradé du type vers le vert (hausse) ou le rouge (baisse).
+ * Noyau = type du Pokémon. Logo = même image que l'onglet Pokémon.
+ * Lueur = dégradé du type vers le vert (hausse) ou le rouge (baisse).
+ * Pourcentage écrit à l'extérieur de la bulle.
  */
 
 type BubbleRow = [string, number, number | null, number | null, number | null, number]
@@ -20,6 +23,7 @@ interface BackdropItem {
   change: number | null
   core: [number, number, number]
   glow: [number, number, number]
+  spriteUrl: string | null
 }
 
 interface Body {
@@ -81,6 +85,7 @@ export function MarketBubbleBackdrop({ hunt }: Props) {
         change,
         core,
         glow: trendGlowRgb(change, core),
+        spriteUrl: pokemonSpriteUrlForCardName(card.name),
         weight: Math.abs(change ?? 0) + Math.log10(eur + 10),
       })
     }
@@ -92,11 +97,12 @@ export function MarketBubbleBackdrop({ hunt }: Props) {
       const j = Math.floor(((i * 17 + 11) % (i + 1)))
       ;[mixed[i], mixed[j]] = [mixed[j]!, mixed[i]!]
     }
-    return mixed.slice(0, BUBBLE_COUNT).map(({ card, change, core, glow }) => ({
+    return mixed.slice(0, BUBBLE_COUNT).map(({ card, change, core, glow, spriteUrl }) => ({
       card,
       change,
       core,
       glow,
+      spriteUrl,
     }))
   }, [file, hunt, lang])
 
@@ -108,6 +114,18 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const bodiesRef = useRef<Body[]>([])
   const sizeRef = useRef({ w: 0, h: 0 })
+  const spritesRef = useRef(new Map<string, HTMLImageElement>())
+
+  useEffect(() => {
+    for (const item of items) {
+      const url = item.spriteUrl
+      if (!url || spritesRef.current.has(url)) continue
+      const img = new Image()
+      img.decoding = 'async'
+      img.src = url
+      spritesRef.current.set(url, img)
+    }
+  }, [items])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -179,7 +197,7 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       const dpr = canvas.width / Math.max(1, w)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
-      for (const b of bodiesRef.current) drawBackdropBubble(ctx, b)
+      for (const b of bodiesRef.current) drawBackdropBubble(ctx, b, spritesRef.current)
     }
 
     const loop = () => {
@@ -205,7 +223,16 @@ function rgba(rgb: [number, number, number], alpha: number): string {
   return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`
 }
 
-function drawBackdropBubble(ctx: CanvasRenderingContext2D, b: Body) {
+function formatPct(change: number): string {
+  const sign = change > 0 ? '+' : '−'
+  return `${sign}${Math.abs(change).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`
+}
+
+function drawBackdropBubble(
+  ctx: CanvasRenderingContext2D,
+  b: Body,
+  sprites: Map<string, HTMLImageElement>,
+) {
   const coreRgb = b.item.core
   const glowRgb = b.item.glow
   const mid = mixRgb(coreRgb, glowRgb, 0.45)
@@ -230,4 +257,29 @@ function drawBackdropBubble(ctx: CanvasRenderingContext2D, b: Body) {
   ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2)
   ctx.fillStyle = core
   ctx.fill()
+
+  const sprite = b.item.spriteUrl ? sprites.get(b.item.spriteUrl) : undefined
+  if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+    const size = b.r * 1.28
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(b.x, b.y, b.r * 0.9, 0, Math.PI * 2)
+    ctx.clip()
+    ctx.globalAlpha = 0.94
+    ctx.drawImage(sprite, b.x - size / 2, b.y - size / 2 + b.r * 0.04, size, size)
+    ctx.restore()
+  }
+
+  if (b.item.change != null && b.item.change !== 0) {
+    const label = formatPct(b.item.change)
+    const labelY = b.y + b.r + 13
+    ctx.font = '700 12px "DM Sans", system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = 3.5
+    ctx.strokeStyle = 'rgba(8, 12, 18, 0.88)'
+    ctx.strokeText(label, b.x, labelY)
+    ctx.fillStyle = b.item.change > 0 ? '#7dffc8' : '#ffb0b8'
+    ctx.fillText(label, b.x, labelY)
+  }
 }

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Syne:wght@700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Outfit:wght@600;700;800&display=swap');
 
 .app {
   position: relative;
@@ -59,7 +59,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .pokedoc-word {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: 1.15rem;
   letter-spacing: -0.04em;
@@ -430,7 +430,7 @@ button.pokedoc-logo.is-link:focus-visible {
 .estimate-hero h2,
 .estimate-table-wrap h3,
 .estimate-top h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.4rem;
 }
 
@@ -452,7 +452,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .estimate-hero-value strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.8rem, 4vw, 2.4rem);
   color: var(--gold);
 }
@@ -470,7 +470,7 @@ button.pokedoc-logo.is-link:focus-visible {
 .estimate-card strong {
   display: block;
   margin-top: 0.35rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.4rem;
 }
 
@@ -518,11 +518,11 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .binder-delta.up {
-  color: #1a7f4b;
+  color: var(--up);
 }
 
 .binder-delta.down {
-  color: #b42318;
+  color: var(--down);
 }
 
 .binder-chart {
@@ -985,7 +985,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .top-list em {
   font-style: normal;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   color: var(--gold);
 }
 
@@ -1003,7 +1003,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .lot-ideas h3,
 .lot-tips h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.4rem;
   font-size: 1.15rem;
 }
@@ -1074,7 +1074,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .backup-panel h2 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.25rem;
   font-size: 1.15rem;
 }
@@ -1097,7 +1097,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .list-create h3,
 .list-editor h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.85rem;
   font-size: 1.1rem;
 }
@@ -1149,7 +1149,7 @@ button.pokedoc-logo.is-link:focus-visible {
   gap: 0.15rem;
   margin-top: 0.35rem;
   font-style: normal;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 700;
   color: var(--gold);
   font-size: 0.9rem;
@@ -1202,7 +1202,7 @@ button.pokedoc-logo.is-link:focus-visible {
 .list-price-total {
   display: block;
   margin-top: 0.2rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.45rem, 2.8vw, 2rem);
   color: var(--gold);
   letter-spacing: -0.02em;
@@ -1235,7 +1235,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .list-contents h3,
 .list-picker-title {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.75rem;
   font-size: 1.05rem;
 }
@@ -1300,7 +1300,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .list-contents-price em {
   font-style: normal;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 700;
   color: var(--gold);
   font-size: 0.92rem;
@@ -1331,7 +1331,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .list-contents-total span {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 700;
   color: var(--text);
   font-size: 0.95rem;
@@ -1344,7 +1344,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .list-contents-total strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.15rem;
   color: var(--gold);
 }
@@ -1355,7 +1355,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .list-copy-box h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.35rem;
   font-size: 1.05rem;
 }
@@ -1528,7 +1528,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .brand {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: clamp(2.6rem, 7vw, 4.8rem);
   letter-spacing: -0.04em;
@@ -1541,7 +1541,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .hero h1 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.35rem, 2.6vw, 2rem);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -1624,7 +1624,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .progress-ring strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.5rem;
   line-height: 1;
 }
@@ -1665,7 +1665,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .btn.danger {
-  color: #ff8e98;
+  color: var(--down);
 }
 
 .stats {
@@ -1685,7 +1685,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .stats strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.45rem;
   letter-spacing: -0.02em;
 }
@@ -1705,7 +1705,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .quick h2 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.25rem;
   font-size: 1.2rem;
 }
@@ -1719,7 +1719,7 @@ button.pokedoc-logo.is-link:focus-visible {
 .export h2,
 .scan h2,
 .controls h2 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.25rem;
   font-size: 1.2rem;
 }
@@ -1852,7 +1852,7 @@ textarea:focus {
 }
 
 .state-msg.error {
-  color: #ff8e98;
+  color: var(--down);
 }
 
 .grid {
@@ -2167,7 +2167,7 @@ textarea:focus {
 }
 
 .card-sheet-head h2 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0.15rem 0;
   font-size: 1.45rem;
   letter-spacing: -0.02em;
@@ -2240,7 +2240,7 @@ textarea:focus {
 .card-sheet-prices strong,
 .card-sheet-avgs strong {
   display: block;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.05rem;
   margin-top: 0.2rem;
 }
@@ -2280,7 +2280,7 @@ textarea:focus {
 }
 
 .price-chart-head h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0;
   font-size: 0.95rem;
 }
@@ -2333,13 +2333,13 @@ textarea:focus {
 .price-chart-ticker-price.is-up,
 .price-chart-ticker-delta.is-up,
 .price-chart-axis-price.is-up {
-  color: #3dd68c;
+  color: var(--up);
 }
 
 .price-chart-ticker-price.is-down,
 .price-chart-ticker-delta.is-down,
 .price-chart-axis-price.is-down {
-  color: #f07178;
+  color: var(--down);
 }
 
 .price-chart-ticker-price.is-flat,
@@ -2512,12 +2512,12 @@ textarea:focus {
 
 .price-chart-axis-price.is-hover.is-up {
   border-color: rgba(61, 214, 140, 0.7);
-  color: #3dd68c;
+  color: var(--up);
 }
 
 .price-chart-axis-price.is-hover.is-down {
   border-color: rgba(240, 113, 120, 0.7);
-  color: #f07178;
+  color: var(--down);
 }
 
 .price-chart-axis-date {
@@ -2574,7 +2574,7 @@ textarea:focus {
 }
 
 .tile-price {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 700;
   color: var(--gold);
   font-size: 0.92rem;
@@ -2769,7 +2769,7 @@ textarea:focus {
 }
 
 .pop-block-head h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.25rem;
   font-size: 1.05rem;
 }
@@ -2858,7 +2858,7 @@ textarea:focus {
 .chip-price {
   display: grid;
   gap: 0.05rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 700;
   color: var(--gold);
   font-size: 0.68rem;
@@ -3028,11 +3028,11 @@ textarea:focus {
 
 .hunt-indicator.is-open {
   background: rgba(182, 243, 160, 0.14);
-  color: #b6f3a0;
+  color: var(--up);
 }
 
 .hunt-indicator.is-open.is-on {
-  background: #b6f3a0;
+  background: var(--up);
   color: #12380c;
   box-shadow: 0 4px 12px rgba(182, 243, 160, 0.25);
 }
@@ -3096,7 +3096,7 @@ textarea:focus {
 
 .hunt-group legend {
   padding: 0;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.05rem;
   color: var(--text);
 }
@@ -3559,7 +3559,7 @@ textarea:focus {
 }
 
 .hunt-potential.is-open strong {
-  background: #b6f3a0;
+  background: var(--up);
   color: #12380c;
 }
 
@@ -3599,7 +3599,7 @@ textarea:focus {
 }
 
 .hunt-prices strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   color: var(--gold);
   font-size: 1.05rem;
 }
@@ -4832,7 +4832,7 @@ button.tile-set-label.is-link:hover {
 
 .home-headline {
   margin: 0 0 0.65rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: clamp(1.45rem, 3.4vw, 2.15rem);
   letter-spacing: -0.03em;
@@ -4869,7 +4869,7 @@ button.tile-set-label.is-link:hover {
 
 .home-continue-title {
   margin: 0;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: 1.2rem;
   letter-spacing: -0.02em;
@@ -4918,7 +4918,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .home-path-label {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: 1.02rem;
   letter-spacing: -0.02em;
@@ -5023,7 +5023,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-hero h1 {
   margin: 0.15rem 0 0.35rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.35rem, 3vw, 1.85rem);
   letter-spacing: -0.03em;
 }
@@ -5053,7 +5053,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-hero-grade strong {
   display: block;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.35rem;
 }
 
@@ -5075,7 +5075,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-panel-head h2 {
   margin: 0 0 0.25rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.12rem;
   letter-spacing: -0.02em;
 }
@@ -5265,7 +5265,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-crop-head h3 {
   margin: 0.1rem 0 0.25rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.15rem;
 }
 
@@ -5403,7 +5403,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-frame-inner {
   fill: transparent;
-  stroke: var(--line-inner, #3dd6c6);
+  stroke: var(--line-inner, var(--up));
   stroke-width: var(--line-w, 2);
   stroke-dasharray: 6 3;
   vector-effect: non-scaling-stroke;
@@ -5580,7 +5580,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-ratio-card strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.02rem;
 }
 
@@ -5713,7 +5713,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-criterion-top h3 {
   margin: 0;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1rem;
 }
 
@@ -5787,7 +5787,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-summary strong {
   display: block;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.25rem;
 }
 
@@ -5885,7 +5885,7 @@ button.tile-set-label.is-link:hover {
   margin-left: 0.35rem;
   font-style: normal;
   font-size: 0.72rem;
-  color: #f07178;
+  color: var(--down);
   font-weight: 700;
 }
 
@@ -5995,7 +5995,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-zone-meta > strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1rem;
 }
 
@@ -6012,7 +6012,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-report h3 {
   margin: 0;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.35rem;
 }
 
@@ -6247,7 +6247,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-summary-grade {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.35rem;
   line-height: 1.15;
 }
@@ -6333,7 +6333,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-center-embedded-head h3 {
   margin: 0;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1rem;
 }
 
@@ -6409,7 +6409,7 @@ button.tile-set-label.is-link:hover {
 
   .pregrade-summary-mobile strong {
     color: var(--gold);
-    font-family: 'Syne', sans-serif;
+    font-family: 'Outfit', 'DM Sans', sans-serif;
     font-size: 0.95rem;
   }
 
@@ -6487,7 +6487,7 @@ button.tile-set-label.is-link:hover {
 
 .bubbles-head h2 {
   margin: 0 0 6px;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.5rem, 3vw, 2rem);
 }
 
@@ -6601,11 +6601,11 @@ button.tile-set-label.is-link:hover {
 }
 
 .is-up {
-  color: #4ade80;
+  color: var(--up);
 }
 
 .is-down {
-  color: #f87171;
+  color: var(--down);
 }
 
 .bubbles-movers {
@@ -7014,7 +7014,7 @@ button.tile-set-label.is-link:hover {
 .pregrade-seq-bar i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #3dd6c6, #f0c24b);
+  background: linear-gradient(90deg, var(--up), #f0c24b);
   transition: width 0.2s ease;
 }
 
@@ -7057,7 +7057,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-quick-b.is-ok b {
-  color: #3dd6c6;
+  color: var(--up);
 }
 
 .pregrade-quick-b.is-warn b {
@@ -7065,7 +7065,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-quick-b.is-bad b {
-  color: #ff5c6c;
+  color: var(--down);
 }
 
 .pregrade-quick-b:hover,
@@ -7112,7 +7112,7 @@ button.tile-set-label.is-link:hover {
 
 .pepites-head h2 {
   margin: 0 0 0.3rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
 }
 
 .pepites-warn {
@@ -7171,7 +7171,7 @@ button.tile-set-label.is-link:hover {
   font-size: 0.75rem;
   font-weight: 700;
   color: #06231f;
-  background: #3dd6c6;
+  background: var(--up);
 }
 
 .pepite-body {
@@ -7204,7 +7204,7 @@ button.tile-set-label.is-link:hover {
 
 .pepite-price b {
   font-size: 1.15rem;
-  color: #3dd6c6;
+  color: var(--up);
 }
 
 .pepite-price span {
@@ -7271,12 +7271,12 @@ button.tile-set-label.is-link:hover {
 }
 
 .pepite-tags span.is-gain {
-  color: #3dd6c6;
+  color: var(--up);
   border-color: rgba(61, 214, 198, 0.4);
 }
 
 .pepite-tags span.is-risky {
-  color: #ff8a95;
+  color: var(--down);
   border-color: rgba(255, 92, 108, 0.4);
 }
 
@@ -7458,7 +7458,7 @@ button.tile-set-label.is-link:hover {
   padding: 0.4rem 0.8rem;
   border-radius: 99px;
   border: 1px solid rgba(61, 214, 198, 0.45);
-  color: #3dd6c6;
+  color: var(--up);
   font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
@@ -7566,7 +7566,7 @@ button.rank-row:hover {
 }
 
 .rank-val b {
-  color: #3dd6c6;
+  color: var(--up);
   font-size: 1rem;
 }
 
@@ -7838,7 +7838,7 @@ button.rank-row:hover {
     bottom: 0;
     z-index: 70;
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 0;
     width: 100%;
     padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
@@ -7865,7 +7865,7 @@ button.rank-row:hover {
 
   .tabs .tab.active {
     background: rgba(230, 57, 70, 0.16);
-    color: #ff6b76;
+    color: var(--down);
   }
 
   .tab-scan:not(.active) {
@@ -8157,7 +8157,7 @@ button.rank-row:hover {
   display: none;
   padding: 0 0.5rem;
   text-align: center;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: 0.95rem;
   line-height: 1.15;
@@ -8181,7 +8181,7 @@ button.rank-row:hover {
 }
 
 .series-meta b {
-  color: #3dd6c6;
+  color: var(--up);
   font-weight: 700;
 }
 
@@ -8288,7 +8288,7 @@ button.rank-row:hover {
 }
 
 .gem-rate.is-hard {
-  color: #ff6b76;
+  color: var(--down);
 }
 
 .gem-rate.is-mid {
@@ -8296,7 +8296,7 @@ button.rank-row:hover {
 }
 
 .gem-rate.is-easy {
-  color: #3dd6c6;
+  color: var(--up);
 }
 
 /* Sélecteur de langue (barre) */
@@ -8387,11 +8387,11 @@ button.rank-row:hover {
 }
 
 .cloud-sync-btn.is-ok .nav-icon {
-  color: #3dd6c6;
+  color: var(--up);
 }
 
 .cloud-sync-btn.is-error .nav-icon {
-  color: #ff6b76;
+  color: var(--down);
 }
 
 .cloud-sync-panel {
@@ -8440,7 +8440,7 @@ button.rank-row:hover {
 }
 
 .cloud-sync-err {
-  color: #ff6b76;
+  color: var(--down);
 }
 
 @media (min-width: 900px) {
@@ -8542,7 +8542,7 @@ button.rank-row:hover {
 }
 
 .estimate-top-value strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.8rem, 3vw, 2.4rem);
   line-height: 1.05;
 }
@@ -8721,14 +8721,14 @@ button.rank-row:hover {
 
 .sparkline.is-up svg path,
 .sparkline.is-up small {
-  stroke: #3dd6c6;
-  color: #3dd6c6;
+  stroke: var(--up);
+  color: var(--up);
 }
 
 .sparkline.is-down svg path,
 .sparkline.is-down small {
-  stroke: #ff6b76;
-  color: #ff6b76;
+  stroke: var(--down);
+  color: var(--down);
 }
 
 .sparkline small {
@@ -8930,7 +8930,7 @@ button.rank-row:hover {
 
 .series-lang.is-ja {
   background: rgba(230, 57, 70, 0.18);
-  color: #ff8a94;
+  color: var(--down);
 }
 
 .series-lang.is-fr {
@@ -8951,7 +8951,7 @@ button.rank-row:hover {
 .series-progress span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #3dd6c6, #f0c24b);
+  background: linear-gradient(90deg, var(--up), #f0c24b);
 }
 
 .series-tile.is-active {
@@ -9023,11 +9023,11 @@ button.rank-row:hover {
 }
 
 .series-trend-pct.up {
-  color: #3dd6c6;
+  color: var(--up);
 }
 
 .series-trend-pct.down {
-  color: #ff6b76;
+  color: var(--down);
 }
 
 .series-trend-summary .sparkline small {
@@ -9213,7 +9213,7 @@ button.rank-row:hover {
 .advice-cell small {
   grid-column: 1 / -1;
   font-size: 0.7rem;
-  color: #3dd6c6;
+  color: var(--up);
 }
 
 .advice-grid.is-psa .advice-label {
@@ -9406,4 +9406,1329 @@ button.rank-row:hover {
 .graded-open.is-set {
   border-color: rgba(240, 194, 75, 0.6);
   color: #f0c24b;
+}
+
+/* Marché : un seul menu déroulant au lieu de six onglets */
+.pepites-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.pepites-view select {
+  min-width: 240px;
+  padding: 0.55rem 2.2rem 0.55rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(240, 194, 75, 0.45);
+  background: rgba(240, 194, 75, 0.08);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.98rem;
+  cursor: pointer;
+}
+
+
+/* ===== Téléphone : place à l'essentiel ===== */
+@media (max-width: 720px) {
+  /* L'en-tête (logo + synchro) ne reste plus collé en haut : il prenait une bande entière. */
+  .site-top {
+    position: static;
+    margin-bottom: 0.6rem;
+    padding: 0.3rem 0.6rem;
+  }
+
+  .back-btn {
+    position: static;
+    margin: 0 0 0.5rem;
+    padding: 0.32rem 0.75rem;
+    font-size: 0.82rem;
+  }
+
+  /* Fiche carte : plein écran en bas, plus rien de coupé à droite. */
+  .card-sheet-backdrop {
+    padding: 0;
+  }
+
+  .card-sheet {
+    max-height: 94dvh;
+    border-radius: 18px 18px 0 0;
+    padding: 0.85rem 0.8rem 1.4rem;
+  }
+
+  .card-sheet-body,
+  .card-sheet-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card-sheet-body > *,
+  .card-sheet-main > * {
+    min-width: 0;
+  }
+
+  .price-chart,
+  .buy-bar,
+  .advice-block {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .price-chart-head {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .card-sheet-head h2 {
+    font-size: 1.25rem;
+  }
+
+  /* L'image ne prend plus tout l'écran : les prix restent visibles sans défiler. */
+  .card-sheet-art {
+    max-width: 150px;
+  }
+
+  /* Filtres d'une série : rareté et tri côte à côte, moins de hauteur. */
+  .controls-stack {
+    gap: 0.55rem;
+    padding: 0.7rem 0.75rem;
+  }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .controls-row > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .controls-row > label {
+    flex: 1 1 40%;
+  }
+
+  .controls-row > label select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Séries : la recherche sur toute la largeur, les filtres sur une seule ligne. */
+  .series-head {
+    gap: 0.5rem;
+  }
+
+  .series-head .muted,
+  .series-head .btn {
+    display: none;
+  }
+
+  .series-toolbar {
+    gap: 0.45rem;
+    padding: 0.45rem 0;
+  }
+
+  .series-toolbar > :first-child {
+    flex: 1 1 100%;
+  }
+
+  .series-toolbar .bubbles-seg button {
+    padding: 0.35rem 0.6rem;
+  }
+
+  /* Rangées de filtres : on fait défiler sur le côté au lieu d'empiler. */
+  .series-blocs,
+  .status-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-right: -0.6rem;
+    padding-right: 0.6rem;
+  }
+
+  .series-blocs::-webkit-scrollbar,
+  .status-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .series-blocs > *,
+  .status-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* Bas de page : le texte de présentation se répète sur chaque page. */
+  .footer p {
+    display: none;
+  }
+}
+
+/* Classeur : « Mes cartes / Mes listes » */
+.binder-switch {
+  display: inline-flex;
+  margin: 0 0 0.8rem;
+}
+
+@media (max-width: 720px) {
+  /* Barre du bas : libellés jamais coupés ni superposés. */
+  .tabs .tab .tab-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.6rem;
+    letter-spacing: -0.01em;
+  }
+
+  .binder-switch {
+    display: flex;
+  }
+
+  .binder-switch button {
+    flex: 1;
+  }
+
+  /* Classeur : recherche sur toute la largeur, série + tri + plein écran sur une ligne. */
+  .binder-cards-head {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .binder-cards-head h3 {
+    margin: 0;
+  }
+
+  .binder-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  .binder-filters > .binder-filter:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .binder-filter,
+  .binder-filter input,
+  .binder-filter select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .binder-filter select,
+  .binder-fullscreen-btn {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.82rem;
+  }
+
+  /* Pages : flèches et numéro sur une seule ligne. */
+  .binder-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin: 0.5rem 0;
+  }
+
+  .binder-nav .btn {
+    padding: 0.4rem 0.9rem;
+    font-size: 1rem;
+  }
+
+  .binder-nav-status {
+    text-align: center;
+    font-size: 0.85rem;
+  }
+
+  .binder-nav-status small {
+    display: block;
+  }
+
+  /* Une seule page, en grand. */
+  .binder-book.is-single {
+    grid-template-columns: minmax(0, 1fr);
+    touch-action: pan-y;
+  }
+
+  .binder-book.is-single .binder-page {
+    padding: 0.5rem 0.45rem 0.6rem;
+  }
+
+  .binder-book.is-single .binder-page-grid {
+    gap: 0.35rem;
+  }
+
+  /* Plein écran sur téléphone : la page remplit l'écran, réglages ramassés en haut. */
+  .binder-cards.is-fullscreen {
+    overflow: hidden;
+    padding: calc(0.4rem + env(safe-area-inset-top)) 0.5rem
+      calc(0.5rem + env(safe-area-inset-bottom));
+  }
+
+  .binder-cards.is-fullscreen .binder-cards-head .muted {
+    display: none;
+  }
+
+  .binder-cards.is-fullscreen .binder-cards-head h3 {
+    display: none;
+  }
+
+  .binder-cards.is-fullscreen .binder-book.is-single {
+    align-self: stretch;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.35rem;
+  }
+
+  .binder-cards.is-fullscreen .binder-book.is-single .binder-page-grid {
+    --slot-w: min(calc((100vw - 2.6rem) / 3), calc((100dvh - 15rem) / 3 * 0.716));
+    --slot-h: calc(var(--slot-w) / 0.716);
+    justify-content: center;
+    grid-template-columns: repeat(3, var(--slot-w));
+    grid-template-rows: repeat(3, var(--slot-h));
+  }
+}
+
+/* Fiche carte : prix en tableaux compacts au lieu de tuiles */
+.advice-block {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.advice-block > h3 {
+  margin: 0.2rem 0 0;
+  font-size: 1rem;
+}
+
+.advice-table td {
+  padding: 0.38rem 0.35rem;
+}
+
+.advice-table td:last-child {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.advice-table .advice-abbr {
+  display: inline-block;
+  min-width: 2.1rem;
+  margin-right: 0.35rem;
+  text-align: center;
+}
+
+.advice-table tr.is-compared .advice-abbr {
+  background: #f0c24b;
+  color: #0b0f15;
+}
+
+.advice-table tr.is-scan td {
+  color: var(--up);
+}
+
+.psa-block .pop-table + .pop-table {
+  margin-top: 0.3rem;
+}
+
+.avgs-table th,
+.avgs-table td {
+  text-align: center !important;
+  padding: 0.35rem 0.2rem;
+}
+
+.avgs-table td {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.price-src-tcg {
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: var(--down);
+  letter-spacing: 0.03em;
+}
+
+/* Image de la fiche : jamais étirée (les attributs width/height ne fixent que les proportions). */
+.card-sheet-art {
+  height: auto;
+  aspect-ratio: 63 / 88;
+  object-fit: contain;
+}
+
+/* ===== Fiche carte : collection, gradée, achat — en lignes discrètes ===== */
+.sheet-collection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.sheet-collection-bar > .graded-editor {
+  flex: 1 1 100%;
+}
+
+.graded-toggle {
+  border-style: dashed;
+}
+
+/* Gradée : petite étiquette façon slab */
+.slab-badge {
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid rgba(230, 57, 70, 0.75);
+  border-radius: 6px;
+  background: #f4f1ec;
+  color: #0b0f15;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.slab-badge-grade {
+  padding: 0.28rem 0.55rem;
+  border-top: 3px solid #e63946;
+  letter-spacing: 0.02em;
+}
+
+.slab-badge-value {
+  padding: 0.28rem 0.55rem;
+  background: #0b0f15;
+  color: #f0c24b;
+  font-variant-numeric: tabular-nums;
+}
+
+.graded-editor {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.6rem 0.65rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.graded-row {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.graded-company {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.graded-editor .graded-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 7.5rem;
+}
+
+.graded-editor .graded-value input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.graded-pills {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.graded-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.graded-pills button {
+  flex: 0 0 auto;
+  min-width: 2.3rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.graded-pills button.is-on {
+  border-color: #f0c24b;
+  background: #f0c24b;
+  color: #0b0f15;
+}
+
+.graded-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* Acheter : petits liens sur une ligne */
+.buy-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.buy-label {
+  margin-right: 0.15rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.buy-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.buy-pill:hover {
+  border-color: rgba(240, 194, 75, 0.6);
+  color: #f0c24b;
+}
+
+.buy-pill.is-cardmarket {
+  border-color: rgba(78, 168, 222, 0.55);
+  color: #9fd4f5;
+}
+
+/* Population : mêmes chiffres que les autres tableaux */
+.psa-block .pop-table td:nth-child(n + 2) {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Accueil : rien ne déborde, titres plus sobres ===== */
+.home,
+.home * {
+  box-sizing: border-box;
+}
+
+.home-hero-copy {
+  width: 100%;
+  min-width: 0;
+}
+
+.home-headline {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  letter-spacing: -0.015em;
+}
+
+.home-continue {
+  margin-top: 1rem;
+}
+
+.home-paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.55rem;
+}
+
+@media (max-width: 760px) {
+  .home-hero {
+    min-height: 0;
+  }
+
+  .home-hero-copy {
+    padding: 1.2rem 1.1rem 1.3rem;
+  }
+
+  .home-brand .pokedoc-word {
+    font-size: 1.6rem;
+  }
+
+  .home-brand .pokedoc-ball {
+    width: 36px;
+    height: 36px;
+  }
+
+  .home-hero-art {
+    max-width: 46vw;
+    opacity: 0.55;
+  }
+
+  .home-paths {
+    grid-template-columns: 1fr;
+    gap: 0.45rem;
+  }
+
+  .home-path {
+    padding: 0.7rem 0.85rem;
+  }
+}
+
+.backup-panel.backup-in-sync {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  padding: 0.7rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.backup-in-sync .backup-copy {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.backup-in-sync .backup-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.pepite-tags span.is-safe {
+  color: var(--up);
+  border-color: rgba(61, 214, 198, 0.45);
+}
+
+.lang-compare td small {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.lang-compare td:nth-child(2) {
+  white-space: nowrap;
+}
+
+/* ===== Cartes à faire grader : liste en colonnes ===== */
+.grade-list {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.grade-row {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) repeat(5, 5.8rem);
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.75rem;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.grade-row:first-child {
+  border-top: 0;
+}
+
+.grade-row:not(.grade-head):hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.grade-head {
+  cursor: default;
+  padding-block: 0.4rem;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.grade-head span:nth-child(n + 3) {
+  text-align: right;
+}
+
+.grade-thumb img {
+  display: block;
+  width: 3.2rem;
+  aspect-ratio: 63 / 88;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.grade-name {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.grade-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.92rem;
+}
+
+.grade-name strong em {
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 500;
+}
+
+.grade-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.grade-risky {
+  color: var(--down);
+  font-weight: 600;
+}
+
+.grade-num {
+  text-align: right;
+  font-weight: 700;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.grade-gain.is-up {
+  color: var(--up);
+}
+
+.grade-gain.is-down {
+  color: var(--down);
+}
+
+@media (max-width: 720px) {
+  .grade-head {
+    display: none;
+  }
+
+  /* Téléphone : image + nom sur la première ligne, les cinq chiffres alignés dessous. */
+  .grade-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 0.35rem;
+    row-gap: 0.45rem;
+    padding: 0.6rem 0.7rem;
+  }
+
+  .grade-thumb {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .grade-thumb img {
+    width: 3rem;
+  }
+
+  .grade-name {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+
+  .grade-num {
+    grid-row: 2;
+    display: grid;
+    gap: 0.1rem;
+    text-align: left;
+    font-size: 0.8rem;
+  }
+
+  .grade-num::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.62rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+}
+
+/* Noms sobres : pas de soulignement, la série en gris, la langue en petite pastille. */
+.grade-name .nav-link {
+  text-decoration: none;
+  border-bottom: 0;
+}
+
+.grade-name small {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.grade-name small .nav-link {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grade-lang {
+  flex: 0 0 auto;
+  padding: 0.02rem 0.35rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.grade-lang.is-risky {
+  background: rgba(255, 92, 108, 0.16);
+  color: var(--down);
+}
+
+/* Liste à grader : même police et même taille pour le nom, la série et les prix. */
+.grade-row:not(.grade-head),
+.grade-row:not(.grade-head) * {
+  font-size: 0.88rem;
+}
+
+.grade-name small {
+  color: var(--muted);
+}
+
+.grade-lang {
+  font-size: 0.7rem !important;
+}
+
+@media (max-width: 720px) {
+  .grade-num::before {
+    font-size: 0.7rem !important;
+  }
+}
+
+/* Tuiles de série : coût du master set et variation 30 j */
+.series-value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.series-value > span {
+  color: var(--muted);
+}
+
+.series-value > b {
+  color: var(--text);
+}
+
+.series-value > em {
+  font-style: normal;
+  font-weight: 700;
+}
+
+.series-value > em.is-up {
+  color: var(--up);
+}
+
+.series-value > em.is-down {
+  color: var(--down);
+}
+
+/* Fiche carte centrée à l'écran sur ordinateur (en bas sur téléphone). */
+@media (min-width: 721px) {
+  .card-sheet-backdrop {
+    place-items: center;
+  }
+
+  .card-sheet {
+    border-radius: 18px;
+  }
+}
+
+.grade-num .grade-src {
+  color: var(--down);
+  font-size: 0.62rem !important;
+  font-weight: 800;
+}
+
+/* La ligne « Master set » garde la même marge intérieure que le reste de la tuile. */
+.series-tile .series-value {
+  margin: -0.35rem 0.8rem 0.75rem;
+}
+
+/* Classeur : « Mes cartes » aligné sur « Mes séries » (mêmes marges, mêmes tailles de texte). */
+.panel.binder-cards:not(.is-fullscreen) {
+  box-sizing: border-box;
+  padding: 0.9rem 1rem 1.1rem;
+}
+
+.binder-cards:not(.is-fullscreen) .binder-cards-head h3 {
+  margin: 0 0 0.15rem;
+  font-size: 0.95rem;
+}
+
+.binder-cards:not(.is-fullscreen) .binder-cards-head .muted {
+  font-size: 0.8rem;
+}
+
+/* Champs, menus et boutons du classeur : une seule taille et une seule graisse. */
+.binder-cards .binder-filter input:not(.site-search-input),
+.binder-cards .binder-filter select,
+.binder-cards .binder-fullscreen-btn,
+.binder-cards .binder-nav .btn,
+.binder-cards .binder-nav-status {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.binder-cards .binder-filter input::placeholder {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.binder-cards .binder-filter input:not(.site-search-input),
+.binder-cards .binder-filter select,
+.binder-cards .binder-fullscreen-btn,
+.binder-cards .binder-nav .btn {
+  min-height: 2.4rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 10px;
+}
+
+.binder-cards .binder-nav {
+  flex-wrap: wrap;
+}
+
+
+/* =====================================================================
+   Harmonisation globale : mêmes tailles de texte selon le rôle
+   (titre de page, titre de bloc, texte, petit texte) et mêmes couleurs.
+   ===================================================================== */
+main h2,
+.page-title {
+  font-size: var(--fs-page);
+  line-height: 1.2;
+}
+
+main h3,
+.panel h3,
+.card-sheet h3,
+.advice-block > h3,
+.price-chart h3 {
+  font-size: var(--fs-block);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+main p,
+main li,
+.pop-table td,
+.card-sheet p {
+  font-size: var(--fs-body);
+}
+
+main .muted,
+main small,
+.bubbles-sub,
+.pop-note,
+.pop-table th {
+  font-size: var(--fs-small);
+}
+
+/* Champs, menus et boutons : une seule taille de texte. */
+main input,
+main select,
+main textarea,
+main .btn,
+main .chip,
+main .bubbles-seg button,
+main .buy-pill {
+  font-size: var(--fs-body);
+}
+
+main input::placeholder {
+  font-size: var(--fs-body);
+}
+
+/* Hausses / baisses : mêmes couleurs partout. */
+.is-up,
+.up {
+  color: var(--up);
+}
+
+.is-down,
+.down {
+  color: var(--down);
+}
+
+/* Ligne « Master set » : un seul bloc, jamais coupé en deux. */
+.series-tile .series-value {
+  flex-wrap: wrap;
+  row-gap: 0.1rem;
+}
+
+.series-tile .series-value > * {
+  white-space: nowrap;
+}
+
+.lang-compare td:nth-child(2) small {
+  display: inline;
+}
+
+/* Marché français : même liste en colonnes, trois chiffres */
+.grade-row.fr-row {
+  grid-template-columns: 3.2rem minmax(0, 1fr) repeat(3, 6.4rem);
+}
+
+@media (max-width: 720px) {
+  .grade-row.fr-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .grade-row.fr-row .grade-thumb {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .grade-row.fr-row .grade-name {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+}
+
+/* ===== Recherche : une seule apparence sur tout le site ===== */
+input.site-search-input,
+.binder-cards .binder-filter input.site-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.55rem 0.9rem 0.55rem 2.4rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b4becb' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+      no-repeat 0.85rem center / 16px 16px,
+    rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  outline: none;
+}
+
+input.site-search-input::placeholder {
+  color: var(--muted);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+input.site-search-input:focus {
+  border-color: rgba(240, 194, 75, 0.55);
+  box-shadow: 0 0 0 3px rgba(240, 194, 75, 0.12);
+}
+
+/* ===== Barre du haut commune à toutes les pages : Retour + recherche ===== */
+.page-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0.55rem 0;
+  background: linear-gradient(180deg, rgba(10, 14, 20, 0.96) 70%, rgba(10, 14, 20, 0));
+}
+
+.page-topbar .back-btn {
+  position: static;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.page-topbar .back-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.page-search-slot {
+  flex: 1 1 auto;
+  max-width: 44rem;
+  min-width: 0;
+}
+
+.page-search-slot:empty {
+  display: none;
+}
+
+.page-search-slot label,
+.page-search-slot .search {
+  display: block;
+  margin: 0;
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .page-topbar {
+    padding: 0.4rem 0;
+    margin-bottom: 0.7rem;
+  }
+
+  .page-topbar .back-btn {
+    padding: 0.5rem 0.7rem;
+  }
+}
+
+/* Pas de bandeau sombre derrière la recherche et les filtres : seules les tuiles ont un fond. */
+.page-topbar,
+.series-toolbar {
+  position: static;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+}
+
+/* ===== Une seule surface pour toutes les petites tuiles (boutons, recherche, filtres, puces) =====
+   Copie exacte du fond des tuiles de séries : léger dégradé, fin liseré, texte clair. */
+:root {
+  --chip-bg: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.016));
+  --chip-bg-hover: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
+  --chip-border: rgba(255, 255, 255, 0.07);
+  --chip-text: #f4f1ec;
+}
+
+.back-btn,
+.page-topbar .back-btn,
+.btn.ghost,
+.btn:not(.primary):not(.is-on):not(:disabled),
+main select,
+.app select,
+.series-blocs a:not(.is-on),
+.series-blocs button:not(.is-on),
+.series-poke-search,
+.bubbles-seg,
+.binder-switch,
+.buy-pill:not(.is-on),
+.pgr-chip,
+.status-pill:not(.is-on),
+.chip:not(.is-on) {
+  background: var(--chip-bg) !important;
+  border: 1px solid var(--chip-border) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--chip-text);
+}
+
+input.site-search-input {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23aab4c3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+      no-repeat 0.9rem center,
+    var(--chip-bg);
+  border: 1px solid var(--chip-border);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--chip-text);
+}
+
+/* Les segments à l'intérieur d'un groupe n'ont pas de fond à eux : seul le groupe en a un. */
+.bubbles-seg button:not(.is-on),
+.binder-switch button:not(.is-on) {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none;
+}
+
+.back-btn:hover:not(:disabled),
+.btn.ghost:hover,
+.series-blocs a:not(.is-on):hover,
+.series-blocs button:not(.is-on):hover,
+.series-poke-search:hover,
+.buy-pill:hover {
+  background: var(--chip-bg-hover) !important;
+}
+
+/* Les listes déroulantes gardent leur flèche par-dessus le fond commun. */
+main select,
+.app select {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23f4f1ec' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 0.8rem center,
+    var(--chip-bg) !important;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.2rem;
+}
+
+main select option,
+.app select option {
+  background: #121924;
+  color: var(--chip-text);
+}
+
+/* Un conteneur vidé (la recherche est montée dans la barre du haut) ne laisse aucune trace. */
+.series-toolbar:empty,
+.binder-filter:empty,
+.binder-filters:empty {
+  display: none;
+}
+
+main select,
+.app select {
+  padding-right: 2.2rem !important;
+}
+
+.series-blocs {
+  background: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* ===== Titre de page commun à tous les onglets ===== */
+.page-head {
+  margin: 0 0 1.1rem;
+}
+
+.page-head .eyebrow {
+  margin: 0 0 0.25rem;
+}
+
+.page-head h2 {
+  margin: 0 0 0.3rem;
+  font-family: Outfit, 'DM Sans', system-ui, sans-serif;
+  font-size: var(--fs-page);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f4f1ec;
+}
+
+.page-head .muted {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+
+/* Les en-têtes propres à chaque page ne répètent plus le titre. */
+.scan-sheet.is-embedded .card-sheet-head .card-sheet-num,
+.scan-sheet.is-embedded .card-sheet-head h2 {
+  display: none;
+}
+
+.series-head:empty,
+.pepites-head:empty {
+  display: none;
+}
+
+/* Bouton Retour : même hauteur et mêmes angles que la barre de recherche. */
+.page-topbar .back-btn {
+  min-height: 2.6rem;
+  height: 2.6rem;
+  padding: 0 1rem;
+  border-radius: 12px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.page-topbar .page-search-slot input.site-search-input {
+  min-height: 2.6rem;
+  height: 2.6rem;
+  border-radius: 12px;
+}
+
+/* Mêmes angles que la recherche pour les boutons et listes déroulantes. */
+.btn.ghost,
+main select,
+.app select {
+  border-radius: 12px;
+}
+
+/* ===== Titre de page dans la barre du haut : Retour · Titre · Recherche ===== */
+.page-topbar {
+  flex-wrap: wrap;
+}
+
+.page-title {
+  flex: 0 0 auto;
+  margin: 0 0.4rem 0 0.2rem;
+  font-family: Outfit, 'DM Sans', system-ui, sans-serif;
+  font-size: var(--fs-page);
+  font-weight: 700;
+  line-height: 1;
+  color: #f4f1ec;
+  white-space: nowrap;
+}
+
+.page-lead {
+  margin: -0.4rem 0 1.1rem;
+  font-size: var(--fs-body);
+}
+
+@media (max-width: 720px) {
+  /* Sur téléphone : Retour et titre sur une ligne, la recherche en dessous sur toute la largeur. */
+  .page-topbar .page-search-slot {
+    flex: 1 0 100%;
+    max-width: none;
+    order: 3;
+  }
+}
+
+@media (min-width: 721px) {
+  /* Largeur fixe : la recherche commence au même endroit quel que soit le titre. */
+  .page-title {
+    width: 8.5rem;
+  }
+}
+
+/* Logo DOCDEX : le D doré, sans halo ni cercle hérités de l'ancienne Poké Ball. */
+.pokedoc-ball.dockex-mark {
+  filter: none;
+  box-shadow: none;
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+}
+
+/* Nom du site : même style qu'à l'époque de POKEDOC (police Outfit, dégradé), en dégradé du jaune au rouge. */
+.pokedoc-word {
+  font-family: 'Outfit', 'DM Sans', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  background: linear-gradient(120deg, var(--gold) 0%, var(--red) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+}
+
+.pokedoc-word .pokedoc-dex {
+  color: inherit;
+  text-shadow: none;
 }

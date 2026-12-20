@@ -9,14 +9,15 @@ interface Props {
   onOpenLists: () => void
   onOpenEstimate: () => void
   onOpenPreGrade: () => void
+  onOpenMarket?: () => void
 }
 
 export function HomePage({
   onOpenCollection,
   onOpenScan,
-  onOpenLists,
   onOpenEstimate,
   onOpenPreGrade,
+  onOpenMarket,
 }: Props) {
   return (
     <div className="home">
@@ -38,9 +39,7 @@ export function HomePage({
           <h1 id="home-title" className="home-headline">
             Suis ta collection Pokémon
           </h1>
-          <p className="home-lead">
-            Séries, listes d’achat et scan d’une carte — tout au même endroit.
-          </p>
+          <p className="home-lead">Tes cartes, leur valeur et le marché, au même endroit.</p>
           <div className="home-cta">
             <button type="button" className="btn primary home-cta-main" onClick={onOpenCollection}>
               Ma collection
@@ -52,36 +51,38 @@ export function HomePage({
         </div>
       </section>
 
-      <section className="home-continue" aria-labelledby="home-continue-title">
-        <h2 id="home-continue-title" className="home-continue-title">
-          Continuer
-        </h2>
-        <p className="home-continue-lead">Choisis où reprendre.</p>
+      <section className="home-continue" aria-label="Aller à">
         <ul className="home-paths">
           <li>
             <button type="button" className="home-path" onClick={onOpenCollection}>
-              <span className="home-path-label">Collection</span>
-              <span className="home-path-desc">Coche ce que tu as, série par série.</span>
-            </button>
-          </li>
-          <li>
-            <button type="button" className="home-path" onClick={onOpenLists}>
-              <span className="home-path-label">Listes</span>
-              <span className="home-path-desc">Prépare tes achats et lots.</span>
+              <span className="home-path-label">Séries</span>
+              <span className="home-path-desc">Coche tes cartes, série par série.</span>
             </button>
           </li>
           <li>
             <button type="button" className="home-path" onClick={onOpenEstimate}>
-              <span className="home-path-label">Mon classeur</span>
-              <span className="home-path-desc">
-                Toutes tes cartes, le prix unitaire et l’évolution de la valeur.
-              </span>
+              <span className="home-path-label">Classeur</span>
+              <span className="home-path-desc">Tes cartes, leur valeur et tes listes d’achat.</span>
+            </button>
+          </li>
+          {onOpenMarket && (
+            <li>
+              <button type="button" className="home-path" onClick={onOpenMarket}>
+                <span className="home-path-label">Marché</span>
+                <span className="home-path-desc">Hausses, cartes à faire grader, prix.</span>
+              </button>
+            </li>
+          )}
+          <li>
+            <button type="button" className="home-path" onClick={onOpenScan}>
+              <span className="home-path-label">Scanner</span>
+              <span className="home-path-desc">Reconnais une carte avec l’appareil photo.</span>
             </button>
           </li>
           <li>
             <button type="button" className="home-path" onClick={onOpenPreGrade}>
               <span className="home-path-label">Pré-grade</span>
-              <span className="home-path-desc">Évalue une carte avant envoi PSA.</span>
+              <span className="home-path-desc">Évalue une carte avant de l’envoyer chez PSA.</span>
             </button>
           </li>
         </ul>

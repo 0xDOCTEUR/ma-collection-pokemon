@@ -35,24 +35,63 @@ jobs:
       # jour (publication planifiée ou manuelle), gardés en cache pour les autres.
       - id: today
         run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      # Restauration du dernier relevé enregistré (le plus récent l'emporte). L'enregistrement
+      # ne se fait qu'après un vrai relevé : une simple publication ne fige plus d'anciennes données.
+      - uses: actions/cache/restore@v4
         with:
           path: public/data/fr-prices.json
-          key: fr-prices-${{ steps.today.outputs.date }}
-          restore-keys: fr-prices-
+          key: fr-prices-run-${{ github.run_id }}
+          restore-keys: |
+            fr-prices-run-
+            fr-prices-
       - name: Prix Cardmarket FR
+        id: frprices
         if: github.event_name != 'push' || hashFiles('public/data/fr-prices.json') == ''
         run: npm run fr-prices
         continue-on-error: true
         timeout-minutes: 25
+      - uses: actions/cache/save@v4
+        if: steps.frprices.outcome == 'success' && hashFiles('public/data/fr-prices.json') != ''
+        with:
+          path: public/data/fr-prices.json
+          key: fr-prices-run-${{ github.run_id }}
+      # Catalogue PSA (population + prix PSA 10) : rafraîchi une fois par jour,
+      # gardé en cache pour les autres publications.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            public/data/psa-hunt.json
+            public/data/pop-growth.json
+            public/data/psa9.json
+          key: psa-run-${{ github.run_id }}
+          restore-keys: |
+            psa-run-
+      - name: Catalogue PSA du jour
+        if: github.event_name != 'push'
+        run: npm run psa
+        continue-on-error: true
+        timeout-minutes: 30
+      - name: Prix PSA 9 des cartes a grader
+        if: github.event_name != 'push'
+        run: node scripts/fetch-psa9.mjs
+        continue-on-error: true
+        timeout-minutes: 20
+      - uses: actions/cache/save@v4
+        if: github.event_name != 'push'
+        with:
+          path: |
+            public/data/psa-hunt.json
+            public/data/pop-growth.json
+            public/data/psa9.json
+          key: psa-run-${{ github.run_id }}
       - name: Controle des prix FR
         if: github.event_name != 'push' && hashFiles('public/data/fr-prices.json') != ''
         continue-on-error: true
         run: node scripts/check-prices.mjs
       # Historique quotidien des prix FR (branche « data », un seul commit
       # remplacé chaque jour pour ne pas alourdir le dépôt).
-      - name: Historique des prix FR
-        if: github.event_name != 'push' && hashFiles('public/data/fr-prices.json') != ''
+      - name: Historiques (prix FR + population PSA)
+        if: github.event_name != 'push'
         continue-on-error: true
         run: |
           git fetch origin data:data 2>/dev/null || true
@@ -63,12 +102,13 @@ jobs:
             git -C data-branch checkout --orphan data
             git -C data-branch rm -rf . >/dev/null 2>&1 || true
           fi
-          node scripts/update-fr-history.mjs data-branch
+          if [ -f public/data/fr-prices.json ]; then node scripts/update-fr-history.mjs data-branch || true; fi
+          node scripts/update-pop-history.mjs data-branch || true
           cd data-branch
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add fr-history.json
-          git commit --amend -m "Historique des prix FR" || git commit -m "Historique des prix FR"
+          git add -A
+          git commit --amend -m "Historiques quotidiens" || git commit -m "Historiques quotidiens"
           git push --force origin HEAD:data
       - run: npm run build
         env:

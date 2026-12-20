@@ -64,7 +64,7 @@ function drawRightLabel(
 ) {
   ctx.textAlign = 'right'
   ctx.fillStyle = valueColor
-  ctx.font = '700 16px Syne, system-ui, sans-serif'
+  ctx.font = '700 16px Outfit, system-ui, sans-serif'
   ctx.fillText(value, xRight, y)
   const valueWidth = ctx.measureText(value).width
   ctx.fillStyle = labelColor
@@ -118,7 +118,7 @@ export async function downloadListImage(options: ListImageOptions): Promise<void
   ctx.fillText('Liste de cartes · comparaison des cotes', pad, 78)
 
   ctx.fillStyle = '#f4f1ec'
-  ctx.font = '800 28px Syne, system-ui, sans-serif'
+  ctx.font = '800 28px Outfit, system-ui, sans-serif'
   ctx.fillText(title, pad, 108)
 
   ctx.fillStyle = '#9aa6b5'
@@ -176,7 +176,7 @@ export async function downloadListImage(options: ListImageOptions): Promise<void
   ctx.stroke()
 
   ctx.fillStyle = '#f4f1ec'
-  ctx.font = '700 20px Syne, system-ui, sans-serif'
+  ctx.font = '700 20px Outfit, system-ui, sans-serif'
   ctx.fillText('Totaux', pad, footerY + 42)
 
   drawRightLabel(ctx, 'TCG', tcgTotal, priceCol, footerY + 34, '#9aa6b5', '#f0c24b')

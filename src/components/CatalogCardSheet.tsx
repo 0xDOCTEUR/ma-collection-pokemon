@@ -1,5 +1,8 @@
+import type { FrPriceLookup } from '../utils/frPrices'
+import type { PsaHuntData } from '../utils/psaHunt'
+import { LanguageCompare } from './LanguageCompare'
 import { useEffect, useId, useState } from 'react'
-import { LOOSE_CONDITIONS } from '../utils/advicePrice'
+import { ConditionTable, PsaPriceTable } from './AdvicePrices'
 import { buyLinksForCard } from '../utils/marketplace'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { formatEuro } from '../api/pokemon'
@@ -12,8 +15,6 @@ import {
 import { frenchCardName, betterPopUrl, ebaySoldUrl } from '../utils/generations'
 import { formatCount, formatGemRate, type PsaPrinting } from '../utils/population'
 import {
-  cardPageUrl,
-  cardPotential,
   catalogSetName,
   huntFallbackImageUrl,
   huntImageUrl,
@@ -24,9 +25,11 @@ import {
 } from '../utils/psaHunt'
 import type { CardStatus } from '../types'
 import { CardImageLightbox } from './CardImageLightbox'
-import { PotentialStamp } from './PotentialStamp'
 
 interface Props {
+  /** Catalogue PSA : pour comparer la carte en français, anglais et japonais. */
+  hunt?: PsaHuntData | null
+  frPrices?: FrPriceLookup | null
   card: PsaHuntCard
   onClose: () => void
   /** État confirmé après un scan. */
@@ -41,6 +44,8 @@ function asPrinting(card: PsaHuntCard): PsaPrinting {
 }
 
 export function CatalogCardSheet({
+  hunt = null,
+  frPrices = null,
   card,
   onClose,
   highlightedCondition = null,
@@ -52,7 +57,6 @@ export function CatalogCardSheet({
   const rawEur = toEur(card.rawUsd)
   const psaEur = toEur(card.psa10Usd)
   const loose = rawEur != null && rawEur > 0 ? loosePrices(rawEur) : []
-  const potential = cardPotential(card.psa10, card.total, psaEur, rawEur)
   const [frInfo, setFrInfo] = useState<TcgdexFrenchCardInfo | null>(null)
 
   useEffect(() => {
@@ -124,7 +128,9 @@ export function CatalogCardSheet({
               </SeriesLink>
             </p>
             <h2 id={titleId}>
-              <PokemonLink name={displayName}>{displayName}</PokemonLink>
+              <PokemonLink name={displayName} number={card.number || undefined}>
+                {displayName}
+              </PokemonLink>
             </h2>
             <p className="muted">
               {languageLabel(card.set.language)} · {huntPrintingLabel(card.printing)}
@@ -165,136 +171,55 @@ export function CatalogCardSheet({
           <div className="card-sheet-main">
             {onSetCollectionStatus && (
               <div className="sheet-collection-bar">
-                <div>
-                  <span className="stat-label">
-                    Ma collection{collectionVariantLabel ? ` · ${collectionVariantLabel}` : ''}
-                  </span>
-                  <strong className="sheet-collection-state">
-                    {collectionStatus === 'owned' ? 'Dans ta collection' : 'Manquante'}
-                  </strong>
-                </div>
-                <div className="sheet-collection-actions">
-                  <button
-                    type="button"
-                    className={collectionStatus === 'owned' ? 'chip active-owned' : 'chip'}
-                    onClick={() =>
-                      onSetCollectionStatus(collectionStatus === 'owned' ? 'missing' : 'owned')
-                    }
-                  >
-                    {collectionStatus === 'owned' ? '✓ J’ai' : '+ J’ai'}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className={collectionStatus === 'owned' ? 'chip active-owned' : 'chip'}
+                  onClick={() =>
+                    onSetCollectionStatus(collectionStatus === 'owned' ? 'missing' : 'owned')
+                  }
+                >
+                  {collectionStatus === 'owned' ? '✓ J’ai' : '+ J’ai'}
+                  {collectionVariantLabel ? ` · ${collectionVariantLabel}` : ''}
+                </button>
               </div>
-            )}
-
-            <div className="card-sheet-prices">
-              <div>
-                <span className="stat-label">Côte sans note</span>
-                <strong>{formatEuro(rawEur)}</strong>
-              </div>
-              <div>
-                <span className="stat-label">Côte PSA 10</span>
-                <strong>{formatEuro(psaEur)}</strong>
-              </div>
-            </div>
-
-            {potential.level !== 'unknown' && (
-              <p className="pop-note">
-                <PotentialStamp potential={potential} inline /> {potential.reason}
-              </p>
             )}
 
             <section className="advice-block">
-              <div className="advice-head">
-                <h3>Carte sans note</h3>
-                <p className="muted">Prix conseillé selon l’état · Near Mint = prix du marché</p>
-              </div>
+              <h3>Prix selon l’état</h3>
               {loose.length === 0 ? (
-                <p className="pop-note">Pas de prix sans note pour cette carte.</p>
+                <p className="pop-note">Pas de prix pour cette carte.</p>
               ) : (
-                <div className="advice-grid">
-                  {loose.map((row) => {
-                    const highlighted = highlightedCondition === row.id
-                    return (
-                      <div
-                        key={row.id}
-                        className={
-                          highlighted
-                            ? 'advice-cell is-scan'
-                            : row.reference
-                              ? 'advice-cell is-ref'
-                              : 'advice-cell'
-                        }
-                        title={row.hint}
-                      >
-                        <span className="advice-abbr">
-                          {LOOSE_CONDITIONS.find((c) => c.id === row.id)?.abbr ?? ''}
-                        </span>
-                        <span className="advice-label">{row.label}</span>
-                        <strong>{formatEuro(row.eur)}</strong>
-                        {highlighted ? <small>état du scan</small> : null}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-
-              <div className="advice-head">
-                <h3>Carte notée PSA</h3>
-                <p className="muted">Prix du marché anglais en euros</p>
-              </div>
-              {quoteState === 'loading' && <p className="pop-note">Chargement des prix notés…</p>}
-              {quoteState === 'error' && (
-                <p className="pop-note">Les prix notés n’ont pas pu être chargés.</p>
-              )}
-              {quoteState === 'empty' && (
-                <p className="pop-note">
-                  Pas encore de détail de notes. Côte PSA 10 connue : {formatEuro(psaEur)}.
-                </p>
-              )}
-              {quoteState === 'ready' && quote && (
-                <table className="pop-table">
-                  <thead>
-                    <tr>
-                      <th>Note</th>
-                      <th>Prix conseillé</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {quote.rows.map((row) => (
-                      <tr
-                        key={row.label}
-                        className={row.label === 'PSA 10' ? 'is-compared' : undefined}
-                      >
-                        <td>{row.label}</td>
-                        <td>{formatEuro(row.eur)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ConditionTable rows={loose} highlighted={highlightedCondition} />
               )}
             </section>
 
-            <section className="pop-block">
-              <div className="pop-block-head">
-                <h3>Population PSA</h3>
-                <p className="muted">
-                  Nombre d’exemplaires déjà notés. Moins il y a de notes 10, plus cette version est
-                  rare parmi les cartes notées.
-                </p>
-              </div>
-              {card.total > 0 ? (
+            <section className="advice-block psa-block">
+              <h3>PSA</h3>
+              {quoteState === 'loading' && <p className="pop-note">Chargement…</p>}
+              {quoteState === 'ready' && quote ? (
+                <PsaPriceTable quote={quote} />
+              ) : quoteState !== 'loading' && psaEur != null && psaEur > 0 ? (
+                <table className="pop-table advice-table">
+                  <tbody>
+                    <tr className="is-compared">
+                      <td>PSA 10</td>
+                      <td>{formatEuro(psaEur)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              ) : null}
+              {card.total > 0 && (
                 <table className="pop-table">
                   <thead>
                     <tr>
-                      <th>Version</th>
-                      <th>Cartes notées</th>
-                      <th>Notes 10</th>
-                      <th>Part de 10</th>
+                      <th>Population</th>
+                      <th>Notées</th>
+                      <th>En 10</th>
+                      <th>Taux</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr className="is-compared">
+                    <tr>
                       <td>{huntPrintingLabel(card.printing)}</td>
                       <td>{formatCount(card.total)}</td>
                       <td>{formatCount(card.psa10)}</td>
@@ -302,18 +227,7 @@ export function CatalogCardSheet({
                     </tr>
                   </tbody>
                 </table>
-              ) : (
-                <p className="pop-note">
-                  Le recensement PSA n’est pas encore publié pour cette carte. Les côtes, elles,
-                  sont là.
-                </p>
               )}
-              <p className="pop-note">
-                Source catalogue ({languageLabel(card.set.language)}).{' '}
-                <a href={cardPageUrl(card.slug)} target="_blank" rel="noreferrer">
-                  Ouvrir la fiche source
-                </a>
-              </p>
               <div className="pop-links">
                 <a
                   className="pop-betterpop"
@@ -335,26 +249,28 @@ export function CatalogCardSheet({
                   Dernières ventes eBay ↗
                 </a>
               </div>
-              <div className="buy-bar">
-                <span className="stat-label">Acheter</span>
-                <div className="buy-markets" aria-label="Sites d’achat">
-                  {buyLinksForCard({
-                    name: `${card.name}${card.set.language === 'ja' ? ' japanese' : ''}`,
-                    number: card.number,
-                  }).map((link) => (
-                    <a
-                      key={link.id}
-                      className="btn primary buy-market-btn"
-                      href={link.url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {link.label}
-                    </a>
-                  ))}
-                </div>
-              </div>
             </section>
+
+            <LanguageCompare hunt={hunt} cardId={card.cardId} frPrices={frPrices} />
+
+            <div className="buy-bar">
+              <span className="buy-label">Acheter</span>
+              {buyLinksForCard({
+                id: card.set.language === 'ja' ? undefined : card.cardId,
+                name: `${card.name}${card.set.language === 'ja' ? ' japanese' : ''}`,
+                number: card.number,
+              }).map((link) => (
+                <a
+                  key={link.id}
+                  className={`buy-pill is-${link.id}`}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {link.label} ↗
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       </aside>

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLangPref } from './LangPref'
-import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import {
   catalogSetName,
@@ -239,15 +238,10 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
               </div>
               <div className="pepite-body">
                 <strong>
-                  <PokemonLink name={frenchCardName(card.name)}>
-                    {frenchCardName(card.name)}
-                  </PokemonLink>{' '}
-                  <em>#{card.number}</em>
+                  {frenchCardName(card.name)} <em>#{card.number}</em>
                 </strong>
                 <small>
-                  <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
-                    {catalogSetName(card.set)}
-                  </SeriesLink>
+                  {catalogSetName(card.set)}
                   {card.printing ? ` · ${card.printing}` : ''}
                 </small>
                 <div className="grading-prices">

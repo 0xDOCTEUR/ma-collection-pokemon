@@ -1,13 +1,12 @@
+import type { FrPriceLookup } from '../utils/frPrices'
 import { useEffect, useMemo, useState } from 'react'
 import { MarketBubbleBackdrop } from './MarketBubbleBackdrop'
 import { MarketBubbles } from './MarketBubbles'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { GemRate } from './GemRate'
-import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import { DemandPicks } from './DemandPicks'
-import { GradingPicks } from './GradingPicks'
 import { MarketRankings } from './MarketRankings'
 import {
   catalogSetName,
@@ -29,18 +28,19 @@ interface BubbleFile {
 
 interface Props {
   hunt: PsaHuntData | null
+  /** Prix Cardmarket du jour : le prix brut européen remplace le prix américain quand il existe. */
+  frPrices?: FrPriceLookup | null
   onOpenCard: (card: PsaHuntCard) => void
   onOpenFrenchCard?: (tcgdexCardId: string, localId: string) => void
 }
 
-type PepiteMode = 'bubbles' | 'rise' | 'grade' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
+type PepiteMode = 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
 const MODES: Array<{ id: PepiteMode; label: string }> = [
-  { id: 'bubbles', label: 'Bulles' },
-  { id: 'rise', label: 'Hausses' },
-  { id: 'grade', label: 'À grader' },
-  { id: 'demand', label: 'Opportunités' },
+  { id: 'bubbles', label: 'Bulles (variations de prix)' },
+  { id: 'rise', label: 'Hausses qui tiennent' },
+  { id: 'demand', label: 'Cartes à faire grader' },
   { id: 'gemrate', label: 'Taux de PSA 10' },
-  { id: 'wanted', label: 'Recherchées' },
+  { id: 'wanted', label: 'Plus recherchées' },
   { id: 'expensive', label: 'Plus chères' },
 ]
 
@@ -76,7 +76,7 @@ function formatDay(iso: string): string {
  * Pépites : cartes dont la hausse TIENT (plusieurs semaines, assez de ventes),
  * repérées dans l'historique des prix. Un mouvement repéré, pas une prédiction.
  */
-export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
+export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }: Props) {
   const [file, setFile] = useState<BubbleFile | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [band, setBand] = useState<Band>('all')
@@ -84,7 +84,9 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
   const [setFilter, setSetFilter] = useState('')
   const [mode, setMode] = useState<PepiteMode>(() => {
     try {
-      const saved = localStorage.getItem('pokedoc-pepites-mode')
+      const raw = localStorage.getItem('pokedoc-pepites-mode')
+      // Ancien onglet « À grader » : fusionné dans la nouvelle vue.
+      const saved = raw === 'grade' ? 'demand' : raw
       return MODES.some((m) => m.id === saved) ? (saved as PepiteMode) : 'rise'
     } catch {
       return 'rise'
@@ -164,32 +166,26 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
     <section className="pepites-page">
       <MarketBubbleBackdrop hunt={hunt} />
       <header className="pepites-head">
-        <h2>Marché</h2>
         <p className="pepites-legend">
-          Fond animé : le centre de chaque bulle suit le type du Pokémon. La lueur fond vers le
-          vert si le prix monte, vers le rouge s’il baisse.
+          Fond animé : le logo du Pokémon est sur la bulle, le pourcentage est écrit à côté. Le
+          centre suit le type. La lueur fond vers le vert si le prix monte, vers le rouge s’il
+          baisse.
         </p>
-        <div className="bubbles-seg pepites-modes" role="tablist" aria-label="Type de pépites">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="tab"
-              aria-selected={mode === m.id}
-              className={mode === m.id ? 'is-on' : undefined}
-              onClick={() => switchMode(m.id)}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <label className="pepites-view">
+          <span className="sr-only">Vue du marché</span>
+          <select value={mode} onChange={(e) => switchMode(e.target.value as PepiteMode)}>
+            {MODES.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
       {mode === 'bubbles' ? (
         <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} />
-      ) : mode === 'grade' ? (
-        <GradingPicks hunt={hunt} onOpenCard={onOpenCard} />
       ) : mode === 'demand' ? (
-        <DemandPicks hunt={hunt} onOpenCard={onOpenCard} />
+        <DemandPicks hunt={hunt} frPrices={frPrices} onOpenCard={onOpenCard} />
       ) : mode === 'gemrate' ? (
         <GemRate hunt={hunt} onOpenCard={onOpenCard} />
       ) : mode === 'wanted' || mode === 'expensive' ? (
@@ -205,8 +201,8 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
           <header className="pepites-head">
             <p className="bubbles-sub">
               Cartes dont la cote monte <b>et tient</b> : au moins +20 % par rapport à il y a 2 à 4
-              mois, maintenu au moins 18 jours sur les 3 dernières semaines, avec des ventes
-              régulières. Les pics d’un jour sont écartés.
+              mois, confirmé par au moins 5 relevés de prix sur les 3 dernières semaines, avec des
+              ventes régulières. Les pics d’un jour sont écartés.
             </p>
             <p className="pepites-warn">
               Un mouvement repéré dans les prix passés, pas une prédiction ni un conseil d’achat.
@@ -257,7 +253,7 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
           ) : null}
 
           <div className="pepites-grid">
-            {items.map(({ card, eur, rise, held, baseEur }) => {
+            {items.map(({ card, eur, rise, baseEur }) => {
               const img = huntImageUrl(card, 'low')
               return (
                 <button
@@ -281,22 +277,12 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
                   </div>
                   <div className="pepite-body">
                     <strong>
-                      <PokemonLink name={frenchCardName(card.name)}>
-                        {frenchCardName(card.name)}
-                      </PokemonLink>{' '}
-                      <em>#{card.number}</em>
+                      {frenchCardName(card.name)} <em>#{card.number}</em>
                     </strong>
-                    <small>
-                      <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
-                        {catalogSetName(card.set)}
-                      </SeriesLink>
-                    </small>
+                    <small>{catalogSetName(card.set)}</small>
                     <div className="pepite-price">
                       <b>{money(eur)}</b>
                       <span>contre {money(baseEur)} il y a 2-4 mois</span>
-                    </div>
-                    <div className="pepite-tags">
-                      <span>Tenu {held}/21 jours</span>
                     </div>
                   </div>
                 </button>

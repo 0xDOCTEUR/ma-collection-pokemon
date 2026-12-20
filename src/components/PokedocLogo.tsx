@@ -1,3 +1,8 @@
+import {
+  DOCDEX_ICON_D_TRANSFORM,
+  DOCDEX_ICON_GRADIENT,
+  DOCDEX_MARK_PATH,
+} from '../utils/dockexMark'
 interface Props {
   compact?: boolean
   className?: string
@@ -5,23 +10,30 @@ interface Props {
 }
 
 export function PokedocLogo({ compact = false, className = '', onClick }: Props) {
-  const classes = `pokedoc-logo ${compact ? 'compact' : ''} ${onClick ? 'is-link' : ''} ${className}`.trim()
+  const classes =
+    `pokedoc-logo ${compact ? 'compact' : ''} ${onClick ? 'is-link' : ''} ${className}`.trim()
   const content = (
     <>
       <svg
-        className="pokedoc-ball"
-        viewBox="0 0 64 64"
-        width={compact ? 28 : 36}
-        height={compact ? 28 : 36}
+        className="pokedoc-ball dockex-mark"
+        viewBox="20 20 300 300"
+        width={compact ? 26 : 32}
+        height={compact ? 26 : 32}
         aria-hidden="true"
       >
-        <circle cx="32" cy="32" r="30" fill="#f4f1ec" />
-        <path d="M2 32a30 30 0 0 1 60 0" fill="#e63946" />
-        <path d="M2 32h60" stroke="#0c1118" strokeWidth="5" />
-        <circle cx="32" cy="32" r="30" stroke="#0c1118" strokeWidth="4" fill="none" />
-        <circle cx="32" cy="32" r="11" fill="#0c1118" />
-        <circle cx="32" cy="32" r="6.5" fill="#f4f1ec" />
-        <circle cx="32" cy="32" r="3" fill="#0c1118" />
+        <defs>
+          <linearGradient id="docdex-icon-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor={DOCDEX_ICON_GRADIENT[0]} />
+            <stop offset="1" stopColor={DOCDEX_ICON_GRADIENT[1]} />
+          </linearGradient>
+        </defs>
+        <rect x="20" y="20" width="300" height="300" rx="70" fill="url(#docdex-icon-grad)" />
+        <path
+          fillRule="evenodd"
+          fill="#0c1118"
+          transform={DOCDEX_ICON_D_TRANSFORM}
+          d={DOCDEX_MARK_PATH}
+        />
       </svg>
       <span className="pokedoc-word">BubbleDex</span>
     </>
@@ -29,7 +41,13 @@ export function PokedocLogo({ compact = false, className = '', onClick }: Props)
 
   if (onClick) {
     return (
-      <button type="button" className={classes} onClick={onClick} title="Retour à l’accueil" aria-label="Retour à l’accueil">
+      <button
+        type="button"
+        className={classes}
+        onClick={onClick}
+        title="Retour à l’accueil"
+        aria-label="Retour à l’accueil"
+      >
         {content}
       </button>
     )

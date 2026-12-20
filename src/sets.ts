@@ -1,4 +1,6 @@
 export interface SetInfo {
+  /** Nombre de cartes de la série (fichier public/data/sets/<id>.json). */
+  cardCount?: number
   id: string
   name: string
   shortName: string
@@ -15,6 +17,7 @@ const base = import.meta.env.BASE_URL
 export const SETS: SetInfo[] = [
   {
     id: 'sv03.5',
+    cardCount: 207,
     name: 'Pokémon 151',
     shortName: '151',
     dataUrl: `${base}data/sets/sv03.5.json`,
@@ -25,13 +28,15 @@ export const SETS: SetInfo[] = [
   },
   {
     id: 'me06',
+    cardCount: 141,
     name: 'Règne Delta',
     shortName: 'Règne Delta',
     dataUrl: `${base}data/sets/me06.json`,
     populationUrl: `${base}data/population/me06.json`,
-    // TCGdex n'a pas encore publié le logo : une carte du set en attendant.
-    // Dès que le logo officiel est publié, il remplace cette image tout seul (données FR du jour).
-    logo: 'https://assets.tcgdex.net/fr/me/me06/084/high.webp',
+    // Logo officiel français (Poképédia) : TCGdex ne l'a pas encore publié.
+    logo: 'https://www.pokepedia.fr/images/thumb/0/0a/Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png/300px-Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png',
+    logoFallback:
+      'https://www.pokepedia.fr/images/0/0a/Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png',
   },
 ]
 

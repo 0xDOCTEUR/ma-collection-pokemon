@@ -1,18 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" fill="none">
-  <circle cx="48" cy="48" r="40" fill="#f4f1ec"/>
-  <path d="M8 48a40 40 0 0 1 80 0" fill="#e63946"/>
-  <path d="M8 48h80" stroke="#0c1118" stroke-width="7"/>
-  <circle cx="48" cy="48" r="40" stroke="#0c1118" stroke-width="5" fill="none"/>
-  <circle cx="48" cy="48" r="14" fill="#0c1118"/>
-  <circle cx="48" cy="48" r="8.5" fill="#f4f1ec"/>
-  <circle cx="48" cy="48" r="4" fill="#0c1118"/>
-  <text
-    x="112"
-    y="62"
-    fill="#f4f1ec"
-    font-family="Syne, Arial Black, Arial, sans-serif"
-    font-size="52"
-    font-weight="800"
-    letter-spacing="-2"
-  >BubbleDex</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 20 300 300" width="300" height="300" role="img" aria-label="BubbleDex">
+  <title>BubbleDex</title>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c24b"/><stop offset="1" stop-color="#e63946"/></linearGradient></defs>
+  <rect x="20" y="20" width="300" height="300" rx="70" fill="url(#g)"/>
+  <path fill-rule="evenodd" fill="#0c1118" transform="translate(31 31) scale(0.82)" d="M70 40 H140 A130 130 0 0 1 140 300 H70 Z M104 40 L120 40 Q124 150 269 162 L269 177 Q124 188 120 300 L104 300 Q100 222 70 214 L70 128 Q100 120 104 40 Z"/>
 </svg>

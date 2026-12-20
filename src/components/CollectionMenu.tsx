@@ -196,11 +196,11 @@ export function CollectionMenu({
             <input
               ref={searchRef}
               type="search"
-              className="nav-submenu-search"
+              className="site-search-input nav-submenu-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onSearchKeyDown}
-              placeholder="Série ou Pokémon (151, Mewtwo…)"
+              placeholder="Rechercher : série ou Pokémon"
               aria-label="Rechercher une série ou un Pokémon"
               autoComplete="off"
               autoCorrect="off"

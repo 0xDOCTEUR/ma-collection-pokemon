@@ -72,14 +72,24 @@ export function SeriesLink({
   )
 }
 
-export function PokemonLink({ name, children }: { name: string; children: ReactNode }) {
+export function PokemonLink({
+  name,
+  number,
+  children,
+}: {
+  name: string
+  /** Numéro de la carte (« 199/165 ») : le lien mène à cette carte précise, pas à tout le Pokémon. */
+  number?: string
+  children: ReactNode
+}) {
   const api = useContext(NavLinksContext)
-  const query = pokemonSearchName(name)
-  if (!api || query.length < 2) return <>{children}</>
+  const base = pokemonSearchName(name)
+  if (!api || base.length < 2) return <>{children}</>
+  const query = number ? `${base} ${number}` : base
   return (
     <span
       className="nav-link"
-      title={`Voir toutes les cartes ${query}`}
+      title={number ? `Voir ${base} ${number}` : `Voir toutes les cartes ${base}`}
       {...linkProps(() => api.openPokemon(query))}
     >
       {children}

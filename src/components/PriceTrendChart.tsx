@@ -1,10 +1,7 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useNarrow } from '../hooks/useNarrow'
 import { formatEuro } from '../api/pokemon'
-import {
-  PRICE_RANGE_OPTIONS,
-  type PriceHistoryPoint,
-  type PriceRangeDays,
-} from '../types'
+import { PRICE_RANGE_OPTIONS, type PriceHistoryPoint, type PriceRangeDays } from '../types'
 
 interface Props {
   points: PriceHistoryPoint[]
@@ -244,9 +241,13 @@ export function PriceTrendChart({
   emptyLabel = 'Pas encore de moyenne Cardmarket pour cette carte.',
   compact = false,
 }: Props) {
-  const width = 720
-  const height = compact ? 228 : 248
-  const pad = { top: 12, right: 72, bottom: 42, left: 58 }
+  // Téléphone : un repère plus étroit, pour que les dates et le prix restent lisibles.
+  const narrow = useNarrow(600)
+  const width = narrow ? 400 : 720
+  const height = narrow ? 250 : compact ? 228 : 248
+  const pad = narrow
+    ? { top: 12, right: 92, bottom: 40, left: 66 }
+    : { top: 12, right: 72, bottom: 42, left: 58 }
   const innerW = width - pad.left - pad.right
   const innerH = height - pad.top - pad.bottom
 
@@ -257,8 +258,7 @@ export function PriceTrendChart({
   // Axe X = période demandée, mais pas avant le premier vrai point (évite un vide inutile).
   const firstData = points[0]?.date
   const wantedStart = daysAgoIso(range)
-  const rangeStart =
-    firstData && firstData > wantedStart ? firstData : wantedStart
+  const rangeStart = firstData && firstData > wantedStart ? firstData : wantedStart
   const t0 = parseDay(rangeStart)
   const t1 = parseDay(rangeEnd)
   const spanMs = Math.max(t1 - t0, 24 * 60 * 60 * 1000)
@@ -297,7 +297,23 @@ export function PriceTrendChart({
       : ''
 
   const yTicks = buildYTicks(yMin, yMax)
-  const xTicks = buildXTicks(rangeStart, rangeEnd, range)
+  // Pas deux dates collées : un écart minimal entre deux libellés, la dernière date toujours gardée.
+  const xTicks = (() => {
+    const all = buildXTicks(rangeStart, rangeEnd, range)
+    const minGap = narrow ? 95 : 70
+    const kept: typeof all = []
+    for (const tick of all) {
+      const prev = kept[kept.length - 1]
+      if (!prev || xAtDate(tick.iso) - xAtDate(prev.iso) >= minGap) kept.push(tick)
+    }
+    const last = all[all.length - 1]
+    if (last && kept[kept.length - 1] !== last) {
+      while (kept.length && xAtDate(last.iso) - xAtDate(kept[kept.length - 1]!.iso) < minGap)
+        kept.pop()
+      kept.push(last)
+    }
+    return kept
+  })()
   const hasApprox = points.some((p) => !p.recorded)
   const lastPoint = points[points.length - 1] ?? null
   const firstPoint = points[0] ?? null
@@ -310,24 +326,7 @@ export function PriceTrendChart({
       ? ((activePoint.value - firstPoint.value) / firstPoint.value) * 100
       : null
   const periodDeltaClass =
-    periodDelta == null
-      ? ''
-      : periodDelta > 0
-        ? 'is-up'
-        : periodDelta < 0
-          ? 'is-down'
-          : 'is-flat'
-
-  const dataSpanDays =
-    points.length >= 2
-      ? Math.max(
-          1,
-          Math.round(
-            (parseDay(points[points.length - 1]!.date) - parseDay(points[0]!.date)) /
-              (24 * 60 * 60 * 1000),
-          ),
-        )
-      : 0
+    periodDelta == null ? '' : periodDelta > 0 ? 'is-up' : periodDelta < 0 ? 'is-down' : 'is-flat'
 
   function clientToSvg(clientX: number, clientY: number): { x: number; y: number } | null {
     const svg = svgRef.current
@@ -365,12 +364,8 @@ export function PriceTrendChart({
     setHoverIndex(null)
   }
 
-  const priceBadgePos = activePoint
-    ? pct(width - pad.right, yAt(activePoint.value))
-    : undefined
-  const dateBadgePos = hoverPoint
-    ? pct(xAtDate(hoverPoint.date), pad.top + innerH)
-    : undefined
+  const priceBadgePos = activePoint ? pct(width - pad.right, yAt(activePoint.value)) : undefined
+  const dateBadgePos = hoverPoint ? pct(xAtDate(hoverPoint.date), pad.top + innerH) : undefined
 
   return (
     <div className={compact ? 'price-chart is-compact' : 'price-chart'}>
@@ -550,9 +545,7 @@ export function PriceTrendChart({
                   <span
                     key={`xl-${tick.iso}`}
                     className={
-                      tick.major
-                        ? 'price-chart-axis-x-label is-major'
-                        : 'price-chart-axis-x-label'
+                      tick.major ? 'price-chart-axis-x-label is-major' : 'price-chart-axis-x-label'
                     }
                     style={{
                       ...pct(xAtDate(tick.iso), pad.top + innerH),
@@ -587,12 +580,6 @@ export function PriceTrendChart({
           </div>
 
           <div className="price-chart-legend">
-            {dataSpanDays > 0 && dataSpanDays < range * 0.8 && (
-              <span className="muted">
-                Historique marché ≈ {dataSpanDays} j (souvent depuis début 2024). Au-delà, pas de
-                cote fiable à afficher.
-              </span>
-            )}
             {hasApprox && !compact && (
               <span className="muted">
                 Secours : moyennes Cardmarket 1 / 7 / 30 j quand l’historique long est absent.

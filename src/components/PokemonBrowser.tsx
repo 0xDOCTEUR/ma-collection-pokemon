@@ -1,6 +1,8 @@
+import { TopSearch } from './TopSearch'
 import { useMemo, useState } from 'react'
 import { GENERATION_OPTIONS, pokemonOptions } from '../utils/generations'
 import { matchesSearchText } from '../utils/frenchNames'
+import { pokemonSpriteUrl } from '../utils/pokemonSprites'
 import { SearchField } from './SearchField'
 
 /**
@@ -10,16 +12,6 @@ import { SearchField } from './SearchField'
 
 interface Props {
   onOpenPokemon: (name: string) => void
-}
-
-/** Image « Pokémon HOME » de Pokémon Database, nommée d'après le nom anglais. */
-function spriteUrl(phrase: string): string {
-  const slug = phrase
-    .replace(/^farfetch d$/, 'farfetchd')
-    .replace(/^sirfetch d$/, 'sirfetchd')
-    .trim()
-    .replace(/\s+/g, '-')
-  return `https://img.pokemondb.net/sprites/home/normal/${slug}.png`
 }
 
 const lastView: { generation: number | null; query: string } = { generation: 1, query: '' }
@@ -39,7 +31,16 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
   const q = query.trim()
 
   const list = useMemo(() => {
+    // Nidoran ♀ et ♂ : deux Pokémon distincts (le « Nidoran » seul n'a pas d'image).
     const base = pokemonOptions(q ? null : generation)
+      .filter((p) => p.phrase !== 'nidoran')
+      .map((p) =>
+        p.phrase === 'nidoran f'
+          ? { ...p, label: 'Nidoran♀' }
+          : p.phrase === 'nidoran m'
+            ? { ...p, label: 'Nidoran♂' }
+            : p,
+      )
     const seen = new Set<string>()
     return base.filter((p) => {
       const key = p.label.toLowerCase()
@@ -52,23 +53,15 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
 
   return (
     <section className="series-page">
-      <header className="series-head">
-        <div>
-          <p className="eyebrow">Collection</p>
-          <h2>Pokémon</h2>
-          <p className="muted">
-            Choisis un Pokémon pour voir toutes ses cartes et ses différentes illustrations.
-          </p>
-        </div>
-      </header>
-
       <div className="series-toolbar">
-        <SearchField
-          value={query}
-          onChange={setQuery}
-          placeholder="Nom du Pokémon (Dracaufeu, Mewtwo, Pikachu…)"
-          aria-label="Chercher un Pokémon"
-        />
+        <TopSearch>
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="Rechercher un Pokémon"
+            aria-label="Chercher un Pokémon"
+          />
+        </TopSearch>
       </div>
 
       {!q ? (
@@ -102,7 +95,7 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
           >
             <span className="poke-sprite">
               <img
-                src={spriteUrl(p.phrase)}
+                src={pokemonSpriteUrl(p.phrase)}
                 alt=""
                 loading="lazy"
                 onError={(e) => {

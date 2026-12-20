@@ -2,7 +2,6 @@ import type { ReactElement, ReactNode } from 'react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { formatPrice } from '../api/pokemon'
 import type { CardStatus, CardVariant, PokemonCard } from '../types'
-import { PotentialStamp } from './PotentialStamp'
 import type { CardPotential } from '../utils/psaHunt'
 import {
   formatCount,
@@ -75,7 +74,6 @@ function TileInner({
   onSetStatus,
   onOpenDetail,
   population,
-  potential = null,
   setLabel = null,
   onOpenSet,
   listActions = null,
@@ -85,9 +83,7 @@ function TileInner({
     setImgBroken(false)
   }, [card.id, card.imageSmall])
   const overall: CardStatus =
-    normalStatus === 'owned' || (card.hasReverse && reverseStatus === 'owned')
-      ? 'owned'
-      : 'missing'
+    normalStatus === 'owned' || (card.hasReverse && reverseStatus === 'owned') ? 'owned' : 'missing'
 
   return (
     <article
@@ -145,7 +141,6 @@ function TileInner({
             ))}
           <div className="tile-meta-row">
             <p className="tile-meta">{card.rarity}</p>
-            {potential && <PotentialStamp potential={potential} inline tileOnly />}
           </div>
           <PopulationLine printings={population} />
         </div>

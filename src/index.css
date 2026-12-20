@@ -21,6 +21,17 @@
   --wanted: #4ea8de;
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
   --radius: 18px;
+
+  /* Couleurs de sens : une seule hausse, une seule baisse, partout. */
+  --up: #3dd6c6;
+  --down: #ff8a95;
+
+  /* Échelle de texte unique : titre de page, titre de bloc, texte, petit texte. */
+  --fs-page: 1.45rem;
+  --fs-block: 0.95rem;
+  --fs-body: 0.88rem;
+  --fs-small: 0.78rem;
+  --fs-tiny: 0.68rem;
 }
 
 *,

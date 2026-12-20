@@ -1,10 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="BubbleDex">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 20 300 300" width="300" height="300" role="img" aria-label="BubbleDex">
   <title>BubbleDex</title>
-  <circle cx="32" cy="32" r="30" fill="#f4f1ec"/>
-  <path d="M2 32a30 30 0 0 1 60 0" fill="#e63946"/>
-  <path d="M2 32h60" stroke="#0c1118" stroke-width="5"/>
-  <circle cx="32" cy="32" r="30" stroke="#0c1118" stroke-width="4" fill="none"/>
-  <circle cx="32" cy="32" r="11" fill="#0c1118"/>
-  <circle cx="32" cy="32" r="6.5" fill="#f4f1ec"/>
-  <circle cx="32" cy="32" r="3" fill="#0c1118"/>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c24b"/><stop offset="1" stop-color="#e63946"/></linearGradient></defs>
+  <rect x="20" y="20" width="300" height="300" rx="70" fill="url(#g)"/>
+  <path fill-rule="evenodd" fill="#0c1118" transform="translate(31 31) scale(0.82)" d="M70 40 H140 A130 130 0 0 1 140 300 H70 Z M104 40 L120 40 Q124 150 269 162 L269 177 Q124 188 120 300 L104 300 Q100 222 70 214 L70 128 Q100 120 104 40 Z"/>
 </svg>

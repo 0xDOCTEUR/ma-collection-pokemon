@@ -90,7 +90,9 @@ function money(value: number | null): string {
 function formatDay(iso: string): string {
   const [year, month, day] = iso.split('-').map(Number)
   if (!year || !month || !day) return iso
-  return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(year, month - 1, day))
+  return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(
+    new Date(year, month - 1, day),
+  )
 }
 
 function readNumber(value: string): number | null {
@@ -184,7 +186,9 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
       })
       .catch((reason: unknown) => {
         if (!cancelled) {
-          setError(reason instanceof Error ? reason.message : 'Impossible de charger les notes PSA.')
+          setError(
+            reason instanceof Error ? reason.message : 'Impossible de charger les notes PSA.',
+          )
         }
       })
     return () => {
@@ -221,7 +225,9 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
       present.add(set.series)
     }
     const known = SERIES_ORDER.filter((id) => present.has(id))
-    const extra = [...present].filter((id) => !SERIES_ORDER.includes(id)).sort((a, b) => a.localeCompare(b, 'fr'))
+    const extra = [...present]
+      .filter((id) => !SERIES_ORDER.includes(id))
+      .sort((a, b) => a.localeCompare(b, 'fr'))
     return [...known, ...extra]
   }, [data, language])
 
@@ -399,8 +405,10 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
         if (priceB == null) return -1
         return priceA - priceB || a.psa10 - b.psa10
       }
-      const scoreA = priceA != null && rawA != null ? upsideScore(a.psa10, a.total, priceA, rawA) : -1
-      const scoreB = priceB != null && rawB != null ? upsideScore(b.psa10, b.total, priceB, rawB) : -1
+      const scoreA =
+        priceA != null && rawA != null ? upsideScore(a.psa10, a.total, priceA, rawA) : -1
+      const scoreB =
+        priceB != null && rawB != null ? upsideScore(b.psa10, b.total, priceB, rawB) : -1
       return scoreB - scoreA || a.psa10 - b.psa10
     }
 
@@ -461,8 +469,12 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
 
   const frenchView = language === 'fr'
   const limitBits = [
-    !frenchView && formatTypedNumber(maxPrice) ? `note 10 jusqu’à ${formatTypedNumber(maxPrice)} €` : '',
-    !frenchView && formatTypedNumber(minRaw) ? `sans note à partir de ${formatTypedNumber(minRaw)} €` : '',
+    !frenchView && formatTypedNumber(maxPrice)
+      ? `note 10 jusqu’à ${formatTypedNumber(maxPrice)} €`
+      : '',
+    !frenchView && formatTypedNumber(minRaw)
+      ? `sans note à partir de ${formatTypedNumber(minRaw)} €`
+      : '',
     formatTypedNumber(minPsa10) ? `au moins ${formatTypedNumber(minPsa10)} notes 10` : '',
     formatTypedNumber(maxPsa10) ? `au plus ${formatTypedNumber(maxPsa10)} notes 10` : '',
     formatTypedNumber(minGraded) ? `au moins ${formatTypedNumber(minGraded)} cartes notées` : '',
@@ -554,7 +566,8 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
     })
   }
   if (generation !== 'all') {
-    const genLabel = GENERATION_OPTIONS.find((g) => String(g.id) === generation)?.label ?? generation
+    const genLabel =
+      GENERATION_OPTIONS.find((g) => String(g.id) === generation)?.label ?? generation
     activeChips.push({
       id: 'gen',
       label: `Génération : ${genLabel}`,
@@ -654,10 +667,7 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
           </label>
           <label>
             <span>Pokémon</span>
-            <select
-              value={pokemon}
-              onChange={(event) => setPokemon(event.target.value)}
-            >
+            <select value={pokemon} onChange={(event) => setPokemon(event.target.value)}>
               <option value="">Tous les Pokémon</option>
               {choices.map((option) => (
                 <option key={option.phrase} value={option.phrase}>
@@ -694,12 +704,7 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
         {activeChips.length > 0 && (
           <div className="active-filters-bar" aria-label="Filtres actifs">
             {activeChips.map((chip) => (
-              <button
-                key={chip.id}
-                type="button"
-                className="filter-tag"
-                onClick={chip.clear}
-              >
+              <button key={chip.id} type="button" className="filter-tag" onClick={chip.clear}>
                 <span>{chip.label}</span>
                 <span aria-hidden="true">×</span>
               </button>
@@ -730,9 +735,7 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
         {moreFilters && (
           <fieldset className="hunt-group">
             <legend>Filtres</legend>
-            <p className="hunt-group-help">
-              Vide une case pour enlever sa limite.
-            </p>
+            <p className="hunt-group-help">Vide une case pour enlever sa limite.</p>
             <div className="hunt-row hunt-pick">
               <label>
                 <span>Génération</span>
@@ -764,8 +767,8 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
             </div>
             {language === 'fr' && (
               <p className="hunt-group-help">
-                La version française donne le nombre de notes PSA, pas les prix marché. Pour voir les
-                côtes, choisis la version anglaise.
+                La version française donne le nombre de notes PSA, pas les prix marché. Pour voir
+                les côtes, choisis la version anglaise.
               </p>
             )}
             <div className="hunt-row hunt-limits">
@@ -851,7 +854,9 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
           <div className="hunt-actions">
             <button
               type="button"
-              className={moreFilters || advancedCount > 0 ? 'btn ghost filter-btn-active' : 'btn ghost'}
+              className={
+                moreFilters || advancedCount > 0 ? 'btn ghost filter-btn-active' : 'btn ghost'
+              }
               aria-expanded={moreFilters}
               onClick={() => setMoreFilters((open) => !open)}
             >
@@ -915,140 +920,149 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
             </div>
           ) : (
             <>
-          <div className="hunt-toolbar">
-            <div className="hunt-view" role="group" aria-label="Affichage des cartes">
-              <span>Affichage</span>
-              {VIEW_OPTIONS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={view === option.id ? 'is-on' : ''}
-                  aria-pressed={view === option.id}
-                  onClick={() => setView(option.id)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <p>
-              {view === 'list'
-                ? 'Une carte par ligne, pour lire le nom et les prix plus vite.'
-                : view === 'large'
-                  ? 'Image plus grande, pour mieux reconnaître la carte.'
-                  : 'Plusieurs cartes par ligne.'}
-            </p>
-          </div>
-          <div className={`hunt-grid is-${view}`}>
-            {visible.map((card, index) => {
-              const image = frenchImageFor(card)
-              const fallbackImage = huntFallbackImageUrl(card)
-              const label = frenchLabelFor(card)
-              const pageUrl = cardPageUrl(card.slug)
-              const psaPrice = toEur(card.psa10Usd)
-              const rawPrice = toEur(card.rawUsd)
-              const potential = cardPotential(card.psa10, card.total, psaPrice, rawPrice)
-              const species = mainSpecies(card.name)
-              const seriesChanged =
-                pokemon !== '' && (index === 0 || visible[index - 1].set.series !== card.set.series)
-              const seriesTotal = seriesChanged
-                ? matches.filter((item) => item.set.series === card.set.series).length
-                : 0
-              return (
-                <Fragment key={card.key}>
-                  {seriesChanged && (
-                    <h3 className="hunt-series">
-                      {seriesLabel(card.set.series)} · {countLabel(seriesTotal)}
-                    </h3>
-                  )}
-                  <article className="hunt-card is-openable">
+              <div className="hunt-toolbar">
+                <div className="hunt-view" role="group" aria-label="Affichage des cartes">
+                  <span>Affichage</span>
+                  {VIEW_OPTIONS.map((option) => (
                     <button
+                      key={option.id}
                       type="button"
-                      className="hunt-card-open"
-                      onClick={() => onOpenCard(card)}
-                      aria-label={`Voir les côtes de ${label}`}
+                      className={view === option.id ? 'is-on' : ''}
+                      aria-pressed={view === option.id}
+                      onClick={() => setView(option.id)}
                     >
-                      {image ? (
-                        <img
-                          src={image}
-                          alt=""
-                          loading="lazy"
-                          onError={(e) => {
-                            const img = e.currentTarget
-                            if (fallbackImage && img.dataset.fallbackTried !== '1') {
-                              img.dataset.fallbackTried = '1'
-                              img.src = fallbackImage
-                            }
-                          }}
-                        />
-                      ) : (
-                        <div className="hunt-fallback" aria-hidden="true" />
-                      )}
-                      <div className="hunt-body">
-                        <p className="tile-num">
-                          #{card.number || '—'} · {catalogSetName(card.set)}
-                          {language === 'all' ? ` · ${languageLabel(card.set.language)}` : ''}
-                        </p>
-                        <h3>{label}</h3>
-                        <p className="tile-meta">
-                          {card.rarity ? `${card.rarity} · ` : ''}
-                          {seriesLabel(card.set.series)} · {huntPrintingLabel(card.printing)}
-                        </p>
-                        {card.total > 0 ? (
-                          <p className="hunt-pop">
-                            {formatCount(card.psa10)} exemplaires notés 10
-                            <span>
-                              sur {formatCount(card.total)} cartes notées (
-                              {formatGemRate(asPrinting(card))})
-                            </span>
-                          </p>
-                        ) : (
-                          <p className="hunt-pop">Recensement PSA pas encore publié</p>
-                        )}
-                        <p className="hunt-prices">
-                          <span>
-                            <small>Côte notée 10</small>
-                            <strong>{money(psaPrice)}</strong>
-                          </span>
-                          <span>
-                            <small>Côte sans note</small>
-                            <strong>{money(rawPrice)}</strong>
-                          </span>
-                        </p>
-                        <p className={`hunt-potential is-${potential.level}`}>
-                          <strong>{potential.title}</strong>
-                          <span>{potential.reason}</span>
-                        </p>
-                      </div>
+                      {option.label}
                     </button>
-                    <div className="hunt-links">
-                      <button type="button" className="hunt-all-series" onClick={() => onOpenCard(card)}>
-                        Voir les côtes
-                      </button>
-                      <a href={pageUrl} target="_blank" rel="noreferrer">
-                        {pageUrl.includes('better-pop.com') ? 'Recensement' : 'Source'}
-                      </a>
-                      {species && species !== pokemon && (
+                  ))}
+                </div>
+                <p>
+                  {view === 'list'
+                    ? 'Une carte par ligne, pour lire le nom et les prix plus vite.'
+                    : view === 'large'
+                      ? 'Image plus grande, pour mieux reconnaître la carte.'
+                      : 'Plusieurs cartes par ligne.'}
+                </p>
+              </div>
+              <div className={`hunt-grid is-${view}`}>
+                {visible.map((card, index) => {
+                  const image = frenchImageFor(card)
+                  const fallbackImage = huntFallbackImageUrl(card)
+                  const label = frenchLabelFor(card)
+                  const pageUrl = cardPageUrl(card.slug)
+                  const psaPrice = toEur(card.psa10Usd)
+                  const rawPrice = toEur(card.rawUsd)
+                  const potential = cardPotential(card.psa10, card.total, psaPrice, rawPrice)
+                  const species = mainSpecies(card.name)
+                  const seriesChanged =
+                    pokemon !== '' &&
+                    (index === 0 || visible[index - 1].set.series !== card.set.series)
+                  const seriesTotal = seriesChanged
+                    ? matches.filter((item) => item.set.series === card.set.series).length
+                    : 0
+                  return (
+                    <Fragment key={card.key}>
+                      {seriesChanged && (
+                        <h3 className="hunt-series">
+                          {seriesLabel(card.set.series)} · {countLabel(seriesTotal)}
+                        </h3>
+                      )}
+                      <article className="hunt-card is-openable">
                         <button
                           type="button"
-                          className="hunt-all-series"
-                          onClick={() => showAllSeries(card.name)}
+                          className="hunt-card-open"
+                          onClick={() => onOpenCard(card)}
+                          aria-label={`Voir les côtes de ${label}`}
                         >
-                          Toutes les cartes de {speciesLabel(species)}
+                          {image ? (
+                            <img
+                              src={image}
+                              alt=""
+                              loading="lazy"
+                              onError={(e) => {
+                                const img = e.currentTarget
+                                if (fallbackImage && img.dataset.fallbackTried !== '1') {
+                                  img.dataset.fallbackTried = '1'
+                                  img.src = fallbackImage
+                                }
+                              }}
+                            />
+                          ) : (
+                            <div className="hunt-fallback" aria-hidden="true" />
+                          )}
+                          <div className="hunt-body">
+                            <p className="tile-num">
+                              #{card.number || '—'} · {catalogSetName(card.set)}
+                              {language === 'all' ? ` · ${languageLabel(card.set.language)}` : ''}
+                            </p>
+                            <h3>{label}</h3>
+                            <p className="tile-meta">
+                              {card.rarity ? `${card.rarity} · ` : ''}
+                              {seriesLabel(card.set.series)} · {huntPrintingLabel(card.printing)}
+                            </p>
+                            {card.total > 0 ? (
+                              <p className="hunt-pop">
+                                {formatCount(card.psa10)} exemplaires notés 10
+                                <span>
+                                  sur {formatCount(card.total)} cartes notées (
+                                  {formatGemRate(asPrinting(card))})
+                                </span>
+                              </p>
+                            ) : (
+                              <p className="hunt-pop">Recensement PSA pas encore publié</p>
+                            )}
+                            <p className="hunt-prices">
+                              <span>
+                                <small>Côte notée 10</small>
+                                <strong>{money(psaPrice)}</strong>
+                              </span>
+                              <span>
+                                <small>Côte sans note</small>
+                                <strong>{money(rawPrice)}</strong>
+                              </span>
+                            </p>
+                            <p className={`hunt-potential is-${potential.level}`}>
+                              <strong>{potential.title}</strong>
+                              <span>{potential.reason}</span>
+                            </p>
+                          </div>
                         </button>
-                      )}
-                    </div>
-                  </article>
-                </Fragment>
-              )
-            })}
-          </div>
+                        <div className="hunt-links">
+                          <button
+                            type="button"
+                            className="hunt-all-series"
+                            onClick={() => onOpenCard(card)}
+                          >
+                            Voir les côtes
+                          </button>
+                          <a href={pageUrl} target="_blank" rel="noreferrer">
+                            {pageUrl.includes('better-pop.com') ? 'Recensement' : 'Source'}
+                          </a>
+                          {species && species !== pokemon && (
+                            <button
+                              type="button"
+                              className="hunt-all-series"
+                              onClick={() => showAllSeries(card.name)}
+                            >
+                              Toutes les cartes de {speciesLabel(species)}
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    </Fragment>
+                  )
+                })}
+              </div>
             </>
           )}
         </div>
       )}
 
       {!browsingSet && shown < matches.length && (
-        <button type="button" className="btn ghost hunt-more" onClick={() => setShown((count) => count + PAGE)}>
+        <button
+          type="button"
+          className="btn ghost hunt-more"
+          onClick={() => setShown((count) => count + PAGE)}
+        >
           Afficher {Math.min(PAGE, matches.length - shown).toLocaleString('fr-FR')} cartes de plus
         </button>
       )}
