@@ -1,7 +1,7 @@
 import { SearchSlotContext, TopSearch } from './components/TopSearch'
 import { japaneseSetFrenchEquivalent } from './utils/psaHunt'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { euroValue, fetchPopulation, fetchSetCards } from './api/pokemon'
+import { euroValue, fetchPopulation, fetchSetCards, masterSetValue } from './api/pokemon'
 import { CardDetailSheet } from './components/CardDetailSheet'
 import { SeriesBrowser } from './components/SeriesBrowser'
 import { SeriesTrend } from './components/SeriesTrend'
@@ -180,6 +180,8 @@ const BUILT_SETS = new Map<
   string,
   { hunt: unknown; fr: unknown; ja: unknown; cards: PokemonCard[] }
 >()
+
+const EMPTY_CARDS: PokemonCard[] = []
 
 export default function App() {
   const [tab, setTab] = useState<AppTab>(() => readInitialTab())
@@ -450,9 +452,7 @@ export default function App() {
     }
   }, [activeSet, tcgdexJaBySet])
 
-  // Valeur de chaque série complète (master set) et sa variation sur 30 jours.
-  // Séries françaises : prix Cardmarket du jour (normales + reverses).
-  // Séries anglaises / japonaises : cotes du marché (bulles), cartes normales.
+  // Variation de prix sur 30 jours : les bulles servent seulement à ce pourcentage.
   const [bubbleRows, setBubbleRows] = useState<Array<[string, number, number | null]> | null>(null)
   useEffect(() => {
     let cancelled = false
@@ -473,41 +473,6 @@ export default function App() {
       cancelled = true
     }
   }, [])
-  const seriesValues = useMemo(() => {
-    const out: Record<string, SetValue> = {}
-    if (frPrices) {
-      for (const set of allCollectionSets) {
-        if (set.language !== 'fr') continue
-        const v = frPrices.setValues.get(FRENCH_SETS[set.id]?.tcgdexId || set.id)
-        if (v) out[set.id] = v
-      }
-    }
-    if (hunt && bubbleRows) {
-      const setOf = new Map(hunt.cards.map((c) => [c.cardId, c.set.id]))
-      const sums = new Map<string, { value: number; now: number; ref: number }>()
-      for (const [cardId, eur, ch30] of bubbleRows) {
-        const setId = setOf.get(cardId)
-        if (!setId || !(eur > 0)) continue
-        const sum = sums.get(setId) ?? { value: 0, now: 0, ref: 0 }
-        sum.value += eur
-        if (ch30 != null && ch30 > -95) {
-          sum.now += eur
-          sum.ref += eur / (1 + ch30 / 100)
-        }
-        sums.set(setId, sum)
-      }
-      for (const [setId, sum] of sums) {
-        if (out[setId]) continue
-        out[setId] = {
-          value: sum.value,
-          change30:
-            sum.ref > 0 && sum.now >= sum.value * 0.5 ? (sum.now / sum.ref - 1) * 100 : null,
-        }
-      }
-    }
-    return out
-  }, [frPrices, hunt, bubbleRows, allCollectionSets])
-
   const ownedCountBySet = useMemo(() => {
     const counts: Record<string, number> = {}
     for (const [setId, map] of Object.entries(collections)) {
@@ -678,7 +643,81 @@ export default function App() {
     return next
   }, [allCardsBySetRaw, frPrices])
 
-  const cards = activeSet ? (allCardsBySet[activeSet.id] ?? []) : []
+  const cards = activeSet ? (allCardsBySet[activeSet.id] ?? EMPTY_CARDS) : EMPTY_CARDS
+
+  // Master set de chaque tuile : même liste et même cote que le tableau
+  // (normales + reverse). Les bulles ne servent plus qu’à la variation.
+  const seriesValues = useMemo(() => {
+    const out: Record<string, SetValue> = {}
+    if (tab !== 'series') return out
+
+    const changeByHuntSet = new Map<string, number | null>()
+    if (hunt && bubbleRows) {
+      const setOf = new Map(hunt.cards.map((c) => [c.cardId, c.set.id]))
+      const sums = new Map<string, { value: number; now: number; ref: number }>()
+      for (const [cardId, eur, ch30] of bubbleRows) {
+        const setId = setOf.get(cardId)
+        if (!setId || !(eur > 0)) continue
+        const sum = sums.get(setId) ?? { value: 0, now: 0, ref: 0 }
+        sum.value += eur
+        if (ch30 != null && ch30 > -95) {
+          sum.now += eur
+          sum.ref += eur / (1 + ch30 / 100)
+        }
+        sums.set(setId, sum)
+      }
+      for (const [setId, sum] of sums) {
+        changeByHuntSet.set(
+          setId,
+          sum.ref > 0 && sum.now >= sum.value * 0.5 ? (sum.now / sum.ref - 1) * 100 : null,
+        )
+      }
+    }
+
+    for (const set of allCollectionSets) {
+      let list = allCardsBySet[set.id]
+      if (!list?.length && hunt && !set.featured) {
+        const fr = tcgdexFrBySet[set.id]
+        const ja = tcgdexJaBySet[set.id]
+        const hit = BUILT_SETS.get(set.id)
+        if (hit && hit.hunt === hunt && hit.fr === fr && hit.ja === ja) {
+          list = hit.cards
+        } else {
+          list = buildCatalogSetCards(set.id, hunt, fr, ja)
+          BUILT_SETS.set(set.id, { hunt, fr, ja, cards: list })
+        }
+        if (frPrices) {
+          const priced = PRICED_SETS.get(set.id)
+          if (priced && priced.src === list && priced.lookup === frPrices) list = priced.out
+          else {
+            const pricedOut = withFrPrices(list, frPrices)
+            PRICED_SETS.set(set.id, { src: list, lookup: frPrices, out: pricedOut })
+            list = pricedOut
+          }
+        }
+      }
+      if (!list?.length) continue
+      const value = masterSetValue(list)
+      if (!(value > 0)) continue
+      const huntId = set.huntSetId ?? set.id
+      let change30 = changeByHuntSet.get(huntId) ?? null
+      if (set.language === 'fr' && frPrices) {
+        const frChange = frPrices.setValues.get(FRENCH_SETS[set.id]?.tcgdexId || set.id)?.change30
+        if (frChange != null) change30 = frChange
+      }
+      out[set.id] = { value, change30 }
+    }
+    return out
+  }, [
+    tab,
+    hunt,
+    bubbleRows,
+    allCollectionSets,
+    allCardsBySet,
+    tcgdexFrBySet,
+    tcgdexJaBySet,
+    frPrices,
+  ])
 
   useEffect(() => {
     if (!detailCard || detailCard.tcgdexId) return
@@ -1515,7 +1554,7 @@ export default function App() {
                       <SeriesTrend
                         setId={activeSet.id}
                         language={activeSet.language}
-                        cards={allCardsBySet[activeSet.id] ?? []}
+                        cards={cards}
                       />
                     ) : null}
 

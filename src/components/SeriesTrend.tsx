@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { PokemonCard, PriceHistoryPoint, PriceRangeDays } from '../types'
-import { euroValue } from '../api/pokemon'
+import { euroValue, masterSetValue } from '../api/pokemon'
 import { buildCollectionTrendFromRarebox, loadRareboxSeriesForSlots } from '../utils/rareboxHistory'
 import { PriceTrendChart } from './PriceTrendChart'
 import { Sparkline } from './Sparkline'
 
 /**
- * Courbe de la série : somme de l'historique de prix de toutes ses cartes
+ * Courbe du master set : normales et reverse, même cote que le tableau
  * (Rarebox / TCGplayer, recalé sur les côtes en euros du site).
  */
 export function SeriesTrend({
@@ -26,17 +26,37 @@ export function SeriesTrend({
   useEffect(() => {
     let cancelled = false
     setBySlot(null)
-    const slots = cards
-      .map((card) => ({
-        id: `${setId}:${card.id}:normal`,
-        setId,
-        number: card.number,
-        variant: 'normal' as const,
-        currentEur: euroValue(card, 'normal'),
-        language,
-      }))
-      .filter((s) => s.currentEur > 0)
-    setTotal(slots.reduce((sum, s) => sum + s.currentEur, 0))
+    const slots = cards.flatMap((card) => {
+      const next: Array<{
+        id: string
+        setId: string
+        number: string
+        variant: 'normal' | 'reverse'
+        currentEur: number
+        language: string
+      }> = [
+        {
+          id: `${setId}:${card.id}:normal`,
+          setId,
+          number: card.number,
+          variant: 'normal',
+          currentEur: euroValue(card, 'normal'),
+          language,
+        },
+      ]
+      if (card.hasReverse) {
+        next.push({
+          id: `${setId}:${card.id}:reverse`,
+          setId,
+          number: card.number,
+          variant: 'reverse',
+          currentEur: euroValue(card, 'reverse'),
+          language,
+        })
+      }
+      return next
+    }).filter((s) => s.currentEur > 0)
+    setTotal(masterSetValue(cards))
     if (slots.length === 0) {
       setBySlot({})
       return
@@ -51,9 +71,7 @@ export function SeriesTrend({
     return () => {
       cancelled = true
     }
-    // Dépend du nombre de cartes, pas de la référence du tableau (évite de recharger en boucle).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setId, language, cards.length])
+  }, [setId, language, cards])
 
   if (bySlot == null)
     return <p className="muted series-trend-msg">Chargement de la courbe de la série…</p>
@@ -76,7 +94,7 @@ export function SeriesTrend({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >
-        <span className="series-trend-label">Valeur de la série</span>
+        <span className="series-trend-label">Master set</span>
         <strong>{money.format(last)}</strong>
         <span className={pct >= 0 ? 'series-trend-pct up' : 'series-trend-pct down'}>
           {pct >= 0 ? '+' : ''}
@@ -90,7 +108,7 @@ export function SeriesTrend({
           points={points}
           range={range}
           onRangeChange={setRange}
-          title="Valeur de la série (toutes les cartes)"
+          title="Master set (normales et reverse)"
           emptyLabel="Pas encore d’historique pour cette série."
           compact
         />

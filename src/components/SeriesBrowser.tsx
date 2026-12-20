@@ -293,7 +293,11 @@ export function SeriesBrowser({
                   {seriesValues[set.id] ? (
                     <span
                       className="series-value"
-                      title="Coût du master set (prix Cardmarket du jour)"
+                      title={
+                        set.language === 'fr'
+                          ? 'Coût du master set : normales et reverse, même cote que les cartes'
+                          : 'Coût du master set : normales et reverse, marché américain converti en euros'
+                      }
                     >
                       <span>Master set</span>
                       <b>{formatSeriesEuro(seriesValues[set.id]!.value)}</b>

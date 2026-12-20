@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { euroValue, formatCardmarketPrice, priceSource } from './pokemon'
+import { euroValue, formatCardmarketPrice, masterSetValue, priceSource } from './pokemon'
 import type { PokemonCard } from '../types'
 
 function card(tcgEur: number | null, cmEur: number | null): PokemonCard {
@@ -39,5 +39,29 @@ describe('côte principale', () => {
 
   it('reprend TCGplayer sans Cardmarket', () => {
     expect(euroValue(card(5, null))).toBe(5)
+  })
+})
+
+describe('master set', () => {
+  it('additionne la normale et la reverse avec la même cote que les cartes', () => {
+    const normalOnly = card(10, 12)
+    const withReverse = {
+      ...card(10, 12),
+      hasReverse: true,
+      reversePrices: { eur: 3, usd: null, source: 'tcgplayer' as const, updatedAt: null },
+      reverseCardmarketPrices: { eur: 4, usd: null, source: 'cardmarket' as const, updatedAt: null },
+    }
+    expect(masterSetValue([normalOnly])).toBe(12)
+    expect(masterSetValue([withReverse])).toBe(16)
+  })
+
+  it('écarte un Cardmarket reverse incohérent, comme sur la carte', () => {
+    const badReverse = {
+      ...card(10, 12),
+      hasReverse: true,
+      reversePrices: { eur: 80, usd: null, source: 'tcgplayer' as const, updatedAt: null },
+      reverseCardmarketPrices: { eur: 2, usd: null, source: 'cardmarket' as const, updatedAt: null },
+    }
+    expect(masterSetValue([badReverse])).toBe(92)
   })
 })

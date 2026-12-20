@@ -145,6 +145,19 @@ export function euroValue(card: PokemonCard, variant: CardVariant = 'normal'): n
   return reliableCardmarketEur(card, variant) ?? tcgEuroValue(card, variant)
 }
 
+/**
+ * Master set : toutes les cartes normales, plus chaque reverse.
+ * Même cote que le tableau (filtre Cardmarket compris).
+ */
+export function masterSetValue(cards: PokemonCard[]): number {
+  let total = 0
+  for (const card of cards) {
+    total += euroValue(card, 'normal')
+    if (card.hasReverse) total += euroValue(card, 'reverse')
+  }
+  return total
+}
+
 /** Source de la côte principale, pour l'indiquer à l'écran. */
 export function priceSource(
   card: PokemonCard,
