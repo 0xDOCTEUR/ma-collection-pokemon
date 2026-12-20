@@ -3,3 +3,24 @@
 .app:has(.series-page.is-loading) > .footer {
   visibility: hidden;
 }
+
+/* Chaque tuile garde le même emplacement pour la barre, même si elle est vide. */
+.series-page .series-meta {
+  margin-bottom: 0.35rem;
+}
+
+.series-page .series-tile .series-value {
+  margin-bottom: 0.4rem;
+}
+
+.series-page .series-progress {
+  flex: 0 0 4px;
+  height: 4px;
+  min-height: 4px;
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+.series-page .series-progress.is-empty {
+  background: transparent;
+}

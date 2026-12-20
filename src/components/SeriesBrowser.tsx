@@ -278,17 +278,6 @@ export function SeriesBrowser({
                     <span className="series-equiv">≈ {set.frEquivalent}</span>
                   ) : null}
                   <span className="series-meta">
-                    <span
-                      className={`series-lang is-${set.language === 'en' && FRENCH_SETS[set.id] ? 'fr' : set.language}`}
-                    >
-                      {set.language === 'ja'
-                        ? 'JP'
-                        : set.language === 'fr'
-                          ? 'FR'
-                          : FRENCH_SETS[set.id]
-                            ? 'FR · EN'
-                            : 'EN'}
-                    </span>
                     {owned > 0 ? (
                       <b>
                         {set.cardCount
@@ -322,11 +311,21 @@ export function SeriesBrowser({
                       ) : null}
                     </span>
                   ) : null}
-                  {owned > 0 && set.cardCount ? (
-                    <span className="series-progress" aria-hidden="true">
-                      <span style={{ width: `${Math.min(100, (owned / set.cardCount) * 100)}%` }} />
-                    </span>
-                  ) : null}
+                  <span
+                    className={
+                      owned > 0 && set.cardCount ? 'series-progress' : 'series-progress is-empty'
+                    }
+                    aria-hidden="true"
+                  >
+                    <span
+                      style={{
+                        width:
+                          owned > 0 && set.cardCount
+                            ? `${Math.min(100, (owned / set.cardCount) * 100)}%`
+                            : '0%',
+                      }}
+                    />
+                  </span>
                 </button>
               )
             })}
