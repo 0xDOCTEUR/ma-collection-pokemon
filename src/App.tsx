@@ -15,7 +15,7 @@ import { PreGradePage } from './components/PreGradePage'
 import { PokedocLogo } from './components/PokedocLogo'
 import { NavIcon } from './components/NavIcon'
 import { CloudSync } from './components/CloudSync'
-import { BackgroundMusic, MusicCredits } from './components/BackgroundMusic'
+import { BackgroundMusic } from './components/BackgroundMusic'
 import { LangProvider } from './components/LangPref'
 import { NavLinksProvider, type NavLinksApi } from './components/NavLinks'
 import { CardScan } from './components/CardScan'
@@ -1951,7 +1951,6 @@ export default function App() {
                 disponibles, sinon TCGPlayer converties en euros. Données sauvegardées dans ton
                 navigateur.
               </p>
-              <MusicCredits />
             </footer>
           </div>
         </SearchSlotContext.Provider>

@@ -70,6 +70,78 @@ export const BACKGROUND_TRACKS = [
     license: 'CC BY 3.0',
     licenseHref: 'https://creativecommons.org/licenses/by/3.0/',
   },
+  {
+    file: 'music/8-bit-sunrise.mp3',
+    title: '8-Bit Sunrise',
+    artist: 'Brylie Christopher',
+    href: 'https://freemusicarchive.org/music/Brylie_Christopher_Oxley/epicycles/8-bit-sunrise/',
+    license: 'CC BY 4.0',
+    licenseHref: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
+    file: 'music/pixel-peeker-polka-slower.mp3',
+    title: 'Pixel Peeker Polka - slower',
+    artist: 'Kevin MacLeod',
+    href: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100832',
+    license: 'CC BY 4.0',
+    licenseHref: 'https://creativecommons.org/licenses/by/4.0/',
+    credit:
+      '"Pixel Peeker Polka - slower" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0',
+  },
+  {
+    file: 'music/lost-track.mp3',
+    title: 'lostTrack',
+    artist: 'airtone, avec un extrait de mwic',
+    href: 'https://ccmixter.org/files/airtone/64772',
+    license: 'CC BY 3.0',
+    licenseHref: 'https://creativecommons.org/licenses/by/3.0/',
+  },
+  {
+    file: 'music/ark.mp3',
+    title: 'ARK',
+    artist: 'zikweb, avec un extrait de Gurdonark',
+    href: 'https://ccmixter.org/files/zikweb/70150',
+    license: 'CC BY 2.5',
+    licenseHref: 'https://creativecommons.org/licenses/by/2.5/',
+  },
+  {
+    file: 'music/jazz-lounge-end-universe.mp3',
+    title: 'Jazz Lounge at the End of the Universe (instrumental)',
+    artist: 'manylegs',
+    href: 'https://freemusicarchive.org/music/manylegs/outtakes-and-instrumentals/jazz-lounge-at-the-end-of-the-universe-instrumental/',
+    license: 'CC BY 4.0',
+    licenseHref: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
+    file: 'music/backbay-lounge.mp3',
+    title: 'Backbay Lounge',
+    artist: 'Kevin MacLeod',
+    href: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700068',
+    license: 'CC BY 4.0',
+    licenseHref: 'https://creativecommons.org/licenses/by/4.0/',
+    credit:
+      '"Backbay Lounge" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0',
+  },
+  {
+    file: 'music/carefree.mp3',
+    title: 'Carefree',
+    artist: 'Kevin MacLeod',
+    href: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400037',
+    license: 'CC BY 4.0',
+    licenseHref: 'https://creativecommons.org/licenses/by/4.0/',
+    credit:
+      '"Carefree" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0',
+  },
+  {
+    file: 'music/dreamer.mp3',
+    title: 'Dreamer',
+    artist: 'Kevin MacLeod',
+    href: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600043',
+    license: 'CC BY 4.0',
+    licenseHref: 'https://creativecommons.org/licenses/by/4.0/',
+    credit:
+      '"Dreamer" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0',
+  },
 ] as const
 
 function readSavedVolume() {
@@ -98,6 +170,7 @@ export function BackgroundMusic() {
   const [volume, setVolume] = useState(() =>
     typeof window === 'undefined' ? DEFAULT_VOLUME : readSavedVolume(),
   )
+  const [creditsOpen, setCreditsOpen] = useState(false)
 
   useEffect(() => {
     const audio = audioRef.current
@@ -113,6 +186,15 @@ export function BackgroundMusic() {
       /* ignore */
     }
   }, [volume])
+
+  useEffect(() => {
+    if (!creditsOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setCreditsOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [creditsOpen])
 
   function applyTrack(nextIndex: number, shouldPlay: boolean) {
     const audio = audioRef.current
@@ -149,8 +231,21 @@ export function BackgroundMusic() {
   }
 
   function playNext() {
-    const next = (indexRef.current + 1) % BACKGROUND_TRACKS.length
-    applyTrack(next, true)
+    skipTrack(1, true)
+  }
+
+  function skipTrack(step: number, forcePlay = false) {
+    const total = BACKGROUND_TRACKS.length
+    const next = (indexRef.current + step + total) % total
+    const audio = audioRef.current
+    const started = Boolean(audio?.getAttribute('src'))
+    // Avant le premier clic sur Lecture, on change seulement la piste affichée.
+    if (!started && !forcePlay) {
+      indexRef.current = next
+      setIndex(next)
+      return
+    }
+    applyTrack(next, forcePlay || playing)
   }
 
   const track = BACKGROUND_TRACKS[index]
@@ -165,6 +260,17 @@ export function BackgroundMusic() {
         onPause={() => setPlaying(false)}
       />
       <div className="bg-music-row">
+        <button
+          type="button"
+          className="bg-music-btn bg-music-skip"
+          onClick={() => skipTrack(-1)}
+          aria-label="Piste précédente"
+          title="Piste précédente"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M7 6v12M17 6l-8 6 8 6z" fill="currentColor" />
+          </svg>
+        </button>
         <button
           type="button"
           className="bg-music-btn"
@@ -214,6 +320,17 @@ export function BackgroundMusic() {
             </svg>
           )}
         </button>
+        <button
+          type="button"
+          className="bg-music-btn bg-music-skip"
+          onClick={() => skipTrack(1)}
+          aria-label="Piste suivante"
+          title="Piste suivante"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M17 6v12M7 6l8 6-8 6z" fill="currentColor" />
+          </svg>
+        </button>
       </div>
       <label className="bg-music-volume">
         <span className="sr-only">Volume</span>
@@ -234,44 +351,73 @@ export function BackgroundMusic() {
           aria-label="Volume de la musique"
         />
       </label>
-      <p className="bg-music-now" title={`${track.title} — ${track.artist}`}>
-        {track.title}
-      </p>
-    </div>
-  )
-}
-
-/** Crédits des pistes, à garder visibles en bas de page. */
-export function MusicCredits() {
-  return (
-    <div className="footer-credits">
-      <p className="footer-credits-title">Musique de fond</p>
-      <ul>
-        {BACKGROUND_TRACKS.map((track) => (
-          <li key={track.file}>
-            {'credit' in track && track.credit ? (
-              <>
-                {track.credit}{' '}
-                <a href={track.href} target="_blank" rel="noreferrer">
-                  fiche
-                </a>
-              </>
-            ) : (
-              <>
-                <a href={track.href} target="_blank" rel="noreferrer">
-                  {track.title}
-                </a>
-                {' — '}
-                {track.artist}
-                {' — '}
-                <a href={track.licenseHref} target="_blank" rel="noreferrer">
-                  {track.license}
-                </a>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
+      <div className="bg-music-meta">
+        <p className="bg-music-now" title={`${track.title} — ${track.artist}`}>
+          {track.title}
+        </p>
+        <button
+          type="button"
+          className="bg-music-btn bg-music-info"
+          onClick={() => setCreditsOpen(true)}
+          aria-label="Voir les crédits de la musique"
+          title="Crédits"
+        >
+          i
+        </button>
+      </div>
+      {creditsOpen ? (
+        <div
+          className="bg-music-credits-backdrop"
+          onClick={() => setCreditsOpen(false)}
+        >
+          <div
+            className="bg-music-credits"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Crédits de la musique"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="bg-music-credits-close"
+              onClick={() => setCreditsOpen(false)}
+              aria-label="Fermer les crédits"
+            >
+              ✕
+            </button>
+            <p className="bg-music-credits-title">Merci aux auteurs</p>
+            <p className="bg-music-credits-lead">
+              La musique de fond vient de pistes libres. Voici les crédits.
+            </p>
+            <ul>
+              {BACKGROUND_TRACKS.map((item) => (
+                <li key={item.file}>
+                  {'credit' in item && item.credit ? (
+                    <>
+                      {item.credit}{' '}
+                      <a href={item.href} target="_blank" rel="noreferrer">
+                        fiche
+                      </a>
+                    </>
+                  ) : (
+                    <>
+                      <a href={item.href} target="_blank" rel="noreferrer">
+                        {item.title}
+                      </a>
+                      {' — '}
+                      {item.artist}
+                      {' — '}
+                      <a href={item.licenseHref} target="_blank" rel="noreferrer">
+                        {item.license}
+                      </a>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
