@@ -8,21 +8,19 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --ink: #16130f;
-  --ink-2: #221c16;
-  --panel: rgba(36, 30, 24, 0.88);
-  --line: rgba(232, 214, 176, 0.16);
-  --text: #f4ead6;
-  --muted: #cbbda6;
-  --red: #c45a4a;
-  --red-deep: #8a3a32;
-  --gold: #d4b46a;
-  --mint: #8bac0f;
-  --wanted: #6f9a78;
-  --shadow: 0 18px 40px rgba(20, 14, 8, 0.4);
-  --radius: 12px;
-  --gb-green: #8bac0f;
-  --paper: #efe4cc;
+  --ink: #0c1118;
+  --ink-2: #141c27;
+  --panel: rgba(20, 28, 39, 0.78);
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #f4f1ec;
+  --muted: #b4becb;
+  --red: #e63946;
+  --red-deep: #9d1c28;
+  --gold: #f0c24b;
+  --mint: #3dd6c6;
+  --wanted: #4ea8de;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  --radius: 18px;
 }
 
 *,
@@ -41,37 +39,6 @@ body {
   min-height: 100vh;
   color: var(--text);
   background: var(--ink);
-}
-
-/* Grain et lignes d’écran très légers : l’ambiance rétro, sans fatiguer. */
-body::before,
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 80;
-}
-
-body::before {
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
-}
-
-body::after {
-  opacity: 0.035;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.28) 0 1px,
-    transparent 1px 3px
-  );
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body::before,
-  body::after {
-    opacity: 0.025;
-  }
 }
 
 #root {

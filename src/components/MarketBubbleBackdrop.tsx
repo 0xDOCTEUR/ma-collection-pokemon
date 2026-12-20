@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
-import { coreRgbForCardName, trendBorderRgb, trendFromBubbleRow } from '../utils/pokemonTypes'
+import { coreRgbForCardName, mixRgb, trendFromBubbleRow, trendGlowRgb } from '../utils/pokemonTypes'
 import type { PsaHuntCard, PsaHuntData } from '../utils/psaHunt'
 
 /**
  * Fond animé du marché : bulles en dérive continue.
- * Noyau = type du Pokémon. Bordure = hausse (vert) ou baisse (rouge).
+ * Noyau = type du Pokémon. Lueur = dégradé du type vers le vert (hausse) ou le rouge (baisse).
  */
 
 type BubbleRow = [string, number, number | null, number | null, number | null, number]
@@ -19,7 +19,7 @@ interface BackdropItem {
   card: PsaHuntCard
   change: number | null
   core: [number, number, number]
-  border: [number, number, number]
+  glow: [number, number, number]
 }
 
 interface Body {
@@ -75,11 +75,12 @@ export function MarketBubbleBackdrop({ hunt }: Props) {
       if (!card) continue
       if (!matchesLangPref(lang, card.set, (id) => Boolean(FRENCH_SETS[id]))) continue
       const change = trendFromBubbleRow(row)
+      const core = coreRgbForCardName(card.name)
       picked.push({
         card,
         change,
-        core: coreRgbForCardName(card.name),
-        border: trendBorderRgb(change),
+        core,
+        glow: trendGlowRgb(change, core),
         weight: Math.abs(change ?? 0) + Math.log10(eur + 10),
       })
     }
@@ -91,11 +92,11 @@ export function MarketBubbleBackdrop({ hunt }: Props) {
       const j = Math.floor(((i * 17 + 11) % (i + 1)))
       ;[mixed[i], mixed[j]] = [mixed[j]!, mixed[i]!]
     }
-    return mixed.slice(0, BUBBLE_COUNT).map(({ card, change, core, border }) => ({
+    return mixed.slice(0, BUBBLE_COUNT).map(({ card, change, core, glow }) => ({
       card,
       change,
       core,
-      border,
+      glow,
     }))
   }, [file, hunt, lang])
 
@@ -168,8 +169,8 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       for (const b of bodiesRef.current) {
         b.x += b.vx + Math.sin(frame * 0.008 + b.phase) * 0.18
         b.y += b.vy + Math.cos(frame * 0.007 + b.phase) * 0.16
-        b.x = wrap(b.x, w, b.r)
-        b.y = wrap(b.y, h, b.r)
+        b.x = wrap(b.x, w, b.r * 2.2)
+        b.y = wrap(b.y, h, b.r * 2.2)
       }
     }
 
@@ -200,28 +201,33 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
   )
 }
 
-function drawBackdropBubble(ctx: CanvasRenderingContext2D, b: Body) {
-  const [cr, cg, cb] = b.item.core
-  const [br, bg, bb] = b.item.border
+function rgba(rgb: [number, number, number], alpha: number): string {
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`
+}
 
-  const glow = ctx.createRadialGradient(b.x, b.y, b.r * 0.2, b.x, b.y, b.r * 1.35)
-  glow.addColorStop(0, `rgba(${cr},${cg},${cb},0.28)`)
-  glow.addColorStop(1, `rgba(${cr},${cg},${cb},0)`)
+function drawBackdropBubble(ctx: CanvasRenderingContext2D, b: Body) {
+  const coreRgb = b.item.core
+  const glowRgb = b.item.glow
+  const mid = mixRgb(coreRgb, glowRgb, 0.45)
+  const outer = mixRgb(coreRgb, glowRgb, 0.88)
+
+  const halo = ctx.createRadialGradient(b.x, b.y, b.r * 0.35, b.x, b.y, b.r * 2.15)
+  halo.addColorStop(0, rgba(coreRgb, 0.2))
+  halo.addColorStop(0.38, rgba(mid, 0.16))
+  halo.addColorStop(0.7, rgba(outer, 0.08))
+  halo.addColorStop(1, rgba(glowRgb, 0))
   ctx.beginPath()
-  ctx.arc(b.x, b.y, b.r * 1.35, 0, Math.PI * 2)
-  ctx.fillStyle = glow
+  ctx.arc(b.x, b.y, b.r * 2.15, 0, Math.PI * 2)
+  ctx.fillStyle = halo
   ctx.fill()
 
+  const [cr, cg, cb] = coreRgb
   const core = ctx.createRadialGradient(b.x - b.r * 0.25, b.y - b.r * 0.28, b.r * 0.1, b.x, b.y, b.r)
-  core.addColorStop(0, `rgba(${Math.min(255, cr + 40)},${Math.min(255, cg + 40)},${Math.min(255, cb + 40)},0.62)`)
-  core.addColorStop(0.7, `rgba(${cr},${cg},${cb},0.46)`)
-  core.addColorStop(1, `rgba(${cr},${cg},${cb},0.28)`)
+  core.addColorStop(0, `rgba(${Math.min(255, cr + 36)},${Math.min(255, cg + 36)},${Math.min(255, cb + 36)},0.58)`)
+  core.addColorStop(0.62, rgba(coreRgb, 0.44))
+  core.addColorStop(1, rgba(mixRgb(coreRgb, glowRgb, 0.22), 0.22))
   ctx.beginPath()
   ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2)
   ctx.fillStyle = core
   ctx.fill()
-
-  ctx.lineWidth = Math.max(2.4, b.r * 0.08)
-  ctx.strokeStyle = `rgba(${br},${bg},${bb},0.88)`
-  ctx.stroke()
 }

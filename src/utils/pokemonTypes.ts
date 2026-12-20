@@ -26,9 +26,10 @@ export const TYPE_CORE_RGB: Record<string, [number, number, number]> = {
 const TYPE_MAP = speciesTypes as Record<string, string[]>
 
 export const NEUTRAL_CORE: [number, number, number] = [168, 176, 188]
-export const TREND_UP: [number, number, number] = [74, 222, 128]
-export const TREND_DOWN: [number, number, number] = [248, 113, 113]
-export const TREND_FLAT: [number, number, number] = [186, 194, 206]
+/** Vert un peu plus profond, pour que la lueur de hausse s’éloigne du type. */
+export const TREND_UP: [number, number, number] = [34, 148, 78]
+/** Rouge de baisse, assez net pour se distinguer d’un noyau feu. */
+export const TREND_DOWN: [number, number, number] = [214, 52, 64]
 
 function speciesKey(phrase: string): string {
   return phrase.replace(/[^a-z0-9]+/gi, '').toLowerCase()
@@ -64,7 +65,24 @@ export function trendFromBubbleRow(row: Array<string | number | null>): number |
   return null
 }
 
-export function trendBorderRgb(change: number | null): [number, number, number] {
-  if (change == null || change === 0) return TREND_FLAT
+export function mixRgb(
+  from: [number, number, number],
+  to: [number, number, number],
+  t: number,
+): [number, number, number] {
+  const k = Math.min(1, Math.max(0, t))
+  return [
+    Math.round(from[0] + (to[0] - from[0]) * k),
+    Math.round(from[1] + (to[1] - from[1]) * k),
+    Math.round(from[2] + (to[2] - from[2]) * k),
+  ]
+}
+
+/** Couleur vers laquelle la lueur fond : vert en hausse, rouge en baisse, type sinon. */
+export function trendGlowRgb(
+  change: number | null,
+  core: [number, number, number],
+): [number, number, number] {
+  if (change == null || change === 0) return core
   return change > 0 ? TREND_UP : TREND_DOWN
 }

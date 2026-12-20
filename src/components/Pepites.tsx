@@ -166,8 +166,8 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
       <header className="pepites-head">
         <h2>Marché</h2>
         <p className="pepites-legend">
-          Fond animé : le centre de chaque bulle suit le type du Pokémon, le bord indique la
-          tendance (vert = hausse, rouge = baisse, gris = pas de tendance).
+          Fond animé : le centre de chaque bulle suit le type du Pokémon. La lueur fond vers le
+          vert si le prix monte, vers le rouge s’il baisse.
         </p>
         <div className="bubbles-seg pepites-modes" role="tablist" aria-label="Type de pépites">
           {MODES.map((m) => (

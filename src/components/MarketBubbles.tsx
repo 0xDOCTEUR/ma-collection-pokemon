@@ -234,8 +234,8 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
           <h2>Bulles du marché</h2>
           <p className="bubbles-sub">
             Les bulles du marché flottent en arrière-plan. Le centre prend la couleur du type du
-            Pokémon. Le bord est vert si le prix monte, rouge s’il baisse. La liste ci-dessous reste
-            cliquable pour ouvrir une fiche.
+            Pokémon. La lueur fond vers le vert si le prix monte, vers le rouge s’il baisse. La
+            liste ci-dessous reste cliquable pour ouvrir une fiche.
           </p>
         </div>
       </header>

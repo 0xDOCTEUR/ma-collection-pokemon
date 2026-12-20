@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   coreRgbForCardName,
+  mixRgb,
   primaryTypeForCardName,
-  trendBorderRgb,
+  trendGlowRgb,
   trendFromBubbleRow,
+  TREND_DOWN,
+  TREND_UP,
   TYPE_CORE_RGB,
 } from './pokemonTypes'
 
@@ -22,10 +25,15 @@ describe('pokemonTypes', () => {
     expect(trendFromBubbleRow(['a', 10, null, null, null, 8])).toBeNull()
   })
 
-  it('bordure verte en hausse, rouge en baisse, neutre sinon', () => {
-    expect(trendBorderRgb(3)).toEqual([74, 222, 128])
-    expect(trendBorderRgb(-1)).toEqual([248, 113, 113])
-    expect(trendBorderRgb(0)).toEqual([186, 194, 206])
-    expect(trendBorderRgb(null)).toEqual([186, 194, 206])
+  it('la lueur fond vers le vert en hausse, le rouge en baisse, le type sinon', () => {
+    const feu = TYPE_CORE_RGB.Feu
+    expect(trendGlowRgb(3, feu)).toEqual(TREND_UP)
+    expect(trendGlowRgb(-1, feu)).toEqual(TREND_DOWN)
+    expect(trendGlowRgb(0, feu)).toEqual(feu)
+    expect(trendGlowRgb(null, feu)).toEqual(feu)
+  })
+
+  it('mélange deux teintes sans saut', () => {
+    expect(mixRgb([0, 0, 0], [100, 50, 0], 0.5)).toEqual([50, 25, 0])
   })
 })
