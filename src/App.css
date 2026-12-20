@@ -11545,3 +11545,24 @@ main select,
     min-width: 8.5rem;
   }
 }
+
+/* Logo : lettres (du haut du « l » à la ligne de base) exactement de la hauteur de l'icône,
+   et centrées sur elle (Fredoka : hauteur des lettres = 0,72 em). */
+.pokedoc-logo .dockex-mark {
+  width: 25px;
+  height: 25px;
+}
+
+.pokedoc-logo .pokedoc-word {
+  font-size: 34.7px !important;
+  transform: translateY(-0.01em);
+}
+
+.pokedoc-logo.compact .dockex-mark {
+  width: 29px;
+  height: 29px;
+}
+
+.pokedoc-logo.compact .pokedoc-word {
+  font-size: 40.3px !important;
+}
