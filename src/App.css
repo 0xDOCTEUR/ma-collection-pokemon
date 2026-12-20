@@ -170,17 +170,6 @@ button.pokedoc-logo.is-link:focus-visible {
   box-shadow: 0 6px 16px rgba(230, 57, 70, 0.28);
 }
 
-.tab-scan:not(.active) {
-  border-color: rgba(255, 213, 106, 0.35);
-  color: var(--gold);
-}
-
-.tab-scan:not(.active):hover {
-  border-color: rgba(255, 213, 106, 0.55);
-  background: rgba(255, 213, 106, 0.08);
-  color: #ffe7a3;
-}
-
 .tab-value {
   font-size: 0.72rem;
   font-weight: 700;
@@ -7936,10 +7925,6 @@ button.rank-row {
   .tabs .tab.active {
     background: rgba(230, 57, 70, 0.16);
     color: var(--down);
-  }
-
-  .tab-scan:not(.active) {
-    border-color: transparent;
   }
 
   .nav-drop-trigger .tab-series-pill,
