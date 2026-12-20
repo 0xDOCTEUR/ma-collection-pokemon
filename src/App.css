@@ -10182,3 +10182,23 @@ button.rank-row:hover {
   background: rgba(255, 92, 108, 0.16);
   color: #ff8a95;
 }
+
+/* Liste à grader : même police et même taille pour le nom, la série et les prix. */
+.grade-row:not(.grade-head),
+.grade-row:not(.grade-head) * {
+  font-size: 0.88rem;
+}
+
+.grade-name small {
+  color: var(--muted);
+}
+
+.grade-lang {
+  font-size: 0.7rem !important;
+}
+
+@media (max-width: 720px) {
+  .grade-num::before {
+    font-size: 0.7rem !important;
+  }
+}
