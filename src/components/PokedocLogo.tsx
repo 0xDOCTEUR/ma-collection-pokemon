@@ -1,4 +1,4 @@
-import { DOCKEX_MARK_PATH, DOCKEX_MARK_VIEWBOX } from '../utils/dockexMark'
+import { DOCDEX_MARK_PATH, DOCDEX_MARK_VIEWBOX } from '../utils/dockexMark'
 interface Props {
   compact?: boolean
   className?: string
@@ -12,7 +12,7 @@ export function PokedocLogo({ compact = false, className = '', onClick }: Props)
     <>
       <svg
         className="pokedoc-ball dockex-mark"
-        viewBox={DOCKEX_MARK_VIEWBOX}
+        viewBox={DOCDEX_MARK_VIEWBOX}
         width={compact ? 24 : 30}
         height={compact ? 29 : 36}
         aria-hidden="true"
@@ -24,9 +24,9 @@ export function PokedocLogo({ compact = false, className = '', onClick }: Props)
             <stop offset="1" stopColor="#d9962b" />
           </linearGradient>
         </defs>
-        <path fillRule="evenodd" fill="url(#dockex-gold)" d={DOCKEX_MARK_PATH} />
+        <path fillRule="evenodd" fill="url(#dockex-gold)" d={DOCDEX_MARK_PATH} />
       </svg>
-      <span className="pokedoc-word">DOCKEX</span>
+      <span className="pokedoc-word">DOCDEX</span>
     </>
   )
 
