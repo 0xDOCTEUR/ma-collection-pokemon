@@ -1,4 +1,4 @@
-import { DOCDEX_ICON_HOLO, DOCDEX_MARK_PATH } from './dockexMark'
+import { DOCDEX_ICON_BG, DOCDEX_MARK_PATH } from './dockexMark'
 
 /** Dessine le logo DOCDEX (D étoilé + nom) sur un canvas. */
 export function drawPokedocLogo(
@@ -12,21 +12,18 @@ export function drawPokedocLogo(
 
   ctx.save()
 
-  // Icône : carré arrondi holographique, le D à l'étoile posé en sombre dessus (repère 300 × 300).
+  // Icône : carré arrondi bleu électrique, le D à l'étoile posé en sombre dessus (repère 300 × 300).
   const scale = ballSize / 300
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(scale, scale)
   ctx.translate(-20, -20)
-  const holo = ctx.createLinearGradient(20, 20, 320, 320)
-  DOCDEX_ICON_HOLO.forEach((c, k) => holo.addColorStop([0, 0.38, 0.7, 1][k], c))
-  ctx.fillStyle = holo
+  ctx.fillStyle = DOCDEX_ICON_BG
   ctx.beginPath()
   ctx.roundRect(20, 20, 300, 300, 70)
   ctx.fill()
-  ctx.translate(36, 0)
-  ctx.scale(0.86, 0.86)
-  ctx.translate(18, 28)
+  ctx.translate(31, 31)
+  ctx.scale(0.82, 0.82)
   ctx.fillStyle = '#0c1118'
   ctx.fill(new Path2D(DOCDEX_MARK_PATH), 'evenodd')
   ctx.restore()
