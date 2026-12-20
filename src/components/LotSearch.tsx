@@ -50,9 +50,7 @@ export function LotSearch({ cardsBySet, getStatus }: Props) {
         })
       }
     }
-    return entries.sort(
-      (a, b) => euroValue(b.card, b.variant) - euroValue(a.card, a.variant),
-    )
+    return entries.sort((a, b) => euroValue(b.card, b.variant) - euroValue(a.card, a.variant))
   }, [cards, getStatus, setId])
 
   const missingValue = useMemo(
@@ -123,10 +121,20 @@ export function LotSearch({ cardsBySet, getStatus }: Props) {
         </div>
 
         <div className="export-actions">
-          <button type="button" className="btn primary" onClick={copyNumbers} disabled={!missing.length}>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={copyNumbers}
+            disabled={!missing.length}
+          >
             {copied ? 'Numéros copiés !' : 'Copier les numéros manquants'}
           </button>
-          <button type="button" className="btn ghost" onClick={downloadMissing} disabled={!missing.length}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={downloadMissing}
+            disabled={!missing.length}
+          >
             Télécharger la liste manquante
           </button>
         </div>
@@ -139,8 +147,8 @@ export function LotSearch({ cardsBySet, getStatus }: Props) {
           <section className="panel lot-ideas">
             <h3>Recherches de lots</h3>
             <p className="muted">
-              Ouvre une recherche, regarde le prix du lot, puis compare avec le coût unitaire
-              estimé ({money(missingValue)}).
+              Ouvre une recherche, regarde le prix du lot, puis compare avec le coût unitaire estimé
+              ({money(missingValue)}).
             </p>
             <div className="idea-grid">
               {ideas.map((idea) => (
@@ -208,8 +216,8 @@ export function LotSearch({ cardsBySet, getStatus }: Props) {
               <li>Ouvre un lot sur Leboncoin / eBay / Cardmarket.</li>
               <li>Compte combien de tes manques sont dedans.</li>
               <li>
-                Si le lot coûte clairement moins que {money(missingValue)} pour une bonne partie
-                de tes manques, c’est intéressant.
+                Si le lot coûte clairement moins que {money(missingValue)} pour une bonne partie de
+                tes manques, c’est intéressant.
               </li>
             </ol>
           </section>

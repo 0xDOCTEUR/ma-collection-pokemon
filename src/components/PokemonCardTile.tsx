@@ -85,9 +85,7 @@ function TileInner({
     setImgBroken(false)
   }, [card.id, card.imageSmall])
   const overall: CardStatus =
-    normalStatus === 'owned' || (card.hasReverse && reverseStatus === 'owned')
-      ? 'owned'
-      : 'missing'
+    normalStatus === 'owned' || (card.hasReverse && reverseStatus === 'owned') ? 'owned' : 'missing'
 
   return (
     <article

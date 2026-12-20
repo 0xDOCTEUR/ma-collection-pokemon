@@ -114,10 +114,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
     () => measureCentering(draft.frontInsets, 'front'),
     [draft.frontInsets],
   )
-  const backMeasure = useMemo(
-    () => measureCentering(draft.backInsets, 'back'),
-    [draft.backInsets],
-  )
+  const backMeasure = useMemo(() => measureCentering(draft.backInsets, 'back'), [draft.backInsets])
 
   const centeringGrade = hasPhotos
     ? // Sous-note toujours calculée depuis les mesures (plus de saisie manuelle).
@@ -264,9 +261,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
         <>
           <strong className="pregrade-summary-grade">
             PSA {formatGrade(estimatedGrade)}
-            {potential != null ? (
-              <small> · pot. {formatGrade(potential)}</small>
-            ) : null}
+            {potential != null ? <small> · pot. {formatGrade(potential)}</small> : null}
           </strong>
           <ul className="pregrade-summary-subs">
             <li>
@@ -287,9 +282,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
             </li>
             <li>
               <span>Zones</span>
-              <em>
-                {uninspected > 0 ? `${uninspected} restantes` : 'OK'}
-              </em>
+              <em>{uninspected > 0 ? `${uninspected} restantes` : 'OK'}</em>
             </li>
           </ul>
         </>
@@ -534,7 +527,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
                 type="button"
                 className="btn ghost"
                 disabled={step === 0}
-                onClick={() => setStep((Math.max(0, step - 1) as PreGradeWizardStep))}
+                onClick={() => setStep(Math.max(0, step - 1) as PreGradeWizardStep)}
               >
                 Précédent
               </button>
@@ -543,7 +536,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
                   type="button"
                   className="btn primary"
                   disabled={!canNext}
-                  onClick={() => setStep((Math.min(4, step + 1) as PreGradeWizardStep))}
+                  onClick={() => setStep(Math.min(4, step + 1) as PreGradeWizardStep)}
                 >
                   Suivant
                 </button>

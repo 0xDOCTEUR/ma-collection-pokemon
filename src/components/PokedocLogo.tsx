@@ -5,7 +5,8 @@ interface Props {
 }
 
 export function PokedocLogo({ compact = false, className = '', onClick }: Props) {
-  const classes = `pokedoc-logo ${compact ? 'compact' : ''} ${onClick ? 'is-link' : ''} ${className}`.trim()
+  const classes =
+    `pokedoc-logo ${compact ? 'compact' : ''} ${onClick ? 'is-link' : ''} ${className}`.trim()
   const content = (
     <>
       <svg
@@ -29,7 +30,13 @@ export function PokedocLogo({ compact = false, className = '', onClick }: Props)
 
   if (onClick) {
     return (
-      <button type="button" className={classes} onClick={onClick} title="Retour à l’accueil" aria-label="Retour à l’accueil">
+      <button
+        type="button"
+        className={classes}
+        onClick={onClick}
+        title="Retour à l’accueil"
+        aria-label="Retour à l’accueil"
+      >
         {content}
       </button>
     )

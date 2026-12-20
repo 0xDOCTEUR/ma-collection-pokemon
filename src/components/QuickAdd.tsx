@@ -62,7 +62,9 @@ export function QuickAdd({ cards, onApply }: Props) {
       <div className="export-head">
         <div>
           <h2>Ajout rapide par numéros</h2>
-          <p className="muted">Colle une liste (ex. 1, 4, 25). Tout est sauvegardé automatiquement.</p>
+          <p className="muted">
+            Colle une liste (ex. 1, 4, 25). Tout est sauvegardé automatiquement.
+          </p>
         </div>
         <div className="quick-selects">
           <label>

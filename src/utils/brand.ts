@@ -49,7 +49,7 @@ export function drawPokedocLogo(
   const textX = x + ballSize + ballSize * 0.28
   const textY = cy + ballSize * 0.18
   ctx.fillStyle = '#f4f1ec'
-  ctx.font = `800 ${fontSize}px Syne, system-ui, sans-serif`
+  ctx.font = `800 ${fontSize}px Outfit, system-ui, sans-serif`
   ctx.textBaseline = 'alphabetic'
   ctx.fillText('POKEDOC', textX, textY)
   const textWidth = ctx.measureText('POKEDOC').width

@@ -45,9 +45,20 @@ function plainCatalogNum(value: string | number): string {
 }
 
 type BuyCard = {
+  /** Identifiant pokemontcg.io (ex. sv3pt5-199) : lien direct vers la fiche Cardmarket. */
+  id?: string
   name: string
   number: string
   printedTotal?: number
+}
+
+/**
+ * Lien direct vers la fiche produit Cardmarket, via la redirection gratuite de pokemontcg.io.
+ * Plus de recherche approximative : on tombe pile sur la bonne carte.
+ */
+function cardmarketDirectUrl(id: string | undefined): string | null {
+  if (!id || /^(en|jp)-/.test(id) || !/^[a-z0-9]+-[A-Za-z0-9]+$/.test(id)) return null
+  return `https://prices.pokemontcg.io/cardmarket/${id}`
 }
 
 /**
@@ -62,10 +73,10 @@ export function cardBuyQuery(card: BuyCard, market: Marketplace = 'cardmarket'):
     return `${card.name} ${plainCatalogNum(localRaw)}`.replace(/\s+/g, ' ').trim()
   }
   const local = padCatalogNum(localRaw)
-  const total =
-    card.printedTotal && card.printedTotal > 0 ? padCatalogNum(card.printedTotal) : null
+  const total = card.printedTotal && card.printedTotal > 0 ? padCatalogNum(card.printedTotal) : null
   const num = total ? `${local}/${total}` : local
-  return `${card.name} ${num}`.replace(/\s+/g, ' ').trim().toLowerCase()
+  // « Dracaufeu-ex » s'écrit souvent « dracaufeu ex » dans les annonces.
+  return `${card.name.replace(/-/g, ' ')} ${num}`.replace(/\s+/g, ' ').trim().toLowerCase()
 }
 
 export type BuyLink = {
@@ -78,7 +89,9 @@ export function buyLinksForCard(card: BuyCard): BuyLink[] {
   return BUY_MARKETPLACES.map((market) => ({
     id: market.id,
     label: market.label,
-    url: searchUrl(market.id, cardBuyQuery(card, market.id)),
+    url:
+      (market.id === 'cardmarket' ? cardmarketDirectUrl(card.id) : null) ??
+      searchUrl(market.id, cardBuyQuery(card, market.id)),
   }))
 }
 

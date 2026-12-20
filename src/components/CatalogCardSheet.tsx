@@ -166,25 +166,16 @@ export function CatalogCardSheet({
           <div className="card-sheet-main">
             {onSetCollectionStatus && (
               <div className="sheet-collection-bar">
-                <div>
-                  <span className="stat-label">
-                    Ma collection{collectionVariantLabel ? ` · ${collectionVariantLabel}` : ''}
-                  </span>
-                  <strong className="sheet-collection-state">
-                    {collectionStatus === 'owned' ? 'Dans ta collection' : 'Manquante'}
-                  </strong>
-                </div>
-                <div className="sheet-collection-actions">
-                  <button
-                    type="button"
-                    className={collectionStatus === 'owned' ? 'chip active-owned' : 'chip'}
-                    onClick={() =>
-                      onSetCollectionStatus(collectionStatus === 'owned' ? 'missing' : 'owned')
-                    }
-                  >
-                    {collectionStatus === 'owned' ? '✓ J’ai' : '+ J’ai'}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className={collectionStatus === 'owned' ? 'chip active-owned' : 'chip'}
+                  onClick={() =>
+                    onSetCollectionStatus(collectionStatus === 'owned' ? 'missing' : 'owned')
+                  }
+                >
+                  {collectionStatus === 'owned' ? '✓ J’ai' : '+ J’ai'}
+                  {collectionVariantLabel ? ` · ${collectionVariantLabel}` : ''}
+                </button>
               </div>
             )}
 
@@ -262,23 +253,22 @@ export function CatalogCardSheet({
             </section>
 
             <div className="buy-bar">
-              <span className="stat-label">Acheter</span>
-              <div className="buy-markets" aria-label="Sites d’achat">
-                {buyLinksForCard({
-                  name: `${card.name}${card.set.language === 'ja' ? ' japanese' : ''}`,
-                  number: card.number,
-                }).map((link) => (
-                  <a
-                    key={link.id}
-                    className="btn primary buy-market-btn"
-                    href={link.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              </div>
+              <span className="buy-label">Acheter</span>
+              {buyLinksForCard({
+                id: card.set.language === 'ja' ? undefined : card.cardId,
+                name: `${card.name}${card.set.language === 'ja' ? ' japanese' : ''}`,
+                number: card.number,
+              }).map((link) => (
+                <a
+                  key={link.id}
+                  className={`buy-pill is-${link.id}`}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {link.label} ↗
+                </a>
+              ))}
             </div>
           </div>
         </div>

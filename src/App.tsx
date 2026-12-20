@@ -1,6 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { euroValue, fetchPopulation, fetchSetCards } from './api/pokemon'
-import { BackupPanel } from './components/BackupPanel'
 import { CardDetailSheet } from './components/CardDetailSheet'
 import { SeriesBrowser } from './components/SeriesBrowser'
 import { SeriesTrend } from './components/SeriesTrend'
@@ -1197,6 +1196,7 @@ export default function App() {
               onOpenLists={() => setTab('listes')}
               onOpenEstimate={() => setTab('estimation')}
               onOpenPreGrade={() => setTab('pregrade')}
+              onOpenMarket={() => setTab('pepites')}
             />
           ) : tab === 'pepites' || tab === 'bulles' ? (
             <Pepites
@@ -1739,8 +1739,6 @@ export default function App() {
               ↑ Haut
             </button>
           )}
-
-          <BackupPanel />
 
           <footer className="footer">
             <PokedocLogo compact onClick={goHome} />

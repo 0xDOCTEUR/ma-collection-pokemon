@@ -21,10 +21,10 @@ export function BackupPanel() {
   }
 
   return (
-    <section className="panel backup-panel backup-compact">
+    <section className="backup-panel backup-in-sync">
       <div className="backup-copy">
         <strong>Sauvegarde</strong>
-        <span className="muted">Exporte ou restaure ta collection et tes listes sur un autre appareil.</span>
+        <span className="muted">Un fichier de secours de ta collection et de tes listes.</span>
       </div>
       <div className="backup-actions">
         <button type="button" className="btn ghost" onClick={downloadBackup}>

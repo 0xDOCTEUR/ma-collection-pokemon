@@ -58,16 +58,18 @@ export function GradedEditor({
     return current ? (
       <button
         type="button"
-        className="chip graded-open is-set"
+        className="slab-badge"
         onClick={() => setOpen(true)}
         title="Modifier la gradation"
       >
-        {gradedLabel(current)}
-        {current.value != null ? ` · ${current.value.toLocaleString('fr-FR')} €` : ''} · Modifier
+        <span className="slab-badge-grade">{gradedLabel(current)}</span>
+        {current.value != null ? (
+          <span className="slab-badge-value">{current.value.toLocaleString('fr-FR')} €</span>
+        ) : null}
       </button>
     ) : (
-      <button type="button" className="chip graded-open" onClick={() => setOpen(true)}>
-        + Carte gradée{variant === 'reverse' ? ' (reverse)' : ''}
+      <button type="button" className="chip graded-toggle" onClick={() => setOpen(true)}>
+        Gradée{variant === 'reverse' ? ' (reverse)' : ''} ?
       </button>
     )
   }
@@ -75,9 +77,9 @@ export function GradedEditor({
   const info = current ?? { company: 'PSA', grade: '10', value: psaPrices['10'] ?? null }
   return (
     <div className="graded-editor">
-      <span className="stat-label">Carte gradée{variant === 'reverse' ? ' (reverse)' : ''}</span>
-      <div className="graded-fields">
+      <div className="graded-row">
         <select
+          className="graded-company"
           value={info.company}
           onChange={(e) => save({ company: e.target.value })}
           aria-label="Société de gradation"
@@ -85,18 +87,6 @@ export function GradedEditor({
           {GRADING_COMPANIES.map((c) => (
             <option key={c.id} value={c.id}>
               {c.label}
-              {c.origin ? ` · ${c.origin}` : ''}
-            </option>
-          ))}
-        </select>
-        <select
-          value={info.grade}
-          onChange={(e) => save({ grade: e.target.value })}
-          aria-label="Note"
-        >
-          {GRADES.map((g) => (
-            <option key={g} value={g}>
-              Note {g}
             </option>
           ))}
         </select>
@@ -106,7 +96,7 @@ export function GradedEditor({
             min="0"
             step="0.01"
             inputMode="decimal"
-            placeholder="Valeur €"
+            placeholder="Valeur"
             value={info.value ?? ''}
             onChange={(e) => {
               const v = Number.parseFloat(e.target.value)
@@ -115,16 +105,30 @@ export function GradedEditor({
           />
           <span>€</span>
         </label>
+      </div>
+      <div className="graded-pills" role="group" aria-label="Note">
+        {GRADES.map((g) => (
+          <button
+            key={g}
+            type="button"
+            className={info.grade === g ? 'is-on' : undefined}
+            onClick={() => save({ grade: g })}
+          >
+            {g}
+          </button>
+        ))}
+      </div>
+      <div className="graded-actions">
         <button
           type="button"
-          className="chip"
+          className="chip active-owned"
           onClick={() => {
             // Valide la gradation affichée même si rien n'a été changé.
             if (!current) setGraded(key, info)
             setOpen(false)
           }}
         >
-          ✓ OK
+          ✓ Valider
         </button>
         <button
           type="button"
@@ -134,14 +138,9 @@ export function GradedEditor({
             setOpen(false)
           }}
         >
-          Pas gradée
+          {current ? 'Retirer' : 'Annuler'}
         </button>
       </div>
-      <small className="muted">
-        {info.company === 'PSA' && psaPrices[info.grade] != null
-          ? 'Valeur reprise du prix PSA de cette note (modifiable).'
-          : 'Indique la valeur estimée : elle remplace le prix sans note dans ton classeur.'}
-      </small>
     </div>
   )
 }

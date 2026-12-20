@@ -215,6 +215,15 @@ async function main() {
     }
   }
   console.log(`  ${ptcg} cartes de sous-séries prises sur pokemontcg.io`)
+  // Contrôle du lien direct Cardmarket utilisé par les boutons « Acheter ».
+  try {
+    const r = await fetch('https://prices.pokemontcg.io/cardmarket/sv3pt5-199', {
+      redirect: 'manual',
+    })
+    console.log(`  lien Cardmarket direct : ${r.status} → ${r.headers.get('location')}`)
+  } catch (error) {
+    console.log(`  lien Cardmarket direct : échec ${error?.message ?? error}`)
+  }
 
   console.log(`${rows.length} cartes avec un prix Cardmarket (${failed} échecs)`)
   // Contrôle des numéros spéciaux (Galerie de Galar, Coffre Étincelant, promos).

@@ -1,3 +1,4 @@
+import { BackupPanel } from './BackupPanel'
 import { useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
@@ -173,6 +174,8 @@ export function CloudSync() {
               {error ? <p className="cloud-sync-err">{error}</p> : null}
             </form>
           )}
+          {/* Sauvegarde manuelle : la ceinture de sécurité si la synchro écrase quelque chose. */}
+          <BackupPanel />
         </div>
       ) : null}
     </div>

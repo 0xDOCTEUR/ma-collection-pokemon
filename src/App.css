@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Syne:wght@700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Outfit:wght@600;700;800&display=swap');
 
 .app {
   position: relative;
@@ -59,7 +59,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .pokedoc-word {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: 1.15rem;
   letter-spacing: -0.04em;
@@ -430,7 +430,7 @@ button.pokedoc-logo.is-link:focus-visible {
 .estimate-hero h2,
 .estimate-table-wrap h3,
 .estimate-top h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.4rem;
 }
 
@@ -452,7 +452,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .estimate-hero-value strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.8rem, 4vw, 2.4rem);
   color: var(--gold);
 }
@@ -470,7 +470,7 @@ button.pokedoc-logo.is-link:focus-visible {
 .estimate-card strong {
   display: block;
   margin-top: 0.35rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.4rem;
 }
 
@@ -985,7 +985,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .top-list em {
   font-style: normal;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   color: var(--gold);
 }
 
@@ -1003,7 +1003,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .lot-ideas h3,
 .lot-tips h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.4rem;
   font-size: 1.15rem;
 }
@@ -1074,7 +1074,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .backup-panel h2 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.25rem;
   font-size: 1.15rem;
 }
@@ -1097,7 +1097,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .list-create h3,
 .list-editor h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.85rem;
   font-size: 1.1rem;
 }
@@ -1149,7 +1149,7 @@ button.pokedoc-logo.is-link:focus-visible {
   gap: 0.15rem;
   margin-top: 0.35rem;
   font-style: normal;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 700;
   color: var(--gold);
   font-size: 0.9rem;
@@ -1202,7 +1202,7 @@ button.pokedoc-logo.is-link:focus-visible {
 .list-price-total {
   display: block;
   margin-top: 0.2rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.45rem, 2.8vw, 2rem);
   color: var(--gold);
   letter-spacing: -0.02em;
@@ -1235,7 +1235,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .list-contents h3,
 .list-picker-title {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.75rem;
   font-size: 1.05rem;
 }
@@ -1300,7 +1300,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .list-contents-price em {
   font-style: normal;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 700;
   color: var(--gold);
   font-size: 0.92rem;
@@ -1331,7 +1331,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .list-contents-total span {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 700;
   color: var(--text);
   font-size: 0.95rem;
@@ -1344,7 +1344,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .list-contents-total strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.15rem;
   color: var(--gold);
 }
@@ -1355,7 +1355,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .list-copy-box h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.35rem;
   font-size: 1.05rem;
 }
@@ -1528,7 +1528,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .brand {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: clamp(2.6rem, 7vw, 4.8rem);
   letter-spacing: -0.04em;
@@ -1541,7 +1541,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .hero h1 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.35rem, 2.6vw, 2rem);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -1624,7 +1624,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .progress-ring strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.5rem;
   line-height: 1;
 }
@@ -1685,7 +1685,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .stats strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.45rem;
   letter-spacing: -0.02em;
 }
@@ -1705,7 +1705,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .quick h2 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.25rem;
   font-size: 1.2rem;
 }
@@ -1719,7 +1719,7 @@ button.pokedoc-logo.is-link:focus-visible {
 .export h2,
 .scan h2,
 .controls h2 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.25rem;
   font-size: 1.2rem;
 }
@@ -2167,7 +2167,7 @@ textarea:focus {
 }
 
 .card-sheet-head h2 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0.15rem 0;
   font-size: 1.45rem;
   letter-spacing: -0.02em;
@@ -2240,7 +2240,7 @@ textarea:focus {
 .card-sheet-prices strong,
 .card-sheet-avgs strong {
   display: block;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.05rem;
   margin-top: 0.2rem;
 }
@@ -2280,7 +2280,7 @@ textarea:focus {
 }
 
 .price-chart-head h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0;
   font-size: 0.95rem;
 }
@@ -2574,7 +2574,7 @@ textarea:focus {
 }
 
 .tile-price {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 700;
   color: var(--gold);
   font-size: 0.92rem;
@@ -2769,7 +2769,7 @@ textarea:focus {
 }
 
 .pop-block-head h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   margin: 0 0 0.25rem;
   font-size: 1.05rem;
 }
@@ -2858,7 +2858,7 @@ textarea:focus {
 .chip-price {
   display: grid;
   gap: 0.05rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 700;
   color: var(--gold);
   font-size: 0.68rem;
@@ -3096,7 +3096,7 @@ textarea:focus {
 
 .hunt-group legend {
   padding: 0;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.05rem;
   color: var(--text);
 }
@@ -3599,7 +3599,7 @@ textarea:focus {
 }
 
 .hunt-prices strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   color: var(--gold);
   font-size: 1.05rem;
 }
@@ -4832,7 +4832,7 @@ button.tile-set-label.is-link:hover {
 
 .home-headline {
   margin: 0 0 0.65rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: clamp(1.45rem, 3.4vw, 2.15rem);
   letter-spacing: -0.03em;
@@ -4869,7 +4869,7 @@ button.tile-set-label.is-link:hover {
 
 .home-continue-title {
   margin: 0;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: 1.2rem;
   letter-spacing: -0.02em;
@@ -4918,7 +4918,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .home-path-label {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: 1.02rem;
   letter-spacing: -0.02em;
@@ -5023,7 +5023,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-hero h1 {
   margin: 0.15rem 0 0.35rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.35rem, 3vw, 1.85rem);
   letter-spacing: -0.03em;
 }
@@ -5053,7 +5053,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-hero-grade strong {
   display: block;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.35rem;
 }
 
@@ -5075,7 +5075,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-panel-head h2 {
   margin: 0 0 0.25rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.12rem;
   letter-spacing: -0.02em;
 }
@@ -5265,7 +5265,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-crop-head h3 {
   margin: 0.1rem 0 0.25rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.15rem;
 }
 
@@ -5580,7 +5580,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-ratio-card strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.02rem;
 }
 
@@ -5713,7 +5713,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-criterion-top h3 {
   margin: 0;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1rem;
 }
 
@@ -5787,7 +5787,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-summary strong {
   display: block;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.25rem;
 }
 
@@ -5995,7 +5995,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-zone-meta > strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1rem;
 }
 
@@ -6012,7 +6012,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-report h3 {
   margin: 0;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.35rem;
 }
 
@@ -6247,7 +6247,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-summary-grade {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1.35rem;
   line-height: 1.15;
 }
@@ -6333,7 +6333,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-center-embedded-head h3 {
   margin: 0;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: 1rem;
 }
 
@@ -6409,7 +6409,7 @@ button.tile-set-label.is-link:hover {
 
   .pregrade-summary-mobile strong {
     color: var(--gold);
-    font-family: 'Syne', sans-serif;
+    font-family: 'Outfit', 'DM Sans', sans-serif;
     font-size: 0.95rem;
   }
 
@@ -6487,7 +6487,7 @@ button.tile-set-label.is-link:hover {
 
 .bubbles-head h2 {
   margin: 0 0 6px;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.5rem, 3vw, 2rem);
 }
 
@@ -7091,7 +7091,7 @@ button.tile-set-label.is-link:hover {
 
 .pepites-head h2 {
   margin: 0 0 0.3rem;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
 }
 
 .pepites-warn {
@@ -8136,7 +8136,7 @@ button.rank-row:hover {
   display: none;
   padding: 0 0.5rem;
   text-align: center;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: 0.95rem;
   line-height: 1.15;
@@ -8521,7 +8521,7 @@ button.rank-row:hover {
 }
 
 .estimate-top-value strong {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-size: clamp(1.8rem, 3vw, 2.4rem);
   line-height: 1.05;
 }
@@ -9732,4 +9732,262 @@ button.rank-row:hover {
   height: auto;
   aspect-ratio: 63 / 88;
   object-fit: contain;
+}
+
+/* ===== Fiche carte : collection, gradée, achat — en lignes discrètes ===== */
+.sheet-collection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.sheet-collection-bar > .graded-editor {
+  flex: 1 1 100%;
+}
+
+.graded-toggle {
+  border-style: dashed;
+}
+
+/* Gradée : petite étiquette façon slab */
+.slab-badge {
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid rgba(230, 57, 70, 0.75);
+  border-radius: 6px;
+  background: #f4f1ec;
+  color: #0b0f15;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.slab-badge-grade {
+  padding: 0.28rem 0.55rem;
+  border-top: 3px solid #e63946;
+  letter-spacing: 0.02em;
+}
+
+.slab-badge-value {
+  padding: 0.28rem 0.55rem;
+  background: #0b0f15;
+  color: #f0c24b;
+  font-variant-numeric: tabular-nums;
+}
+
+.graded-editor {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.6rem 0.65rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.graded-row {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.graded-company {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.graded-editor .graded-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 7.5rem;
+}
+
+.graded-editor .graded-value input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.graded-pills {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.graded-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.graded-pills button {
+  flex: 0 0 auto;
+  min-width: 2.3rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.graded-pills button.is-on {
+  border-color: #f0c24b;
+  background: #f0c24b;
+  color: #0b0f15;
+}
+
+.graded-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* Acheter : petits liens sur une ligne */
+.buy-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.buy-label {
+  margin-right: 0.15rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.buy-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.buy-pill:hover {
+  border-color: rgba(240, 194, 75, 0.6);
+  color: #f0c24b;
+}
+
+.buy-pill.is-cardmarket {
+  border-color: rgba(78, 168, 222, 0.55);
+  color: #9fd4f5;
+}
+
+/* Population : mêmes chiffres que les autres tableaux */
+.psa-block .pop-table td:nth-child(n + 2) {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Accueil : rien ne déborde, titres plus sobres ===== */
+.home,
+.home * {
+  box-sizing: border-box;
+}
+
+.home-hero-copy {
+  width: 100%;
+  min-width: 0;
+}
+
+.home-headline {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  letter-spacing: -0.015em;
+}
+
+.home-continue {
+  margin-top: 1rem;
+}
+
+.home-paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.55rem;
+}
+
+@media (max-width: 760px) {
+  .home-hero {
+    min-height: 0;
+  }
+
+  .home-hero-copy {
+    padding: 1.2rem 1.1rem 1.3rem;
+  }
+
+  .home-brand .pokedoc-word {
+    font-size: 1.6rem;
+  }
+
+  .home-brand .pokedoc-ball {
+    width: 36px;
+    height: 36px;
+  }
+
+  .home-hero-art {
+    max-width: 46vw;
+    opacity: 0.55;
+  }
+
+  .home-paths {
+    grid-template-columns: 1fr;
+    gap: 0.45rem;
+  }
+
+  .home-path {
+    padding: 0.7rem 0.85rem;
+  }
+}
+
+.backup-panel.backup-in-sync {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  padding: 0.7rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.backup-in-sync .backup-copy {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.backup-in-sync .backup-actions {
+  display: flex;
+  gap: 0.4rem;
 }

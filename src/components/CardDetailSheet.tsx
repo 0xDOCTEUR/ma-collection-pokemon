@@ -260,66 +260,50 @@ export function CardDetailSheet({
           <div className="card-sheet-main">
             {onSetStatus && (
               <div className="sheet-collection-bar">
-                <div>
-                  <span className="stat-label">Ma collection</span>
-                  <strong className="sheet-collection-state">
-                    {normalStatus === 'owned' || (card.hasReverse && reverseStatus === 'owned')
-                      ? 'Dans ta collection'
-                      : 'Manquante'}
-                  </strong>
-                </div>
-                <div className="sheet-collection-actions">
+                <button
+                  type="button"
+                  className={normalStatus === 'owned' ? 'chip active-owned' : 'chip'}
+                  onClick={() =>
+                    onSetStatus('normal', normalStatus === 'owned' ? 'missing' : 'owned')
+                  }
+                >
+                  {normalStatus === 'owned' ? '✓ J’ai' : '+ J’ai'}
+                </button>
+                {card.hasReverse && (
                   <button
                     type="button"
-                    className={normalStatus === 'owned' ? 'chip active-owned' : 'chip'}
+                    className={reverseStatus === 'owned' ? 'chip active-owned' : 'chip'}
                     onClick={() =>
-                      onSetStatus('normal', normalStatus === 'owned' ? 'missing' : 'owned')
+                      onSetStatus('reverse', reverseStatus === 'owned' ? 'missing' : 'owned')
                     }
                   >
-                    {normalStatus === 'owned' ? '✓ J’ai' : '+ J’ai'}
+                    {reverseStatus === 'owned' ? '✓ Reverse' : '+ Reverse'}
                   </button>
-                  {card.hasReverse && (
-                    <button
-                      type="button"
-                      className={reverseStatus === 'owned' ? 'chip active-owned' : 'chip'}
-                      onClick={() =>
-                        onSetStatus('reverse', reverseStatus === 'owned' ? 'missing' : 'owned')
-                      }
-                    >
-                      {reverseStatus === 'owned' ? '✓ J’ai reverse' : '+ Reverse'}
-                    </button>
-                  )}
-                  {listActions}
-                </div>
-                {(normalStatus === 'owned' || (card.hasReverse && reverseStatus === 'owned')) && (
-                  <div className="sheet-graded">
-                    {normalStatus === 'owned' ? (
-                      <GradedEditor setId={card.setId} cardId={card.id} variant="normal" />
-                    ) : null}
-                    {card.hasReverse && reverseStatus === 'owned' ? (
-                      <GradedEditor setId={card.setId} cardId={card.id} variant="reverse" />
-                    ) : null}
-                  </div>
                 )}
+                {listActions}
+                {normalStatus === 'owned' ? (
+                  <GradedEditor setId={card.setId} cardId={card.id} variant="normal" />
+                ) : null}
+                {card.hasReverse && reverseStatus === 'owned' ? (
+                  <GradedEditor setId={card.setId} cardId={card.id} variant="reverse" />
+                ) : null}
               </div>
             )}
 
             <div className="buy-bar">
-              <span className="stat-label">Acheter</span>
-              <div className="buy-markets" aria-label="Sites d’achat">
-                {buyLinks.map((link) => (
-                  <a
-                    key={link.id}
-                    className="btn primary buy-market-btn"
-                    href={link.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={cardBuyQuery(card, link.id)}
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              </div>
+              <span className="buy-label">Acheter</span>
+              {buyLinks.map((link) => (
+                <a
+                  key={link.id}
+                  className={`buy-pill is-${link.id}`}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={cardBuyQuery(card, link.id)}
+                >
+                  {link.label} ↗
+                </a>
+              ))}
             </div>
 
             {/* Évolution du prix, en haut de la fiche (avant prix conseillés et population). */}
