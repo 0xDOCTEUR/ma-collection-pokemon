@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FRENCH_SETS } from '../utils/frenchSets'
-import { frenchPsaAlias, type PsaHuntData } from '../utils/psaHunt'
+import { frenchPsaAlias, huntImageUrl, type PsaHuntData } from '../utils/psaHunt'
 
 /**
  * Marché français : uniquement des données françaises / européennes.
@@ -124,6 +124,23 @@ export function FrenchMarket({
     return out
   }, [data])
 
+  // Image de secours : celle du catalogue PSA pour la même série et le même numéro.
+  const huntImages = useMemo(() => {
+    const map = new Map<string, string>()
+    if (!hunt) return map
+    const tcgOf = new Map<string, string>()
+    for (const [id, meta] of Object.entries(FRENCH_SETS))
+      if (meta.tcgdexId) tcgOf.set(id, meta.tcgdexId)
+    for (const c of hunt.cards) {
+      const tcg = tcgOf.get(c.set.id)
+      if (!tcg) continue
+      const url = huntImageUrl(c, 'low')
+      const key = `${tcg}|${numKey(c.number)}`
+      if (url && !map.has(key)) map.set(key, url)
+    }
+    return map
+  }, [hunt])
+
   // Populations PSA françaises, rattachées par série (via la série anglaise) et numéro.
   const frPop = useMemo(() => {
     const map = new Map<string, { psa10: number; total: number }>()
@@ -159,7 +176,8 @@ export function FrenchMarket({
     for (const e of entries) {
       if (e.price < 20 || !test(e.price)) continue
       const pop = frPop.get(`${e.setId}|${numKey(e.localId)}`)
-      if (!pop || pop.total < 3) continue
+      // Au moins 10 cartes notées et au moins un PSA 10 : sinon « 0 PSA 10 » ne dit rien.
+      if (!pop || pop.total < 10 || pop.psa10 < 1) continue
       list.push({ ...e, psa10: pop.psa10, total: pop.total })
     }
     return list.sort((a, b) => a.psa10! - b.psa10! || b.price - a.price).slice(0, 60)
@@ -172,7 +190,7 @@ export function FrenchMarket({
           ? 'Cartes françaises : cote Cardmarket du jour comparée à sa moyenne sur 30 jours.'
           : view === 'fr-expensive'
             ? 'Cartes françaises les plus chères sur Cardmarket aujourd’hui.'
-            : 'Cartes françaises à 20 € ou plus avec le moins de PSA 10 (populations PSA réelles).'}
+            : 'Cartes françaises à 20 € ou plus, notées au moins 10 fois, avec le moins de PSA 10 (populations PSA réelles).'}
       </p>
 
       <div className="bubbles-controls">
@@ -230,7 +248,21 @@ export function FrenchMarket({
               onClick={() => onOpenFrenchCard?.(e.id, e.localId)}
             >
               <span className="grade-thumb">
-                {e.image ? <img src={e.image} alt="" loading="lazy" /> : null}
+                {(() => {
+                  const fallback = huntImages.get(`${e.setId}|${numKey(e.localId)}`) ?? null
+                  const src = e.image ?? fallback
+                  return src ? (
+                    <img
+                      src={src}
+                      alt=""
+                      loading="lazy"
+                      onError={(ev) => {
+                        const img = ev.currentTarget
+                        if (fallback && img.src !== fallback) img.src = fallback
+                      }}
+                    />
+                  ) : null
+                })()}
               </span>
               <span className="grade-name">
                 <strong>

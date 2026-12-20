@@ -10426,3 +10426,55 @@ input.site-search-input:focus {
   border-color: rgba(240, 194, 75, 0.55);
   box-shadow: 0 0 0 3px rgba(240, 194, 75, 0.12);
 }
+
+/* ===== Barre du haut commune à toutes les pages : Retour + recherche ===== */
+.page-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0.55rem 0;
+  background: linear-gradient(180deg, rgba(10, 14, 20, 0.96) 70%, rgba(10, 14, 20, 0));
+}
+
+.page-topbar .back-btn {
+  position: static;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.page-topbar .back-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.page-search-slot {
+  flex: 1 1 auto;
+  max-width: 44rem;
+  min-width: 0;
+}
+
+.page-search-slot:empty {
+  display: none;
+}
+
+.page-search-slot label,
+.page-search-slot .search {
+  display: block;
+  margin: 0;
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .page-topbar {
+    padding: 0.4rem 0;
+    margin-bottom: 0.7rem;
+  }
+
+  .page-topbar .back-btn {
+    padding: 0.5rem 0.7rem;
+  }
+}

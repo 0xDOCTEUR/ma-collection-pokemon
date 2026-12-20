@@ -1,3 +1,4 @@
+import { TopSearch } from './TopSearch'
 import { useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react'
 import { useNarrow } from '../hooks/useNarrow'
 import { gradedKey, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
@@ -447,11 +448,9 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
         <div className="binder-filters">
           <label className="binder-filter">
             <span className="sr-only">Rechercher</span>
-            <SearchField
-              value={query}
-              onChange={setQuery}
-              placeholder="Rechercher une carte"
-            />
+            <TopSearch>
+              <SearchField value={query} onChange={setQuery} placeholder="Rechercher une carte" />
+            </TopSearch>
           </label>
           <label className="binder-filter">
             <span className="sr-only">Série</span>

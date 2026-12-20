@@ -1,3 +1,4 @@
+import { TopSearch } from './TopSearch'
 import { useMemo, useState } from 'react'
 import { GENERATION_OPTIONS, pokemonOptions } from '../utils/generations'
 import { matchesSearchText } from '../utils/frenchNames'
@@ -72,12 +73,14 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
       </header>
 
       <div className="series-toolbar">
-        <SearchField
-          value={query}
-          onChange={setQuery}
-          placeholder="Rechercher un Pokémon"
-          aria-label="Chercher un Pokémon"
-        />
+        <TopSearch>
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="Rechercher un Pokémon"
+            aria-label="Chercher un Pokémon"
+          />
+        </TopSearch>
       </div>
 
       {!q ? (

@@ -1,3 +1,4 @@
+import { TopSearch } from './TopSearch'
 import type { SetValue } from '../utils/frPrices'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { matchesSearchText } from '../utils/frenchNames'
@@ -132,12 +133,14 @@ export function SeriesBrowser({
       </header>
 
       <div className="series-toolbar">
-        <SearchField
-          value={query}
-          onChange={setQuery}
-          placeholder="Rechercher : série ou Pokémon"
-          aria-label="Chercher une série"
-        />
+        <TopSearch>
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="Rechercher : série ou Pokémon"
+            aria-label="Chercher une série"
+          />
+        </TopSearch>
         {!q ? (
           <div className="bubbles-seg" role="group" aria-label="Langue">
             {(
