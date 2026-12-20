@@ -85,8 +85,35 @@ function toVersion(lang: LangCode, card: PsaHuntCard): LanguageVersion {
  * - japonais ↔ anglais : série japonaise équivalente et même nom anglais (le numéro diffère
  *   souvent) — si plusieurs versions portent ce nom, on garde la plus envoyée chez PSA.
  */
+type HuntLangIndex = {
+  byCardId: Map<string, PsaHuntCard>
+  bySet: Map<string, PsaHuntCard[]>
+  versions: Map<string, LanguageVersion[]>
+}
+
+let huntLangIndex: { hunt: PsaHuntData; index: HuntLangIndex } | null = null
+
+function langIndexFor(hunt: PsaHuntData): HuntLangIndex {
+  if (huntLangIndex?.hunt === hunt) return huntLangIndex.index
+  const byCardId = new Map<string, PsaHuntCard>()
+  const bySet = new Map<string, PsaHuntCard[]>()
+  for (const card of hunt.cards) {
+    if (!byCardId.has(card.cardId)) byCardId.set(card.cardId, card)
+    const list = bySet.get(card.set.id)
+    if (list) list.push(card)
+    else bySet.set(card.set.id, [card])
+  }
+  const index = { byCardId, bySet, versions: new Map<string, LanguageVersion[]>() }
+  huntLangIndex = { hunt, index }
+  return index
+}
+
 export function languageVersions(hunt: PsaHuntData, cardId: string): LanguageVersion[] {
-  const origin = hunt.cards.find((c) => c.cardId === cardId)
+  const index = langIndexFor(hunt)
+  const cached = index.versions.get(cardId)
+  if (cached) return cached
+
+  const origin = index.byCardId.get(cardId)
   if (!origin) return []
 
   // 1. Retrouver la carte anglaise de référence.
@@ -110,14 +137,17 @@ export function languageVersions(hunt: PsaHuntData, cardId: string): LanguageVer
       enName = origin.name
     }
   }
-  if (!enSetId) return [toVersion(origin.set.language as LangCode, origin)]
+  if (!enSetId) {
+    const only = [toVersion(origin.set.language as LangCode, origin)]
+    index.versions.set(cardId, only)
+    return only
+  }
 
-  const enRows = hunt.cards.filter(
-    (c) =>
-      c.set.id === enSetId &&
-      (enNumber != null
-        ? numKey(c.number) === numKey(enNumber)
-        : enName != null && nameKey(c.name) === nameKey(enName)),
+  const setRows = index.bySet.get(enSetId) ?? []
+  const enRows = setRows.filter((c) =>
+    enNumber != null
+      ? numKey(c.number) === numKey(enNumber)
+      : enName != null && nameKey(c.name) === nameKey(enName),
   )
   const en = mainRow(enRows)
   if (en) {
@@ -126,34 +156,45 @@ export function languageVersions(hunt: PsaHuntData, cardId: string): LanguageVer
   }
 
   // 2. Version française : même série équivalente, même numéro.
-  const frRows =
-    enNumber != null
-      ? hunt.cards.filter(
-          (c) =>
-            c.set.language === 'fr' &&
-            frenchPsaAlias(c.set.id) === enSetId &&
-            numKey(c.number) === numKey(enNumber!),
-        )
-      : []
+  const frRows: PsaHuntCard[] = []
+  if (enNumber != null) {
+    for (const rows of index.bySet.values()) {
+      for (const c of rows) {
+        if (
+          c.set.language === 'fr' &&
+          frenchPsaAlias(c.set.id) === enSetId &&
+          numKey(c.number) === numKey(enNumber)
+        ) {
+          frRows.push(c)
+        }
+      }
+    }
+  }
   const fr = mainRow(frRows)
 
   // 3. Version japonaise : série équivalente, même nom anglais.
   const frSetName = FRENCH_SETS[enSetId]?.name
-  const jaRows =
-    frSetName && enName
-      ? hunt.cards.filter(
-          (c) =>
-            c.set.language === 'ja' &&
-            japaneseSetFrenchEquivalent(c.set) === frSetName &&
-            nameKey(c.name) === nameKey(enName!),
-        )
-      : []
+  const jaRows: PsaHuntCard[] = []
+  if (frSetName && enName) {
+    for (const rows of index.bySet.values()) {
+      for (const c of rows) {
+        if (
+          c.set.language === 'ja' &&
+          japaneseSetFrenchEquivalent(c.set) === frSetName &&
+          nameKey(c.name) === nameKey(enName)
+        ) {
+          jaRows.push(c)
+        }
+      }
+    }
+  }
   const ja = origin.set.language === 'ja' ? origin : closestJapanese(jaRows, en)
 
   const out: LanguageVersion[] = []
   if (fr) out.push(toVersion('fr', fr))
   if (en) out.push(toVersion('en', en))
   if (ja) out.push(toVersion('ja', ja))
+  index.versions.set(cardId, out)
   return out
 }
 

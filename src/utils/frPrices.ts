@@ -68,7 +68,19 @@ export function robustPrice(row: Row): number | null {
   return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2
 }
 
-export async function loadFrPrices(): Promise<FrPriceLookup | null> {
+let frPricesPending: Promise<FrPriceLookup | null> | null = null
+
+export function loadFrPrices(): Promise<FrPriceLookup | null> {
+  if (!frPricesPending) {
+    frPricesPending = readFrPrices().then((lookup) => {
+      if (!lookup) frPricesPending = null
+      return lookup
+    })
+  }
+  return frPricesPending
+}
+
+async function readFrPrices(): Promise<FrPriceLookup | null> {
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}data/fr-prices.json`, { cache: 'no-cache' })
     if (!res.ok) return null

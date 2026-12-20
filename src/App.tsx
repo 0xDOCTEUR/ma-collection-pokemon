@@ -399,7 +399,34 @@ export default function App() {
         : next
     })
   }, [hunt, frPrices])
-  const huntSearchIndex = useMemo(() => getHuntSearchIndex(hunt, HUNT_TO_COLLECTION_SET), [hunt])
+  // L’index de recherche n’est pas utile au premier affichage : on le prépare juste après.
+  const [searchIndexHunt, setSearchIndexHunt] = useState<PsaHuntData | null>(null)
+  useEffect(() => {
+    if (!hunt) {
+      setSearchIndexHunt(null)
+      return
+    }
+    let cancelled = false
+    const run = () => {
+      if (!cancelled) setSearchIndexHunt(hunt)
+    }
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(run, { timeout: 400 })
+      return () => {
+        cancelled = true
+        window.cancelIdleCallback(idleId)
+      }
+    }
+    const timer = window.setTimeout(run, 0)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [hunt])
+  const huntSearchIndex = useMemo(
+    () => getHuntSearchIndex(searchIndexHunt, HUNT_TO_COLLECTION_SET),
+    [searchIndexHunt],
+  )
 
   const activeSet =
     isCollectionTab && selectedSetId !== 'all'
@@ -781,7 +808,11 @@ export default function App() {
     return map
   }, [hunt, activeSet, cards, populationFile])
 
-  const scanTargets = useMemo(() => buildScanTargets(cardsBySet, hunt), [cardsBySet, hunt])
+  const needsScanTargets = tab === 'scan' || tab === 'pregrade'
+  const scanTargets = useMemo(
+    () => (needsScanTargets ? buildScanTargets(cardsBySet, hunt) : []),
+    [needsScanTargets, cardsBySet, hunt],
+  )
 
   const enriched = useMemo((): EnrichedCard[] => {
     if (isAllSets) {

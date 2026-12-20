@@ -205,7 +205,11 @@ export function cardHasSpecies(name: string, phrase: string): boolean {
   return regex.test(normalizeCardName(name))
 }
 
+const MAIN_SPECIES_CACHE = new Map<string, string | null>()
+
 export function mainSpecies(name: string): string | null {
+  const cached = MAIN_SPECIES_CACHE.get(name)
+  if (cached !== undefined) return cached
   const text = normalizeCardName(name)
   SPECIES_REGEX.lastIndex = 0
   let best: string | null = null
@@ -213,7 +217,10 @@ export function mainSpecies(name: string): string | null {
     const phrase = match[0].trim()
     if (!best || phrase.length > best.length) best = phrase
   }
-  return best ? canonicalSpecies(best) : null
+  const found = best ? canonicalSpecies(best) : null
+  if (MAIN_SPECIES_CACHE.size > 80_000) MAIN_SPECIES_CACHE.clear()
+  MAIN_SPECIES_CACHE.set(name, found)
+  return found
 }
 
 export interface PokemonOption {
@@ -262,17 +269,26 @@ export function pokemonOptions(generation: number | null): PokemonOption[] {
   return all.filter((option) => allowed.has(option.phrase.replace(/ /g, '')))
 }
 
-/** Nom de carte français → anglais (pour chercher sur des sites anglais). */
+/** Nom de carte français → anglais. La table FR → EN est préparée une seule fois. */
+
+const FRENCH_TO_ENGLISH_ENTRIES: Array<readonly [string, string]> = Object.entries(FRENCH_NAMES)
+  .map(([fr, en]) => [normalizeCardName(fr), normalizeCardName(en)] as const)
+  .filter(([fr]) => fr.length > 0)
+  .sort((a, b) => b[0].length - a[0].length)
+
+const ENGLISH_NAME_CACHE = new Map<string, string>()
+
 export function englishCardName(name: string): string {
+  const cached = ENGLISH_NAME_CACHE.get(name)
+  if (cached !== undefined) return cached
   let out = ` ${normalizeCardName(name)} `
-  const entries = Object.entries(FRENCH_NAMES)
-    .map(([fr, en]) => [normalizeCardName(fr), normalizeCardName(en)] as const)
-    .filter(([fr]) => fr.length > 0)
-    .sort((a, b) => b[0].length - a[0].length)
-  for (const [fr, en] of entries) {
+  for (const [fr, en] of FRENCH_TO_ENGLISH_ENTRIES) {
     if (out.includes(` ${fr} `)) out = out.split(` ${fr} `).join(` ${en} `)
   }
-  return out.trim()
+  const result = out.trim()
+  if (ENGLISH_NAME_CACHE.size > 80_000) ENGLISH_NAME_CACHE.clear()
+  ENGLISH_NAME_CACHE.set(name, result)
+  return result
 }
 
 /** Lien vers Better Pop (populations détaillées), recherche pré-remplie. */

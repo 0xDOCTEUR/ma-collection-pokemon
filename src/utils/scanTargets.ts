@@ -84,10 +84,23 @@ function normalizeNumber(value: string): string {
   return text.toUpperCase()
 }
 
+let scanTargetsCache: {
+  cardsBySet: Record<string, PokemonCard[]>
+  hunt: PsaHuntData | null
+  targets: ScanTarget[]
+} | null = null
+
 export function buildScanTargets(
   cardsBySet: Record<string, PokemonCard[]>,
   hunt: PsaHuntData | null,
 ): ScanTarget[] {
+  if (
+    scanTargetsCache &&
+    scanTargetsCache.cardsBySet === cardsBySet &&
+    scanTargetsCache.hunt === hunt
+  ) {
+    return scanTargetsCache.targets
+  }
   const targets: ScanTarget[] = []
   const seenCollection = new Set<string>()
   const seenHunt = new Set<string>()
@@ -171,5 +184,6 @@ export function buildScanTargets(
     })
   }
 
+  scanTargetsCache = { cardsBySet, hunt, targets }
   return targets
 }

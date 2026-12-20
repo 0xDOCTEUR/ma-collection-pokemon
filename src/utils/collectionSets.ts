@@ -77,7 +77,32 @@ function toFeaturedMeta(set: SetInfo, chaseImage?: string): CollectionSetInfo {
   }
 }
 
+let huntRowsBySet: { hunt: PsaHuntData; rows: Map<string, PsaHuntCard[]> } | null = null
+
+/** Cartes du catalogue rangées par série : évite de relire toute la liste pour chaque série. */
+function rowsForHuntSet(hunt: PsaHuntData, setId: string): PsaHuntCard[] {
+  if (!huntRowsBySet || huntRowsBySet.hunt !== hunt) {
+    const rows = new Map<string, PsaHuntCard[]>()
+    for (const card of hunt.cards) {
+      const list = rows.get(card.set.id)
+      if (list) list.push(card)
+      else rows.set(card.set.id, [card])
+    }
+    huntRowsBySet = { hunt, rows }
+  }
+  return huntRowsBySet.rows.get(setId) ?? []
+}
+
+let collectionSetsCache: { hunt: PsaHuntData | null; sets: CollectionSetInfo[] } | null = null
+
 export function buildAllCollectionSets(hunt: PsaHuntData | null): CollectionSetInfo[] {
+  if (collectionSetsCache && collectionSetsCache.hunt === hunt) return collectionSetsCache.sets
+  const sets = buildAllCollectionSetsUncached(hunt)
+  collectionSetsCache = { hunt, sets }
+  return sets
+}
+
+function buildAllCollectionSetsUncached(hunt: PsaHuntData | null): CollectionSetInfo[] {
   if (!hunt) return SETS.map((set) => toFeaturedMeta(set))
 
   // Compte les cartes uniques + trouve la carte la plus représentative par série (chase).
@@ -197,8 +222,7 @@ export function buildCatalogSetCards(
   japaneseCards?: Map<string, TcgdexJapaneseCardInfo> | null,
 ): PokemonCard[] {
   const byCardId = new Map<string, PsaHuntCard[]>()
-  for (const row of hunt.cards) {
-    if (row.set.id !== setId) continue
+  for (const row of rowsForHuntSet(hunt, setId)) {
     const list = byCardId.get(row.cardId) ?? []
     list.push(row)
     byCardId.set(row.cardId, list)
@@ -267,8 +291,7 @@ export function buildCatalogSetCards(
 /** Construit un fichier `PopulationFile` à la volée pour n’importe quelle série du catalogue. */
 export function buildCatalogSetPopulation(setId: string, hunt: PsaHuntData): PopulationFile {
   const cards: PopulationFile['cards'] = {}
-  for (const row of hunt.cards) {
-    if (row.set.id !== setId) continue
+  for (const row of rowsForHuntSet(hunt, setId)) {
     const entry = cards[row.cardId] ?? {
       printings: [] as PsaPrinting[],
     }

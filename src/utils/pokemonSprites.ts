@@ -14,18 +14,23 @@ export function pokemonSpriteUrl(phrase: string): string {
   return `https://img.pokemondb.net/sprites/home/normal/${slug}.png`
 }
 
+const SPECIES_BY_CARD_NAME = new Map<string, string | null>()
+
 /** Espèce reconnue sur une carte. Nidoran ♀ / ♂ gardent leur forme, car ♀ et ♂ disparaissent sinon. */
 export function pokemonSpeciesForCardName(name: string): string | null {
+  if (SPECIES_BY_CARD_NAME.has(name)) return SPECIES_BY_CARD_NAME.get(name) ?? null
   const species = mainSpecies(name) ?? mainSpecies(englishCardName(name))
-  if (!species) return null
-  if (species !== 'nidoran') return species
-  if (name.includes('♀') || /nidoran\s*f\b/i.test(name) || /\b(female|femelle)\b/i.test(name)) {
-    return 'nidoran f'
+  let found: string | null = species
+  if (species === 'nidoran') {
+    if (name.includes('♀') || /nidoran\s*f\b/i.test(name) || /\b(female|femelle)\b/i.test(name)) {
+      found = 'nidoran f'
+    } else if (name.includes('♂') || /nidoran\s*m\b/i.test(name) || /\b(male|mâle)\b/i.test(name)) {
+      found = 'nidoran m'
+    }
   }
-  if (name.includes('♂') || /nidoran\s*m\b/i.test(name) || /\b(male|mâle)\b/i.test(name)) {
-    return 'nidoran m'
-  }
-  return 'nidoran'
+  if (SPECIES_BY_CARD_NAME.size > 80_000) SPECIES_BY_CARD_NAME.clear()
+  SPECIES_BY_CARD_NAME.set(name, found)
+  return found
 }
 
 /** URL du logo pour une carte. `null` si ce n'est pas un Pokémon reconnu, ou Nidoran sans sexe. */

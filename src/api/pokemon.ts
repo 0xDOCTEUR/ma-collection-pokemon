@@ -13,13 +13,25 @@ function numOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
+const setCardsPending = new Map<string, Promise<PokemonCard[]>>()
+const populationPending = new Map<string, Promise<PopulationFile>>()
+
 export async function fetchSetCards(set: SetInfo): Promise<PokemonCard[]> {
-  const url = `${set.dataUrl}${set.dataUrl.includes('?') ? '&' : '?'}v=${DATA_VERSION}`
-  const response = await fetch(url, { cache: 'no-cache' })
-  if (!response.ok) {
-    throw new Error(`Impossible de charger ${set.name} (code ${response.status})`)
-  }
-  return (await response.json()) as PokemonCard[]
+  const cached = setCardsPending.get(set.id)
+  if (cached) return cached
+  const pending = (async () => {
+    const url = `${set.dataUrl}${set.dataUrl.includes('?') ? '&' : '?'}v=${DATA_VERSION}`
+    const response = await fetch(url, { cache: 'no-cache' })
+    if (!response.ok) {
+      throw new Error(`Impossible de charger ${set.name} (code ${response.status})`)
+    }
+    return (await response.json()) as PokemonCard[]
+  })()
+  setCardsPending.set(set.id, pending)
+  pending.catch(() => {
+    setCardsPending.delete(set.id)
+  })
+  return pending
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
@@ -32,6 +44,17 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 export async function fetchPopulation(set: SetInfo): Promise<PopulationFile> {
+  const cached = populationPending.get(set.id)
+  if (cached) return cached
+  const pending = loadPopulation(set)
+  populationPending.set(set.id, pending)
+  pending.catch(() => {
+    populationPending.delete(set.id)
+  })
+  return pending
+}
+
+async function loadPopulation(set: SetInfo): Promise<PopulationFile> {
   let file: PopulationFile
   try {
     file = await fetchJson<PopulationFile>(set.populationUrl)
