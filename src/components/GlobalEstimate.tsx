@@ -6,7 +6,7 @@ import { Sparkline } from './Sparkline'
 import { SeriesLink } from './NavLinks'
 import { SearchField } from './SearchField'
 import { createPortal } from 'react-dom'
-import { euroValue, fetchCardmarketLive, formatPrice, priceSource } from '../api/pokemon'
+import { euroValue, fetchCardmarketLive, formatPrice } from '../api/pokemon'
 import { SETS } from '../sets'
 import { PRICE_RANGE_OPTIONS } from '../types'
 import { periodLabelFromDates } from '../utils/pricePeriod'
@@ -423,16 +423,6 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
                   </strong>
                   <em>
                     {formatPrice(slot.card, slot.variant)}
-                    {/* Pas de cote Cardmarket pour cette carte : on le signale au lieu de le cacher. */}
-                    {priceSource(slot.card, slot.variant) === 'tcgplayer' ? (
-                      <small
-                        className="price-src-tcg"
-                        title="Prix TCGplayer (pas de cote Cardmarket)"
-                      >
-                        {' '}
-                        TCG
-                      </small>
-                    ) : null}
                   </em>
                 </span>
               </button>

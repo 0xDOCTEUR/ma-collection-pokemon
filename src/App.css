@@ -9854,13 +9854,6 @@ button.rank-row {
   white-space: nowrap;
 }
 
-.price-src-tcg {
-  font-size: 0.6rem;
-  font-weight: 800;
-  color: var(--down);
-  letter-spacing: 0.03em;
-}
-
 /* Image de la fiche : jamais étirée (les attributs width/height ne fixent que les proportions). */
 .card-sheet-art {
   height: auto;
