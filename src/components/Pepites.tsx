@@ -1,6 +1,5 @@
 import type { FrPriceLookup } from '../utils/frPrices'
 import { useEffect, useMemo, useState } from 'react'
-import { MarketBubbleBackdrop } from './MarketBubbleBackdrop'
 import { MarketBubbles } from './MarketBubbles'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
@@ -164,7 +163,6 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
 
   return (
     <section className="pepites-page">
-      <MarketBubbleBackdrop hunt={hunt} />
       <header className="pepites-head">
         <p className="pepites-legend">
           Fond animé : le logo du Pokémon est sur la bulle, le pourcentage est écrit à côté. Le

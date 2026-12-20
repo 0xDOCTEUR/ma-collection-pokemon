@@ -12,7 +12,7 @@ import {
 import type { PsaHuntCard, PsaHuntData } from '../utils/psaHunt'
 
 /**
- * Fond animé du marché : bulles en dérive continue.
+ * Fond animé de toute l'application : bulles en dérive continue.
  * Seulement les cartes Pokémon. Noyau = type. Logo = même image que l'onglet Pokémon.
  * Lueur = dégradé du type vers le vert (hausse) ou le rouge (baisse).
  * Pourcentage écrit à l'extérieur de la bulle.
@@ -52,6 +52,47 @@ interface ImageSlot {
 
 const BUBBLE_COUNT = 36
 const MIN_ACTIVITY = 3
+const KEEP_OUT_PAD = 22
+const KEEP_OUT_SELECTOR = [
+  '.site-top',
+  '.page-topbar',
+  '.page-title',
+  '.page-lead',
+  '.series-toolbar',
+  '.series-blocs',
+  '.series-head',
+  '.bubbles-controls',
+  '.bubbles-seg',
+  '.binder-switch',
+  '.binder-filters',
+  '.binder-cards-head',
+  '.pepites-head',
+  '.pepites-legend',
+  '.pepites-warn',
+  'h1',
+  'h2',
+  'h3',
+  '.poke-name',
+  '.series-name',
+  '.series-meta',
+  '.tile-name',
+  '.tile-num',
+  '.grade-name',
+  '.grade-num',
+  '.rank-row',
+  '.binder-slot-meta',
+  '.estimate-set-name',
+  '.home-headline',
+  '.home-lead',
+  '.home-path-label',
+  '.tab-label',
+  '.poke-tile',
+  '.series-tile',
+  '.tile',
+  '.pepite',
+  '.grade-row',
+  '.footer',
+].join(',')
 
 interface Props {
   hunt: PsaHuntData | null
@@ -127,6 +168,111 @@ export function MarketBubbleBackdrop({ hunt }: Props) {
   return <BubbleDrift items={items} />
 }
 
+interface KeepOut {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+function bubbleReach(r: number): number {
+  return r * 2.15 + 16
+}
+
+function collectKeepOut(): KeepOut[] {
+  const out: KeepOut[] = []
+  const nodes = document.querySelectorAll(KEEP_OUT_SELECTOR)
+  for (const node of nodes) {
+    const box = node.getBoundingClientRect()
+    if (box.width < 2 || box.height < 2) continue
+    if (box.bottom < -40 || box.top > window.innerHeight + 40) continue
+    if (box.right < -40 || box.left > window.innerWidth + 40) continue
+    out.push({
+      left: box.left - KEEP_OUT_PAD,
+      top: box.top - KEEP_OUT_PAD,
+      right: box.right + KEEP_OUT_PAD,
+      bottom: box.bottom + KEEP_OUT_PAD,
+    })
+  }
+  return out
+}
+
+function hitsKeepOut(x: number, y: number, r: number, zones: KeepOut[]): boolean {
+  const reach = bubbleReach(r)
+  for (const z of zones) {
+    const cx = Math.max(z.left, Math.min(x, z.right))
+    const cy = Math.max(z.top, Math.min(y, z.bottom))
+    const dx = x - cx
+    const dy = y - cy
+    if (dx * dx + dy * dy < reach * reach) return true
+  }
+  return false
+}
+
+function pushAwayFromKeepOut(b: Body, zones: KeepOut[]) {
+  const reach = bubbleReach(b.r)
+  for (const z of zones) {
+    const inside = b.x >= z.left && b.x <= z.right && b.y >= z.top && b.y <= z.bottom
+    if (inside) {
+      const distL = b.x - z.left
+      const distR = z.right - b.x
+      const distT = b.y - z.top
+      const distB = z.bottom - b.y
+      const nearest = Math.min(distL, distR, distT, distB)
+      if (nearest === distL) {
+        b.x = z.left - reach
+        b.vx = -Math.abs(b.vx) - 0.04
+      } else if (nearest === distR) {
+        b.x = z.right + reach
+        b.vx = Math.abs(b.vx) + 0.04
+      } else if (nearest === distT) {
+        b.y = z.top - reach
+        b.vy = -Math.abs(b.vy) - 0.04
+      } else {
+        b.y = z.bottom + reach
+        b.vy = Math.abs(b.vy) + 0.04
+      }
+      continue
+    }
+    const cx = Math.max(z.left, Math.min(b.x, z.right))
+    const cy = Math.max(z.top, Math.min(b.y, z.bottom))
+    const dx = b.x - cx
+    const dy = b.y - cy
+    const dist = Math.hypot(dx, dy)
+    if (dist > 0.001 && dist < reach) {
+      const push = (reach - dist) * 0.55
+      b.x += (dx / dist) * push
+      b.y += (dy / dist) * push
+      b.vx += (dx / dist) * 0.03
+      b.vy += (dy / dist) * 0.03
+    }
+  }
+  const speed = Math.hypot(b.vx, b.vy)
+  if (speed > 0.42) {
+    b.vx *= 0.42 / speed
+    b.vy *= 0.42 / speed
+  }
+}
+
+function placeAway(
+  i: number,
+  w: number,
+  h: number,
+  r: number,
+  zones: KeepOut[],
+): { x: number; y: number } {
+  for (let attempt = 0; attempt < 28; attempt += 1) {
+    const x = w * (0.06 + ((i * 37 + attempt * 17) % 88) / 100)
+    const y = h * (0.08 + ((i * 53 + attempt * 29) % 84) / 100)
+    if (!hitsKeepOut(x, y, r, zones)) return { x, y }
+  }
+  const gutter = Math.max(36, Math.min(90, w * 0.07))
+  return {
+    x: i % 2 === 0 ? gutter : w - gutter,
+    y: h * (0.12 + ((i * 11) % 76) / 100),
+  }
+}
+
 function startImageLoad(slot: ImageSlot) {
   const url = slot.urls[slot.index]
   if (!url) {
@@ -182,15 +328,17 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       if (!w || !h) return
       const previous = new Map(bodiesRef.current.map((b) => [b.item.card.cardId, b]))
       const minSide = Math.min(w, h)
+      const zones = collectKeepOut()
       bodiesRef.current = items.map((item, i) => {
         const old = previous.get(item.card.cardId)
         const r = Math.max(18, Math.min(minSide * 0.09, 28 + (i % 7) * 6 + Math.abs(item.change ?? 0) * 0.25))
         const angle = (i / items.length) * Math.PI * 2
+        const placed = old && !hitsKeepOut(old.x, old.y, r, zones) ? old : placeAway(i, w, h, r, zones)
         return {
           item,
           r,
-          x: old ? old.x : w * (0.12 + ((i * 37) % 76) / 100),
-          y: old ? old.y : h * (0.14 + ((i * 53) % 72) / 100),
+          x: placed.x,
+          y: placed.y,
           vx: old?.vx ?? Math.cos(angle) * (0.12 + (i % 5) * 0.03),
           vy: old?.vy ?? Math.sin(angle) * (0.1 + (i % 4) * 0.03),
           phase: old?.phase ?? i * 0.7,
@@ -217,29 +365,35 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       return value
     }
 
-    const step = () => {
+    const step = (zones: KeepOut[]) => {
       if (reduceMotion) return
       const { w, h } = sizeRef.current
       for (const b of bodiesRef.current) {
         b.x += b.vx + Math.sin(frame * 0.008 + b.phase) * 0.18
         b.y += b.vy + Math.cos(frame * 0.007 + b.phase) * 0.16
+        pushAwayFromKeepOut(b, zones)
         b.x = wrap(b.x, w, b.r * 2.2)
         b.y = wrap(b.y, h, b.r * 2.2)
+        pushAwayFromKeepOut(b, zones)
       }
     }
 
-    const draw = () => {
+    const draw = (zones: KeepOut[]) => {
       const { w, h } = sizeRef.current
       const dpr = canvas.width / Math.max(1, w)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
-      for (const b of bodiesRef.current) drawBackdropBubble(ctx, b, imagesRef.current)
+      for (const b of bodiesRef.current) {
+        if (hitsKeepOut(b.x, b.y, b.r, zones)) continue
+        drawBackdropBubble(ctx, b, imagesRef.current)
+      }
     }
 
     const loop = () => {
       frame += 1
-      step()
-      draw()
+      const zones = collectKeepOut()
+      step(zones)
+      draw(zones)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)

@@ -20,6 +20,7 @@ import { NavLinksProvider, type NavLinksApi } from './components/NavLinks'
 import { CardScan } from './components/CardScan'
 import { CatalogCardSheet } from './components/CatalogCardSheet'
 import { Pepites } from './components/Pepites'
+import { MarketBubbleBackdrop } from './components/MarketBubbleBackdrop'
 import { AddToListMenu } from './components/AddToListMenu'
 import { PokemonCardTile } from './components/PokemonCardTile'
 import { SearchField } from './components/SearchField'
@@ -1187,6 +1188,7 @@ export default function App() {
                 />
               ) : null}
             </div>
+            <MarketBubbleBackdrop hunt={hunt} />
 
             <header className={navCollapsed ? 'site-top is-collapsed' : 'site-top'}>
               <div className="site-top-head">

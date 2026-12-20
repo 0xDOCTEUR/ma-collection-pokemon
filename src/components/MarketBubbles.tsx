@@ -7,7 +7,7 @@ import { catalogSetName, type PsaHuntCard, type PsaHuntData } from '../utils/psa
 
 /**
  * Onglet Bulles du marché : filtres et listes. Les bulles elles-mêmes
- * flottent en arrière-plan (MarketBubbleBackdrop).
+ * flottent en arrière-plan de toute l'application (MarketBubbleBackdrop).
  * Données : public/data/bubbles.json, recalculé chaque jour (scripts/build-bubbles.mjs).
  */
 
