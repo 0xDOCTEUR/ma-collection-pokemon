@@ -1,0 +1,5 @@
+/* Pendant le chargement, la page Séries est trop courte : le pied de page
+   remonterait dans l’écran. On le cache jusqu’à l’affichage de la grille. */
+.app:has(.series-page.is-loading) > .footer {
+  visibility: hidden;
+}

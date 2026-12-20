@@ -1,3 +1,4 @@
+import './SeriesBrowser.css'
 import { TopSearch } from './TopSearch'
 import type { SetValue } from '../utils/frPrices'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
@@ -140,7 +141,7 @@ export function SeriesBrowser({
 
   if (!catalogReady || !logosReady) {
     return (
-      <section className="series-page">
+      <section className="series-page is-loading">
         <p className="state-msg">Chargement des séries…</p>
       </section>
     )
