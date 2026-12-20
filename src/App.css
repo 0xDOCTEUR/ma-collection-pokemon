@@ -11605,3 +11605,59 @@ main select,
     order: 0;
   }
 }
+
+/* ===== Barre de recherche : qu'on voie tout de suite que c'est un champ où taper ===== */
+input.site-search-input {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23f4f1ec' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+      no-repeat 0.95rem center,
+    rgba(255, 255, 255, 0.06) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+  padding-left: 2.75rem !important;
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+input.site-search-input::placeholder {
+  color: rgba(244, 241, 236, 0.62);
+}
+
+input.site-search-input:hover {
+  border-color: rgba(255, 255, 255, 0.38) !important;
+}
+
+input.site-search-input:focus {
+  outline: none;
+  border-color: var(--gold) !important;
+  box-shadow:
+    0 0 0 3px rgba(240, 194, 75, 0.22),
+    inset 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Le texte d'exemple est pâle et finit par « … » : on comprend que le champ est vide, prêt à recevoir du texte. */
+input.site-search-input::placeholder {
+  color: rgba(244, 241, 236, 0.38);
+  font-style: italic;
+}
+
+/* Bouton Retour : rond, même contour que la recherche, flèche dessinée bien centrée. */
+.page-topbar .back-btn {
+  display: inline-grid !important;
+  place-items: center;
+  gap: 0 !important;
+  color: var(--text) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.24) !important;
+}
+
+.page-topbar .back-btn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.4) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.page-topbar .back-btn-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+}

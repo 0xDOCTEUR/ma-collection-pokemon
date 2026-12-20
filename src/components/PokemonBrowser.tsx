@@ -58,7 +58,7 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
           <SearchField
             value={query}
             onChange={setQuery}
-            placeholder="Rechercher un Pokémon"
+            placeholder="Nom d’un Pokémon…"
             aria-label="Chercher un Pokémon"
           />
         </TopSearch>

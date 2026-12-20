@@ -455,7 +455,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
           <label className="binder-filter">
             <span className="sr-only">Rechercher</span>
             <TopSearch>
-              <SearchField value={query} onChange={setQuery} placeholder="Rechercher une carte" />
+              <SearchField value={query} onChange={setQuery} placeholder="Nom ou numéro d’une carte…" />
             </TopSearch>
           </label>
           <label className="binder-filter">

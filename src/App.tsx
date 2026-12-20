@@ -181,7 +181,6 @@ const BUILT_SETS = new Map<
   { hunt: unknown; fr: unknown; ja: unknown; cards: PokemonCard[] }
 >()
 
-
 export default function App() {
   const [tab, setTab] = useState<AppTab>(() => readInitialTab())
   const [navCollapsed, setNavCollapsed] = useState(() => {
@@ -1314,7 +1313,21 @@ export default function App() {
                   aria-label="Retour"
                   title="Retour"
                 >
-                  ←
+                  <svg
+                    className="back-btn-icon"
+                    viewBox="0 0 24 24"
+                    width="22"
+                    height="22"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M19 12H5" />
+                    <path d="m11 6-6 6 6 6" />
+                  </svg>
                 </button>
                 <div className="page-search-slot" ref={setSearchSlot} />
               </div>
@@ -1609,9 +1622,7 @@ export default function App() {
                               value={query}
                               onChange={setQuery}
                               placeholder={
-                                isAllSets
-                                  ? 'Rechercher : Pokémon, numéro ou série'
-                                  : 'Rechercher : Pokémon ou numéro'
+                                isAllSets ? 'Pokémon, numéro ou série…' : 'Pokémon ou numéro…'
                               }
                               autoComplete="off"
                               autoCorrect="off"

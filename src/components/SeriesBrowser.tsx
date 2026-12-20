@@ -157,7 +157,7 @@ export function SeriesBrowser({
           <SearchField
             value={query}
             onChange={setQuery}
-            placeholder="Rechercher : série ou Pokémon"
+            placeholder="Série ou Pokémon…"
             aria-label="Chercher une série"
           />
         </TopSearch>

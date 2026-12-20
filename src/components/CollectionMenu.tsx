@@ -200,7 +200,7 @@ export function CollectionMenu({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onSearchKeyDown}
-              placeholder="Rechercher : série ou Pokémon"
+              placeholder="Série ou Pokémon…"
               aria-label="Rechercher une série ou un Pokémon"
               autoComplete="off"
               autoCorrect="off"
