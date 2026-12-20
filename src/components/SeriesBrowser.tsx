@@ -135,7 +135,7 @@ export function SeriesBrowser({
         <SearchField
           value={query}
           onChange={setQuery}
-          placeholder="Nom de série ou de Pokémon (151, Évolutions, Mewtwo…)"
+          placeholder="Rechercher : série ou Pokémon"
           aria-label="Chercher une série"
         />
         {!q ? (

@@ -10271,7 +10271,7 @@ button.rank-row:hover {
 }
 
 /* Champs, menus et boutons du classeur : une seule taille et une seule graisse. */
-.binder-cards .binder-filter input,
+.binder-cards .binder-filter input:not(.site-search-input),
 .binder-cards .binder-filter select,
 .binder-cards .binder-fullscreen-btn,
 .binder-cards .binder-nav .btn,
@@ -10285,7 +10285,7 @@ button.rank-row:hover {
   font-weight: 500;
 }
 
-.binder-cards .binder-filter input,
+.binder-cards .binder-filter input:not(.site-search-input),
 .binder-cards .binder-filter select,
 .binder-cards .binder-fullscreen-btn,
 .binder-cards .binder-nav .btn {
@@ -10393,4 +10393,36 @@ main input::placeholder {
     grid-column: 2 / -1;
     grid-row: 1;
   }
+}
+
+/* ===== Recherche : une seule apparence sur tout le site ===== */
+input.site-search-input,
+.binder-cards .binder-filter input.site-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.55rem 0.9rem 0.55rem 2.4rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b4becb' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+      no-repeat 0.85rem center / 16px 16px,
+    rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  outline: none;
+}
+
+input.site-search-input::placeholder {
+  color: var(--muted);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+input.site-search-input:focus {
+  border-color: rgba(240, 194, 75, 0.55);
+  box-shadow: 0 0 0 3px rgba(240, 194, 75, 0.12);
 }

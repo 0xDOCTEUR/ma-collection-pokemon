@@ -1517,8 +1517,8 @@ export default function App() {
                         onChange={setQuery}
                         placeholder={
                           isAllSets
-                            ? 'Ex. Dracaufeu, Pikachu, GG70…'
-                            : 'Nom ou numéro dans cette série…'
+                            ? 'Rechercher : Pokémon, numéro ou série'
+                            : 'Rechercher : Pokémon ou numéro'
                         }
                         autoComplete="off"
                         autoCorrect="off"

@@ -49,6 +49,8 @@ export function SearchField({ value, onChange, delay = 140, ...rest }: Props) {
       autoCorrect="off"
       spellCheck={false}
       {...rest}
+      // Même apparence pour toutes les recherches du site.
+      className={`site-search-input${rest.className ? ` ${rest.className}` : ''}`}
       value={text}
       onChange={(e) => {
         const next = e.target.value
