@@ -142,6 +142,46 @@ export const BACKGROUND_TRACKS = [
     credit:
       '"Dreamer" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0',
   },
+  {
+    file: 'music/digital-lemonade.mp3',
+    title: 'Digital Lemonade',
+    artist: 'Kevin MacLeod',
+    href: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700010',
+    license: 'CC BY 4.0',
+    licenseHref: 'https://creativecommons.org/licenses/by/4.0/',
+    credit:
+      '"Digital Lemonade" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0',
+  },
+  {
+    file: 'music/enchanted-valley.mp3',
+    title: 'Enchanted Valley',
+    artist: 'Kevin MacLeod',
+    href: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200093',
+    license: 'CC BY 4.0',
+    licenseHref: 'https://creativecommons.org/licenses/by/4.0/',
+    credit:
+      '"Enchanted Valley" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0',
+  },
+  {
+    file: 'music/minstrel-guild.mp3',
+    title: 'Minstrel Guild',
+    artist: 'Kevin MacLeod',
+    href: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200098',
+    license: 'CC BY 4.0',
+    licenseHref: 'https://creativecommons.org/licenses/by/4.0/',
+    credit:
+      '"Minstrel Guild" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0',
+  },
+  {
+    file: 'music/samba-isobel.mp3',
+    title: 'Samba Isobel',
+    artist: 'Kevin MacLeod',
+    href: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700071',
+    license: 'CC BY 4.0',
+    licenseHref: 'https://creativecommons.org/licenses/by/4.0/',
+    credit:
+      '"Samba Isobel" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0',
+  },
 ] as const
 
 function readSavedVolume() {
@@ -259,79 +299,77 @@ export function BackgroundMusic() {
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       />
-      <div className="bg-music-row">
-        <button
-          type="button"
-          className="bg-music-btn bg-music-skip"
-          onClick={() => skipTrack(-1)}
-          aria-label="Piste précédente"
-          title="Piste précédente"
-        >
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <path d="M7 6v12M17 6l-8 6 8 6z" fill="currentColor" />
+      <button
+        type="button"
+        className="bg-music-btn bg-music-skip"
+        onClick={() => skipTrack(-1)}
+        aria-label="Piste précédente"
+        title="Piste précédente"
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path d="M7 6v12M17 6l-8 6 8 6z" fill="currentColor" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="bg-music-btn"
+        onClick={togglePlay}
+        aria-pressed={playing}
+        aria-label={playing ? 'Mettre la musique en pause' : 'Lancer la musique'}
+        title={`${playing ? 'Pause' : 'Lecture'} — ${track.title}`}
+      >
+        {playing ? (
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
           </svg>
-        </button>
-        <button
-          type="button"
-          className="bg-music-btn"
-          onClick={togglePlay}
-          aria-pressed={playing}
-          aria-label={playing ? 'Mettre la musique en pause' : 'Lancer la musique'}
-          title={playing ? 'Pause' : 'Lecture'}
-        >
-          {playing ? (
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
-            </svg>
-          )}
-          <span className="bg-music-label">{playing ? 'Pause' : 'Musique'}</span>
-        </button>
-        <button
-          type="button"
-          className={muted ? 'bg-music-btn is-muted' : 'bg-music-btn'}
-          onClick={() => setMuted((v) => !v)}
-          aria-pressed={muted}
-          aria-label={muted ? 'Remettre le son' : 'Couper le son'}
-          title={muted ? 'Remettre le son' : 'Couper le son'}
-        >
-          {muted ? (
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path
-                d="M4 10v4h3l4 3V7L7 10H4zm12.5 2 2.5 2.5m0-5L16.5 12"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path
-                d="M4 10v4h3l4 3V7L7 10H4zm11.2 1.2a3 3 0 0 1 0 3.6M17.5 8a6 6 0 0 1 0 8"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
-          )}
-        </button>
-        <button
-          type="button"
-          className="bg-music-btn bg-music-skip"
-          onClick={() => skipTrack(1)}
-          aria-label="Piste suivante"
-          title="Piste suivante"
-        >
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <path d="M17 6v12M7 6l8 6-8 6z" fill="currentColor" />
+        ) : (
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
           </svg>
-        </button>
-      </div>
+        )}
+        <span className="bg-music-label">{playing ? 'Pause' : 'Musique'}</span>
+      </button>
+      <button
+        type="button"
+        className={muted ? 'bg-music-btn is-muted' : 'bg-music-btn'}
+        onClick={() => setMuted((v) => !v)}
+        aria-pressed={muted}
+        aria-label={muted ? 'Remettre le son' : 'Couper le son'}
+        title={muted ? 'Remettre le son' : 'Couper le son'}
+      >
+        {muted ? (
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path
+              d="M4 10v4h3l4 3V7L7 10H4zm12.5 2 2.5 2.5m0-5L16.5 12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path
+              d="M4 10v4h3l4 3V7L7 10H4zm11.2 1.2a3 3 0 0 1 0 3.6M17.5 8a6 6 0 0 1 0 8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
+      </button>
+      <button
+        type="button"
+        className="bg-music-btn bg-music-skip"
+        onClick={() => skipTrack(1)}
+        aria-label="Piste suivante"
+        title="Piste suivante"
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path d="M17 6v12M7 6l8 6-8 6z" fill="currentColor" />
+        </svg>
+      </button>
       <label className="bg-music-volume">
         <span className="sr-only">Volume</span>
         <input
@@ -351,20 +389,18 @@ export function BackgroundMusic() {
           aria-label="Volume de la musique"
         />
       </label>
-      <div className="bg-music-meta">
-        <p className="bg-music-now" title={`${track.title} — ${track.artist}`}>
-          {track.title}
-        </p>
-        <button
-          type="button"
-          className="bg-music-btn bg-music-info"
-          onClick={() => setCreditsOpen(true)}
-          aria-label="Voir les crédits de la musique"
-          title="Crédits"
-        >
-          i
-        </button>
-      </div>
+      <p className="bg-music-now" title={`${track.title} — ${track.artist}`}>
+        {track.title}
+      </p>
+      <button
+        type="button"
+        className="bg-music-btn bg-music-info"
+        onClick={() => setCreditsOpen(true)}
+        aria-label="Voir les crédits de la musique"
+        title={`Crédits — ${track.title}`}
+      >
+        i
+      </button>
       {creditsOpen ? (
         <div
           className="bg-music-credits-backdrop"
