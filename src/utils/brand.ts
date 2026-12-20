@@ -1,4 +1,4 @@
-/** Dessine le logo POKEDOC (pokéball + nom) sur un canvas. */
+/** Dessine le logo DOCKEX (pokéball + nom) sur un canvas. */
 export function drawPokedocLogo(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -51,8 +51,8 @@ export function drawPokedocLogo(
   ctx.fillStyle = '#f4f1ec'
   ctx.font = `800 ${fontSize}px Outfit, system-ui, sans-serif`
   ctx.textBaseline = 'alphabetic'
-  ctx.fillText('POKEDOC', textX, textY)
-  const textWidth = ctx.measureText('POKEDOC').width
+  ctx.fillText('DOCKEX', textX, textY)
+  const textWidth = ctx.measureText('DOCKEX').width
 
   ctx.restore()
 

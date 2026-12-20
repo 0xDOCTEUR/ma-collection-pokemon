@@ -24,7 +24,7 @@ export function PokedocLogo({ compact = false, className = '', onClick }: Props)
         <circle cx="32" cy="32" r="6.5" fill="#f4f1ec" />
         <circle cx="32" cy="32" r="3" fill="#0c1118" />
       </svg>
-      <span className="pokedoc-word">POKEDOC</span>
+      <span className="pokedoc-word">DOCKEX</span>
     </>
   )
 

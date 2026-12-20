@@ -1896,7 +1896,7 @@ export default function App() {
             <footer className="footer">
               <PokedocLogo compact onClick={goHome} />
               <p>
-                POKEDOC — ta collection sur toutes les séries, tes listes d’achat, et le scan pour
+                DOCKEX — ta collection sur toutes les séries, tes listes d’achat, et le scan pour
                 reconnaître une carte. Côtes Cardmarket (prix européens) quand elles sont
                 disponibles, sinon TCGPlayer converties en euros. Données sauvegardées dans ton
                 navigateur.
