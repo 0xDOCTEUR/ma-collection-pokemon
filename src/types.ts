@@ -54,7 +54,7 @@ export const PRICE_RANGE_OPTIONS: Array<{ days: PriceRangeDays; label: string }>
   { days: 7, label: '7 j' },
   { days: 30, label: '30 j' },
   { days: 365, label: '1 an' },
-  { days: 1825, label: '5 ans' },
+  { days: 1825, label: 'Max' },
 ]
 
 export interface PriceHistoryPoint {

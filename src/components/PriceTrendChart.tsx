@@ -1,3 +1,4 @@
+import type React from 'react'
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useNarrow } from '../hooks/useNarrow'
 import { formatEuro } from '../api/pokemon'
@@ -371,7 +372,20 @@ export function PriceTrendChart({
     <div className={compact ? 'price-chart is-compact' : 'price-chart'}>
       <div className="price-chart-head">
         <h3>{title}</h3>
-        <div className="price-chart-range" role="group" aria-label="Période">
+        <div
+          className="price-chart-range"
+          role="group"
+          aria-label="Période"
+          style={
+            {
+              '--range-i': Math.max(
+                0,
+                PRICE_RANGE_OPTIONS.findIndex((o) => o.days === range),
+              ),
+              '--range-n': PRICE_RANGE_OPTIONS.length,
+            } as React.CSSProperties
+          }
+        >
           {PRICE_RANGE_OPTIONS.map((option) => (
             <button
               key={option.days}

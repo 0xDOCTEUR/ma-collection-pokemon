@@ -11424,3 +11424,41 @@ main select,
   font-weight: 600;
   color: var(--gold);
 }
+
+/* Pilule de période : quatre positions égales, la surbrillance dorée glisse vers le choix. */
+.price-chart-range {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(var(--range-n, 4), minmax(3.1rem, 1fr));
+  gap: 0;
+}
+
+.price-chart-range::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: calc(3px + var(--range-i, 0) * (100% - 6px) / var(--range-n, 4));
+  width: calc((100% - 6px) / var(--range-n, 4));
+  border-radius: 9px;
+  background: linear-gradient(180deg, #ffd978, var(--gold));
+  box-shadow: 0 2px 8px rgba(240, 194, 75, 0.35);
+  transition: left 0.25s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.price-chart-range .chip,
+.price-chart-range .chip.active-owned {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.price-chart-range .chip.active-owned {
+  color: #1a1408;
+}
+
+.price-chart-range .chip:not(.active-owned):hover {
+  background: transparent !important;
+  color: var(--text);
+}
