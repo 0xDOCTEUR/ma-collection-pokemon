@@ -8,6 +8,11 @@ import {
   isPokemonBubbleCard,
   pokemonSpriteUrlForCardName,
 } from '../utils/pokemonSprites'
+import {
+  BACKDROP_MIN_RADIUS,
+  backdropChangeVisible,
+  backdropRadiusForChange,
+} from '../utils/backdropBubbles'
 
 /**
  * Fond animé de toute l'application : bulles en dérive lente et continue.
@@ -17,6 +22,9 @@ import {
  * Le canevas reste fixé à la fenêtre : le défilement ne change ni la place ni la visibilité.
  * Apparition une à une : chaque bulle naît à un endroit différent, puis dérive depuis ce point.
  * L'opacité ne change que pendant cette apparition ; ensuite elle reste stable.
+ * Sous 2 % de variation absolue, la bulle n'est pas rendue.
+ * Une bulle visible a au moins 56 px de diamètre, assez pour le logo du Pokémon.
+ * Plus la variation est grande, plus la bulle est grande.
  */
 
 type BackdropRow = [
@@ -112,6 +120,7 @@ export function MarketBubbleBackdrop() {
       const spriteUrl = pokemonSpriteUrlForCardName(name)
       if (!spriteUrl) continue
       const change = trendFromBubbleRow([cardId, eur, ch24, ch7, ch30, activity])
+      if (!backdropChangeVisible(change)) continue
       const core = coreRgbForCardName(name)
       picked.push({
         cardId,
@@ -212,11 +221,12 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       const previous = new Map(bodiesRef.current.map((b) => [b.item.cardId, b]))
       const minSide = Math.min(w, h)
       if (reset || bornClockRef.current === 0) bornClockRef.current = performance.now()
-      bodiesRef.current = items.map((item, i) => {
+      bodiesRef.current = items.flatMap((item, i) => {
         const old = previous.get(item.cardId)
-        const r = Math.max(18, Math.min(minSide * 0.09, 28 + (i % 7) * 6 + Math.abs(item.change ?? 0) * 0.25))
+        const r = backdropRadiusForChange(item.change ?? 0, minSide)
+        if (r < BACKDROP_MIN_RADIUS) return []
         const placed = !reset && old ? { x: old.x, y: old.y } : spawnPlace(i, items.length, w, h)
-        return {
+        return [{
           item,
           r,
           x: placed.x,
@@ -225,7 +235,7 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
           vy: old?.vy ?? Math.sin((i / items.length) * Math.PI * 2) * (0.07 + (i % 4) * 0.02),
           phase: old?.phase ?? i * 0.7,
           bornAt: old && !reset ? old.bornAt : i * SPAWN_GAP_MS,
-        }
+        }]
       })
     }
 
@@ -293,6 +303,8 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       for (const b of bodiesRef.current) {
         const appear = appearAlpha(b.bornAt, elapsed, reduceMotion)
         if (appear <= 0) continue
+        if (b.r < BACKDROP_MIN_RADIUS) continue
+        if (!backdropChangeVisible(b.item.change)) continue
         drawBackdropBubble(ctx, b, imagesRef.current, appear)
       }
     }
@@ -315,6 +327,8 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       className="market-bubble-backdrop"
       aria-hidden="true"
       data-bubble-cards={items.map((item) => item.name).join('|')}
+      data-bubble-ids={items.map((item) => item.cardId).join('|')}
+      data-bubble-changes={items.map((item) => String(item.change ?? '')).join('|')}
     />
   )
 }
