@@ -65,6 +65,7 @@ export async function loadFrPrices(): Promise<FrPriceLookup | null> {
       updated: string
       sets: Array<{ id: string; logo?: string | null }>
       cards: Row[]
+      jaLogos?: Record<string, string>
     }
     const bySetNumber = new Map<string, number>()
     // Nombre de cartes d'une même série affichant exactement le même prix :
@@ -91,6 +92,9 @@ export async function loadFrPrices(): Promise<FrPriceLookup | null> {
     }
     const logos = new Map<string, string>()
     for (const set of data.sets) if (set.logo) logos.set(set.id, `${set.logo}.webp`)
+    // Séries japonaises : clé « ja:<id TCGdex> ».
+    for (const [id, logo] of Object.entries(data.jaLogos ?? {}))
+      logos.set(`ja:${id}`, `${logo}.webp`)
     return { updated: data.updated, bySetNumber, logos, counts }
   } catch {
     return null

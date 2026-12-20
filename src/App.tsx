@@ -322,6 +322,12 @@ export default function App() {
     // Logo officiel publié par TCGdex (ex. une série toute récente) : il remplace l'image de secours.
     return sets.map((set) => {
       const key = FRENCH_SETS[set.id]?.tcgdexId || set.id
+      // Série japonaise sans logo : celui de TCGdex en japonais (relevé chaque jour).
+      if (set.language === 'ja' && !set.logo) {
+        const jaId = japaneseTcgdexSetId(set.id)
+        const jaLogo = jaId ? frPrices.logos.get(`ja:${jaId}`) : undefined
+        if (jaLogo) return { ...set, logo: jaLogo }
+      }
       const logo = frPrices.logos.get(key)
       // Séries mises en avant (FR) : le nombre de cartes vient des prix du jour.
       const cardCount =

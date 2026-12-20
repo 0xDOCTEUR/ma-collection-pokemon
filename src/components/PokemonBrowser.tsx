@@ -39,7 +39,16 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
   const q = query.trim()
 
   const list = useMemo(() => {
+    // Nidoran ♀ et ♂ : deux Pokémon distincts (le « Nidoran » seul n'a pas d'image).
     const base = pokemonOptions(q ? null : generation)
+      .filter((p) => p.phrase !== 'nidoran')
+      .map((p) =>
+        p.phrase === 'nidoran f'
+          ? { ...p, label: 'Nidoran♀' }
+          : p.phrase === 'nidoran m'
+            ? { ...p, label: 'Nidoran♂' }
+            : p,
+      )
     const seen = new Set<string>()
     return base.filter((p) => {
       const key = p.label.toLowerCase()

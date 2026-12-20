@@ -245,6 +245,17 @@ async function main() {
   }
 
   rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+
+  // Logos des séries japonaises (un seul appel : la liste des séries TCGdex en japonais).
+  const jaLogos = {}
+  try {
+    const jaSets = await getJson('https://api.tcgdex.net/v2/ja/sets')
+    for (const set of jaSets ?? []) if (set?.id && set.logo) jaLogos[set.id] = set.logo
+  } catch (error) {
+    console.log(`  logos japonais : échec ${error?.message ?? error}`)
+  }
+  console.log(`  ${Object.keys(jaLogos).length} logos de séries japonaises`)
+
   await mkdir(dirname(OUT), { recursive: true })
   await writeFile(
     OUT,
@@ -253,6 +264,7 @@ async function main() {
       source: 'Cardmarket via TCGdex',
       sets,
       cards: rows,
+      jaLogos,
     }),
   )
   console.log(`fr-prices.json écrit en ${Math.round((Date.now() - started) / 1000)} s`)
