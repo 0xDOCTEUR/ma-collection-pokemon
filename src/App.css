@@ -737,7 +737,7 @@ button.pokedoc-logo.is-link:focus-visible {
 .binder-cards.is-fullscreen .binder-slot-meta em {
   font-size: 0.72rem;
   font-weight: 700;
-  color: #9fd4f5;
+  color: #f4f1ec;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
 }
 
@@ -938,7 +938,7 @@ button.pokedoc-logo.is-link:focus-visible {
   font-size: 0.7rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #9fd4f5;
+  color: #f4f1ec;
 }
 
 .binder-slot.is-empty {
@@ -1881,8 +1881,8 @@ textarea:focus {
 }
 
 .tile.status-owned {
-  border-color: rgba(78, 168, 222, 0.75);
-  box-shadow: inset 0 0 0 1px rgba(78, 168, 222, 0.2);
+  border-color: rgba(61, 214, 198, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(61, 214, 198, 0.2);
 }
 
 .tile.status-missing {
@@ -2015,7 +2015,7 @@ textarea:focus {
   text-transform: uppercase;
   color: var(--wanted);
   background: rgba(0, 0, 0, 0.72);
-  border: 1px solid rgba(78, 168, 222, 0.45);
+  border: 1px solid rgba(244, 241, 236, 0.35);
   opacity: 0;
 }
 
@@ -2043,9 +2043,9 @@ textarea:focus {
 }
 
 .variant-tab.is-on {
-  border-color: rgba(78, 168, 222, 0.65);
-  background: rgba(78, 168, 222, 0.16);
-  color: #9fd0f0;
+  border-color: rgba(244, 241, 236, 0.45);
+  background: rgba(244, 241, 236, 0.1);
+  color: #f4f1ec;
 }
 
 .variant-note,
@@ -2071,7 +2071,7 @@ textarea:focus {
 }
 
 .card-sheet-art-btn:focus-visible {
-  outline: 2px solid rgba(78, 168, 222, 0.7);
+  outline: 2px solid rgba(244, 241, 236, 0.7);
   outline-offset: 3px;
 }
 
@@ -2407,11 +2407,11 @@ textarea:focus {
 }
 
 .price-chart-area {
-  fill: rgba(78, 168, 222, 0.14);
+  fill: rgba(244, 241, 236, 0.12);
 }
 
 .price-chart-line {
-  stroke: #4ea8de;
+  stroke: #f4f1ec;
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -2422,21 +2422,21 @@ textarea:focus {
 }
 
 .price-chart-last-line {
-  stroke: rgba(78, 168, 222, 0.45);
+  stroke: rgba(244, 241, 236, 0.45);
   stroke-width: 1;
   stroke-dasharray: 4 4;
   pointer-events: none;
 }
 
 .price-chart-dot {
-  fill: #4ea8de;
+  fill: #f4f1ec;
   stroke: #0b1018;
   stroke-width: 1.5;
 }
 
 .price-chart-dot.approx {
   fill: transparent;
-  stroke: #4ea8de;
+  stroke: #f4f1ec;
 }
 
 .price-chart-dot.is-muted {
@@ -2445,7 +2445,7 @@ textarea:focus {
 
 .price-chart-dot.active {
   fill: #fff;
-  stroke: #4ea8de;
+  stroke: #f4f1ec;
   stroke-width: 2.5;
 }
 
@@ -2476,14 +2476,14 @@ textarea:focus {
   border-radius: 0.28rem;
   font-size: 0.78rem;
   background: #1a2330;
-  border: 1px solid rgba(78, 168, 222, 0.55);
-  color: #e8f4fc;
+  border: 1px solid rgba(244, 241, 236, 0.35);
+  color: #f4f1ec;
 }
 
 .price-chart-axis-price.is-last {
-  background: rgba(78, 168, 222, 0.18);
-  border-color: rgba(78, 168, 222, 0.65);
-  color: #9fd4f5;
+  background: rgba(244, 241, 236, 0.12);
+  border-color: rgba(244, 241, 236, 0.45);
+  color: #f4f1ec;
 }
 
 .price-chart-axis-price.is-hover {
@@ -2856,9 +2856,9 @@ textarea:focus {
 }
 
 .chip.active-owned {
-  background: rgba(78, 168, 222, 0.16);
-  border-color: rgba(78, 168, 222, 0.55);
-  color: #7ec4ef;
+  background: rgba(244, 241, 236, 0.1);
+  border-color: rgba(244, 241, 236, 0.45);
+  color: #f4f1ec;
 }
 
 .footer {
@@ -3972,7 +3972,7 @@ textarea:focus {
 
 .search-suggest-item.is-active,
 .search-suggest-item:hover {
-  background: rgba(78, 168, 222, 0.14);
+  background: rgba(244, 241, 236, 0.1);
 }
 
 .search-suggest-hint {
@@ -9894,8 +9894,8 @@ button.rank-row {
 }
 
 .buy-pill.is-cardmarket {
-  border-color: rgba(78, 168, 222, 0.55);
-  color: #9fd4f5;
+  border-color: rgba(244, 241, 236, 0.45);
+  color: #f4f1ec;
 }
 
 /* Population : mêmes chiffres que les autres tableaux */
@@ -10952,5 +10952,52 @@ main select,
   .bg-music-volume {
     width: 4.4rem;
   }
+}
+
+/* Textes d'interface : une seule couleur crème sur les onglets.
+   Les hausses et baisses gardent leur vert et leur rouge. */
+.page-panel {
+  --ui-text: #f4f1ec;
+}
+
+.page-panel .back-btn,
+.page-panel .btn:not(.is-on),
+.page-panel .btn.primary,
+.page-panel .btn.ghost,
+.page-panel .chip:not(.is-on),
+.page-panel .buy-pill:not(.is-on),
+.page-panel select,
+.page-panel input,
+.page-panel textarea,
+.page-panel label,
+.page-panel .pregrade-field-label,
+.page-panel .page-lead,
+.page-panel .hunt-form label > span,
+.page-panel .scan-page .muted,
+.page-panel .scan-sheet .muted,
+.page-panel a:not(.is-on) {
+  color: var(--ui-text);
+}
+
+.page-panel input::placeholder,
+.page-panel textarea::placeholder,
+.page-panel input.site-search-input::placeholder,
+.page-panel .binder-filter input::placeholder {
+  color: var(--ui-text);
+  opacity: 1;
+}
+
+.page-panel .is-up,
+.page-panel .up,
+.page-panel .is-up *,
+.page-panel .up * {
+  color: var(--up);
+}
+
+.page-panel .is-down,
+.page-panel .down,
+.page-panel .is-down *,
+.page-panel .down * {
+  color: var(--down);
 }
 

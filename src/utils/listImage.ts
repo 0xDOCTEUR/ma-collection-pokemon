@@ -165,7 +165,7 @@ export async function downloadListImage(options: ListImageOptions): Promise<void
     ctx.fillText(`${row.variantLabel} · ${row.rarity}`, textX, contentY + 52)
 
     drawRightLabel(ctx, 'TCG', row.tcgPrice, priceCol, contentY + 30, '#9aa6b5', '#f0c24b')
-    drawRightLabel(ctx, 'CM', row.cardmarketPrice, priceCol, contentY + 54, '#9aa6b5', '#4ea8de')
+    drawRightLabel(ctx, 'CM', row.cardmarketPrice, priceCol, contentY + 54, '#9aa6b5', '#f4f1ec')
   })
 
   const footerY = headerH + rows.length * rowH
@@ -180,7 +180,7 @@ export async function downloadListImage(options: ListImageOptions): Promise<void
   ctx.fillText('Totaux', pad, footerY + 42)
 
   drawRightLabel(ctx, 'TCG', tcgTotal, priceCol, footerY + 34, '#9aa6b5', '#f0c24b')
-  drawRightLabel(ctx, 'CM', cardmarketTotal, priceCol, footerY + 64, '#9aa6b5', '#4ea8de')
+  drawRightLabel(ctx, 'CM', cardmarketTotal, priceCol, footerY + 64, '#9aa6b5', '#f4f1ec')
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob((value) => resolve(value), 'image/png'),
