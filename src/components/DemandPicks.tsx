@@ -1,6 +1,6 @@
 import { cardmarketEurFor, type FrPriceLookup } from '../utils/frPrices'
 import { isStampedPrinting } from '../utils/psaHunt'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLangPref } from './LangPref'
 import { frenchCardName } from '../utils/generations'
 import {
@@ -17,6 +17,8 @@ interface Props {
   hunt: PsaHuntData | null
   frPrices?: FrPriceLookup | null
   onOpenCard: (card: PsaHuntCard) => void
+  /** Menu de vue du marché, rangé dans la barre des filtres. */
+  viewControl?: ReactNode
 }
 
 type Sort = 'demand' | 'gain' | 'expected' | 'recent'
@@ -96,7 +98,7 @@ function usePsa9(): Record<string, [number | null, number | null]> | null {
   return data
 }
 
-export function DemandPicks({ hunt, frPrices = null, onOpenCard }: Props) {
+export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: Props) {
   const growth = usePopGrowth()
   const psa9Prices = usePsa9()
   const [safeIn9, setSafeIn9] = useState(false)
@@ -204,6 +206,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard }: Props) {
       </p>
 
       <div className="bubbles-controls">
+        {viewControl}
         <div className="bubbles-seg" role="group" aria-label="Prix en loose">
           {BANDS.map((x) => (
             <button

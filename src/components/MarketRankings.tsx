@@ -1,5 +1,5 @@
 import { isStampedPrinting } from '../utils/psaHunt'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { robustPrice, type FrPriceRow } from '../utils/frPrices'
 import { useLangPref } from './LangPref'
 import { frenchCardName } from '../utils/generations'
@@ -25,6 +25,8 @@ interface Props {
   onOpenCard: (card: PsaHuntCard) => void
   /** Ouvre une carte française (identifiant TCGdex) dans la Collection. */
   onOpenFrenchCard?: (tcgdexCardId: string, localId: string) => void
+  /** Menu de vue du marché, rangé dans la barre des filtres. */
+  viewControl?: ReactNode
 }
 
 const LANGS: Array<{ id: Lang; label: string }> = [
@@ -118,7 +120,7 @@ function useFrPrices(enabled: boolean): { file: FrPricesFile | null; missing: bo
  * Classements : cartes les plus recherchées (les plus envoyées chez PSA, ou
  * les plus échangées ce mois) et les plus chères, par langue.
  */
-export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Props) {
+export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard, viewControl }: Props) {
   const pref = useLangPref()
   const [lang, setLang] = useState<Lang>(pref === 'all' ? 'fr' : pref)
   // Suit la langue choisie dans la barre.
@@ -238,6 +240,7 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard }: Pro
       </p>
 
       <div className="bubbles-controls">
+        {viewControl}
         {pref === 'all' ? (
           <div className="bubbles-seg" role="group" aria-label="Langue">
             {langs.map((l) => (

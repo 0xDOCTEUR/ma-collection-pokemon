@@ -1,5 +1,5 @@
 import { isStampedPrinting } from '../utils/psaHunt'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLangPref } from './LangPref'
 import { frenchCardName } from '../utils/generations'
 import {
@@ -27,6 +27,8 @@ const LIMIT = 100
 interface Props {
   hunt: PsaHuntData | null
   onOpenCard: (card: PsaHuntCard) => void
+  /** Menu de vue du marché, rangé dans la barre des filtres. */
+  viewControl?: ReactNode
 }
 
 function money(value: number): string {
@@ -43,7 +45,7 @@ function rateClass(rate: number): string {
   return 'gem-rate is-easy'
 }
 
-export function GemRate({ hunt, onOpenCard }: Props) {
+export function GemRate({ hunt, onOpenCard, viewControl }: Props) {
   const pref = useLangPref()
   const [lang, setLang] = useState<Lang>(pref === 'all' ? 'en' : pref)
   // Suit la langue choisie dans la barre.
@@ -99,6 +101,7 @@ export function GemRate({ hunt, onOpenCard }: Props) {
       </p>
 
       <div className="bubbles-controls">
+        {viewControl}
         {pref === 'all' ? (
           <div className="bubbles-seg" role="group" aria-label="Langue">
             {(

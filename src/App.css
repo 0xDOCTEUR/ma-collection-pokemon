@@ -9416,6 +9416,12 @@ button.rank-row {
   flex-wrap: wrap;
 }
 
+.pepites-view {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+}
+
 .pepites-view select {
   min-width: 240px;
   padding: 0.55rem 2.2rem 0.55rem 0.9rem;
@@ -9427,6 +9433,11 @@ button.rank-row {
   font-weight: 700;
   font-size: 0.98rem;
   cursor: pointer;
+}
+
+/* Dans la barre : le menu de vue s'aligne sur la langue et la série. */
+.bubbles-controls .pepites-view {
+  align-self: center;
 }
 
 

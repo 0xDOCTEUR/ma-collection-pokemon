@@ -161,6 +161,19 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
       .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
   }, [file, cardById])
 
+  const viewControl = (
+    <label className="pepites-view">
+      <span className="sr-only">Vue du marché</span>
+      <select value={mode} onChange={(e) => switchMode(e.target.value as PepiteMode)}>
+        {MODES.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+
   return (
     <section className="pepites-page">
       <header className="pepites-head">
@@ -169,23 +182,13 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
           centre suit le type. La lueur fond vers le vert si le prix monte, vers le rouge s’il
           baisse.
         </p>
-        <label className="pepites-view">
-          <span className="sr-only">Vue du marché</span>
-          <select value={mode} onChange={(e) => switchMode(e.target.value as PepiteMode)}>
-            {MODES.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </label>
       </header>
       {mode === 'bubbles' ? (
-        <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} />
+        <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} viewControl={viewControl} />
       ) : mode === 'demand' ? (
-        <DemandPicks hunt={hunt} frPrices={frPrices} onOpenCard={onOpenCard} />
+        <DemandPicks hunt={hunt} frPrices={frPrices} onOpenCard={onOpenCard} viewControl={viewControl} />
       ) : mode === 'gemrate' ? (
-        <GemRate hunt={hunt} onOpenCard={onOpenCard} />
+        <GemRate hunt={hunt} onOpenCard={onOpenCard} viewControl={viewControl} />
       ) : mode === 'wanted' || mode === 'expensive' ? (
         <MarketRankings
           key={mode}
@@ -193,6 +196,7 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
           hunt={hunt}
           onOpenCard={onOpenCard}
           onOpenFrenchCard={onOpenFrenchCard}
+          viewControl={viewControl}
         />
       ) : (
         <>
@@ -208,6 +212,7 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
           </header>
 
           <div className="bubbles-controls">
+            {viewControl}
             <div className="bubbles-seg" role="group" aria-label="Prix">
               {BANDS.map((b) => (
                 <button

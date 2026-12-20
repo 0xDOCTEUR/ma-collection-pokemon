@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS, resolveSetLogo } from '../utils/frenchSets'
 import { PokemonLink, SeriesLink } from './NavLinks'
@@ -122,9 +122,11 @@ function loadImage(url: string | null | undefined): HTMLImageElement | null {
 interface Props {
   hunt: PsaHuntData | null
   onOpenCard: (card: PsaHuntCard) => void
+  /** Menu de vue du marché, rangé dans la barre des filtres. */
+  viewControl?: ReactNode
 }
 
-export function MarketBubbles({ hunt, onOpenCard }: Props) {
+export function MarketBubbles({ hunt, onOpenCard, viewControl }: Props) {
   const [file, setFile] = useState<BubbleFile | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [period, setPeriod] = useState<Period>(0)
@@ -280,6 +282,7 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
       </header>
 
       <div className="bubbles-controls" role="group" aria-label="Filtres">
+        {viewControl}
         <div className="bubbles-seg" role="tablist" aria-label="Vue">
           <button
             type="button"
