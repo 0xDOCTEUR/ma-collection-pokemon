@@ -3,6 +3,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useNarrow } from '../hooks/useNarrow'
 import { formatEuro } from '../api/pokemon'
 import { PRICE_RANGE_OPTIONS, type PriceHistoryPoint, type PriceRangeDays } from '../types'
+import { periodLabelFromDates } from '../utils/pricePeriod'
 
 interface Props {
   points: PriceHistoryPoint[]
@@ -328,6 +329,8 @@ export function PriceTrendChart({
       : null
   const periodDeltaClass =
     periodDelta == null ? '' : periodDelta > 0 ? 'is-up' : periodDelta < 0 ? 'is-down' : 'is-flat'
+  const periodLabel =
+    firstPoint && activePoint ? periodLabelFromDates(firstPoint.date, activePoint.date) : null
 
   function clientToSvg(clientX: number, clientY: number): { x: number; y: number } | null {
     const svg = svgRef.current
@@ -417,6 +420,9 @@ export function PriceTrendChart({
                   {formatDeltaPct(periodDelta)}
                 </span>
               )}
+              {periodDelta != null && periodLabel ? (
+                <span className="price-period">{periodLabel}</span>
+              ) : null}
               <span className="price-chart-ticker-date">
                 {hoverPoint
                   ? formatFullDate(hoverPoint.date)

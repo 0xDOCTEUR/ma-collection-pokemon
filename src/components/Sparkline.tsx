@@ -1,4 +1,5 @@
 import type { PriceHistoryPoint } from '../types'
+import { periodLabelFromDates } from '../utils/pricePeriod'
 
 /** Mini-courbe de prix (aperçu d'un coup d'œil), verte si ça monte, rouge si ça baisse. */
 export function Sparkline({
@@ -27,14 +28,20 @@ export function Sparkline({
   const last = values[values.length - 1]
   const pct = first > 0 ? ((last - first) / first) * 100 : 0
   const tone = pct > 0.5 ? 'up' : pct < -0.5 ? 'down' : 'flat'
+  const period = periodLabelFromDates(points[0]!.date, points[points.length - 1]!.date)
+  const pctText = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)} %`
   return (
-    <span className={`sparkline is-${tone}`} title={`${pct >= 0 ? '+' : ''}${pct.toFixed(1)} %`}>
+    <span
+      className={`sparkline is-${tone}`}
+      title={period ? `${pctText} · ${period}` : pctText}
+    >
       <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
         <path d={d} fill="none" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
       </svg>
       <small>
         {pct >= 0 ? '+' : ''}
         {pct.toFixed(Math.abs(pct) < 10 ? 1 : 0)} %
+        {period ? <span className="price-period"> {period}</span> : null}
       </small>
     </span>
   )

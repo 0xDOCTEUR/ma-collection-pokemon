@@ -11,6 +11,7 @@ import {
   type PsaHuntData,
 } from '../utils/psaHunt'
 import { BACKDROP_MIN_RADIUS, backdropChangeVisible } from '../utils/backdropBubbles'
+import { marketPeriodLabel } from '../utils/pricePeriod'
 
 /**
  * Vue Bulles du marché : un cadre dédié avec les bulles, plus les filtres et les listes.
@@ -401,14 +402,24 @@ export function MarketBubbles({ hunt, onOpenCard, viewControl }: Props) {
         shown.length === 0 ? (
           <p className="state-msg">Aucune carte ne correspond à ces filtres.</p>
         ) : (
-          <BubbleCanvas items={shown} onOpenItem={openItem} />
+          <BubbleCanvas items={shown} onOpenItem={openItem} periodLabel={marketPeriodLabel(period)} />
         )
       ) : null}
 
       {file && hunt && shown.length > 0 ? (
         <div className="bubbles-movers">
-          <MoverList title="Plus fortes hausses" items={ups} onOpenItem={openItem} />
-          <MoverList title="Plus fortes baisses" items={downs} onOpenItem={openItem} />
+          <MoverList
+            title="Plus fortes hausses"
+            items={ups}
+            onOpenItem={openItem}
+            periodLabel={marketPeriodLabel(period)}
+          />
+          <MoverList
+            title="Plus fortes baisses"
+            items={downs}
+            onOpenItem={openItem}
+            periodLabel={marketPeriodLabel(period)}
+          />
         </div>
       ) : null}
 
@@ -430,10 +441,12 @@ function MoverList({
   title,
   items,
   onOpenItem,
+  periodLabel,
 }: {
   title: string
   items: Item[]
   onOpenItem: (item: Item) => void
+  periodLabel: string
 }) {
   return (
     <div className="bubbles-list">
@@ -465,8 +478,11 @@ function MoverList({
                   </small>
                 </span>
                 <span className="bubbles-list-price">{money(item.eur)}</span>
-                <span className={item.change >= 0 ? 'is-up' : 'is-down'}>
-                  {pctLabel(item.change)}
+                <span className="bubbles-list-change">
+                  <span className={item.change >= 0 ? 'is-up' : 'is-down'}>
+                    {pctLabel(item.change)}
+                  </span>
+                  <span className="price-period">{periodLabel}</span>
                 </span>
               </button>
             </li>
@@ -477,13 +493,23 @@ function MoverList({
   )
 }
 
-function BubbleCanvas({ items, onOpenItem }: { items: Item[]; onOpenItem: (item: Item) => void }) {
+function BubbleCanvas({
+  items,
+  onOpenItem,
+  periodLabel,
+}: {
+  items: Item[]
+  onOpenItem: (item: Item) => void
+  periodLabel: string
+}) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const bodiesRef = useRef<Body[]>([])
   const sizeRef = useRef({ w: 0, h: 0 })
   const itemsRef = useRef(items)
   itemsRef.current = items
+  const periodRef = useRef(periodLabel)
+  periodRef.current = periodLabel
   const dragRef = useRef<{ body: Body; dx: number; dy: number; moved: number } | null>(null)
   const hoverRef = useRef<Body | null>(null)
   const [hover, setHover] = useState<{ item: Item; x: number; y: number } | null>(null)
@@ -636,7 +662,7 @@ function BubbleCanvas({ items, onOpenItem }: { items: Item[]; onOpenItem: (item:
       ctx.clearRect(0, 0, w, h)
       for (const b of bodiesRef.current) {
         if (itemArtState(b.item) === 'missing') continue
-        drawBubble(ctx, b, hoverRef.current === b)
+        drawBubble(ctx, b, hoverRef.current === b, periodRef.current)
       }
     }
 
@@ -723,6 +749,8 @@ function BubbleCanvas({ items, onOpenItem }: { items: Item[]; onOpenItem: (item:
             <b className={hover.item.change >= 0 ? 'is-up' : 'is-down'}>
               {pctLabel(hover.item.change)}
             </b>
+            {' · '}
+            <span className="price-period">{periodLabel}</span>
           </span>
         </div>
       ) : null}
@@ -730,7 +758,12 @@ function BubbleCanvas({ items, onOpenItem }: { items: Item[]; onOpenItem: (item:
   )
 }
 
-function drawBubble(ctx: CanvasRenderingContext2D, b: Body, hovered: boolean) {
+function drawBubble(
+  ctx: CanvasRenderingContext2D,
+  b: Body,
+  hovered: boolean,
+  periodLabel: string,
+) {
   const up = b.item.change >= 0
   const strength = Math.min(1, Math.abs(b.item.change) / 40)
   const base = up ? [34, 197, 94] : [239, 68, 68]
@@ -804,5 +837,10 @@ function drawBubble(ctx: CanvasRenderingContext2D, b: Body, hovered: boolean) {
 
   const pctSize = Math.max(10, Math.min(22, b.r * (showImage ? 0.26 : 0.42)))
   ctx.font = `700 ${pctSize}px "DM Sans", system-ui, sans-serif`
-  ctx.fillText(pctLabel(b.item.change), b.x, showImage || showName ? textY + pctSize * 0.15 : b.y)
+  const pctY = showImage || showName ? textY + pctSize * 0.15 : b.y
+  ctx.fillText(pctLabel(b.item.change), b.x, pctY)
+  const periodSize = Math.max(8, Math.min(11, b.r * 0.14))
+  ctx.font = `600 ${periodSize}px "DM Sans", system-ui, sans-serif`
+  ctx.fillStyle = 'rgba(244, 241, 236, 0.88)'
+  ctx.fillText(periodLabel, b.x, pctY + pctSize * 0.85)
 }

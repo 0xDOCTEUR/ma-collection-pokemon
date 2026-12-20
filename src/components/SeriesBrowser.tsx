@@ -306,7 +306,7 @@ export function SeriesBrowser({
                           {Math.abs(seriesValues[set.id]!.change30!).toLocaleString('fr-FR', {
                             maximumFractionDigits: 1,
                           })}{' '}
-                          %
+                          % <span className="price-period">30 jours</span>
                         </em>
                       ) : null}
                     </span>

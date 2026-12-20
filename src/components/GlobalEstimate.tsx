@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom'
 import { euroValue, fetchCardmarketLive, formatPrice, priceSource } from '../api/pokemon'
 import { SETS } from '../sets'
 import { PRICE_RANGE_OPTIONS } from '../types'
+import { periodLabelFromDates } from '../utils/pricePeriod'
 import type { CardmarketLiveStats, CardStatus, PokemonCard, PriceRangeDays } from '../types'
 import {
   buildCollectionTrendPoints,
@@ -123,6 +124,14 @@ function formatDay(iso: string): string {
   const [y, m, d] = iso.split('-')
   if (!y || !m || !d) return iso
   return `${d}/${m}/${y}`
+}
+
+function localTodayIso(): string {
+  const d = new Date()
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
 }
 
 async function mapPool<T, R>(
@@ -623,6 +632,12 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
               }
             >
               {formatDelta(delta.delta, delta.pct)}
+              {delta.previousDate
+                ? (() => {
+                    const period = periodLabelFromDates(delta.previousDate, localTodayIso())
+                    return period ? ` · ${period}` : ''
+                  })()
+                : ''}
               {delta.previousDate ? ` · depuis le ${formatDay(delta.previousDate)}` : ''}
             </small>
           ) : null}

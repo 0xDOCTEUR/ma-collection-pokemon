@@ -121,13 +121,27 @@ export function coreRgbForCardName(name: string): [number, number, number] {
 /**
  * Tendance déjà présente dans bubbles.json : 7 jours, sinon 24 h, sinon 30 jours.
  * On n’invente pas de chiffre. `null` = pas de tendance.
+ * La ligne est [id, prix, 24 h, 7 jours, 30 jours, …].
  */
-export function trendFromBubbleRow(row: Array<string | number | null>): number | null {
-  for (const index of [3, 2, 4]) {
-    const value = row[index]
-    if (typeof value === 'number' && Number.isFinite(value)) return value
+export function trendPeriodFromBubbleRow(
+  row: Array<string | number | null>,
+): { change: number; days: number } | null {
+  const picks: Array<{ index: number; days: number }> = [
+    { index: 3, days: 7 },
+    { index: 2, days: 1 },
+    { index: 4, days: 30 },
+  ]
+  for (const pick of picks) {
+    const value = row[pick.index]
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return { change: value, days: pick.days }
+    }
   }
   return null
+}
+
+export function trendFromBubbleRow(row: Array<string | number | null>): number | null {
+  return trendPeriodFromBubbleRow(row)?.change ?? null
 }
 
 export function mixRgb(

@@ -5,6 +5,7 @@ import {
   primaryTypeForCardName,
   trendGlowRgb,
   trendFromBubbleRow,
+  trendPeriodFromBubbleRow,
   TREND_DOWN,
   TREND_UP,
   TYPE_CORE_RGB,
@@ -25,6 +26,21 @@ describe('pokemonTypes', () => {
     expect(trendFromBubbleRow(['a', 10, null, -4.2, 1, 8])).toBe(-4.2)
     expect(trendFromBubbleRow(['a', 10, 2.5, null, null, 8])).toBe(2.5)
     expect(trendFromBubbleRow(['a', 10, null, null, null, 8])).toBeNull()
+  })
+
+  it('garde la durée de la tendance réellement lue', () => {
+    expect(trendPeriodFromBubbleRow(['a', 10, null, -4.2, 1, 8])).toEqual({
+      change: -4.2,
+      days: 7,
+    })
+    expect(trendPeriodFromBubbleRow(['a', 10, 2.5, null, null, 8])).toEqual({
+      change: 2.5,
+      days: 1,
+    })
+    expect(trendPeriodFromBubbleRow(['a', 10, null, null, 9, 8])).toEqual({
+      change: 9,
+      days: 30,
+    })
   })
 
   it('la lueur fond vers le vert en hausse, le rouge en baisse, le type sinon', () => {

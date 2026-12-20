@@ -266,7 +266,10 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
                         }
                       />
                     ) : null}
-                    <span className="pepite-rise">+{Math.round(rise)} %</span>
+                    <span className="pepite-rise">
+                      +{Math.round(rise)} %
+                      <span className="price-period">2 à 4 mois</span>
+                    </span>
                   </div>
                   <div className="pepite-body">
                     <strong>

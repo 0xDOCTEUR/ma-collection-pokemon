@@ -1,7 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
-import { coreRgbForCardName, mixRgb, trendFromBubbleRow, trendGlowRgb } from '../utils/pokemonTypes'
+import {
+  coreRgbForCardName,
+  mixRgb,
+  trendGlowRgb,
+  trendPeriodFromBubbleRow,
+} from '../utils/pokemonTypes'
+import { periodLabelFromDays } from '../utils/pricePeriod'
 import {
   bubblePercentLabel,
   bubblePokemonName,
@@ -53,6 +59,7 @@ interface BackdropItem {
   cardId: string
   name: string
   change: number | null
+  periodDays: number | null
   core: [number, number, number]
   glow: [number, number, number]
   spriteUrl: string
@@ -127,13 +134,15 @@ export function MarketBubbleBackdrop() {
       if (!matchesLangPref(lang, { id: setId, language }, (id) => Boolean(FRENCH_SETS[id]))) continue
       const spriteUrl = pokemonSpriteUrlForCardName(name)
       if (!spriteUrl) continue
-      const change = trendFromBubbleRow([cardId, eur, ch24, ch7, ch30, activity])
+      const trend = trendPeriodFromBubbleRow([cardId, eur, ch24, ch7, ch30, activity])
+      const change = trend?.change ?? null
       if (!backdropChangeVisible(change)) continue
       const core = coreRgbForCardName(name)
       picked.push({
         cardId,
         name,
         change,
+        periodDays: trend?.days ?? null,
         core,
         glow: trendGlowRgb(change, core),
         spriteUrl,
@@ -148,10 +157,11 @@ export function MarketBubbleBackdrop() {
       const j = Math.floor((i * 17 + 11) % (i + 1))
       ;[mixed[i], mixed[j]] = [mixed[j]!, mixed[i]!]
     }
-    return mixed.slice(0, BUBBLE_COUNT).map(({ cardId, name, change, core, glow, spriteUrl, pokemonName }) => ({
+    return mixed.slice(0, BUBBLE_COUNT).map(({ cardId, name, change, periodDays, core, glow, spriteUrl, pokemonName }) => ({
       cardId,
       name,
       change,
+      periodDays,
       core,
       glow,
       spriteUrl,
@@ -480,5 +490,13 @@ function drawBackdropBubble(
   ctx.fillStyle =
     b.item.change == null || b.item.change === 0 ? '#d7dee8' : b.item.change > 0 ? '#7dffc8' : '#ffb0b8'
   ctx.fillText(label, b.x, labelY)
+  const period = b.item.periodDays != null ? periodLabelFromDays(b.item.periodDays) : null
+  if (period) {
+    const periodY = labelY + 13
+    ctx.font = '600 10px "DM Sans", system-ui, sans-serif'
+    ctx.strokeText(period, b.x, periodY)
+    ctx.fillStyle = '#d7dee8'
+    ctx.fillText(period, b.x, periodY)
+  }
   ctx.restore()
 }
