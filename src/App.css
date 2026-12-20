@@ -407,7 +407,6 @@ button.pokedoc-logo.is-link:focus-visible {
 .estimate-page {
   display: grid;
   gap: 1rem;
-  animation: rise 0.6s ease both;
 }
 
 .estimate-hero {
@@ -827,7 +826,7 @@ button.pokedoc-logo.is-link:focus-visible {
   gap: 0;
   align-items: stretch;
   border-radius: 0.85rem;
-  overflow: visible;
+  overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background:
     linear-gradient(90deg, rgba(10, 14, 22, 0.94), rgba(12, 16, 24, 0.92) 42%, rgba(10, 14, 22, 0.94));
@@ -875,7 +874,7 @@ button.pokedoc-logo.is-link:focus-visible {
   padding: 0.3rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0.45rem;
-  background: rgba(12, 16, 24, 0.97);
+  background: rgba(12, 16, 24, 0.96);
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -887,10 +886,6 @@ button.pokedoc-logo.is-link:focus-visible {
   cursor: default;
 }
 
-.binder-slot:hover:not(:disabled) {
-  border-color: rgba(78, 168, 222, 0.55);
-  transform: translateY(-1px);
-}
 
 .binder-slot img {
   width: 100%;
@@ -1019,7 +1014,7 @@ button.pokedoc-logo.is-link:focus-visible {
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 0.9rem;
-  background: rgba(12, 16, 24, 0.94);
+  background: rgba(12, 16, 24, 0.96);
   display: grid;
   gap: 0.55rem;
 }
@@ -1082,7 +1077,6 @@ button.pokedoc-logo.is-link:focus-visible {
 .custom-lists {
   display: grid;
   gap: 1rem;
-  animation: rise 0.6s ease both;
 }
 
 .list-create,
@@ -1387,17 +1381,10 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .select-tile {
-  background: rgba(16, 22, 31, 0.9);
+  background: rgba(12, 16, 24, 0.96);
   border: 1px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
-  transition:
-    transform 0.25s ease,
-    border-color 0.25s ease;
-}
-
-.select-tile:hover {
-  transform: translateY(-3px);
 }
 
 .select-tile.active {
@@ -1866,18 +1853,9 @@ textarea:focus {
   border: 1px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
-  transition:
-    transform 0.25s ease,
-    border-color 0.25s ease,
-    box-shadow 0.25s ease;
   /* Les cartes hors écran ne sont ni mises en page ni peintes : défilement et recherche plus fluides. */
   content-visibility: auto;
   contain-intrinsic-size: auto 420px;
-}
-
-.tile:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 
 .tile.status-owned {
@@ -1904,17 +1882,10 @@ textarea:focus {
   width: 100%;
   aspect-ratio: 245 / 342;
   object-fit: cover;
-  transition:
-    filter 0.25s ease,
-    transform 0.25s ease;
 }
 
 .tile.status-missing .tile-media img {
   filter: grayscale(0.55) brightness(0.72);
-}
-
-.tile:hover .tile-media img {
-  transform: scale(1.03);
 }
 
 
@@ -2024,16 +1995,6 @@ textarea:focus {
   background: rgba(0, 0, 0, 0.72);
   border: 1px solid rgba(78, 168, 222, 0.45);
   opacity: 0;
-  transform: translateY(-4px);
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-
-.tile:hover .tile-detail-hint,
-.tile-media:focus-visible .tile-detail-hint {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .card-sheet-art-col {
@@ -3322,7 +3283,6 @@ textarea:focus {
   cursor: pointer;
 }
 
-.hunt-binder-card:hover,
 .hunt-binder-card:focus-visible {
   border-color: rgba(255, 213, 106, 0.45);
   outline: none;
@@ -3382,14 +3342,6 @@ textarea:focus {
   background: rgba(12, 16, 24, 0.96);
   border: 1px solid var(--line);
   border-radius: 16px;
-  transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
-}
-
-.hunt-card.is-openable:hover {
-  border-color: rgba(255, 213, 106, 0.38);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
 }
 
 .hunt-card-open {
@@ -4219,10 +4171,6 @@ textarea:focus {
   overflow: visible;
 }
 
-.grid.grid-list .tile:hover {
-  transform: none;
-}
-
 .grid.grid-list .tile-media {
   flex: 0 0 140px;
   width: 140px;
@@ -4707,7 +4655,7 @@ button.tile-set-label.is-link:hover {
   align-items: center;
   padding: 0.55rem 0.65rem;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(12, 16, 24, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -5018,6 +4966,7 @@ button.tile-set-label.is-link:hover {
   justify-content: space-between;
   gap: 1rem 1.5rem;
   padding: 1.1rem 1.2rem;
+  background: rgba(12, 16, 24, 0.96);
 }
 
 .pregrade-hero h1 {
@@ -5060,7 +5009,7 @@ button.tile-set-label.is-link:hover {
   padding: 1rem 1.1rem 1.15rem;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: rgba(12, 16, 24, 0.94);
+  background: rgba(12, 16, 24, 0.96);
 }
 
 .pregrade-panel-head {
@@ -6145,7 +6094,7 @@ button.tile-set-label.is-link:hover {
   padding: 0.35rem;
   border-radius: 16px;
   border: 1px solid var(--line);
-  background: rgba(16, 22, 32, 0.78);
+  background: rgba(12, 16, 24, 0.96);
 }
 
 .pregrade-step {
@@ -6242,7 +6191,7 @@ button.tile-set-label.is-link:hover {
   padding: 0.85rem 0.9rem;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(10, 14, 20, 0.92);
+  background: rgba(12, 16, 24, 0.96);
 }
 
 .pregrade-summary-grade {
@@ -6505,7 +6454,7 @@ button.tile-set-label.is-link:hover {
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: rgba(12, 16, 24, 0.84);
+  background: rgba(12, 16, 24, 0.96);
 }
 
 .bubbles-seg {
@@ -6617,7 +6566,7 @@ button.tile-set-label.is-link:hover {
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: rgba(12, 16, 24, 0.84);
+  background: rgba(12, 16, 24, 0.96);
 }
 
 .bubbles-list h3 {
@@ -7140,12 +7089,6 @@ button.tile-set-label.is-link:hover {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.15s ease;
-}
-
-.pepite:hover {
-  border-color: rgba(61, 214, 198, 0.55);
-  transform: translateY(-1px);
 }
 
 .pepite-img {
@@ -7495,7 +7438,7 @@ button.tile-set-label.is-link:hover {
   padding: 0.45rem 0.75rem;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(12, 16, 24, 0.94);
+  background: rgba(12, 16, 24, 0.96);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -7503,10 +7446,6 @@ button.tile-set-label.is-link:hover {
 
 button.rank-row {
   cursor: pointer;
-}
-
-button.rank-row:hover {
-  border-color: rgba(61, 214, 198, 0.55);
 }
 
 .rank-n {
@@ -8117,20 +8056,10 @@ button.rank-row:hover {
   padding: 0.75rem;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(12, 16, 24, 0.95);
+  background: rgba(12, 16, 24, 0.96);
   color: var(--text);
   font: inherit;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-
-.series-tile:hover {
-  border-color: rgba(240, 194, 75, 0.5);
-  background: rgba(18, 24, 34, 0.97);
-  transform: translateY(-2px);
 }
 
 .series-tile.is-active {
@@ -8237,20 +8166,10 @@ button.rank-row:hover {
   padding: 0.6rem 0.4rem 0.7rem;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(12, 16, 24, 0.95);
+  background: rgba(12, 16, 24, 0.96);
   color: var(--text);
   font: inherit;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-
-.poke-tile:hover {
-  border-color: rgba(240, 194, 75, 0.5);
-  background: rgba(18, 24, 34, 0.97);
-  transform: translateY(-2px);
 }
 
 .poke-sprite {
@@ -8841,14 +8760,8 @@ button.rank-row:hover {
   overflow: hidden;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(12, 16, 24, 0.95);
+  background: rgba(12, 16, 24, 0.96);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-}
-
-.series-tile:hover {
-  transform: translateY(-3px);
-  border-color: rgba(240, 194, 75, 0.45);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
 }
 
 .series-logo {
@@ -9275,18 +9188,11 @@ button.rank-row:hover {
   gap: 0.45rem;
 }
 
-/* Pochette transparente */
 .binder-cards.is-fullscreen .binder-slot {
   padding: 4px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01) 45%),
-    rgba(255, 255, 255, 0.02);
-}
-
-.binder-cards.is-fullscreen .binder-slot:hover {
-  border-color: rgba(240, 194, 75, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(12, 16, 24, 0.96);
 }
 
 .binder-cards.is-fullscreen .binder-slot img {
@@ -9295,36 +9201,26 @@ button.rank-row:hover {
 
 .binder-cards.is-fullscreen .binder-slot.is-empty {
   border-style: dashed;
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(12, 16, 24, 0.88);
 }
 
-/* Prix en pastille ; le nom n'apparaît qu'au survol. */
 .binder-cards.is-fullscreen .binder-slot-meta {
-  left: auto;
+  left: 8px;
   right: 8px;
   bottom: 8px;
   padding: 0.15rem 0.45rem;
-  border-radius: 99px;
+  border-radius: 8px;
   background: rgba(4, 8, 14, 0.85);
   backdrop-filter: blur(4px);
 }
 
 .binder-cards.is-fullscreen .binder-slot-meta strong {
-  display: none;
+  display: block;
 }
 
 .binder-cards.is-fullscreen .binder-slot-meta em {
   color: #f0c24b;
   font-style: normal;
-}
-
-.binder-cards.is-fullscreen .binder-slot:hover .binder-slot-meta {
-  left: 8px;
-  border-radius: 8px;
-}
-
-.binder-cards.is-fullscreen .binder-slot:hover .binder-slot-meta strong {
-  display: block;
 }
 
 .binder-cards.is-fullscreen .binder-page-label {
@@ -10052,10 +9948,6 @@ button.rank-row:hover {
   border-top: 0;
 }
 
-.grade-row:not(.grade-head):hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
 .grade-head {
   cursor: default;
   padding-block: 0.4rem;
@@ -10732,45 +10624,4 @@ main select,
 .pokedoc-word .pokedoc-dex {
   color: inherit;
   text-shadow: none;
-}
-
-/* Tuiles : glissent depuis hors de l'écran, un bord différent par tuile, puis restent stables. */
-.tile-enter {
-  animation: tile-enter-slide 0.68s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: var(--enter-delay, 0ms);
-}
-
-.tile-enter.from-left {
-  --enter-x: -150vw;
-  --enter-y: 0px;
-}
-
-.tile-enter.from-right {
-  --enter-x: 150vw;
-  --enter-y: 0px;
-}
-
-.tile-enter.from-top {
-  --enter-x: 0px;
-  --enter-y: -200vh;
-}
-
-.tile-enter.from-bottom {
-  --enter-x: 0px;
-  --enter-y: 200vh;
-}
-
-@keyframes tile-enter-slide {
-  from {
-    transform: translate3d(var(--enter-x, 0px), var(--enter-y, 0px), 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tile-enter {
-    animation: none;
-  }
 }
