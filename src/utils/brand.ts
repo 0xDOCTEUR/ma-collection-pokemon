@@ -1,4 +1,4 @@
-import { DOCDEX_ICON_BG, DOCDEX_MARK_PATH } from './dockexMark'
+import { DOCDEX_ICON_GRADIENT, DOCDEX_MARK_PATH } from './dockexMark'
 
 /** Dessine le logo DOCDEX (D étoilé + nom) sur un canvas. */
 export function drawPokedocLogo(
@@ -18,7 +18,10 @@ export function drawPokedocLogo(
   ctx.translate(x, y)
   ctx.scale(scale, scale)
   ctx.translate(-20, -20)
-  ctx.fillStyle = DOCDEX_ICON_BG
+  const bg = ctx.createLinearGradient(20, 20, 320, 320)
+  bg.addColorStop(0, DOCDEX_ICON_GRADIENT[0])
+  bg.addColorStop(1, DOCDEX_ICON_GRADIENT[1])
+  ctx.fillStyle = bg
   ctx.beginPath()
   ctx.roundRect(20, 20, 300, 300, 70)
   ctx.fill()
@@ -32,12 +35,11 @@ export function drawPokedocLogo(
   const textY = cy + ballSize * 0.18
   ctx.font = `800 ${fontSize}px Outfit, system-ui, sans-serif`
   ctx.textBaseline = 'alphabetic'
-  // Même style qu'à l'époque de POKEDOC : dégradé blanc → rouge.
+  // Même style qu'à l'époque de POKEDOC : dégradé jaune → rouge.
   const word = 'DOCDEX'
   const w = ctx.measureText(word).width
   const grad = ctx.createLinearGradient(textX, textY - fontSize, textX + w, textY)
-  grad.addColorStop(0.1, '#ffffff')
-  grad.addColorStop(0.5, '#ff8a8f')
+  grad.addColorStop(0, '#f0c24b')
   grad.addColorStop(1, '#e63946')
   ctx.fillStyle = grad
   ctx.fillText(word, textX, textY)

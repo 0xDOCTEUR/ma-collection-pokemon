@@ -1,4 +1,8 @@
-import { DOCDEX_ICON_D_TRANSFORM, DOCDEX_ICON_BG, DOCDEX_MARK_PATH } from '../utils/dockexMark'
+import {
+  DOCDEX_ICON_D_TRANSFORM,
+  DOCDEX_ICON_GRADIENT,
+  DOCDEX_MARK_PATH,
+} from '../utils/dockexMark'
 interface Props {
   compact?: boolean
   className?: string
@@ -17,7 +21,13 @@ export function PokedocLogo({ compact = false, className = '', onClick }: Props)
         height={compact ? 26 : 32}
         aria-hidden="true"
       >
-        <rect x="20" y="20" width="300" height="300" rx="70" fill={DOCDEX_ICON_BG} />
+        <defs>
+          <linearGradient id="docdex-icon-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor={DOCDEX_ICON_GRADIENT[0]} />
+            <stop offset="1" stopColor={DOCDEX_ICON_GRADIENT[1]} />
+          </linearGradient>
+        </defs>
+        <rect x="20" y="20" width="300" height="300" rx="70" fill="url(#docdex-icon-grad)" />
         <path
           fillRule="evenodd"
           fill="#0c1118"

@@ -10693,14 +10693,14 @@ main select,
   overflow: visible;
 }
 
-/* Nom du site : même style qu'à l'époque de POKEDOC (police Outfit, dégradé), mais en rouge Pokémon. */
+/* Nom du site : même style qu'à l'époque de POKEDOC (police Outfit, dégradé), en dégradé du jaune au rouge. */
 .pokedoc-word {
   font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
   font-size: 1.15rem;
   letter-spacing: -0.04em;
   line-height: 1;
-  background: linear-gradient(120deg, #fff 10%, #ff8a8f 50%, var(--red) 100%);
+  background: linear-gradient(120deg, var(--gold) 0%, var(--red) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
