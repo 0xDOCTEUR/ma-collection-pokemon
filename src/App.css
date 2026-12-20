@@ -10693,7 +10693,7 @@ main select,
   overflow: visible;
 }
 
-/* Nom du site, version « électrique » : DOC en jaune, DEX en bleu clair, avec un léger éclat. */
+/* Nom du site : DOC en blanc cassé, DEX en bleu turquoise (la couleur de l'icône), avec un léger éclat. */
 .pokedoc-word {
   font-family: 'Unbounded', 'Outfit', sans-serif;
   font-weight: 800;
@@ -10702,8 +10702,8 @@ main select,
   background: none;
   -webkit-background-clip: border-box;
   background-clip: border-box;
-  color: #ffcb05;
-  text-shadow: 0 0 12px rgba(255, 203, 5, 0.45);
+  color: #f4f1ec;
+  text-shadow: none;
 }
 
 .pokedoc-word .pokedoc-dex {

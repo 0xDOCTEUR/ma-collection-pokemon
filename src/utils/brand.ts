@@ -32,12 +32,11 @@ export function drawPokedocLogo(
   const textY = cy + ballSize * 0.18
   ctx.font = `800 ${fontSize * 0.85}px Unbounded, Outfit, system-ui, sans-serif`
   ctx.textBaseline = 'alphabetic'
-  // Version « électrique » : DOC en jaune, DEX en bleu clair, avec un léger éclat.
-  ctx.shadowBlur = fontSize * 0.4
-  ctx.shadowColor = 'rgba(255, 203, 5, 0.45)'
-  ctx.fillStyle = '#ffcb05'
+  // DOC en blanc cassé, DEX en bleu turquoise (la couleur de l'icône) avec un léger éclat.
+  ctx.fillStyle = '#f4f1ec'
   ctx.fillText('DOC', textX, textY)
   const docWidth = ctx.measureText('DOC').width
+  ctx.shadowBlur = fontSize * 0.4
   ctx.shadowColor = 'rgba(139, 233, 255, 0.5)'
   ctx.fillStyle = '#8be9ff'
   ctx.fillText('DEX', textX + docWidth, textY)
