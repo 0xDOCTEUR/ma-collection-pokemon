@@ -274,9 +274,12 @@ export function SeriesBrowser({
                     <span className="series-logo-text">{set.name}</span>
                   </span>
                   <span className="series-name">{set.name}</span>
-                  {set.frEquivalent ? (
-                    <span className="series-equiv">≈ {set.frEquivalent}</span>
-                  ) : null}
+                  <span
+                    className={set.frEquivalent ? 'series-equiv' : 'series-equiv is-empty'}
+                    aria-hidden={set.frEquivalent ? undefined : true}
+                  >
+                    {set.frEquivalent ? `≈ ${set.frEquivalent}` : '\u00a0'}
+                  </span>
                   <span className="series-meta">
                     {owned > 0 ? (
                       <b>
@@ -312,9 +315,19 @@ export function SeriesBrowser({
                           })}{' '}
                           % <span className="price-period">30 jours</span>
                         </em>
-                      ) : null}
+                      ) : (
+                        <em className="is-empty" aria-hidden="true">
+                          {'\u00a0'}
+                        </em>
+                      )}
                     </span>
-                  ) : null}
+                  ) : (
+                    <span className="series-value is-empty" aria-hidden="true">
+                      <span>{'\u00a0'}</span>
+                      <b>{'\u00a0'}</b>
+                      <em className="is-empty">{'\u00a0'}</em>
+                    </span>
+                  )}
                   <span
                     className={
                       owned > 0 && set.cardCount ? 'series-progress' : 'series-progress is-empty'

@@ -4,13 +4,64 @@
   visibility: hidden;
 }
 
-/* Chaque tuile garde le même emplacement pour la barre, même si elle est vide. */
+/* Même place pour chaque texte, même si le nom tient sur une ou deux lignes,
+   même s’il n’y a pas d’équivalent français, de Master set ou de variation. */
+.series-page .series-name {
+  min-height: calc(1.25em * 2);
+}
+
+.series-page .series-logo.no-logo + .series-name,
+.series-page .series-logo:not(:has(img)) + .series-name {
+  display: -webkit-box;
+  visibility: hidden;
+}
+
+.series-page .series-equiv {
+  min-height: 1.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.series-page .series-equiv.is-empty {
+  visibility: hidden;
+}
+
 .series-page .series-meta {
+  margin-top: 0;
   margin-bottom: 0.35rem;
+  min-height: 1.2em;
 }
 
 .series-page .series-tile .series-value {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1.2em 1.2em;
+  align-items: baseline;
+  column-gap: 0.4rem;
+  row-gap: 0.1rem;
   margin-bottom: 0.4rem;
+  min-height: calc(1.2em * 2 + 0.1rem);
+}
+
+.series-page .series-tile .series-value > span {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.series-page .series-tile .series-value > b {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.series-page .series-tile .series-value > em {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.series-page .series-tile .series-value > em.is-empty,
+.series-page .series-tile .series-value.is-empty {
+  visibility: hidden;
 }
 
 .series-page .series-progress {
