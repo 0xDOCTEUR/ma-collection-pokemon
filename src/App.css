@@ -2872,9 +2872,13 @@ textarea:focus {
   gap: 0.75rem;
   position: relative;
   z-index: 1;
-  padding: 0.55rem 0.7rem;
-  border-radius: 12px;
-  background: rgba(12, 16, 24, 0.94);
+  text-shadow:
+    -1px -1px 0 rgba(8, 10, 16, 0.92),
+    1px -1px 0 rgba(8, 10, 16, 0.92),
+    -1px 1px 0 rgba(8, 10, 16, 0.92),
+    1px 1px 0 rgba(8, 10, 16, 0.92),
+    0 0 6px rgba(8, 10, 16, 0.95),
+    0 0 12px rgba(8, 10, 16, 0.85);
 }
 
 @keyframes rise {
@@ -6521,10 +6525,13 @@ button.tile-set-label.is-link:hover {
   font-size: clamp(1.5rem, 3vw, 2rem);
   position: relative;
   z-index: 1;
-  width: fit-content;
-  padding: 0.15rem 0.45rem;
-  border-radius: 8px;
-  background: rgba(12, 16, 24, 0.94);
+  text-shadow:
+    -1px -1px 0 rgba(8, 10, 16, 0.92),
+    1px -1px 0 rgba(8, 10, 16, 0.92),
+    -1px 1px 0 rgba(8, 10, 16, 0.92),
+    1px 1px 0 rgba(8, 10, 16, 0.92),
+    0 0 6px rgba(8, 10, 16, 0.95),
+    0 0 12px rgba(8, 10, 16, 0.85);
 }
 
 .bubbles-sub {
@@ -6534,9 +6541,13 @@ button.tile-set-label.is-link:hover {
   line-height: 1.5;
   position: relative;
   z-index: 1;
-  padding: 0.2rem 0.45rem;
-  border-radius: 8px;
-  background: rgba(12, 16, 24, 0.94);
+  text-shadow:
+    -1px -1px 0 rgba(8, 10, 16, 0.92),
+    1px -1px 0 rgba(8, 10, 16, 0.92),
+    -1px 1px 0 rgba(8, 10, 16, 0.92),
+    1px 1px 0 rgba(8, 10, 16, 0.92),
+    0 0 6px rgba(8, 10, 16, 0.95),
+    0 0 12px rgba(8, 10, 16, 0.85);
 }
 
 .bubbles-controls {
@@ -7153,9 +7164,13 @@ button.tile-set-label.is-link:hover {
   line-height: 1.45;
   position: relative;
   z-index: 1;
-  padding: 0.25rem 0.45rem;
-  border-radius: 8px;
-  background: rgba(12, 16, 24, 0.94);
+  text-shadow:
+    -1px -1px 0 rgba(8, 10, 16, 0.92),
+    1px -1px 0 rgba(8, 10, 16, 0.92),
+    -1px 1px 0 rgba(8, 10, 16, 0.92),
+    1px 1px 0 rgba(8, 10, 16, 0.92),
+    0 0 6px rgba(8, 10, 16, 0.95),
+    0 0 12px rgba(8, 10, 16, 0.85);
 }
 
 .pepites-head h2 {
@@ -7169,9 +7184,13 @@ button.tile-set-label.is-link:hover {
   color: var(--gold);
   position: relative;
   z-index: 1;
-  padding: 0.2rem 0.45rem;
-  border-radius: 8px;
-  background: rgba(12, 16, 24, 0.94);
+  text-shadow:
+    -1px -1px 0 rgba(8, 10, 16, 0.92),
+    1px -1px 0 rgba(8, 10, 16, 0.92),
+    -1px 1px 0 rgba(8, 10, 16, 0.92),
+    1px 1px 0 rgba(8, 10, 16, 0.92),
+    0 0 6px rgba(8, 10, 16, 0.95),
+    0 0 12px rgba(8, 10, 16, 0.85);
 }
 
 .pepites-grid {
@@ -10790,9 +10809,13 @@ main select,
   white-space: nowrap;
   position: relative;
   z-index: 1;
-  padding: 0.2rem 0.45rem;
-  border-radius: 8px;
-  background: rgba(12, 16, 24, 0.94);
+  text-shadow:
+    -1px -1px 0 rgba(8, 10, 16, 0.92),
+    1px -1px 0 rgba(8, 10, 16, 0.92),
+    -1px 1px 0 rgba(8, 10, 16, 0.92),
+    1px 1px 0 rgba(8, 10, 16, 0.92),
+    0 0 6px rgba(8, 10, 16, 0.95),
+    0 0 12px rgba(8, 10, 16, 0.85);
 }
 
 .page-lead {
@@ -10800,11 +10823,13 @@ main select,
   font-size: var(--fs-body);
   position: relative;
   z-index: 1;
-  width: fit-content;
-  max-width: 100%;
-  padding: 0.2rem 0.45rem;
-  border-radius: 8px;
-  background: rgba(12, 16, 24, 0.94);
+  text-shadow:
+    -1px -1px 0 rgba(8, 10, 16, 0.92),
+    1px -1px 0 rgba(8, 10, 16, 0.92),
+    -1px 1px 0 rgba(8, 10, 16, 0.92),
+    1px 1px 0 rgba(8, 10, 16, 0.92),
+    0 0 6px rgba(8, 10, 16, 0.95),
+    0 0 12px rgba(8, 10, 16, 0.85);
 }
 
 @media (max-width: 720px) {
