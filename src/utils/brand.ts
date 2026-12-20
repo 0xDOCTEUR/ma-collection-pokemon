@@ -1,6 +1,6 @@
-import { DOCDEX_MARK_PATH } from './dockexMark'
+import { BUBBLEDEX_MARK_PATH } from './dockexMark'
 
-/** Dessine le logo DOCDEX (D étoilé + nom) sur un canvas. */
+/** Dessine le logo BUBBLEDEX (D étoilé + nom) sur un canvas. */
 export function drawPokedocLogo(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -24,7 +24,7 @@ export function drawPokedocLogo(
   gold.addColorStop(0.55, '#f0c24b')
   gold.addColorStop(1, '#d9962b')
   ctx.fillStyle = gold
-  ctx.fill(new Path2D(DOCDEX_MARK_PATH), 'evenodd')
+  ctx.fill(new Path2D(BUBBLEDEX_MARK_PATH), 'evenodd')
   ctx.restore()
 
   const textX = x + ballSize + ballSize * 0.28
@@ -32,8 +32,8 @@ export function drawPokedocLogo(
   ctx.fillStyle = '#f4f1ec'
   ctx.font = `800 ${fontSize}px Outfit, system-ui, sans-serif`
   ctx.textBaseline = 'alphabetic'
-  ctx.fillText('DOCDEX', textX, textY)
-  const textWidth = ctx.measureText('DOCDEX').width
+  ctx.fillText('BUBBLEDEX', textX, textY)
+  const textWidth = ctx.measureText('BUBBLEDEX').width
 
   ctx.restore()
 
