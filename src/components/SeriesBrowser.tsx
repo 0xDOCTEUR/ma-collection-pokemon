@@ -293,7 +293,9 @@ export function SeriesBrowser({
                           : `${owned} possédée${owned > 1 ? 's' : ''}`}
                       </b>
                     ) : set.cardCount ? (
-                      <span>{set.cardCount} cartes</span>
+                      <span>
+                        {set.cardCount} carte{set.cardCount > 1 ? 's' : ''}
+                      </span>
                     ) : null}
                   </span>
                   {seriesValues[set.id] ? (
