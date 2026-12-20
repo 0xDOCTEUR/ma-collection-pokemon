@@ -11566,3 +11566,42 @@ main select,
 .pokedoc-logo.compact .pokedoc-word {
   font-size: 40.3px !important;
 }
+
+/* ===== Logo blanc : la bulle seule, sans carré, et le nom tout en blanc cassé ===== */
+.pokedoc-logo .dockex-mark {
+  width: 26px !important;
+  height: 25px !important;
+}
+
+.pokedoc-logo.compact .dockex-mark {
+  width: 30px !important;
+  height: 29px !important;
+}
+
+.pokedoc-word .pokedoc-dex {
+  color: #f4f1ec !important;
+  -webkit-text-fill-color: #f4f1ec;
+}
+
+/* ===== Barre du haut : petite flèche ronde, puis la recherche sur toute la largeur ===== */
+.page-topbar .back-btn {
+  width: 2.6rem !important;
+  min-width: 2.6rem;
+  height: 2.6rem !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  justify-content: center;
+  font-size: 1.15rem !important;
+  line-height: 1;
+}
+
+.page-topbar .page-search-slot {
+  max-width: none;
+}
+
+@media (max-width: 720px) {
+  .page-topbar .page-search-slot {
+    flex: 1 1 auto;
+    order: 0;
+  }
+}

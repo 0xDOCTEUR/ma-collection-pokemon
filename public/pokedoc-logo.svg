@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="200"><stop offset="0" stop-color="#e63946"/><stop offset="1" stop-color="#e63946"/></linearGradient></defs>
-<rect width="200" height="200" rx="44" fill="url(#g)"/><circle cx="92" cy="108" r="62" fill="#f4f1ec"/><path d="M87.0 99.4L72.2 10.3L73.0 100.6ZM83.5 106.1L149.3 60.0L76.5 93.9ZM77.6 106.6L174.0 134.2L82.4 93.4ZM73.0 99.4L74.4 163.8L87.0 100.6ZM77.6 93.4L14.2 123.9L82.4 106.6ZM84.0 94.3L32.5 66.7L76.0 105.7ZM89 100A9 9 0 1 0 71 100A9 9 0 1 0 89 100Z" fill="url(#g)"/><circle cx="160" cy="48" r="18" fill="#f4f1ec"/>
+<defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><path d="M87.0 99.4L72.2 10.3L73.0 100.6ZM83.5 106.1L149.3 60.0L76.5 93.9ZM77.6 106.6L174.0 134.2L82.4 93.4ZM73.0 99.4L74.4 163.8L87.0 100.6ZM77.6 93.4L14.2 123.9L82.4 106.6ZM84.0 94.3L32.5 66.7L76.0 105.7ZM89 100A9 9 0 1 0 71 100A9 9 0 1 0 89 100Z" fill="#000"/></mask></defs>
+<rect width="200" height="200" rx="44" fill="#0c1118"/><circle cx="92" cy="108" r="62" fill="#f4f1ec" mask="url(#m)"/><circle cx="160" cy="48" r="18" fill="#f4f1ec"/>
 </svg>

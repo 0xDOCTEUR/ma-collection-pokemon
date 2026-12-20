@@ -2,7 +2,6 @@ import {
   BUBBLEDEX_BUBBLE,
   BUBBLEDEX_BUBBLE_COLOR,
   BUBBLEDEX_BURST_PATH,
-  BUBBLEDEX_ICON_GRADIENT,
   BUBBLEDEX_SMALL_BUBBLE,
 } from './dockexMark'
 
@@ -18,38 +17,40 @@ export function drawPokedocLogo(
 
   ctx.save()
 
-  // Icône : carré arrondi en dégradé, bulle blanche percée d'un éclat, petite bulle (repère 200 × 200).
-  const scale = ballSize / 200
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.scale(scale, scale)
-  const bg = ctx.createLinearGradient(0, 0, 200, 200)
-  bg.addColorStop(0, BUBBLEDEX_ICON_GRADIENT[0])
-  bg.addColorStop(1, BUBBLEDEX_ICON_GRADIENT[1])
-  ctx.fillStyle = bg
-  ctx.beginPath()
-  ctx.roundRect(0, 0, 200, 200, 44)
-  ctx.fill()
-  ctx.fillStyle = BUBBLEDEX_BUBBLE_COLOR
-  for (const c of [BUBBLEDEX_BUBBLE, BUBBLEDEX_SMALL_BUBBLE]) {
-    ctx.beginPath()
-    ctx.arc(c.cx, c.cy, c.r, 0, Math.PI * 2)
-    ctx.fill()
+  // Icône : bulle blanc cassé percée d'un éclat (le fond se voit au travers), et une petite bulle.
+  const scale = ballSize / 140
+  const layer = document.createElement('canvas')
+  layer.width = 200
+  layer.height = 200
+  const l = layer.getContext('2d')
+  if (l) {
+    l.fillStyle = BUBBLEDEX_BUBBLE_COLOR
+    l.beginPath()
+    l.arc(BUBBLEDEX_BUBBLE.cx, BUBBLEDEX_BUBBLE.cy, BUBBLEDEX_BUBBLE.r, 0, Math.PI * 2)
+    l.fill()
+    l.globalCompositeOperation = 'destination-out'
+    l.fill(new Path2D(BUBBLEDEX_BURST_PATH))
+    l.globalCompositeOperation = 'source-over'
+    l.beginPath()
+    l.arc(
+      BUBBLEDEX_SMALL_BUBBLE.cx,
+      BUBBLEDEX_SMALL_BUBBLE.cy,
+      BUBBLEDEX_SMALL_BUBBLE.r,
+      0,
+      Math.PI * 2,
+    )
+    l.fill()
+    ctx.drawImage(layer, 30, 30, 148, 140, x, y, 148 * scale, 140 * scale)
   }
-  // L'éclat est peint avec le dégradé du fond : il « perce » la bulle.
-  ctx.fillStyle = bg
-  ctx.fill(new Path2D(BUBBLEDEX_BURST_PATH))
-  ctx.restore()
 
   const textX = x + ballSize + ballSize * 0.28
   const textY = cy + ballSize * 0.18
   ctx.font = `600 ${fontSize}px Fredoka, Outfit, system-ui, sans-serif`
   ctx.textBaseline = 'alphabetic'
-  // « Bubble » en blanc cassé, « Dex » en rouge : les couleurs du site.
+  // Tout le nom en blanc cassé, comme la bulle.
   ctx.fillStyle = '#f4f1ec'
   ctx.fillText('Bubble', textX, textY)
   const bw = ctx.measureText('Bubble').width
-  ctx.fillStyle = '#e63946'
   ctx.fillText('Dex', textX + bw, textY)
   const w = bw + ctx.measureText('Dex').width
   const textWidth = w
