@@ -3,13 +3,20 @@ import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS, resolveSetLogo } from '../utils/frenchSets'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
-import { catalogSetName, huntImageUrl, type PsaHuntCard, type PsaHuntData } from '../utils/psaHunt'
-import { backdropChangeVisible } from '../utils/backdropBubbles'
+import {
+  catalogSetName,
+  huntFallbackImageUrl,
+  huntImageUrl,
+  type PsaHuntCard,
+  type PsaHuntData,
+} from '../utils/psaHunt'
+import { BACKDROP_MIN_RADIUS, backdropChangeVisible } from '../utils/backdropBubbles'
 
 /**
  * Vue Bulles du marché : un cadre dédié avec les bulles, plus les filtres et les listes.
  * Les bulles du fond global restent dans MarketBubbleBackdrop, séparément.
  * Sous 2 % de variation absolue, la bulle n'est pas rendue (même seuil que le fond).
+ * Diamètre minimal 56 px, assez pour le Pokémon si l'image existe.
  * Données : public/data/bubbles.json, recalculé chaque jour (scripts/build-bubbles.mjs).
  */
 
@@ -96,7 +103,20 @@ function formatDay(iso: string): string {
 const imageCache = new Map<string, HTMLImageElement | null>()
 
 function cardImage(card: PsaHuntCard): HTMLImageElement | null {
-  return loadImage(huntImageUrl(card, 'low'))
+  const img = loadImage(huntImageUrl(card, 'low'))
+  if (img === null) return loadImage(huntFallbackImageUrl(card))
+  return img
+}
+
+function imageState(img: HTMLImageElement | null): 'ok' | 'loading' | 'missing' {
+  if (!img) return 'missing'
+  if (!img.complete) return 'loading'
+  return img.naturalWidth > 0 ? 'ok' : 'missing'
+}
+
+function itemArtState(item: Item): 'ok' | 'loading' | 'missing' {
+  if (item.series) return imageState(seriesLogo(item.series.setId))
+  return imageState(cardImage(item.card))
 }
 
 /** Logo officiel d'une série (pour les bulles de séries). */
@@ -462,48 +482,42 @@ function BubbleCanvas({ items, onOpenItem }: { items: Item[]; onOpenItem: (item:
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const bodiesRef = useRef<Body[]>([])
   const sizeRef = useRef({ w: 0, h: 0 })
+  const itemsRef = useRef(items)
+  itemsRef.current = items
   const dragRef = useRef<{ body: Body; dx: number; dy: number; moved: number } | null>(null)
   const hoverRef = useRef<Body | null>(null)
   const [hover, setHover] = useState<{ item: Item; x: number; y: number } | null>(null)
 
-  // Taille du canevas : suit la largeur du conteneur.
-  useEffect(() => {
-    const wrap = wrapRef.current
-    const canvas = canvasRef.current
-    if (!wrap || !canvas) return
-    const resize = () => {
-      const w = wrap.clientWidth
-      const h = Math.round(Math.min(720, Math.max(420, w * (w < 640 ? 1.25 : 0.56))))
-      const dpr = Math.min(2, window.devicePixelRatio || 1)
-      canvas.width = Math.round(w * dpr)
-      canvas.height = Math.round(h * dpr)
-      canvas.style.height = `${h}px`
-      sizeRef.current = { w, h }
-      layout()
-    }
-    const ro = new ResizeObserver(resize)
-    ro.observe(wrap)
-    resize()
-    return () => ro.disconnect()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   // Rayons : l'aire totale des bulles occupe environ la moitié du canevas.
+  // Plancher 28 px de rayon (56 px de diamètre), comme le fond : assez pour le Pokémon.
   function radiusFor(list: Item[], w: number, h: number): number[] {
     const raw = list.map((i) => Math.sqrt(Math.abs(i.change) + 0.6))
     const sum = raw.reduce((s, r) => s + r * r, 0) || 1
     const k = Math.sqrt((0.5 * w * h) / (Math.PI * sum))
-    const minR = w < 640 ? 13 : 16
-    const maxR = Math.min(w, h) * 0.2
+    const minR = BACKDROP_MIN_RADIUS
+    const maxR = Math.max(minR, Math.min(w, h) * 0.2)
     return raw.map((r) => Math.max(minR, Math.min(maxR, r * k)))
+  }
+
+  function heightFor(list: Item[], w: number): number {
+    let h = Math.round(Math.min(720, Math.max(420, w * (w < 640 ? 1.25 : 0.56))))
+    for (let i = 0; i < 6; i += 1) {
+      const radii = radiusFor(list, w, h)
+      const area = radii.reduce((s, r) => s + Math.PI * r * r, 0)
+      const needed = Math.ceil(area / (0.5 * Math.max(1, w)))
+      if (needed <= h + 1) break
+      h = Math.min(2400, Math.max(h, needed))
+    }
+    return h
   }
 
   function layout() {
     const { w, h } = sizeRef.current
     if (!w || !h) return
-    const radii = radiusFor(items, w, h)
+    const list = itemsRef.current
+    const radii = radiusFor(list, w, h)
     const previous = new Map(bodiesRef.current.map((b) => [itemKey(b.item), b]))
-    bodiesRef.current = items.map((item, i) => {
+    bodiesRef.current = list.map((item, i) => {
       const old = previous.get(itemKey(item))
       const r = radii[i]!
       return {
@@ -517,8 +531,44 @@ function BubbleCanvas({ items, onOpenItem }: { items: Item[]; onOpenItem: (item:
     })
   }
 
-  useEffect(() => {
+  function applySize() {
+    const wrap = wrapRef.current
+    const canvas = canvasRef.current
+    if (!wrap || !canvas) return
+    const w = wrap.clientWidth
+    const h = heightFor(itemsRef.current, w)
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const nextW = Math.round(w * dpr)
+    const nextH = Math.round(h * dpr)
+    if (canvas.width !== nextW || canvas.height !== nextH) {
+      canvas.width = nextW
+      canvas.height = nextH
+      canvas.style.height = `${h}px`
+    }
+    sizeRef.current = { w, h }
     layout()
+  }
+
+  // Taille du canevas : suit la largeur, et grandit si le Top 100 ne tient plus à 56 px.
+  useEffect(() => {
+    const wrap = wrapRef.current
+    if (!wrap) return
+    let lastW = 0
+    const ro = new ResizeObserver(() => {
+      const w = wrap.clientWidth
+      if (w === lastW) return
+      lastW = w
+      applySize()
+    })
+    ro.observe(wrap)
+    applySize()
+    lastW = wrap.clientWidth
+    return () => ro.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    applySize()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items])
 
@@ -584,7 +634,10 @@ function BubbleCanvas({ items, onOpenItem }: { items: Item[]; onOpenItem: (item:
       const dpr = canvas.width / Math.max(1, w)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
-      for (const b of bodiesRef.current) drawBubble(ctx, b, hoverRef.current === b)
+      for (const b of bodiesRef.current) {
+        if (itemArtState(b.item) === 'missing') continue
+        drawBubble(ctx, b, hoverRef.current === b)
+      }
     }
 
     const loop = () => {
@@ -601,6 +654,7 @@ function BubbleCanvas({ items, onOpenItem }: { items: Item[]; onOpenItem: (item:
     const bodies = bodiesRef.current
     for (let i = bodies.length - 1; i >= 0; i -= 1) {
       const b = bodies[i]!
+      if (itemArtState(b.item) === 'missing') continue
       if ((b.x - x) ** 2 + (b.y - y) ** 2 <= b.r * b.r) return b
     }
     return null
@@ -694,7 +748,7 @@ function drawBubble(ctx: CanvasRenderingContext2D, b: Body, hovered: boolean) {
   ctx.strokeStyle = `rgba(${r},${g},${bl},${hovered ? 1 : 0.85})`
   ctx.stroke()
 
-  const showImage = b.r >= 30
+  const showImage = b.r >= BACKDROP_MIN_RADIUS
   const showName = b.r >= 40
   let textY = b.y
 
