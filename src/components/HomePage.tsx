@@ -149,11 +149,11 @@ export function HomePage({
           </h1>
           <p className="home-lead">Tes cartes, leur valeur et le marché, au même endroit.</p>
           <div className="home-cta">
-            <button type="button" className="btn primary home-cta-main" onClick={onOpenCollection}>
+            <button type="button" className="btn primary home-cta-main" onClick={onOpenEstimate}>
               Ma collection
             </button>
-            <button type="button" className="btn ghost home-cta-secondary" onClick={onOpenScan}>
-              Scanner une carte
+            <button type="button" className="btn ghost home-cta-secondary" onClick={onOpenCollection}>
+              Parcourir les séries
             </button>
           </div>
         </div>
@@ -177,7 +177,7 @@ export function HomePage({
             <li>
               <button type="button" className="home-path" onClick={onOpenMarket}>
                 <span className="home-path-label">Marché</span>
-                <span className="home-path-desc">Hausses, cartes à faire grader, prix.</span>
+                <span className="home-path-desc">Hausses, pépites et cartes à faire grader.</span>
               </button>
             </li>
           )}
@@ -190,7 +190,7 @@ export function HomePage({
           <li>
             <button type="button" className="home-path" onClick={onOpenPreGrade}>
               <span className="home-path-label">Pré-grade</span>
-              <span className="home-path-desc">Évalue une carte avant de l’envoyer chez PSA.</span>
+              <span className="home-path-desc">Fais pré-grader ta carte avec Mint Your Card.</span>
             </button>
           </li>
         </ul>

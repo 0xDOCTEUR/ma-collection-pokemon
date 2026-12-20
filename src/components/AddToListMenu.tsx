@@ -168,13 +168,29 @@ export function AddToListMenu({
         type="button"
         className={inAny ? 'btn ghost add-list-trigger is-on' : 'btn ghost add-list-trigger'}
         aria-expanded={open}
+        aria-label={compact ? (inAny ? 'Dans une liste' : 'Ajouter à une liste') : undefined}
+        title={compact ? (inAny ? 'Dans une liste' : 'Ajouter à une liste') : undefined}
         onClick={(e) => {
           e.preventDefault()
           e.stopPropagation()
           setOpen((v) => !v)
         }}
       >
-        {compact ? (inAny ? '✓ Liste' : '+ Liste') : inAny ? 'Dans une liste' : '+ Liste'}
+        {compact ? (
+          <svg className="tile-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path
+              d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"
+              fill={inAny ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+          </svg>
+        ) : inAny ? (
+          'Dans une liste'
+        ) : (
+          '+ Liste'
+        )}
       </button>
       {toast && <span className="add-list-toast">{toast}</span>}
       {menu}

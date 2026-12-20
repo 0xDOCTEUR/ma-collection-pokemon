@@ -11761,3 +11761,67 @@ input.site-search-input {
 .tile-top {
   justify-content: flex-end;
 }
+
+/* Actions des tuiles en icônes : coche = je l'ai, cœur = liste d'achat. */
+.tile .tile-actions {
+  gap: 0.4rem;
+}
+
+.tile .tile-icon-btn,
+.tile .add-list-menu.compact .add-list-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: rgba(244, 241, 236, 0.55);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.tile .tile-icon-btn:hover,
+.tile .add-list-menu.compact .add-list-trigger:hover {
+  color: var(--chip-text);
+  background: var(--chip-bg-hover);
+}
+
+.tile .tile-icon-btn.active-owned {
+  color: #0c1118;
+  background: var(--up, #3dd6c6);
+  border-color: transparent;
+}
+
+.tile .add-list-menu.compact .add-list-trigger.is-on {
+  color: var(--red);
+  border-color: rgba(230, 57, 70, 0.45);
+}
+
+/* Cartes que je n'ai pas : ternies, elles s'allument au survol. */
+.tile.status-missing .tile-media img {
+  filter: grayscale(0.6) brightness(0.62);
+  transition: filter 0.25s ease;
+}
+
+.tile.status-missing:hover .tile-media img,
+.tile.status-missing:focus-within .tile-media img {
+  filter: none;
+}
+
+.tile .tile-actions .tile-icon-btn {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 2.25rem;
+}
+
+.tile .tile-actions .tile-icon-btn.active-owned {
+  color: #0c1118 !important;
+  background: #3dd6c6 !important;
+  border-color: #3dd6c6 !important;
+}
