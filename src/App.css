@@ -9991,3 +9991,8 @@ button.rank-row:hover {
   display: flex;
   gap: 0.4rem;
 }
+
+.pepite-tags span.is-safe {
+  color: #3dd6c6;
+  border-color: rgba(61, 214, 198, 0.45);
+}

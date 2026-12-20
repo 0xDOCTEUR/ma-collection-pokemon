@@ -52,6 +52,7 @@ jobs:
           path: |
             public/data/psa-hunt.json
             public/data/pop-growth.json
+            public/data/psa9.json
           key: psa-${{ steps.today.outputs.date }}
           restore-keys: psa-
       - name: Catalogue PSA du jour
@@ -59,6 +60,11 @@ jobs:
         run: npm run psa
         continue-on-error: true
         timeout-minutes: 30
+      - name: Prix PSA 9 des cartes a grader
+        if: github.event_name != 'push'
+        run: node scripts/fetch-psa9.mjs
+        continue-on-error: true
+        timeout-minutes: 20
       - name: Controle des prix FR
         if: github.event_name != 'push' && hashFiles('public/data/fr-prices.json') != ''
         continue-on-error: true
