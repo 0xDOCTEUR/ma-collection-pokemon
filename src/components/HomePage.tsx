@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PokedocLogo } from './PokedocLogo'
 
 /** Cartes très connues de la série 151, déjà utilisées par le site. */
@@ -18,6 +18,13 @@ const HERO_CARDS = [
 
 const HERO_ROTATE_MS = 3800
 
+/** 3 cartes sur téléphone, 4 en largeur moyenne, 5 sur grand écran. */
+function heroVisibleCount(width: number) {
+  if (width < 640) return 3
+  if (width < 980) return 4
+  return 5
+}
+
 interface Props {
   onOpenCollection: () => void
   onOpenScan: () => void
@@ -34,35 +41,100 @@ export function HomePage({
   onOpenPreGrade,
   onOpenMarket,
 }: Props) {
-  const [heroIndex, setHeroIndex] = useState(0)
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const [visibleCount, setVisibleCount] = useState(() =>
+    typeof window === 'undefined' ? 5 : heroVisibleCount(window.innerWidth),
+  )
+  const [slotWidth, setSlotWidth] = useState(0)
+  const [offset, setOffset] = useState(0)
+  const [skipTransition, setSkipTransition] = useState(false)
+
+  const loopCards = [...HERO_CARDS, ...HERO_CARDS.slice(0, visibleCount)]
+
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport) return
+
+    const update = () => {
+      const nextVisible = heroVisibleCount(window.innerWidth)
+      setVisibleCount(nextVisible)
+      setSlotWidth(viewport.clientWidth / nextVisible)
+    }
+
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(viewport)
+    window.addEventListener('resize', update)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [])
+
+  useEffect(() => {
+    setOffset(0)
+    setSkipTransition(true)
+  }, [visibleCount])
 
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduceMotion || HERO_CARDS.length < 2) return
     const timer = window.setInterval(() => {
-      setHeroIndex((current) => (current + 1) % HERO_CARDS.length)
+      setSkipTransition(false)
+      setOffset((current) => current + 1)
     }, HERO_ROTATE_MS)
     return () => window.clearInterval(timer)
   }, [])
+
+  useEffect(() => {
+    if (!skipTransition) return
+    const frame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => setSkipTransition(false))
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [skipTransition])
+
+  const onTrackTransitionEnd = () => {
+    if (offset < HERO_CARDS.length) return
+    setSkipTransition(true)
+    setOffset(0)
+  }
 
   return (
     <div className="home">
       <section className="home-hero" aria-labelledby="home-title">
         <div className="home-hero-bg" aria-hidden="true">
-          <div className="home-hero-arts">
-            {HERO_CARDS.map((card, index) => (
-              <img
-                key={card.src}
-                src={card.src}
-                alt=""
-                className={index === heroIndex ? 'home-hero-art is-active' : 'home-hero-art'}
-                onError={(e) => {
-                  ;(e.currentTarget as HTMLImageElement).style.display = 'none'
-                }}
-              />
-            ))}
-          </div>
           <div className="home-hero-shade" />
+        </div>
+
+        <div
+          className="home-hero-arts"
+          aria-hidden="true"
+          style={{
+            ['--hero-visible' as string]: String(visibleCount),
+            ['--hero-slot' as string]: slotWidth > 0 ? `${slotWidth}px` : undefined,
+          }}
+        >
+          <div className="home-hero-viewport" ref={viewportRef}>
+            <div
+              className={skipTransition ? 'home-hero-track is-jumping' : 'home-hero-track'}
+              style={{ transform: `translateX(-${offset * slotWidth}px)` }}
+              onTransitionEnd={onTrackTransitionEnd}
+            >
+              {loopCards.map((card, index) => (
+                <div className="home-hero-slot" key={`${card.src}-${index}`}>
+                  <img
+                    src={card.src}
+                    alt=""
+                    className="home-hero-art"
+                    onError={(e) => {
+                      ;(e.currentTarget as HTMLImageElement).style.display = 'none'
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="home-hero-copy">

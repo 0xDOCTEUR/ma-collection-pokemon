@@ -4714,9 +4714,10 @@ button.tile-set-label.is-link:hover {
 .home-hero {
   position: relative;
   isolation: isolate;
-  min-height: min(78vh, 680px);
-  display: grid;
-  align-items: end;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   border-radius: 24px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -4734,30 +4735,49 @@ button.tile-set-label.is-link:hover {
 }
 
 .home-hero-arts {
-  position: absolute;
-  right: -4%;
-  top: 50%;
-  transform: translateY(-52%) rotate(7deg);
-  height: min(92%, 620px);
-  width: min(52vw, 420px);
-  animation: home-art-in 1.1s ease-out both, home-art-float 7s ease-in-out 1.1s infinite;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 1.35rem 0.85rem 0.35rem;
+}
+
+.home-hero-viewport {
+  width: 100%;
+  overflow: hidden;
+}
+
+.home-hero-track {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: max-content;
+  transition: transform 0.55s ease;
+}
+
+.home-hero-track.is-jumping {
+  transition: none;
+}
+
+.home-hero-slot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hero-slot, calc(100% / var(--hero-visible, 5)));
+  height: min(42vh, 280px);
+  padding: 0 0.4rem;
+  box-sizing: border-box;
 }
 
 .home-hero-art {
-  position: absolute;
-  right: 0;
-  top: 0;
+  display: block;
   height: 100%;
   width: auto;
   max-width: 100%;
   object-fit: contain;
-  object-position: center right;
+  object-position: center;
   filter: drop-shadow(0 32px 48px rgba(0, 0, 0, 0.55));
-  opacity: 0;
-  transition: opacity 0.7s ease;
-}
-
-.home-hero-art.is-active {
   opacity: 1;
 }
 
@@ -4765,8 +4785,8 @@ button.tile-set-label.is-link:hover {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(8, 12, 18, 0.92) 0%, rgba(8, 12, 18, 0.72) 42%, rgba(8, 12, 18, 0.28) 72%, rgba(8, 12, 18, 0.45) 100%),
-    linear-gradient(0deg, rgba(8, 12, 18, 0.75) 0%, transparent 42%);
+    linear-gradient(180deg, rgba(8, 12, 18, 0.18) 0%, rgba(8, 12, 18, 0.42) 48%, rgba(8, 12, 18, 0.88) 100%),
+    linear-gradient(90deg, rgba(8, 12, 18, 0.35) 0%, transparent 55%);
 }
 
 .home-hero-copy {
@@ -4902,44 +4922,28 @@ button.tile-set-label.is-link:hover {
   }
 }
 
-@keyframes home-art-in {
-  from {
-    opacity: 0;
-    transform: translateY(-46%) rotate(7deg) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(-52%) rotate(7deg) scale(1);
-  }
-}
-
-@keyframes home-art-float {
-  0%,
-  100% {
-    transform: translateY(-52%) rotate(7deg);
-  }
-  50% {
-    transform: translateY(-55%) rotate(6deg);
-  }
-}
-
 @media (max-width: 760px) {
   .home-hero {
-    min-height: min(70vh, 560px);
-    align-items: end;
+    min-height: 0;
   }
 
   .home-hero-arts {
-    right: -18%;
-    width: min(78vw, 300px);
-    height: min(70%, 380px);
-    opacity: 0.88;
+    padding: 1rem 0.55rem 0.2rem;
+  }
+
+  .home-hero-viewport {
+    overflow: hidden;
+  }
+
+  .home-hero-slot {
+    height: min(34vh, 210px);
+    padding: 0 0.28rem;
   }
 
   .home-hero-shade {
     background:
-      linear-gradient(180deg, rgba(8, 12, 18, 0.35) 0%, rgba(8, 12, 18, 0.88) 58%, rgba(8, 12, 18, 0.94) 100%),
-      linear-gradient(90deg, rgba(8, 12, 18, 0.55) 0%, transparent 55%);
+      linear-gradient(180deg, rgba(8, 12, 18, 0.2) 0%, rgba(8, 12, 18, 0.55) 52%, rgba(8, 12, 18, 0.94) 100%),
+      linear-gradient(90deg, rgba(8, 12, 18, 0.35) 0%, transparent 55%);
   }
 
   .home-cta {
@@ -4958,7 +4962,8 @@ button.tile-set-label.is-link:hover {
   .home-hero-copy,
   .home-continue,
   .home-hero-arts,
-  .home-hero-art {
+  .home-hero-art,
+  .home-hero-track {
     animation: none;
     transition: none;
   }
@@ -9890,9 +9895,9 @@ button.rank-row {
   }
 
   .home-hero-arts {
-    width: 46vw;
-    max-width: 46vw;
-    opacity: 0.55;
+    width: 100%;
+    max-width: none;
+    opacity: 1;
   }
 
   .home-paths {
