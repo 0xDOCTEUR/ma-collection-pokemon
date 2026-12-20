@@ -205,23 +205,6 @@ export function SeriesBrowser({
         ) : null}
       </div>
 
-      {groups.length > 1 && !q ? (
-        <nav className="series-blocs" aria-label="Aller au bloc">
-          {groups.map((g) => (
-            <a
-              key={g.series}
-              href={`#${blocId(g.series)}`}
-              onClick={(e) => {
-                e.preventDefault()
-                document.getElementById(blocId(g.series))?.scrollIntoView({ behavior: 'smooth' })
-              }}
-            >
-              {g.label}
-            </a>
-          ))}
-        </nav>
-      ) : null}
-
       {q.length >= 2 ? (
         <div className="series-poke-row">
           {pokemonMatches.map((name) => (
