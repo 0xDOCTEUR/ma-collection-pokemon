@@ -1,3 +1,4 @@
+import type { FrPriceLookup } from '../utils/frPrices'
 import type { PsaHuntData } from '../utils/psaHunt'
 import { LanguageCompare } from './LanguageCompare'
 import { useEffect, useId, useState } from 'react'
@@ -28,6 +29,7 @@ import { CardImageLightbox } from './CardImageLightbox'
 interface Props {
   /** Catalogue PSA : pour comparer la carte en français, anglais et japonais. */
   hunt?: PsaHuntData | null
+  frPrices?: FrPriceLookup | null
   card: PsaHuntCard
   onClose: () => void
   /** État confirmé après un scan. */
@@ -43,6 +45,7 @@ function asPrinting(card: PsaHuntCard): PsaPrinting {
 
 export function CatalogCardSheet({
   hunt = null,
+  frPrices = null,
   card,
   onClose,
   highlightedCondition = null,
@@ -248,7 +251,7 @@ export function CatalogCardSheet({
               </div>
             </section>
 
-            <LanguageCompare hunt={hunt} cardId={card.cardId} />
+            <LanguageCompare hunt={hunt} cardId={card.cardId} frPrices={frPrices} />
 
             <div className="buy-bar">
               <span className="buy-label">Acheter</span>

@@ -10369,3 +10369,7 @@ main input::placeholder {
 .series-tile .series-value > * {
   white-space: nowrap;
 }
+
+.lang-compare td:nth-child(2) small {
+  display: inline;
+}

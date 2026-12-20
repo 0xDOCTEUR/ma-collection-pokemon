@@ -1,3 +1,4 @@
+import type { FrPriceLookup } from '../utils/frPrices'
 import type { PsaHuntData } from '../utils/psaHunt'
 import { LanguageCompare } from './LanguageCompare'
 import { betterPopUrl, ebaySoldUrl, englishCardName } from '../utils/generations'
@@ -40,6 +41,7 @@ import {
 interface Props {
   /** Catalogue PSA : pour comparer la carte en français, anglais et japonais. */
   hunt?: PsaHuntData | null
+  frPrices?: FrPriceLookup | null
   card: PokemonCard
   onClose: () => void
   population: PsaPrinting[] | null
@@ -62,6 +64,7 @@ interface Props {
 
 export function CardDetailSheet({
   hunt = null,
+  frPrices = null,
   card,
   onClose,
   population,
@@ -351,7 +354,7 @@ export function CardDetailSheet({
               />
             </AdvicePrices>
 
-            <LanguageCompare hunt={hunt} cardId={card.id} />
+            <LanguageCompare hunt={hunt} cardId={card.id} frPrices={frPrices} />
 
             <div className="buy-bar">
               <span className="buy-label">Acheter</span>

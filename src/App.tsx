@@ -1736,6 +1736,7 @@ export default function App() {
               return (
                 <CatalogCardSheet
                   hunt={hunt}
+                  frPrices={frPrices}
                   card={catalogCard}
                   highlightedCondition={scannedCondition}
                   collectionStatus={getStatus(mappedSetId, mappedCardId, variant)}
@@ -1759,6 +1760,7 @@ export default function App() {
               return (
                 <CardDetailSheet
                   hunt={hunt}
+                  frPrices={frPrices}
                   card={detailCard}
                   onClose={() => {
                     setDetailCard(null)

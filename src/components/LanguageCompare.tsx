@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { LANG_LABEL, languageVersions } from '../utils/languageCompare'
 import type { PsaHuntData } from '../utils/psaHunt'
+import { cardmarketEurFor, type FrPriceLookup } from '../utils/frPrices'
 
 function money(value: number | null): string {
   if (value == null) return '—'
@@ -20,8 +21,25 @@ function count(value: number): string {
  * Sert à choisir la langue à acheter : un PSA 10 rare (souvent en français) ou bon marché
  * (souvent en japonais, mieux imprimé donc plus de 10).
  */
-export function LanguageCompare({ hunt, cardId }: { hunt: PsaHuntData | null; cardId: string }) {
-  const versions = useMemo(() => (hunt ? languageVersions(hunt, cardId) : []), [hunt, cardId])
+export function LanguageCompare({
+  hunt,
+  cardId,
+  frPrices = null,
+}: {
+  hunt: PsaHuntData | null
+  cardId: string
+  frPrices?: FrPriceLookup | null
+}) {
+  const versions = useMemo(() => {
+    const list = hunt ? languageVersions(hunt, cardId) : []
+    // Prix brut français : la cote Cardmarket (marché européen) de la carte, via sa version anglaise.
+    const en = list.find((v) => v.lang === 'en')
+    return list.map((v) =>
+      v.lang === 'fr' && v.rawEur == null && en
+        ? { ...v, rawEur: cardmarketEurFor(frPrices, en.card.set.id, en.card.number) }
+        : v,
+    )
+  }, [hunt, cardId, frPrices])
   if (versions.length < 2) return null
 
   const graded = versions.filter((v) => v.total > 0)
