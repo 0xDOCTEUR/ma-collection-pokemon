@@ -11697,3 +11697,55 @@ input.site-search-input {
   max-width: 100%;
   box-sizing: border-box;
 }
+
+/* Le raccourci « Toutes les cartes … » se range dans la même rangée que « Chercher dans toutes les séries ». */
+.series-poke-row.is-inline {
+  display: contents;
+}
+
+.series-toolbar .series-poke-search {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 1.1rem;
+  border-radius: 12px;
+  font-size: var(--fs-body);
+}
+
+/* Bulles du fond plus discrètes : elles animent la page sans gêner la lecture. */
+.market-bubble-backdrop {
+  opacity: 0.45 !important;
+}
+
+/* Cartes : le nom de la série n'est plus un lien doré souligné, mais du texte discret qui s'éclaire au survol. */
+.tile-set-label.is-link {
+  color: var(--muted) !important;
+  text-decoration: none !important;
+  font-weight: 500;
+}
+
+.tile-set-label.is-link:hover {
+  color: var(--text) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 2px;
+}
+
+/* « Effacer les filtres » : un petit bouton comme les autres, pas un lien souligné. */
+.filter-clear-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--chip-border) !important;
+  background: var(--chip-bg) !important;
+  color: var(--text) !important;
+  text-decoration: none !important;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-clear-link:hover {
+  background: var(--chip-bg-hover) !important;
+}

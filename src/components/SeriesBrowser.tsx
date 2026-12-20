@@ -200,27 +200,30 @@ export function SeriesBrowser({
             </button>
           </div>
         ) : null}
+        {q.length >= 2 ? (
+          <div className="series-poke-row is-inline">
+            {pokemonMatches.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="series-poke-search"
+                onClick={() => onSearchPokemon(name)}
+              >
+                Toutes les cartes {name} →
+              </button>
+            ))}
+            {pokemonMatches.length === 0 ? (
+              <button
+                type="button"
+                className="series-poke-search"
+                onClick={() => onSearchPokemon(q)}
+              >
+                Chercher « {q} » dans toutes les cartes →
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
-
-      {q.length >= 2 ? (
-        <div className="series-poke-row">
-          {pokemonMatches.map((name) => (
-            <button
-              key={name}
-              type="button"
-              className="series-poke-search"
-              onClick={() => onSearchPokemon(name)}
-            >
-              Toutes les cartes {name} →
-            </button>
-          ))}
-          {pokemonMatches.length === 0 ? (
-            <button type="button" className="series-poke-search" onClick={() => onSearchPokemon(q)}>
-              Chercher « {q} » dans toutes les cartes →
-            </button>
-          ) : null}
-        </div>
-      ) : null}
 
       {total === 0 && pokemonMatches.length === 0 ? (
         <p className="state-msg">Aucune série ne correspond.</p>
