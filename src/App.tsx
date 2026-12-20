@@ -1,3 +1,4 @@
+import { japaneseSetFrenchEquivalent } from './utils/psaHunt'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { euroValue, fetchPopulation, fetchSetCards } from './api/pokemon'
 import { CardDetailSheet } from './components/CardDetailSheet'
@@ -317,7 +318,19 @@ export default function App() {
 
   const [frPrices, setFrPrices] = useState<FrPriceLookup | null>(null)
   const allCollectionSets = useMemo(() => {
-    const sets = buildAllCollectionSets(hunt)
+    const built = buildAllCollectionSets(hunt)
+    // Série japonaise sans logo : celui de la série française équivalente (même extension).
+    const frLogoByName = new Map<string, string>()
+    for (const fr of Object.values(FRENCH_SETS)) {
+      if (fr.logo && !frLogoByName.has(fr.name.toLowerCase()))
+        frLogoByName.set(fr.name.toLowerCase(), fr.logo)
+    }
+    const sets = built.map((set) => {
+      if (set.language !== 'ja' || set.logo) return set
+      const fr = japaneseSetFrenchEquivalent(set)
+      const logo = fr ? frLogoByName.get(fr.toLowerCase()) : undefined
+      return logo ? { ...set, logo } : set
+    })
     if (!frPrices) return sets
     // Logo officiel publié par TCGdex (ex. une série toute récente) : il remplace l'image de secours.
     return sets.map((set) => {
