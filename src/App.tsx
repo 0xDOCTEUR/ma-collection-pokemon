@@ -1279,6 +1279,7 @@ export default function App() {
           ) : tab === 'pepites' || tab === 'bulles' ? (
             <Pepites
               hunt={hunt}
+              frPrices={frPrices}
               onOpenCard={(card) => {
                 setDetailCard(null)
                 setScannedCondition(null)

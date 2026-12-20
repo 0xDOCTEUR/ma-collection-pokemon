@@ -14,7 +14,6 @@ import {
 import { frenchCardName, betterPopUrl, ebaySoldUrl } from '../utils/generations'
 import { formatCount, formatGemRate, type PsaPrinting } from '../utils/population'
 import {
-  cardPotential,
   catalogSetName,
   huntFallbackImageUrl,
   huntImageUrl,
@@ -25,7 +24,6 @@ import {
 } from '../utils/psaHunt'
 import type { CardStatus } from '../types'
 import { CardImageLightbox } from './CardImageLightbox'
-import { PotentialStamp } from './PotentialStamp'
 
 interface Props {
   /** Catalogue PSA : pour comparer la carte en français, anglais et japonais. */
@@ -56,7 +54,6 @@ export function CatalogCardSheet({
   const rawEur = toEur(card.rawUsd)
   const psaEur = toEur(card.psa10Usd)
   const loose = rawEur != null && rawEur > 0 ? loosePrices(rawEur) : []
-  const potential = cardPotential(card.psa10, card.total, psaEur, rawEur)
   const [frInfo, setFrInfo] = useState<TcgdexFrenchCardInfo | null>(null)
 
   useEffect(() => {
@@ -182,12 +179,6 @@ export function CatalogCardSheet({
                   {collectionVariantLabel ? ` · ${collectionVariantLabel}` : ''}
                 </button>
               </div>
-            )}
-
-            {potential.level !== 'unknown' && (
-              <p className="pop-note" title={potential.reason}>
-                <PotentialStamp potential={potential} inline />
-              </p>
             )}
 
             <section className="advice-block">

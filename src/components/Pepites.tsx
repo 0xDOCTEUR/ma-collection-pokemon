@@ -1,9 +1,9 @@
+import type { FrPriceLookup } from '../utils/frPrices'
 import { useEffect, useMemo, useState } from 'react'
 import { MarketBubbles } from './MarketBubbles'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { GemRate } from './GemRate'
-import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import { DemandPicks } from './DemandPicks'
 import { MarketRankings } from './MarketRankings'
@@ -27,6 +27,8 @@ interface BubbleFile {
 
 interface Props {
   hunt: PsaHuntData | null
+  /** Prix Cardmarket du jour : le prix brut européen remplace le prix américain quand il existe. */
+  frPrices?: FrPriceLookup | null
   onOpenCard: (card: PsaHuntCard) => void
   onOpenFrenchCard?: (tcgdexCardId: string, localId: string) => void
 }
@@ -73,7 +75,7 @@ function formatDay(iso: string): string {
  * Pépites : cartes dont la hausse TIENT (plusieurs semaines, assez de ventes),
  * repérées dans l'historique des prix. Un mouvement repéré, pas une prédiction.
  */
-export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
+export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }: Props) {
   const [file, setFile] = useState<BubbleFile | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [band, setBand] = useState<Band>('all')
@@ -177,7 +179,7 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
       {mode === 'bubbles' ? (
         <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} />
       ) : mode === 'demand' ? (
-        <DemandPicks hunt={hunt} onOpenCard={onOpenCard} />
+        <DemandPicks hunt={hunt} frPrices={frPrices} onOpenCard={onOpenCard} />
       ) : mode === 'gemrate' ? (
         <GemRate hunt={hunt} onOpenCard={onOpenCard} />
       ) : mode === 'wanted' || mode === 'expensive' ? (
@@ -269,16 +271,9 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
                   </div>
                   <div className="pepite-body">
                     <strong>
-                      <PokemonLink name={frenchCardName(card.name)}>
-                        {frenchCardName(card.name)}
-                      </PokemonLink>{' '}
-                      <em>#{card.number}</em>
+                      {frenchCardName(card.name)} <em>#{card.number}</em>
                     </strong>
-                    <small>
-                      <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
-                        {catalogSetName(card.set)}
-                      </SeriesLink>
-                    </small>
+                    <small>{catalogSetName(card.set)}</small>
                     <div className="pepite-price">
                       <b>{money(eur)}</b>
                       <span>contre {money(baseEur)} il y a 2-4 mois</span>

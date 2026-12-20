@@ -1,6 +1,7 @@
+import { cardmarketEurFor, type FrPriceLookup } from '../utils/frPrices'
+import { isStampedPrinting } from '../utils/psaHunt'
 import { useEffect, useMemo, useState } from 'react'
 import { useLangPref } from './LangPref'
-import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import {
   catalogSetName,
@@ -14,6 +15,7 @@ import {
 
 interface Props {
   hunt: PsaHuntData | null
+  frPrices?: FrPriceLookup | null
   onOpenCard: (card: PsaHuntCard) => void
 }
 
@@ -94,7 +96,7 @@ function usePsa9(): Record<string, [number | null, number | null]> | null {
   return data
 }
 
-export function DemandPicks({ hunt, onOpenCard }: Props) {
+export function DemandPicks({ hunt, frPrices = null, onOpenCard }: Props) {
   const growth = usePopGrowth()
   const psa9Prices = usePsa9()
   const [safeIn9, setSafeIn9] = useState(false)
@@ -113,6 +115,8 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
     const priceBand = BANDS.find((x) => x.id === band)!
     const best = new Map<string, PsaHuntCard>()
     for (const card of hunt.cards) {
+      // Versions tamponnées : population minuscule, prix gonflé, illustration identique.
+      if (isStampedPrinting(card.printing)) continue
       if (card.set.language === 'fr') continue
       if (lang !== 'all' && card.set.language !== lang) continue
       if (setFilter && card.set.id !== setFilter) continue
@@ -125,6 +129,8 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
     const list: Array<{
       card: PsaHuntCard
       raw: number
+      /** Le prix brut vient de Cardmarket (Europe) ou, à défaut, du marché américain. */
+      rawFromUs: boolean
       psa: number
       multiple: number
       gain: number
@@ -136,7 +142,12 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
 
     for (const card of best.values()) {
       if (card.total < MIN_GRADED || card.psa10 < MIN_TENS) continue
-      const raw = card.rawUsd! * USD_TO_EUR
+      // Prix brut européen (Cardmarket) quand il existe et reste plausible, sinon américain.
+      const usRaw = card.rawUsd! * USD_TO_EUR
+      const cm = cardmarketEurFor(frPrices, card.set.id, card.number)
+      const useCm = cm != null && cm >= usRaw * 0.25 && cm <= usRaw * 4
+      const raw = useCm ? cm! : usRaw
+      const rawFromUs = !useCm
       const psa = card.psa10Usd! * USD_TO_EUR
       if (raw < MIN_RAW || raw < priceBand.min || raw >= priceBand.max) continue
       const multiple = psa / raw
@@ -152,7 +163,7 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
       if (safeIn9 && (gain9 == null || gain9 < 0)) continue
       // Gain moyen : 10 selon le taux de PSA 10 de la carte, sinon 9 (ou rien si pas de prix PSA 9).
       const expected = rate * gain + (1 - rate) * (gain9 ?? -FEE)
-      list.push({ card, raw, psa, multiple, gain, rate, psa9, gain9, expected })
+      list.push({ card, raw, rawFromUs, psa, multiple, gain, rate, psa9, gain9, expected })
     }
 
     const recent = (c: PsaHuntCard) => {
@@ -169,7 +180,7 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
             : b.card.total - a.card.total || b.gain - a.gain,
     )
     return list
-  }, [hunt, band, lang, sort, setFilter, growth, psa9Prices, safeIn9])
+  }, [hunt, band, lang, sort, setFilter, growth, psa9Prices, safeIn9, frPrices])
 
   const setOptions = useMemo(() => {
     const seen = new Map<string, string>()
@@ -269,7 +280,7 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
           <span>Gain si 9</span>
           <span>Gain si 10</span>
         </div>
-        {shown.map(({ card, raw, psa, gain, rate, psa9, gain9 }) => {
+        {shown.map(({ card, raw, rawFromUs, psa, gain, rate, psa9, gain9 }) => {
           const img = huntImageUrl(card, 'low')
           const risky = rate < 0.2
           return (
@@ -291,16 +302,11 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
               </span>
               <span className="grade-name">
                 <strong>
-                  <PokemonLink name={frenchCardName(card.name)}>
-                    {frenchCardName(card.name)}
-                  </PokemonLink>{' '}
-                  <em>#{card.number}</em>
+                  {frenchCardName(card.name)} <em>#{card.number}</em>
                 </strong>
                 <small>
                   {card.set.language === 'ja' ? <span className="grade-lang">JP</span> : null}
-                  <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
-                    {catalogSetName(card.set)}
-                  </SeriesLink>
+                  {catalogSetName(card.set)}
                   {risky ? (
                     <span className="grade-lang is-risky" title="Peu de cartes obtiennent 10">
                       10 rare
@@ -310,6 +316,15 @@ export function DemandPicks({ hunt, onOpenCard }: Props) {
               </span>
               <span className="grade-num" data-label="Brut">
                 {money(raw)}
+                {rawFromUs ? (
+                  <small
+                    className="grade-src"
+                    title="Prix du marché américain (pas de cote Cardmarket)"
+                  >
+                    {' '}
+                    US
+                  </small>
+                ) : null}
               </span>
               <span className="grade-num" data-label="PSA 9">
                 {psa9 != null ? money(psa9) : '—'}

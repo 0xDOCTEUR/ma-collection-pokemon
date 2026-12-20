@@ -27,7 +27,6 @@ import { buildTrendPoints, recordPriceSnapshot } from '../utils/priceHistory'
 import { PriceTrendChart } from './PriceTrendChart'
 import { AdvicePrices } from './AdvicePrices'
 import { CardImageLightbox } from './CardImageLightbox'
-import { PotentialStamp } from './PotentialStamp'
 import type { CardPotential } from '../utils/psaHunt'
 import {
   MIN_POPULATION_SAMPLE,
@@ -68,7 +67,6 @@ export function CardDetailSheet({
   population,
   rank,
   comparableCount,
-  potential = null,
   scannedCondition = null,
   normalStatus = 'missing',
   reverseStatus = 'missing',
@@ -295,24 +293,6 @@ export function CardDetailSheet({
               </div>
             )}
 
-            <LanguageCompare hunt={hunt} cardId={card.id} />
-
-            <div className="buy-bar">
-              <span className="buy-label">Acheter</span>
-              {buyLinks.map((link) => (
-                <a
-                  key={link.id}
-                  className={`buy-pill is-${link.id}`}
-                  href={link.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={cardBuyQuery(card, link.id)}
-                >
-                  {link.label} ↗
-                </a>
-              ))}
-            </div>
-
             {/* Évolution du prix, en haut de la fiche (avant prix conseillés et population). */}
             <PriceTrendChart points={points} range={range} onRangeChange={setRange} />
 
@@ -368,9 +348,26 @@ export function CardDetailSheet({
                 printings={population}
                 rank={rank}
                 comparableCount={comparableCount}
-                potential={potential}
               />
             </AdvicePrices>
+
+            <LanguageCompare hunt={hunt} cardId={card.id} />
+
+            <div className="buy-bar">
+              <span className="buy-label">Acheter</span>
+              {buyLinks.map((link) => (
+                <a
+                  key={link.id}
+                  className={`buy-pill is-${link.id}`}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={cardBuyQuery(card, link.id)}
+                >
+                  {link.label} ↗
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       </aside>
@@ -392,14 +389,12 @@ function PopulationBlock({
   printings,
   rank,
   comparableCount,
-  potential,
 }: {
   cardName: string
   cardNumber: string
   printings: PsaPrinting[] | null
   rank: number | null
   comparableCount: number
-  potential: CardPotential | null
 }) {
   const primary = printings ? primaryPrinting(printings) : null
   const rows = printings
@@ -445,11 +440,6 @@ function PopulationBlock({
         <p className="pop-note">
           <strong>{rank === 1 ? '1re' : `${rank}e`}</strong> plus rare en 10 de la série (sur{' '}
           {comparableCount})
-        </p>
-      )}
-      {potential && (
-        <p className="pop-note" title={potential.reason}>
-          <PotentialStamp potential={potential} inline />
         </p>
       )}
 

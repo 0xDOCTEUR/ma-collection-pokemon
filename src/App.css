@@ -10232,3 +10232,20 @@ button.rank-row:hover {
 .series-value > em.is-down {
   color: #ff8a95;
 }
+
+/* Fiche carte centrée à l'écran sur ordinateur (en bas sur téléphone). */
+@media (min-width: 721px) {
+  .card-sheet-backdrop {
+    place-items: center;
+  }
+
+  .card-sheet {
+    border-radius: 18px;
+  }
+}
+
+.grade-num .grade-src {
+  color: #f07178;
+  font-size: 0.62rem !important;
+  font-weight: 800;
+}

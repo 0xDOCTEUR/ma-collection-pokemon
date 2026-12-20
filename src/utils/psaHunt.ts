@@ -801,3 +801,11 @@ export function tcgdexCardFallbackImage(
   if (!huntId || !localId) return null
   return cardImageUrl(`${huntId}-${localId.replace(/^0+(?=\d)/, '')}`)
 }
+
+/** Versions tamponnées (Pokémon Center, Staff, avant-première…) : population minuscule. */
+export const STAMPED_PRINTING =
+  /pok[eé]mon center|stamp|staff|pre-?release|league|winner|championship|gamestop|eb games|toys ?r ?us|professor program/i
+
+export function isStampedPrinting(printing: string | null | undefined): boolean {
+  return !!printing && STAMPED_PRINTING.test(printing)
+}

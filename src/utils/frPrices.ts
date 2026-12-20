@@ -177,3 +177,23 @@ export function withFrPrices(cards: PokemonCard[], lookup: FrPriceLookup): Pokem
     }
   })
 }
+
+/**
+ * Prix Cardmarket (marché européen) d'une carte du catalogue PSA, par série et numéro.
+ * Renvoie null pour les séries sans équivalent (japonaises notamment).
+ */
+export function cardmarketEurFor(
+  lookup: FrPriceLookup | null,
+  setId: string,
+  number: string,
+): number | null {
+  if (!lookup) return null
+  const set = FRENCH_SETS[setId]?.tcgdexId
+  if (!set) return null
+  const num = numKey(number)
+  for (const candidate of [set, ...(FALLBACK_SETS[set] ?? [])]) {
+    const eur = lookup.bySetNumber.get(`${candidate}|${num}`)
+    if (eur != null) return eur
+  }
+  return null
+}

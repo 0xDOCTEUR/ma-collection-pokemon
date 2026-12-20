@@ -1,6 +1,6 @@
+import { isStampedPrinting } from '../utils/psaHunt'
 import { useEffect, useMemo, useState } from 'react'
 import { useLangPref } from './LangPref'
-import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import {
   catalogSetName,
@@ -70,6 +70,8 @@ export function GemRate({ hunt, onOpenCard }: Props) {
     const seen = new Set<string>()
     const list: Array<{ card: PsaHuntCard; rate: number }> = []
     for (const card of hunt.cards) {
+      // Versions tamponnées : population minuscule, prix gonflé, illustration identique.
+      if (isStampedPrinting(card.printing)) continue
       if (card.set.language !== lang) continue
       if (setFilter && card.set.id !== setFilter) continue
       if (/reverse/i.test(card.printing)) continue
@@ -186,12 +188,10 @@ export function GemRate({ hunt, onOpenCard }: Props) {
                 </span>
                 <span className="rank-txt">
                   <strong>
-                    <PokemonLink name={name}>{name}</PokemonLink> <em>#{card.number}</em>
+                    {name} <em>#{card.number}</em>
                   </strong>
                   <small>
-                    <SeriesLink setId={card.set.id} name={catalogSetName(card.set)}>
-                      {catalogSetName(card.set)}
-                    </SeriesLink>
+                    {catalogSetName(card.set)}
                     {card.printing ? ` · ${card.printing}` : ''}
                   </small>
                   <small>
