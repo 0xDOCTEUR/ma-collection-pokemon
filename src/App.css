@@ -11170,8 +11170,10 @@ main select,
   max-width: 40rem;
   padding: 1.4rem 1.5rem;
   border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.016));
+  /* Même fond, même bord et même ombre que toutes les autres tuiles du site. */
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
 }
 
 .pregrade-partner-card h3 {
@@ -11193,9 +11195,18 @@ main select,
 }
 
 .pregrade-partner-steps li {
-  display: grid;
-  gap: 0.15rem;
+  display: list-item;
+  padding-left: 0.2rem;
   font-size: var(--fs-body);
+}
+
+.pregrade-partner-steps li strong,
+.pregrade-partner-steps li span {
+  display: block;
+}
+
+.pregrade-partner-steps li span {
+  margin-top: 0.15rem;
 }
 
 .pregrade-partner-steps li::marker {
