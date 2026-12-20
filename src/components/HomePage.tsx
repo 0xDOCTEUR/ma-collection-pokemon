@@ -8,12 +8,12 @@ import { PokedocLogo } from './PokedocLogo'
 const HERO_CARDS = [
   { name: 'Rayquaza ★', src: 'https://api.cardprice.com/images/cards/ex8-107.png' },
   { name: 'Noctali ★', src: 'https://api.cardprice.com/images/cards/pop5-17.png' },
-  { name: 'Mimiqui', src: 'https://api.cardprice.com/images/cards/tcg-598366.png' },
+  { name: 'Mimiqui', src: 'https://api.cardprice.com/images/cards/tcg-598366.png', scan: true },
   { name: 'Dracaufeu', src: 'https://api.cardprice.com/images/cards/ecard3-146.png' },
-  { name: 'Pikachu', src: 'https://api.cardprice.com/images/cards/tcg-602183.png' },
-  { name: 'Rayquaza Star', src: 'https://api.cardprice.com/images/cards/tcg-612315.png' },
-  { name: 'Ectoplasma', src: 'https://api.cardprice.com/images/cards/tcg-613669.png' },
-  { name: 'Pikachu Mario', src: 'https://api.cardprice.com/images/cards/tcg-602198.png' },
+  { name: 'Pikachu', src: 'https://api.cardprice.com/images/cards/tcg-602183.png', scan: true },
+  { name: 'Rayquaza Star', src: 'https://api.cardprice.com/images/cards/tcg-612315.png', scan: true },
+  { name: 'Ectoplasma', src: 'https://api.cardprice.com/images/cards/tcg-613669.png', scan: true },
+  { name: 'Pikachu Mario', src: 'https://api.cardprice.com/images/cards/tcg-602198.png', scan: true },
   { name: 'Dracaufeu ★ δ', src: 'https://api.cardprice.com/images/cards/ex15-100.png' },
   { name: 'Gobou ★', src: 'https://api.cardprice.com/images/cards/ex7-107.png' },
   { name: 'Mentali ★', src: 'https://api.cardprice.com/images/cards/pop5-16.png' },
@@ -126,14 +126,16 @@ export function HomePage({
             >
               {loopCards.map((card, index) => (
                 <div className="home-hero-slot" key={`${card.src}-${index}`}>
-                  <img
-                    src={card.src}
-                    alt=""
-                    className="home-hero-art"
-                    onError={(e) => {
-                      ;(e.currentTarget as HTMLImageElement).style.display = 'none'
-                    }}
-                  />
+                  <div className={'scan' in card && card.scan ? 'home-hero-card is-scan' : 'home-hero-card'}>
+                    <img
+                      src={card.src}
+                      alt=""
+                      className="home-hero-art"
+                      onError={(e) => {
+                        ;(e.currentTarget as HTMLImageElement).style.display = 'none'
+                      }}
+                    />
+                  </div>
                 </div>
               ))}
             </div>
