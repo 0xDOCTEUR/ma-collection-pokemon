@@ -11324,3 +11324,103 @@ main select,
   width: auto;
   max-width: 16rem;
 }
+
+/* ===== Collection · « Mes séries » : logo de la série, nom, nombre de cartes, valeur, courbe ===== */
+.estimate-sets ul {
+  gap: 0;
+}
+
+.estimate-sets li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.estimate-set {
+  grid-template-columns: 3.6rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    'logo name value'
+    'logo meta value'
+    'logo spark spark';
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.1rem;
+  padding: 0.7rem 0.65rem;
+  border-radius: 12px;
+}
+
+.estimate-set-logo {
+  grid-area: logo;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.6rem;
+  height: 2.4rem;
+}
+
+.estimate-set-logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+
+.estimate-set-logo-empty {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: var(--fs-tiny);
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.estimate-set-name {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.estimate-set-meta {
+  font-size: var(--fs-small);
+}
+
+.estimate-set b {
+  align-self: start;
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.estimate-set-spark {
+  margin-top: 0.35rem;
+}
+
+/* « Toutes les séries » n'a ni logo ni courbe. */
+.estimate-sets li:first-child .estimate-set {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name value'
+    'meta value';
+}
+
+.estimate-set.is-on {
+  background: rgba(240, 194, 75, 0.1);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.estimate-sets h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.estimate-sets-range {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--gold);
+}

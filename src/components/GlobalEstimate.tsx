@@ -8,6 +8,7 @@ import { SearchField } from './SearchField'
 import { createPortal } from 'react-dom'
 import { euroValue, fetchCardmarketLive, formatPrice, priceSource } from '../api/pokemon'
 import { SETS } from '../sets'
+import { PRICE_RANGE_OPTIONS } from '../types'
 import type { CardmarketLiveStats, CardStatus, PokemonCard, PriceRangeDays } from '../types'
 import {
   buildCollectionTrendPoints,
@@ -78,6 +79,7 @@ function mergeMultipart(slots: OwnedSlot[]): OwnedSlot[] {
 interface SetBreakdown {
   setId: string
   setName: string
+  logo?: string
   ownedCount: number
   ownedValue: number
   totalSlots: number
@@ -86,6 +88,7 @@ interface SetBreakdown {
 interface SetOption {
   id: string
   name: string
+  logo?: string
   language?: 'fr' | 'en' | 'ja'
 }
 
@@ -164,6 +167,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
       const row: SetBreakdown = {
         setId: set.id,
         setName: set.name,
+        logo: set.logo || undefined,
         ownedCount: 0,
         ownedValue: 0,
         totalSlots: 0,
@@ -571,9 +575,14 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     return out
   }, [rareboxBySlot, breakdowns, range])
 
+  // Les séries qui ont une courbe d'abord (par valeur), celles sans historique (japonaises surtout) en dernier.
+  const hasTrend = (setId: string) => (trendBySet.get(setId)?.length ?? 0) >= 2
   const ownedSets = breakdowns
     .filter((row) => row.ownedCount > 0)
-    .sort((a, b) => b.ownedValue - a.ownedValue)
+    .sort(
+      (a, b) =>
+        Number(hasTrend(b.setId)) - Number(hasTrend(a.setId)) || b.ownedValue - a.ownedValue,
+    )
 
   const pickSet = (setId: string) => {
     setSetFilter(setId)
@@ -640,7 +649,14 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
 
       <div className="estimate-body">
         <aside className="panel estimate-sets" aria-label="Mes séries">
-          <h3>Mes séries</h3>
+          <h3>
+            Mes séries
+            {/* Les petites courbes suivent la période choisie au-dessus du graphique. */}
+            <span className="estimate-sets-range">
+              Évolution sur{' '}
+              {PRICE_RANGE_OPTIONS.find((o) => o.days === range)?.label ?? `${range} j`}
+            </span>
+          </h3>
           <ul>
             <li>
               <button
@@ -661,14 +677,25 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
                   onClick={() => pickSet(row.setId)}
                   title="Voir mes cartes de cette série"
                 >
+                  <span className="estimate-set-logo" aria-hidden="true">
+                    {row.logo ? (
+                      <img src={row.logo} alt="" loading="lazy" />
+                    ) : (
+                      <span className="estimate-set-logo-empty">
+                        {row.setName.slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                  </span>
                   <span className="estimate-set-name">{row.setName}</span>
                   <span className="estimate-set-meta">
-                    {row.ownedCount}/{row.totalSlots}
+                    {row.ownedCount}/{row.totalSlots} cartes
                   </span>
                   <b>{money(row.ownedValue)}</b>
-                  <span className="estimate-set-spark">
-                    <Sparkline points={trendBySet.get(row.setId) ?? []} />
-                  </span>
+                  {hasTrend(row.setId) ? (
+                    <span className="estimate-set-spark">
+                      <Sparkline points={trendBySet.get(row.setId) ?? []} />
+                    </span>
+                  ) : null}
                 </button>
                 {setFilter === row.setId ? (
                   <SeriesLink setId={row.setId} name={row.setName}>
