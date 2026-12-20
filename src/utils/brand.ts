@@ -30,10 +30,15 @@ export function drawPokedocLogo(
   const textX = x + ballSize + ballSize * 0.28
   const textY = cy + ballSize * 0.18
   ctx.fillStyle = '#f4f1ec'
-  ctx.font = `800 ${fontSize}px Outfit, system-ui, sans-serif`
+  ctx.letterSpacing = `${Math.round(fontSize * 0.06)}px`
+  ctx.font = `700 ${fontSize * 0.85}px Unbounded, Outfit, system-ui, sans-serif`
   ctx.textBaseline = 'alphabetic'
-  ctx.fillText('DOCDEX', textX, textY)
-  const textWidth = ctx.measureText('DOCDEX').width
+  // « DOC » en crème, « DEX » en doré, comme dans le logo du site.
+  ctx.fillText('DOC', textX, textY)
+  const docWidth = ctx.measureText('DOC').width
+  ctx.fillStyle = '#f0c24b'
+  ctx.fillText('DEX', textX + docWidth, textY)
+  const textWidth = docWidth + ctx.measureText('DEX').width
 
   ctx.restore()
 

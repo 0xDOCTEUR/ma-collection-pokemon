@@ -26,7 +26,9 @@ export function PokedocLogo({ compact = false, className = '', onClick }: Props)
         </defs>
         <path fillRule="evenodd" fill="url(#dockex-gold)" d={DOCDEX_MARK_PATH} />
       </svg>
-      <span className="pokedoc-word">DOCDEX</span>
+      <span className="pokedoc-word">
+        DOC<span className="pokedoc-dex">DEX</span>
+      </span>
     </>
   )
 

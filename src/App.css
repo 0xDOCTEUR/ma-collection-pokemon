@@ -10692,3 +10692,22 @@ main select,
   border-radius: 0;
   overflow: visible;
 }
+
+/* Nom du site : « DOC » en crème, « DEX » en doré, police large Unbounded. */
+.pokedoc-word {
+  font-family: 'Unbounded', 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  /* Pas de crénage automatique : le même espace entre toutes les lettres (le D ne touche plus le E). */
+  font-kerning: none;
+  font-feature-settings: 'kern' 0;
+  letter-spacing: 0.07em;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #f4f1ec;
+}
+
+.pokedoc-word .pokedoc-dex {
+  color: var(--gold);
+}
