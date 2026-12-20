@@ -4,10 +4,12 @@ import { FRENCH_SETS, resolveSetLogo } from '../utils/frenchSets'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import { catalogSetName, huntImageUrl, type PsaHuntCard, type PsaHuntData } from '../utils/psaHunt'
+import { backdropChangeVisible } from '../utils/backdropBubbles'
 
 /**
  * Vue Bulles du marché : un cadre dédié avec les bulles, plus les filtres et les listes.
  * Les bulles du fond global restent dans MarketBubbleBackdrop, séparément.
+ * Sous 2 % de variation absolue, la bulle n'est pas rendue (même seuil que le fond).
  * Données : public/data/bubbles.json, recalculé chaque jour (scripts/build-bubbles.mjs).
  */
 
@@ -180,7 +182,7 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
     for (const row of file.cards) {
       const [cardId, eur, , , , activity] = row
       const change = row[2 + period] as number | null
-      if (change == null) continue
+      if (change == null || !backdropChangeVisible(change)) continue
       if (!seriesFilter && (eur < range.min || eur >= range.max)) continue
       if (activeOnly && activity < MIN_ACTIVITY) continue
       const card = cardById.get(cardId)
@@ -223,10 +225,12 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
     const out: Item[] = []
     for (const [setId, g] of groups) {
       if (g.count < MIN_SERIES_CARDS || g.before <= 0) continue
+      const change = (g.now / g.before - 1) * 100
+      if (!backdropChangeVisible(change)) continue
       out.push({
         card: g.top.card,
         eur: g.now,
-        change: (g.now / g.before - 1) * 100,
+        change,
         series: { setId, name: catalogSetName(g.top.card.set), count: g.count },
       })
     }

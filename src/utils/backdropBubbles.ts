@@ -24,3 +24,68 @@ export function backdropRadiusForChange(change: number, minSide: number): number
   const t = Math.min(1, Math.max(0, (abs - BACKDROP_MIN_ABS_CHANGE) / span))
   return BACKDROP_MIN_RADIUS + (maxR - BACKDROP_MIN_RADIUS) * t
 }
+
+export const BACKDROP_EDGES = ['top', 'right', 'bottom', 'left'] as const
+export type BackdropEdge = (typeof BACKDROP_EDGES)[number]
+
+/** Marge hors écran : le halo et le pourcentage restent invisibles avant l'entrée. */
+export function backdropOffscreenPad(radius: number): number {
+  return radius * 2.2 + 18
+}
+
+/** Place la bulle hors écran, sur un bord différent à chaque index, avec une vitesse vers l'intérieur. */
+export function backdropSpawnFromEdge(
+  index: number,
+  radius: number,
+  width: number,
+  height: number,
+): { x: number; y: number; vx: number; vy: number; edge: BackdropEdge } {
+  const edge = BACKDROP_EDGES[index % BACKDROP_EDGES.length]!
+  const pad = backdropOffscreenPad(radius)
+  const along = ((index * 37 + 11) % 100) / 100
+  const speed = 1.7 + (index % 4) * 0.18
+  if (edge === 'top') {
+    return {
+      x: radius + along * Math.max(1, width - 2 * radius),
+      y: -pad,
+      vx: 0,
+      vy: speed,
+      edge,
+    }
+  }
+  if (edge === 'bottom') {
+    return {
+      x: radius + along * Math.max(1, width - 2 * radius),
+      y: height + pad,
+      vx: 0,
+      vy: -speed,
+      edge,
+    }
+  }
+  if (edge === 'left') {
+    return {
+      x: -pad,
+      y: radius + along * Math.max(1, height - 2 * radius),
+      vx: speed,
+      vy: 0,
+      edge,
+    }
+  }
+  return {
+    x: width + pad,
+    y: radius + along * Math.max(1, height - 2 * radius),
+    vx: -speed,
+    vy: 0,
+    edge,
+  }
+}
+
+export function backdropFullyInside(
+  x: number,
+  y: number,
+  radius: number,
+  width: number,
+  height: number,
+): boolean {
+  return x >= radius && x <= width - radius && y >= radius && y <= height - radius
+}

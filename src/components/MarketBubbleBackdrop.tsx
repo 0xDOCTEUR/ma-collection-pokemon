@@ -11,7 +11,10 @@ import {
 import {
   BACKDROP_MIN_RADIUS,
   backdropChangeVisible,
+  backdropFullyInside,
   backdropRadiusForChange,
+  backdropSpawnFromEdge,
+  type BackdropEdge,
 } from '../utils/backdropBubbles'
 
 /**
@@ -20,8 +23,8 @@ import {
  * Lueur = dégradé du type vers le vert (hausse) ou le rouge (baisse).
  * Pourcentage écrit à l'extérieur de la bulle.
  * Le canevas reste fixé à la fenêtre : le défilement ne change ni la place ni la visibilité.
- * Apparition une à une : chaque bulle naît à un endroit différent, puis dérive depuis ce point.
- * L'opacité ne change que pendant cette apparition ; ensuite elle reste stable.
+ * Apparition une à une : chaque bulle naît hors écran, sur un bord différent, puis glisse vers l'intérieur.
+ * Pas de fondu : la bulle devient visible en entrant dans le cadre.
  * Sous 2 % de variation absolue, la bulle n'est pas rendue.
  * Une bulle visible a au moins 56 px de diamètre, assez pour le logo du Pokémon.
  * Plus la variation est grande, plus la bulle est grande.
@@ -63,6 +66,12 @@ interface Body {
   phase: number
   /** Instant de naissance, en millisecondes depuis le début de l'animation. */
   bornAt: number
+  edge: BackdropEdge
+  slot: number
+  /** Faux tant que la bulle n'est pas encore entièrement entrée dans l'écran. */
+  entered: boolean
+  driftVx: number
+  driftVy: number
 }
 
 interface ImageSlot {
@@ -74,9 +83,7 @@ interface ImageSlot {
 const BUBBLE_COUNT = 36
 const MIN_ACTIVITY = 3
 /** Écart entre deux naissances, pour une apparition une à une. */
-const SPAWN_GAP_MS = 140
-/** Durée du fondu d'apparition. Ensuite l'opacité ne bouge plus. */
-const FADE_MS = 720
+const SPAWN_GAP_MS = 180
 
 let backdropPromise: Promise<BackdropFile | null> | null = null
 
@@ -188,18 +195,13 @@ function spawnPlace(i: number, count: number, w: number, h: number): { x: number
   return placeOnGrid(slot, count, w, h)
 }
 
-function appearAlpha(bornAt: number, elapsed: number, reduceMotion: boolean): number {
-  if (reduceMotion) return elapsed >= bornAt ? 1 : 0
-  if (elapsed < bornAt) return 0
-  return Math.min(1, (elapsed - bornAt) / FADE_MS)
-}
-
 function BubbleDrift({ items }: { items: BackdropItem[] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const bodiesRef = useRef<Body[]>([])
   const sizeRef = useRef({ w: 0, h: 0 })
   const imagesRef = useRef(new Map<string, ImageSlot>())
   const bornClockRef = useRef(0)
+  const itemsKeyRef = useRef('')
   const itemsKey = items.map((item) => item.cardId).join('|')
 
   useEffect(() => {
@@ -215,6 +217,8 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
     const canvas = canvasRef.current
     if (!canvas) return
 
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
     const layout = (reset: boolean) => {
       const { w, h } = sizeRef.current
       if (!w || !h) return
@@ -225,16 +229,50 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
         const old = previous.get(item.cardId)
         const r = backdropRadiusForChange(item.change ?? 0, minSide)
         if (r < BACKDROP_MIN_RADIUS) return []
-        const placed = !reset && old ? { x: old.x, y: old.y } : spawnPlace(i, items.length, w, h)
+        const driftVx = Math.cos((i / items.length) * Math.PI * 2) * (0.08 + (i % 5) * 0.02)
+        const driftVy = Math.sin((i / items.length) * Math.PI * 2) * (0.07 + (i % 4) * 0.02)
+        if (!reset && old) {
+          return [{
+            ...old,
+            item,
+            r,
+            driftVx: old.driftVx,
+            driftVy: old.driftVy,
+          }]
+        }
+        if (reduceMotion) {
+          const placed = spawnPlace(i, items.length, w, h)
+          return [{
+            item,
+            r,
+            x: placed.x,
+            y: placed.y,
+            vx: driftVx,
+            vy: driftVy,
+            phase: i * 0.7,
+            bornAt: i * SPAWN_GAP_MS,
+            edge: backdropSpawnFromEdge(i, r, w, h).edge,
+            slot: i,
+            entered: true,
+            driftVx,
+            driftVy,
+          }]
+        }
+        const spawn = backdropSpawnFromEdge(i, r, w, h)
         return [{
           item,
           r,
-          x: placed.x,
-          y: placed.y,
-          vx: old?.vx ?? Math.cos((i / items.length) * Math.PI * 2) * (0.08 + (i % 5) * 0.02),
-          vy: old?.vy ?? Math.sin((i / items.length) * Math.PI * 2) * (0.07 + (i % 4) * 0.02),
-          phase: old?.phase ?? i * 0.7,
-          bornAt: old && !reset ? old.bornAt : i * SPAWN_GAP_MS,
+          x: spawn.x,
+          y: spawn.y,
+          vx: spawn.vx,
+          vy: spawn.vy,
+          phase: i * 0.7,
+          bornAt: i * SPAWN_GAP_MS,
+          edge: spawn.edge,
+          slot: i,
+          entered: false,
+          driftVx,
+          driftVy,
         }]
       })
     }
@@ -252,10 +290,24 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       canvas.style.width = `${w}px`
       canvas.style.height = `${h}px`
       const first = sizeRef.current.w === 0 || sizeRef.current.h === 0
+      const itemsChanged = itemsKeyRef.current !== itemsKey
+      if (itemsChanged) {
+        itemsKeyRef.current = itemsKey
+        bornClockRef.current = 0
+      }
       sizeRef.current = { w, h }
-      layout(first || bodiesRef.current.length === 0)
+      layout(first || itemsChanged || bodiesRef.current.length === 0)
       if (!first) {
         for (const b of bodiesRef.current) {
+          if (!b.entered && !reduceMotion) {
+            const spawn = backdropSpawnFromEdge(b.slot, b.r, w, h)
+            b.x = spawn.x
+            b.y = spawn.y
+            b.vx = spawn.vx
+            b.vy = spawn.vy
+            b.edge = spawn.edge
+            continue
+          }
           b.x = Math.min(w + b.r, Math.max(-b.r, b.x))
           b.y = Math.min(h + b.r, Math.max(-b.r, b.y))
         }
@@ -287,6 +339,21 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       const { w, h } = sizeRef.current
       for (const b of bodiesRef.current) {
         if (elapsed < b.bornAt) continue
+        if (!b.entered) {
+          b.x += b.vx
+          b.y += b.vy
+          if (b.edge === 'top' || b.edge === 'bottom') {
+            b.x = Math.min(w - b.r, Math.max(b.r, b.x))
+          } else {
+            b.y = Math.min(h - b.r, Math.max(b.r, b.y))
+          }
+          if (backdropFullyInside(b.x, b.y, b.r, w, h)) {
+            b.entered = true
+            b.vx = b.driftVx
+            b.vy = b.driftVy
+          }
+          continue
+        }
         b.x += b.vx + Math.sin(frame * 0.006 + b.phase) * 0.12
         b.y += b.vy + Math.cos(frame * 0.005 + b.phase) * 0.1
         b.x = wrap(b.x, w, b.r * 2.2)
@@ -301,11 +368,10 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
       for (const b of bodiesRef.current) {
-        const appear = appearAlpha(b.bornAt, elapsed, reduceMotion)
-        if (appear <= 0) continue
+        if (elapsed < b.bornAt) continue
         if (b.r < BACKDROP_MIN_RADIUS) continue
         if (!backdropChangeVisible(b.item.change)) continue
-        drawBackdropBubble(ctx, b, imagesRef.current, appear)
+        drawBackdropBubble(ctx, b, imagesRef.current)
       }
     }
 
@@ -358,14 +424,12 @@ function drawBackdropBubble(
   ctx: CanvasRenderingContext2D,
   b: Body,
   images: Map<string, ImageSlot>,
-  appear: number,
 ) {
   const coreRgb = b.item.core
   const glowRgb = b.item.glow
   const mid = mixRgb(coreRgb, glowRgb, 0.45)
   const outer = mixRgb(coreRgb, glowRgb, 0.88)
   ctx.save()
-  ctx.globalAlpha = appear
 
   const halo = ctx.createRadialGradient(b.x, b.y, b.r * 0.35, b.x, b.y, b.r * 2.15)
   halo.addColorStop(0, rgba(coreRgb, 0.2))
@@ -394,7 +458,7 @@ function drawBackdropBubble(
     ctx.beginPath()
     ctx.arc(b.x, b.y, b.r * 0.9, 0, Math.PI * 2)
     ctx.clip()
-    ctx.globalAlpha = 0.94 * appear
+    ctx.globalAlpha = 0.94
     const size = b.r * 1.28
     ctx.drawImage(sprite, b.x - size / 2, b.y - size / 2 + b.r * 0.04, size, size)
     ctx.restore()

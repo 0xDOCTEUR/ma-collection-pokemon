@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BACKDROP_EDGES,
   BACKDROP_MIN_ABS_CHANGE,
   BACKDROP_MIN_RADIUS,
   backdropChangeVisible,
+  backdropFullyInside,
+  backdropOffscreenPad,
   backdropRadiusForChange,
+  backdropSpawnFromEdge,
 } from './backdropBubbles'
 
 describe('backdropBubbles', () => {
@@ -29,5 +33,38 @@ describe('backdropBubbles', () => {
 
   it('ne rend pas de bulle si l’écran est trop petit pour le diamètre minimal', () => {
     expect(backdropRadiusForChange(40, 200)).toBe(0)
+  })
+
+  it('fait naître chaque bulle hors écran, depuis un bord différent', () => {
+    const width = 1200
+    const height = 800
+    const radius = BACKDROP_MIN_RADIUS
+    const pad = backdropOffscreenPad(radius)
+    const edges: string[] = []
+    for (let i = 0; i < 8; i += 1) {
+      const spawn = backdropSpawnFromEdge(i, radius, width, height)
+      edges.push(spawn.edge)
+      expect(BACKDROP_EDGES).toContain(spawn.edge)
+      expect(backdropFullyInside(spawn.x, spawn.y, radius, width, height)).toBe(false)
+      if (spawn.edge === 'top') {
+        expect(spawn.y).toBe(-pad)
+        expect(spawn.vx).toBe(0)
+        expect(spawn.vy).toBeGreaterThan(0)
+      } else if (spawn.edge === 'bottom') {
+        expect(spawn.y).toBe(height + pad)
+        expect(spawn.vx).toBe(0)
+        expect(spawn.vy).toBeLessThan(0)
+      } else if (spawn.edge === 'left') {
+        expect(spawn.x).toBe(-pad)
+        expect(spawn.vx).toBeGreaterThan(0)
+        expect(spawn.vy).toBe(0)
+      } else {
+        expect(spawn.x).toBe(width + pad)
+        expect(spawn.vx).toBeLessThan(0)
+        expect(spawn.vy).toBe(0)
+      }
+    }
+    expect(new Set(edges.slice(0, 4)).size).toBe(4)
+    for (let i = 1; i < edges.length; i += 1) expect(edges[i]).not.toBe(edges[i - 1])
   })
 })
