@@ -3,11 +3,15 @@ import {
   BACKDROP_EDGES,
   BACKDROP_MIN_ABS_CHANGE,
   BACKDROP_MIN_RADIUS,
+  BACKDROP_SPAWN_GAP_MS,
+  BACKDROP_SPAWN_SPEED_MIN,
   backdropChangeVisible,
+  backdropEaseVelocity,
   backdropFullyInside,
   backdropOffscreenPad,
   backdropRadiusForChange,
   backdropSpawnFromEdge,
+  backdropSpawnSpeed,
 } from './backdropBubbles'
 
 describe('backdropBubbles', () => {
@@ -66,5 +70,23 @@ describe('backdropBubbles', () => {
     }
     expect(new Set(edges.slice(0, 4)).size).toBe(4)
     for (let i = 1; i < edges.length; i += 1) expect(edges[i]).not.toBe(edges[i - 1])
+  })
+
+  it('espace les naissances et fait entrer chaque bulle tout doucement', () => {
+    expect(BACKDROP_SPAWN_GAP_MS).toBeGreaterThanOrEqual(700)
+    expect(backdropSpawnSpeed(0)).toBe(BACKDROP_SPAWN_SPEED_MIN)
+    expect(backdropSpawnSpeed(0)).toBeLessThan(0.7)
+    expect(backdropSpawnSpeed(3)).toBeGreaterThan(backdropSpawnSpeed(0))
+    const spawn = backdropSpawnFromEdge(0, BACKDROP_MIN_RADIUS, 1200, 800)
+    expect(Math.hypot(spawn.vx, spawn.vy)).toBeLessThan(0.7)
+  })
+
+  it('rapproche la vitesse d’entrée de la dérive, sans saut', () => {
+    const next = backdropEaseVelocity(0.5, 0.1)
+    expect(next).toBeLessThan(0.5)
+    expect(next).toBeGreaterThan(0.1)
+    let speed = 0.5
+    for (let i = 0; i < 240; i += 1) speed = backdropEaseVelocity(speed, 0.1)
+    expect(speed).toBeCloseTo(0.1, 2)
   })
 })

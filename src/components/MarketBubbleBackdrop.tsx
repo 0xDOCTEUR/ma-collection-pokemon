@@ -10,7 +10,9 @@ import {
 } from '../utils/pokemonSprites'
 import {
   BACKDROP_MIN_RADIUS,
+  BACKDROP_SPAWN_GAP_MS,
   backdropChangeVisible,
+  backdropEaseVelocity,
   backdropFullyInside,
   backdropRadiusForChange,
   backdropSpawnFromEdge,
@@ -23,7 +25,8 @@ import {
  * Lueur = dégradé du type vers le vert (hausse) ou le rouge (baisse).
  * Pourcentage écrit à l'extérieur de la bulle.
  * Le canevas reste fixé à la fenêtre : le défilement ne change ni la place ni la visibilité.
- * Apparition une à une : chaque bulle naît hors écran, sur un bord différent, puis glisse vers l'intérieur.
+ * Apparition une à une : chaque bulle naît hors écran, sur un bord différent, puis flotte vers l'intérieur.
+ * L'entrée et la dérive forment un seul mouvement continu, sans arrêt net.
  * Pas de fondu : la bulle devient visible en entrant dans le cadre.
  * Sous 2 % de variation absolue, la bulle n'est pas rendue.
  * Une bulle visible a au moins 56 px de diamètre, assez pour le logo du Pokémon.
@@ -82,8 +85,6 @@ interface ImageSlot {
 
 const BUBBLE_COUNT = 36
 const MIN_ACTIVITY = 3
-/** Écart entre deux naissances, pour une apparition une à une. */
-const SPAWN_GAP_MS = 180
 
 let backdropPromise: Promise<BackdropFile | null> | null = null
 
@@ -250,7 +251,7 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
             vx: driftVx,
             vy: driftVy,
             phase: i * 0.7,
-            bornAt: i * SPAWN_GAP_MS,
+            bornAt: i * BACKDROP_SPAWN_GAP_MS,
             edge: backdropSpawnFromEdge(i, r, w, h).edge,
             slot: i,
             entered: true,
@@ -267,7 +268,7 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
           vx: spawn.vx,
           vy: spawn.vy,
           phase: i * 0.7,
-          bornAt: i * SPAWN_GAP_MS,
+          bornAt: i * BACKDROP_SPAWN_GAP_MS,
           edge: spawn.edge,
           slot: i,
           entered: false,
@@ -339,9 +340,11 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       const { w, h } = sizeRef.current
       for (const b of bodiesRef.current) {
         if (elapsed < b.bornAt) continue
+        const floatX = Math.sin(frame * 0.006 + b.phase) * 0.12
+        const floatY = Math.cos(frame * 0.005 + b.phase) * 0.1
         if (!b.entered) {
-          b.x += b.vx
-          b.y += b.vy
+          b.x += b.vx + floatX
+          b.y += b.vy + floatY
           if (b.edge === 'top' || b.edge === 'bottom') {
             b.x = Math.min(w - b.r, Math.max(b.r, b.x))
           } else {
@@ -349,13 +352,13 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
           }
           if (backdropFullyInside(b.x, b.y, b.r, w, h)) {
             b.entered = true
-            b.vx = b.driftVx
-            b.vy = b.driftVy
           }
           continue
         }
-        b.x += b.vx + Math.sin(frame * 0.006 + b.phase) * 0.12
-        b.y += b.vy + Math.cos(frame * 0.005 + b.phase) * 0.1
+        b.vx = backdropEaseVelocity(b.vx, b.driftVx)
+        b.vy = backdropEaseVelocity(b.vy, b.driftVy)
+        b.x += b.vx + floatX
+        b.y += b.vy + floatY
         b.x = wrap(b.x, w, b.r * 2.2)
         b.y = wrap(b.y, h, b.r * 2.2)
       }

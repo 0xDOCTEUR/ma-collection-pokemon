@@ -5,6 +5,13 @@ export const BACKDROP_MIN_RADIUS = 28
 export const BACKDROP_MAX_RADIUS = 72
 /** Variation à partir de laquelle la bulle atteint sa taille maximale. */
 export const BACKDROP_FULL_ABS_CHANGE = 50
+/** Écart entre deux naissances : assez long pour voir chaque bulle arriver. */
+export const BACKDROP_SPAWN_GAP_MS = 820
+/** Vitesse d'entrée, proche d'un flottement, en pixels par image. */
+export const BACKDROP_SPAWN_SPEED_MIN = 0.42
+export const BACKDROP_SPAWN_SPEED_STEP = 0.04
+/** Rapprochement progressif de la vitesse d'entrée vers la dérive, sans à-coup. */
+export const BACKDROP_DRIFT_EASE = 0.022
 
 /** Variation trop faible, ou absente : la bulle n'a pas d'intérêt. */
 export function backdropChangeVisible(change: number | null): boolean {
@@ -33,6 +40,16 @@ export function backdropOffscreenPad(radius: number): number {
   return radius * 2.2 + 18
 }
 
+/** Vitesse d'entrée douce, un peu différente d'une bulle à l'autre. */
+export function backdropSpawnSpeed(index: number): number {
+  return BACKDROP_SPAWN_SPEED_MIN + (index % 4) * BACKDROP_SPAWN_SPEED_STEP
+}
+
+/** Rapproche une vitesse de sa cible, sans saut. */
+export function backdropEaseVelocity(current: number, target: number, ease = BACKDROP_DRIFT_EASE): number {
+  return current + (target - current) * ease
+}
+
 /** Place la bulle hors écran, sur un bord différent à chaque index, avec une vitesse vers l'intérieur. */
 export function backdropSpawnFromEdge(
   index: number,
@@ -43,7 +60,7 @@ export function backdropSpawnFromEdge(
   const edge = BACKDROP_EDGES[index % BACKDROP_EDGES.length]!
   const pad = backdropOffscreenPad(radius)
   const along = ((index * 37 + 11) % 100) / 100
-  const speed = 1.7 + (index % 4) * 0.18
+  const speed = backdropSpawnSpeed(index)
   if (edge === 'top') {
     return {
       x: radius + along * Math.max(1, width - 2 * radius),
