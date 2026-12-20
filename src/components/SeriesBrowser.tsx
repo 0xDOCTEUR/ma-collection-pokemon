@@ -267,8 +267,16 @@ export function SeriesBrowser({
                     <span className="series-equiv">≈ {set.frEquivalent}</span>
                   ) : null}
                   <span className="series-meta">
-                    <span className={`series-lang is-${set.language}`}>
-                      {set.language === 'ja' ? 'JP' : set.language === 'fr' ? 'FR' : 'EN'}
+                    <span
+                      className={`series-lang is-${set.language === 'en' && FRENCH_SETS[set.id] ? 'fr' : set.language}`}
+                    >
+                      {set.language === 'ja'
+                        ? 'JP'
+                        : set.language === 'fr'
+                          ? 'FR'
+                          : FRENCH_SETS[set.id]
+                            ? 'FR · EN'
+                            : 'EN'}
                     </span>
                     {owned > 0 ? (
                       <b>
