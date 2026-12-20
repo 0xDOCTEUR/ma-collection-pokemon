@@ -14,16 +14,17 @@
   --line: rgba(255, 255, 255, 0.08);
   --text: #f4f1ec;
   --muted: #b4becb;
-  --red: #e63946;
-  --red-deep: #9d1c28;
-  --gold: #f0c24b;
-  --mint: #3dd6c6;
+  /* Thème Mew / Mewtwo : rose Mew, violet Mewtwo, accent bleu électrique (comme l'icône). */
+  --red: #f472b6;
+  --red-deep: #7c3aed;
+  --gold: #8be9ff;
+  --mint: #4ade80;
   --wanted: #4ea8de;
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
   --radius: 18px;
 
   /* Couleurs de sens : une seule hausse, une seule baisse, partout. */
-  --up: #3dd6c6;
+  --up: #4ade80;
   --down: #ff8a95;
 
   /* Échelle de texte unique : titre de page, titre de bloc, texte, petit texte. */

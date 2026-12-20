@@ -102,11 +102,11 @@ export async function downloadListImage(options: ListImageOptions): Promise<void
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, width, height)
 
-  ctx.fillStyle = 'rgba(230, 57, 70, 0.18)'
+  ctx.fillStyle = 'rgba(244, 114, 182, 0.18)'
   ctx.beginPath()
   ctx.arc(width - 40, -20, 120, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = 'rgba(240, 194, 75, 0.08)'
+  ctx.fillStyle = 'rgba(139, 233, 255, 0.08)'
   ctx.beginPath()
   ctx.arc(40, height + 20, 140, 0, Math.PI * 2)
   ctx.fill()
@@ -164,7 +164,7 @@ export async function downloadListImage(options: ListImageOptions): Promise<void
     ctx.font = '400 13px "DM Sans", system-ui, sans-serif'
     ctx.fillText(`${row.variantLabel} · ${row.rarity}`, textX, contentY + 52)
 
-    drawRightLabel(ctx, 'TCG', row.tcgPrice, priceCol, contentY + 30, '#9aa6b5', '#f0c24b')
+    drawRightLabel(ctx, 'TCG', row.tcgPrice, priceCol, contentY + 30, '#9aa6b5', '#8be9ff')
     drawRightLabel(ctx, 'CM', row.cardmarketPrice, priceCol, contentY + 54, '#9aa6b5', '#4ea8de')
   })
 
@@ -179,7 +179,7 @@ export async function downloadListImage(options: ListImageOptions): Promise<void
   ctx.font = '700 20px Outfit, system-ui, sans-serif'
   ctx.fillText('Totaux', pad, footerY + 42)
 
-  drawRightLabel(ctx, 'TCG', tcgTotal, priceCol, footerY + 34, '#9aa6b5', '#f0c24b')
+  drawRightLabel(ctx, 'TCG', tcgTotal, priceCol, footerY + 34, '#9aa6b5', '#8be9ff')
   drawRightLabel(ctx, 'CM', cardmarketTotal, priceCol, footerY + 64, '#9aa6b5', '#4ea8de')
 
   const blob = await new Promise<Blob | null>((resolve) =>
