@@ -215,6 +215,19 @@ async function main() {
     }
   }
   console.log(`  ${ptcg} cartes de sous-séries prises sur pokemontcg.io`)
+  // Diagnostic temporaire : champs disponibles par carte dans la liste d'une série CardPrice.
+  try {
+    const setsRes = await fetch('https://api.cardprice.com/api/sets', { headers: { accept: 'application/json' } })
+    const setsJson = await setsRes.json()
+    const list = Array.isArray(setsJson) ? setsJson : (setsJson.sets ?? setsJson.data ?? [])
+    const s151 = list.find((x) => /151/.test(x.name ?? '')) ?? list[0]
+    const cardsRes = await fetch(`https://api.cardprice.com/api/sets/${encodeURIComponent(s151.slug ?? s151.id)}/cards`, { headers: { accept: 'application/json' } })
+    const cardsJson = await cardsRes.json()
+    const c = (cardsJson.cards ?? [])[0]
+    console.log(`  cardprice carte : ${JSON.stringify(c).slice(0, 900)}`)
+  } catch (error) {
+    console.log(`  cardprice diag : ${error?.message ?? error}`)
+  }
   // Contrôle du lien direct Cardmarket utilisé par les boutons « Acheter ».
   try {
     const r = await fetch('https://prices.pokemontcg.io/cardmarket/sv3pt5-199', {
