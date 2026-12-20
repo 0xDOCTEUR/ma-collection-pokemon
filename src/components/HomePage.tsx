@@ -1,7 +1,22 @@
+import { useEffect, useState } from 'react'
 import { PokedocLogo } from './PokedocLogo'
 
-/** Carte Mew (151) pour le fond du hero. */
-const HERO_ART = 'https://assets.tcgdex.net/fr/sv/sv03.5/151/high.webp'
+/** Cartes très connues de la série 151, déjà utilisées par le site. */
+const HERO_CARDS = [
+  { name: 'Pikachu', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/025/high.webp' },
+  { name: 'Dracaufeu-ex', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/006/high.webp' },
+  { name: 'Mewtwo', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/150/high.webp' },
+  { name: 'Mew-ex', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/151/high.webp' },
+  { name: 'Évoli', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/133/high.webp' },
+  { name: 'Ronflex', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/143/high.webp' },
+  { name: 'Ectoplasma', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/094/high.webp' },
+  { name: 'Léviator', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/130/high.webp' },
+  { name: 'Dracolosse', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/149/high.webp' },
+  { name: 'Tortank-ex', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/009/high.webp' },
+  { name: 'Florizarre-ex', src: 'https://assets.tcgdex.net/fr/sv/sv03.5/003/high.webp' },
+] as const
+
+const HERO_ROTATE_MS = 3800
 
 interface Props {
   onOpenCollection: () => void
@@ -19,18 +34,34 @@ export function HomePage({
   onOpenPreGrade,
   onOpenMarket,
 }: Props) {
+  const [heroIndex, setHeroIndex] = useState(0)
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduceMotion || HERO_CARDS.length < 2) return
+    const timer = window.setInterval(() => {
+      setHeroIndex((current) => (current + 1) % HERO_CARDS.length)
+    }, HERO_ROTATE_MS)
+    return () => window.clearInterval(timer)
+  }, [])
+
   return (
     <div className="home">
       <section className="home-hero" aria-labelledby="home-title">
         <div className="home-hero-bg" aria-hidden="true">
-          <img
-            src={HERO_ART}
-            alt=""
-            className="home-hero-art"
-            onError={(e) => {
-              ;(e.currentTarget as HTMLImageElement).style.display = 'none'
-            }}
-          />
+          <div className="home-hero-arts">
+            {HERO_CARDS.map((card, index) => (
+              <img
+                key={card.src}
+                src={card.src}
+                alt=""
+                className={index === heroIndex ? 'home-hero-art is-active' : 'home-hero-art'}
+                onError={(e) => {
+                  ;(e.currentTarget as HTMLImageElement).style.display = 'none'
+                }}
+              />
+            ))}
+          </div>
           <div className="home-hero-shade" />
         </div>
 

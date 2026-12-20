@@ -4733,18 +4733,32 @@ button.tile-set-label.is-link:hover {
     linear-gradient(145deg, #0a1018 0%, #121a24 48%, #0c1118 100%);
 }
 
-.home-hero-art {
+.home-hero-arts {
   position: absolute;
   right: -4%;
   top: 50%;
   transform: translateY(-52%) rotate(7deg);
   height: min(92%, 620px);
+  width: min(52vw, 420px);
+  animation: home-art-in 1.1s ease-out both, home-art-float 7s ease-in-out 1.1s infinite;
+}
+
+.home-hero-art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
   width: auto;
-  max-width: min(52vw, 420px);
+  max-width: 100%;
   object-fit: contain;
   object-position: center right;
   filter: drop-shadow(0 32px 48px rgba(0, 0, 0, 0.55));
-  animation: home-art-in 1.1s ease-out both, home-art-float 7s ease-in-out 1.1s infinite;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.home-hero-art.is-active {
+  opacity: 1;
 }
 
 .home-hero-shade {
@@ -4915,9 +4929,9 @@ button.tile-set-label.is-link:hover {
     align-items: end;
   }
 
-  .home-hero-art {
+  .home-hero-arts {
     right: -18%;
-    max-width: min(78vw, 300px);
+    width: min(78vw, 300px);
     height: min(70%, 380px);
     opacity: 0.88;
   }
@@ -4943,8 +4957,10 @@ button.tile-set-label.is-link:hover {
 @media (prefers-reduced-motion: reduce) {
   .home-hero-copy,
   .home-continue,
+  .home-hero-arts,
   .home-hero-art {
     animation: none;
+    transition: none;
   }
 
   .home-path:hover {
@@ -9873,7 +9889,8 @@ button.rank-row {
     height: 36px;
   }
 
-  .home-hero-art {
+  .home-hero-arts {
+    width: 46vw;
     max-width: 46vw;
     opacity: 0.55;
   }
