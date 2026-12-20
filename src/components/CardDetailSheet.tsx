@@ -1,3 +1,5 @@
+import type { PsaHuntData } from '../utils/psaHunt'
+import { LanguageCompare } from './LanguageCompare'
 import { betterPopUrl, ebaySoldUrl, englishCardName } from '../utils/generations'
 import { GradedEditor } from './GradedEditor'
 import { buildCollectionTrendFromRarebox, loadRareboxSeriesForSlots } from '../utils/rareboxHistory'
@@ -37,6 +39,8 @@ import {
 } from '../utils/population'
 
 interface Props {
+  /** Catalogue PSA : pour comparer la carte en français, anglais et japonais. */
+  hunt?: PsaHuntData | null
   card: PokemonCard
   onClose: () => void
   population: PsaPrinting[] | null
@@ -58,6 +62,7 @@ interface Props {
 }
 
 export function CardDetailSheet({
+  hunt = null,
   card,
   onClose,
   population,
@@ -289,6 +294,8 @@ export function CardDetailSheet({
                 ) : null}
               </div>
             )}
+
+            <LanguageCompare hunt={hunt} cardId={card.id} />
 
             <div className="buy-bar">
               <span className="buy-label">Acheter</span>

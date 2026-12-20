@@ -9996,3 +9996,14 @@ button.rank-row:hover {
   color: #3dd6c6;
   border-color: rgba(61, 214, 198, 0.45);
 }
+
+.lang-compare td small {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.lang-compare td:nth-child(2) {
+  white-space: nowrap;
+}

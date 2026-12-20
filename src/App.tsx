@@ -1675,6 +1675,7 @@ export default function App() {
                 : 'normal'
               return (
                 <CatalogCardSheet
+                  hunt={hunt}
                   card={catalogCard}
                   highlightedCondition={scannedCondition}
                   collectionStatus={getStatus(mappedSetId, mappedCardId, variant)}
@@ -1697,6 +1698,7 @@ export default function App() {
                 (detailCard.setId === activeSet?.id ? populationFile : null)
               return (
                 <CardDetailSheet
+                  hunt={hunt}
                   card={detailCard}
                   onClose={() => {
                     setDetailCard(null)
