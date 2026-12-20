@@ -230,7 +230,7 @@ export default function App() {
   const [tcgdexJaBySet, setTcgdexJaBySet] = useState<
     Record<string, Map<string, TcgdexJapaneseCardInfo> | null>
   >({})
-  const { collections, getStatus, setStatus, markMany, resetSet, savedAt } = useCollection()
+  const { collections, getStatus, setStatus, markMany, resetSet } = useCollection()
   const customLists = useCustomLists()
   const isCollectionTab = tab === 'collection'
 
@@ -1076,14 +1076,6 @@ export default function App() {
     setSort('number')
   }
 
-  const savedLabel = savedAt
-    ? `Sauvegardé à ${new Date(savedAt).toLocaleTimeString('fr-FR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      })}`
-    : 'Sauvegarde automatique'
-
   const collectionSetIndex = useMemo(() => {
     const byId = new Map<string, string>()
     const byName = new Map<string, string>()
@@ -1522,7 +1514,6 @@ export default function App() {
                           <h1>
                             {isAllSets ? 'Toutes les séries' : (activeSet?.name ?? 'Collection')}
                           </h1>
-                          <span className="save-pill">{savedLabel}</span>
                         </div>
                         <p className="hero-sub">
                           {isAllSets ? (
