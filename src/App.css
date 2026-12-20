@@ -10646,3 +10646,40 @@ main select,
 .app select {
   border-radius: 12px;
 }
+
+/* ===== Titre de page dans la barre du haut : Retour · Titre · Recherche ===== */
+.page-topbar {
+  flex-wrap: wrap;
+}
+
+.page-title {
+  flex: 0 0 auto;
+  margin: 0 0.4rem 0 0.2rem;
+  font-family: Outfit, 'DM Sans', system-ui, sans-serif;
+  font-size: var(--fs-page);
+  font-weight: 700;
+  line-height: 1;
+  color: #f4f1ec;
+  white-space: nowrap;
+}
+
+.page-lead {
+  margin: -0.4rem 0 1.1rem;
+  font-size: var(--fs-body);
+}
+
+@media (max-width: 720px) {
+  /* Sur téléphone : Retour et titre sur une ligne, la recherche en dessous sur toute la largeur. */
+  .page-topbar .page-search-slot {
+    flex: 1 0 100%;
+    max-width: none;
+    order: 3;
+  }
+}
+
+@media (min-width: 721px) {
+  /* Largeur fixe : la recherche commence au même endroit quel que soit le titre. */
+  .page-title {
+    width: 8.5rem;
+  }
+}

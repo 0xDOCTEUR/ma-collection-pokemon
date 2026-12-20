@@ -1291,17 +1291,12 @@ export default function App() {
               >
                 ← Retour
               </button>
+              {/* Titre de la page : même place, même police, même taille sur chaque onglet. */}
+              {PAGE_HEADS[tab] ? <h1 className="page-title">{PAGE_HEADS[tab].title}</h1> : null}
               <div className="page-search-slot" ref={setSearchSlot} />
             </div>
 
-            {/* Titre de page commun : même place, même police, même taille sur chaque onglet. */}
-            {PAGE_HEADS[tab] ? (
-              <header className="page-head">
-                <p className="eyebrow">{PAGE_HEADS[tab].eyebrow}</p>
-                <h2>{PAGE_HEADS[tab].title}</h2>
-                <p className="muted">{PAGE_HEADS[tab].lead}</p>
-              </header>
-            ) : null}
+            {PAGE_HEADS[tab] ? <p className="page-lead muted">{PAGE_HEADS[tab].lead}</p> : null}
 
             {tab === 'pokemon' ? (
               <PokemonBrowser
