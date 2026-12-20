@@ -16,7 +16,6 @@
     "fr-prices": "node scripts/fetch-fr-prices.mjs"
   },
   "dependencies": {
-    "@fontsource/unbounded": "^5.3.1",
     "@supabase/supabase-js": "^2.120.1",
     "html-to-image": "^1.11.13",
     "jspdf": "^4.2.1",

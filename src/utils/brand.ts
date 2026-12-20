@@ -30,17 +30,18 @@ export function drawPokedocLogo(
 
   const textX = x + ballSize + ballSize * 0.28
   const textY = cy + ballSize * 0.18
-  ctx.font = `800 ${fontSize * 0.85}px Unbounded, Outfit, system-ui, sans-serif`
+  ctx.font = `800 ${fontSize}px Outfit, system-ui, sans-serif`
   ctx.textBaseline = 'alphabetic'
-  // DOC en blanc cassé, DEX en bleu turquoise (la couleur de l'icône) avec un léger éclat.
-  ctx.fillStyle = '#f4f1ec'
-  ctx.fillText('DOC', textX, textY)
-  const docWidth = ctx.measureText('DOC').width
-  ctx.shadowBlur = fontSize * 0.4
-  ctx.shadowColor = 'rgba(139, 233, 255, 0.5)'
-  ctx.fillStyle = '#8be9ff'
-  ctx.fillText('DEX', textX + docWidth, textY)
-  const textWidth = docWidth + ctx.measureText('DEX').width
+  // Même style qu'à l'époque de POKEDOC : dégradé blanc → rouge.
+  const word = 'DOCDEX'
+  const w = ctx.measureText(word).width
+  const grad = ctx.createLinearGradient(textX, textY - fontSize, textX + w, textY)
+  grad.addColorStop(0.1, '#ffffff')
+  grad.addColorStop(0.5, '#ff8a8f')
+  grad.addColorStop(1, '#e63946')
+  ctx.fillStyle = grad
+  ctx.fillText(word, textX, textY)
+  const textWidth = w
 
   ctx.restore()
 

@@ -10693,20 +10693,21 @@ main select,
   overflow: visible;
 }
 
-/* Nom du site : DOC en blanc cassé, DEX en bleu turquoise (la couleur de l'icône), avec un léger éclat. */
+/* Nom du site : même style qu'à l'époque de POKEDOC (police Outfit, dégradé), mais en rouge Pokémon. */
 .pokedoc-word {
-  font-family: 'Unbounded', 'Outfit', sans-serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   font-weight: 800;
-  font-size: 1rem;
-  letter-spacing: 0.01em;
-  background: none;
-  -webkit-background-clip: border-box;
-  background-clip: border-box;
-  color: #f4f1ec;
+  font-size: 1.15rem;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  background: linear-gradient(120deg, #fff 10%, #ff8a8f 50%, var(--red) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   text-shadow: none;
 }
 
 .pokedoc-word .pokedoc-dex {
-  color: #8be9ff;
-  text-shadow: 0 0 12px rgba(139, 233, 255, 0.5);
+  color: inherit;
+  text-shadow: none;
 }
