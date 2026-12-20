@@ -9440,6 +9440,92 @@ button.rank-row {
   align-self: center;
 }
 
+/* Marché : la barre suit la hauteur des filtres ; toutes les tuiles ont la même taille. */
+.pepites-page .bubbles-controls {
+  --filtre-h: 2.5rem;
+  align-items: center;
+  align-content: flex-start;
+  height: auto;
+  min-height: 0;
+  padding: 0.5rem;
+  gap: 0.5rem;
+}
+
+.pepites-page .bubbles-controls .pepites-view,
+.pepites-page .bubbles-controls .bubbles-select,
+.pepites-page .bubbles-controls .bubbles-check,
+.pepites-page .bubbles-controls .bubbles-seg {
+  box-sizing: border-box;
+  min-height: var(--filtre-h);
+  height: var(--filtre-h);
+  align-items: center;
+}
+
+.pepites-page .bubbles-controls .bubbles-seg {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  padding: 3px;
+}
+
+.pepites-page .bubbles-controls .bubbles-seg button {
+  box-sizing: border-box;
+  min-height: calc(var(--filtre-h) - 8px);
+  height: calc(var(--filtre-h) - 8px);
+  padding: 0 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.pepites-page .bubbles-controls .pepites-view select,
+.pepites-page .bubbles-controls .bubbles-select select {
+  box-sizing: border-box;
+  min-height: var(--filtre-h);
+  height: var(--filtre-h);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.pepites-page .bubbles-controls .bubbles-check input {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 720px) {
+  .pepites-page .bubbles-controls {
+    align-items: stretch;
+  }
+
+  .pepites-page .bubbles-controls > * {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .pepites-page .bubbles-controls .pepites-view select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .pepites-page .bubbles-controls .bubbles-select {
+    width: 100%;
+  }
+
+  .pepites-page .bubbles-controls .bubbles-select select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .pepites-page .bubbles-controls .bubbles-seg {
+    width: 100%;
+  }
+
+  .pepites-page .bubbles-controls .bubbles-seg button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 0.35rem;
+  }
+}
+
 
 /* ===== Téléphone : place à l'essentiel ===== */
 @media (max-width: 720px) {
