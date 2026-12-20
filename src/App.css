@@ -10683,3 +10683,12 @@ main select,
     width: 8.5rem;
   }
 }
+
+/* Logo DOCKEX : le D doré, sans halo ni cercle hérités de l'ancienne Poké Ball. */
+.pokedoc-ball.dockex-mark {
+  filter: none;
+  box-shadow: none;
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+}

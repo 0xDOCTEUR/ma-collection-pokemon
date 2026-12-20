@@ -1,3 +1,4 @@
+import { DOCKEX_MARK_PATH, DOCKEX_MARK_VIEWBOX } from '../utils/dockexMark'
 interface Props {
   compact?: boolean
   className?: string
@@ -10,19 +11,20 @@ export function PokedocLogo({ compact = false, className = '', onClick }: Props)
   const content = (
     <>
       <svg
-        className="pokedoc-ball"
-        viewBox="0 0 64 64"
-        width={compact ? 28 : 36}
-        height={compact ? 28 : 36}
+        className="pokedoc-ball dockex-mark"
+        viewBox={DOCKEX_MARK_VIEWBOX}
+        width={compact ? 24 : 30}
+        height={compact ? 29 : 36}
         aria-hidden="true"
       >
-        <circle cx="32" cy="32" r="30" fill="#f4f1ec" />
-        <path d="M2 32a30 30 0 0 1 60 0" fill="#e63946" />
-        <path d="M2 32h60" stroke="#0c1118" strokeWidth="5" />
-        <circle cx="32" cy="32" r="30" stroke="#0c1118" strokeWidth="4" fill="none" />
-        <circle cx="32" cy="32" r="11" fill="#0c1118" />
-        <circle cx="32" cy="32" r="6.5" fill="#f4f1ec" />
-        <circle cx="32" cy="32" r="3" fill="#0c1118" />
+        <defs>
+          <linearGradient id="dockex-gold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ffe7a3" />
+            <stop offset="0.55" stopColor="#f0c24b" />
+            <stop offset="1" stopColor="#d9962b" />
+          </linearGradient>
+        </defs>
+        <path fillRule="evenodd" fill="url(#dockex-gold)" d={DOCKEX_MARK_PATH} />
       </svg>
       <span className="pokedoc-word">DOCKEX</span>
     </>

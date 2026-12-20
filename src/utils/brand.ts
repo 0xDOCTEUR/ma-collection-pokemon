@@ -1,4 +1,6 @@
-/** Dessine le logo DOCKEX (pokéball + nom) sur un canvas. */
+import { DOCKEX_MARK_PATH } from './dockexMark'
+
+/** Dessine le logo DOCKEX (D étoilé + nom) sur un canvas. */
 export function drawPokedocLogo(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -7,44 +9,23 @@ export function drawPokedocLogo(
 ) {
   const cx = x + ballSize / 2
   const cy = y + ballSize / 2
-  const r = ballSize / 2
   const fontSize = Math.round(ballSize * 0.72)
 
   ctx.save()
 
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
-  ctx.fillStyle = '#f4f1ec'
-  ctx.fill()
-
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, Math.PI, 0)
-  ctx.fillStyle = '#e63946'
-  ctx.fill()
-
-  ctx.fillStyle = '#0c1118'
-  ctx.fillRect(cx - r, cy - r * 0.09, r * 2, r * 0.18)
-
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
-  ctx.strokeStyle = '#0c1118'
-  ctx.lineWidth = Math.max(2, r * 0.1)
-  ctx.stroke()
-
-  ctx.beginPath()
-  ctx.arc(cx, cy, r * 0.34, 0, Math.PI * 2)
-  ctx.fillStyle = '#0c1118'
-  ctx.fill()
-
-  ctx.beginPath()
-  ctx.arc(cx, cy, r * 0.2, 0, Math.PI * 2)
-  ctx.fillStyle = '#f4f1ec'
-  ctx.fill()
-
-  ctx.beginPath()
-  ctx.arc(cx, cy, r * 0.09, 0, Math.PI * 2)
-  ctx.fillStyle = '#0c1118'
-  ctx.fill()
+  // Logo : le D doré à l'étoile découpée (repère 230 × 280, centré dans le carré).
+  const scale = ballSize / 280
+  ctx.save()
+  ctx.translate(cx - 115 * scale, y)
+  ctx.scale(scale, scale)
+  ctx.translate(-60, -30)
+  const gold = ctx.createLinearGradient(70, 40, 270, 300)
+  gold.addColorStop(0, '#ffe7a3')
+  gold.addColorStop(0.55, '#f0c24b')
+  gold.addColorStop(1, '#d9962b')
+  ctx.fillStyle = gold
+  ctx.fill(new Path2D(DOCKEX_MARK_PATH), 'evenodd')
+  ctx.restore()
 
   const textX = x + ballSize + ballSize * 0.28
   const textY = cy + ballSize * 0.18
