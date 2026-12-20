@@ -16,12 +16,17 @@ export function SearchField({ value, onChange, delay = 140, ...rest }: Props) {
   const timer = useRef<number | null>(null)
   const sent = useRef(value)
 
+  const input = useRef<HTMLInputElement | null>(null)
   // Valeur changée de l'extérieur (bouton « effacer », changement de série…).
+  // Pendant la frappe, le parent peut renvoyer une valeur en retard d'une lettre : on ne
+  // l'applique pas tant que le champ a le focus (sauf pour le vider), sinon les lettres
+  // tapées seraient remplacées.
   useEffect(() => {
-    if (value !== sent.current) {
-      sent.current = value
-      setText(value)
-    }
+    if (value === sent.current) return
+    const typing = input.current != null && document.activeElement === input.current
+    if (typing && value !== '') return
+    sent.current = value
+    setText(value)
   }, [value])
 
   useEffect(
@@ -38,7 +43,11 @@ export function SearchField({ value, onChange, delay = 140, ...rest }: Props) {
 
   return (
     <input
+      ref={input}
       type="search"
+      autoComplete="off"
+      autoCorrect="off"
+      spellCheck={false}
       {...rest}
       value={text}
       onChange={(e) => {
