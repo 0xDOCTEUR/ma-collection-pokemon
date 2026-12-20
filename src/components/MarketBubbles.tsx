@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
-import { catalogSetName, huntImageUrl, type PsaHuntCard, type PsaHuntData } from '../utils/psaHunt'
-import { resolveSetLogo } from '../utils/frenchSets'
+import { catalogSetName, type PsaHuntCard, type PsaHuntData } from '../utils/psaHunt'
 
 /**
- * Bulles du marché : chaque bulle est une carte, sa taille suit l'ampleur de
- * la variation de prix sur la période choisie, vert = hausse, rouge = baisse.
+ * Onglet Bulles du marché : filtres et listes. Les bulles elles-mêmes
+ * flottent en arrière-plan (MarketBubbleBackdrop).
  * Données : public/data/bubbles.json, recalculé chaque jour (scripts/build-bubbles.mjs).
  */
 
@@ -65,15 +64,6 @@ function itemSub(item: Item): string {
     : `${catalogSetName(item.card.set)} · ${item.card.number}`
 }
 
-interface Body {
-  item: Item
-  x: number
-  y: number
-  vx: number
-  vy: number
-  r: number
-}
-
 function money(value: number): string {
   return new Intl.NumberFormat('fr-FR', {
     style: 'currency',
@@ -90,32 +80,6 @@ function pctLabel(value: number): string {
 function formatDay(iso: string): string {
   const [y, m, d] = iso.split('-')
   return `${d}/${m}/${y}`
-}
-
-const imageCache = new Map<string, HTMLImageElement | null>()
-
-function cardImage(card: PsaHuntCard): HTMLImageElement | null {
-  return loadImage(huntImageUrl(card, 'low'))
-}
-
-/** Logo officiel d'une série (pour les bulles de séries). */
-function seriesLogo(setId: string): HTMLImageElement | null {
-  const { logo, logoFallback } = resolveSetLogo(setId)
-  const img = loadImage(logo)
-  if (img === null && logoFallback) return loadImage(logoFallback)
-  return img
-}
-
-function loadImage(url: string | null | undefined): HTMLImageElement | null {
-  if (!url) return null
-  const cached = imageCache.get(url)
-  if (cached !== undefined) return cached
-  const img = new Image()
-  img.decoding = 'async'
-  img.onerror = () => imageCache.set(url, null)
-  img.src = url
-  imageCache.set(url, img)
-  return img
 }
 
 interface Props {
@@ -269,9 +233,9 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
           <p className="eyebrow">Marché</p>
           <h2>Bulles du marché</h2>
           <p className="bubbles-sub">
-            {view === 'series'
-              ? 'Chaque bulle est une série : plus elle est grosse, plus la valeur de ses cartes a bougé. Vert = hausse, rouge = baisse. Clique une série pour voir ses cartes.'
-              : 'Chaque bulle est une carte : plus elle est grosse, plus son prix a bougé. Vert = hausse, rouge = baisse. Clique une bulle pour ouvrir sa fiche.'}
+            Les bulles du marché flottent en arrière-plan. Le centre prend la couleur du type du
+            Pokémon. Le bord est vert si le prix monte, rouge s’il baisse. La liste ci-dessous reste
+            cliquable pour ouvrir une fiche.
           </p>
         </div>
       </header>
@@ -371,12 +335,8 @@ export function MarketBubbles({ hunt, onOpenCard }: Props) {
       {loadError ? <p className="state-msg error">{loadError}</p> : null}
       {file && !hunt ? <p className="state-msg">Chargement du catalogue…</p> : null}
 
-      {file && hunt ? (
-        shown.length === 0 ? (
-          <p className="state-msg">Aucune carte ne correspond à ces filtres.</p>
-        ) : (
-          <BubbleCanvas items={shown} onOpenItem={openItem} />
-        )
+      {file && hunt && shown.length === 0 ? (
+        <p className="state-msg">Aucune carte ne correspond à ces filtres.</p>
       ) : null}
 
       {file && hunt && shown.length > 0 ? (
@@ -449,300 +409,4 @@ function MoverList({
       )}
     </div>
   )
-}
-
-function BubbleCanvas({ items, onOpenItem }: { items: Item[]; onOpenItem: (item: Item) => void }) {
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const bodiesRef = useRef<Body[]>([])
-  const sizeRef = useRef({ w: 0, h: 0 })
-  const dragRef = useRef<{ body: Body; dx: number; dy: number; moved: number } | null>(null)
-  const hoverRef = useRef<Body | null>(null)
-  const [hover, setHover] = useState<{ item: Item; x: number; y: number } | null>(null)
-
-  // Taille du canevas : suit la largeur du conteneur.
-  useEffect(() => {
-    const wrap = wrapRef.current
-    const canvas = canvasRef.current
-    if (!wrap || !canvas) return
-    const resize = () => {
-      const w = wrap.clientWidth
-      const h = Math.round(Math.min(720, Math.max(420, w * (w < 640 ? 1.25 : 0.56))))
-      const dpr = Math.min(2, window.devicePixelRatio || 1)
-      canvas.width = Math.round(w * dpr)
-      canvas.height = Math.round(h * dpr)
-      canvas.style.height = `${h}px`
-      sizeRef.current = { w, h }
-      layout()
-    }
-    const ro = new ResizeObserver(resize)
-    ro.observe(wrap)
-    resize()
-    return () => ro.disconnect()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Rayons : l'aire totale des bulles occupe environ la moitié du canevas.
-  function radiusFor(list: Item[], w: number, h: number): number[] {
-    const raw = list.map((i) => Math.sqrt(Math.abs(i.change) + 0.6))
-    const sum = raw.reduce((s, r) => s + r * r, 0) || 1
-    const k = Math.sqrt((0.5 * w * h) / (Math.PI * sum))
-    const minR = w < 640 ? 13 : 16
-    const maxR = Math.min(w, h) * 0.2
-    return raw.map((r) => Math.max(minR, Math.min(maxR, r * k)))
-  }
-
-  function layout() {
-    const { w, h } = sizeRef.current
-    if (!w || !h) return
-    const radii = radiusFor(items, w, h)
-    const previous = new Map(bodiesRef.current.map((b) => [itemKey(b.item), b]))
-    bodiesRef.current = items.map((item, i) => {
-      const old = previous.get(itemKey(item))
-      const r = radii[i]!
-      return {
-        item,
-        r,
-        x: old ? Math.min(w - r, Math.max(r, old.x)) : r + Math.random() * (w - 2 * r),
-        y: old ? Math.min(h - r, Math.max(r, old.y)) : r + Math.random() * (h - 2 * r),
-        vx: old?.vx ?? 0,
-        vy: old?.vy ?? 0,
-      }
-    })
-  }
-
-  useEffect(() => {
-    layout()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items])
-
-  // Animation : légère attraction vers le centre, collisions, rebonds sur les bords.
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    let frame = 0
-    let raf = 0
-
-    const step = () => {
-      const { w, h } = sizeRef.current
-      const bodies = bodiesRef.current
-      const cx = w / 2
-      const cy = h / 2
-      for (const b of bodies) {
-        if (dragRef.current?.body === b) continue
-        b.vx += (cx - b.x) * 0.0009 + Math.sin(frame * 0.01 + b.r) * 0.012
-        b.vy += (cy - b.y) * 0.0009 + Math.cos(frame * 0.012 + b.r) * 0.012
-      }
-      for (let i = 0; i < bodies.length; i += 1) {
-        const a = bodies[i]!
-        for (let j = i + 1; j < bodies.length; j += 1) {
-          const b = bodies[j]!
-          const dx = b.x - a.x
-          const dy = b.y - a.y
-          const min = a.r + b.r + 2
-          const d2 = dx * dx + dy * dy
-          if (d2 >= min * min || d2 === 0) continue
-          const d = Math.sqrt(d2)
-          const push = (min - d) / 2
-          const nx = dx / d
-          const ny = dy / d
-          const aFixed = dragRef.current?.body === a
-          const bFixed = dragRef.current?.body === b
-          if (!aFixed) {
-            a.x -= nx * push * (bFixed ? 2 : 1)
-            a.y -= ny * push * (bFixed ? 2 : 1)
-          }
-          if (!bFixed) {
-            b.x += nx * push * (aFixed ? 2 : 1)
-            b.y += ny * push * (aFixed ? 2 : 1)
-          }
-        }
-      }
-      for (const b of bodies) {
-        if (dragRef.current?.body === b) continue
-        b.vx *= 0.9
-        b.vy *= 0.9
-        b.x += b.vx
-        b.y += b.vy
-        if (b.x < b.r) [b.x, b.vx] = [b.r, Math.abs(b.vx) * 0.5]
-        if (b.x > w - b.r) [b.x, b.vx] = [w - b.r, -Math.abs(b.vx) * 0.5]
-        if (b.y < b.r) [b.y, b.vy] = [b.r, Math.abs(b.vy) * 0.5]
-        if (b.y > h - b.r) [b.y, b.vy] = [h - b.r, -Math.abs(b.vy) * 0.5]
-      }
-    }
-
-    const draw = () => {
-      const { w, h } = sizeRef.current
-      const dpr = canvas.width / Math.max(1, w)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, w, h)
-      for (const b of bodiesRef.current) drawBubble(ctx, b, hoverRef.current === b)
-    }
-
-    const loop = () => {
-      frame += 1
-      step()
-      draw()
-      raf = requestAnimationFrame(loop)
-    }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [])
-
-  function hitTest(x: number, y: number): Body | null {
-    const bodies = bodiesRef.current
-    for (let i = bodies.length - 1; i >= 0; i -= 1) {
-      const b = bodies[i]!
-      if ((b.x - x) ** 2 + (b.y - y) ** 2 <= b.r * b.r) return b
-    }
-    return null
-  }
-
-  function localPoint(e: React.PointerEvent<HTMLCanvasElement>) {
-    const rect = e.currentTarget.getBoundingClientRect()
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
-  }
-
-  return (
-    <div className="bubbles-stage" ref={wrapRef}>
-      <canvas
-        ref={canvasRef}
-        className="bubbles-canvas"
-        role="img"
-        aria-label={`Bulles des ${items.length} cartes qui ont le plus bougé`}
-        onPointerDown={(e) => {
-          const p = localPoint(e)
-          const body = hitTest(p.x, p.y)
-          if (!body) return
-          e.currentTarget.setPointerCapture(e.pointerId)
-          dragRef.current = { body, dx: p.x - body.x, dy: p.y - body.y, moved: 0 }
-        }}
-        onPointerMove={(e) => {
-          const p = localPoint(e)
-          const drag = dragRef.current
-          if (drag) {
-            const { w, h } = sizeRef.current
-            const nx = Math.min(w - drag.body.r, Math.max(drag.body.r, p.x - drag.dx))
-            const ny = Math.min(h - drag.body.r, Math.max(drag.body.r, p.y - drag.dy))
-            drag.moved += Math.abs(nx - drag.body.x) + Math.abs(ny - drag.body.y)
-            drag.body.vx = (nx - drag.body.x) * 0.5
-            drag.body.vy = (ny - drag.body.y) * 0.5
-            drag.body.x = nx
-            drag.body.y = ny
-            return
-          }
-          const body = hitTest(p.x, p.y)
-          hoverRef.current = body
-          e.currentTarget.style.cursor = body ? 'pointer' : 'default'
-          setHover(body ? { item: body.item, x: p.x, y: p.y } : null)
-        }}
-        onPointerUp={() => {
-          const drag = dragRef.current
-          dragRef.current = null
-          if (drag && drag.moved < 6) onOpenItem(drag.body.item)
-        }}
-        onPointerLeave={() => {
-          hoverRef.current = null
-          setHover(null)
-        }}
-      />
-      {hover ? (
-        <div
-          className="bubbles-tip"
-          style={{
-            left: Math.min(hover.x + 14, (sizeRef.current.w || 0) - 220),
-            top: hover.y + 14,
-          }}
-        >
-          <strong>{itemName(hover.item)}</strong>
-          <span>{itemSub(hover.item)}</span>
-          <span>
-            {money(hover.item.eur)} ·{' '}
-            <b className={hover.item.change >= 0 ? 'is-up' : 'is-down'}>
-              {pctLabel(hover.item.change)}
-            </b>
-          </span>
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-function drawBubble(ctx: CanvasRenderingContext2D, b: Body, hovered: boolean) {
-  const up = b.item.change >= 0
-  const strength = Math.min(1, Math.abs(b.item.change) / 40)
-  const base = up ? [34, 197, 94] : [239, 68, 68]
-  const [r, g, bl] = base as [number, number, number]
-
-  const grad = ctx.createRadialGradient(b.x, b.y, b.r * 0.15, b.x, b.y, b.r)
-  grad.addColorStop(0, `rgba(${r},${g},${bl},${0.05 + strength * 0.12})`)
-  grad.addColorStop(0.75, `rgba(${r},${g},${bl},${0.16 + strength * 0.22})`)
-  grad.addColorStop(1, `rgba(${r},${g},${bl},${0.55 + strength * 0.35})`)
-  ctx.beginPath()
-  ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2)
-  ctx.fillStyle = grad
-  ctx.fill()
-  ctx.lineWidth = hovered ? 2.5 : 1.25
-  ctx.strokeStyle = `rgba(${r},${g},${bl},${hovered ? 1 : 0.85})`
-  ctx.stroke()
-
-  const showImage = b.r >= 30
-  const showName = b.r >= 40
-  let textY = b.y
-
-  const logo = b.item.series ? seriesLogo(b.item.series.setId) : null
-  if (showImage && logo && logo.complete && logo.naturalWidth > 0) {
-    // Bulle de série : logo entier, centré au-dessus du nom.
-    const maxW = b.r * 1.25
-    const maxH = b.r * (showName ? 0.55 : 0.7)
-    const k = Math.min(maxW / logo.naturalWidth, maxH / logo.naturalHeight)
-    const w = logo.naturalWidth * k
-    const h = logo.naturalHeight * k
-    const top = b.y - b.r * (showName ? 0.62 : 0.45)
-    ctx.drawImage(logo, b.x - w / 2, top, w, h)
-    textY = top + h + Math.max(10, b.r * 0.16)
-  } else if (showImage) {
-    const img = cardImage(b.item.card)
-    const ir = b.r * (showName ? 0.32 : 0.38)
-    const iy = b.y - b.r * (showName ? 0.36 : 0.22)
-    if (img && img.complete && img.naturalWidth > 0) {
-      ctx.save()
-      ctx.beginPath()
-      ctx.arc(b.x, iy, ir, 0, Math.PI * 2)
-      ctx.clip()
-      // Recadre sur le haut de l'illustration de la carte.
-      const sw = img.naturalWidth * 0.62
-      const sh = sw
-      const sx = (img.naturalWidth - sw) / 2
-      const sy = img.naturalHeight * 0.11
-      ctx.drawImage(img, sx, sy, sw, sh, b.x - ir, iy - ir, ir * 2, ir * 2)
-      ctx.restore()
-    }
-    textY = iy + ir + Math.max(10, b.r * 0.2)
-  }
-
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = '#f4f1ec'
-
-  if (showName) {
-    const nameSize = Math.max(10, Math.min(15, b.r * 0.2))
-    ctx.font = `600 ${nameSize}px "DM Sans", system-ui, sans-serif`
-    const name = itemName(b.item)
-    // Le numéro reste toujours visible quand deux bulles portent le même nom.
-    const suffix = b.item.dup ? ` #${b.item.card.number}` : ''
-    const maxW = b.r * 1.6
-    let label = name
-    while (label.length > 3 && ctx.measureText(label + suffix).width > maxW)
-      label = label.slice(0, -1)
-    label = (label !== name ? `${label.trimEnd()}…` : label) + suffix
-    ctx.fillText(label, b.x, textY)
-    textY += nameSize * 1.15
-  }
-
-  const pctSize = Math.max(10, Math.min(22, b.r * (showImage ? 0.26 : 0.42)))
-  ctx.font = `700 ${pctSize}px "DM Sans", system-ui, sans-serif`
-  ctx.fillText(pctLabel(b.item.change), b.x, showImage || showName ? textY + pctSize * 0.15 : b.y)
 }

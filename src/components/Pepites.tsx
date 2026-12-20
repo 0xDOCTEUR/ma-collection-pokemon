@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { MarketBubbleBackdrop } from './MarketBubbleBackdrop'
 import { MarketBubbles } from './MarketBubbles'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
@@ -161,8 +162,13 @@ export function Pepites({ hunt, onOpenCard, onOpenFrenchCard }: Props) {
 
   return (
     <section className="pepites-page">
+      <MarketBubbleBackdrop hunt={hunt} />
       <header className="pepites-head">
         <h2>Marché</h2>
+        <p className="pepites-legend">
+          Fond animé : le centre de chaque bulle suit le type du Pokémon, le bord indique la
+          tendance (vert = hausse, rouge = baisse, gris = pas de tendance).
+        </p>
         <div className="bubbles-seg pepites-modes" role="tablist" aria-label="Type de pépites">
           {MODES.map((m) => (
             <button
