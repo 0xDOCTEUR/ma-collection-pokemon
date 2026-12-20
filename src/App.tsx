@@ -177,6 +177,49 @@ const BUILT_SETS = new Map<
   { hunt: unknown; fr: unknown; ja: unknown; cards: PokemonCard[] }
 >()
 
+const PAGE_HEADS: Record<string, { eyebrow: string; title: string; lead: string }> = {
+  series: {
+    eyebrow: 'Collection',
+    title: 'Séries',
+    lead: 'Choisis une série pour voir ses cartes et cocher celles que tu as.',
+  },
+  pokemon: {
+    eyebrow: 'Collection',
+    title: 'Pokémon',
+    lead: 'Choisis un Pokémon pour voir toutes ses cartes et ses différentes illustrations.',
+  },
+  estimation: {
+    eyebrow: 'Collection',
+    title: 'Classeur',
+    lead: 'Tes cartes, leur valeur, et tes listes de cartes à acheter.',
+  },
+  listes: {
+    eyebrow: 'Collection',
+    title: 'Classeur',
+    lead: 'Tes cartes, leur valeur, et tes listes de cartes à acheter.',
+  },
+  pepites: {
+    eyebrow: 'Marché',
+    title: 'Marché',
+    lead: 'Les mouvements de prix et les cartes à surveiller.',
+  },
+  bulles: {
+    eyebrow: 'Marché',
+    title: 'Marché',
+    lead: 'Les mouvements de prix et les cartes à surveiller.',
+  },
+  pregrade: {
+    eyebrow: 'Outils',
+    title: 'Pré-grade',
+    lead: 'Estime l’état d’une carte avant de l’envoyer à la gradation PSA.',
+  },
+  scan: {
+    eyebrow: 'Outils',
+    title: 'Scanner',
+    lead: 'Prends une carte en photo pour la reconnaître. La photo reste sur ton appareil.',
+  },
+}
+
 export default function App() {
   const [tab, setTab] = useState<AppTab>(() => readInitialTab())
   const [navCollapsed, setNavCollapsed] = useState(() => {
@@ -1250,6 +1293,15 @@ export default function App() {
               </button>
               <div className="page-search-slot" ref={setSearchSlot} />
             </div>
+
+            {/* Titre de page commun : même place, même police, même taille sur chaque onglet. */}
+            {PAGE_HEADS[tab] ? (
+              <header className="page-head">
+                <p className="eyebrow">{PAGE_HEADS[tab].eyebrow}</p>
+                <h2>{PAGE_HEADS[tab].title}</h2>
+                <p className="muted">{PAGE_HEADS[tab].lead}</p>
+              </header>
+            ) : null}
 
             {tab === 'pokemon' ? (
               <PokemonBrowser

@@ -164,7 +164,6 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
   return (
     <section className="pepites-page">
       <header className="pepites-head">
-        <h2>Marché</h2>
         <label className="pepites-view">
           <span className="sr-only">Vue du marché</span>
           <select value={mode} onChange={(e) => switchMode(e.target.value as PepiteMode)}>

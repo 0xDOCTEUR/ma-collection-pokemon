@@ -296,8 +296,6 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
     <div className="pregrade pregrade-wizard">
       <header className="pregrade-hero panel">
         <div>
-          <p className="stat-label">Pré-gradation PSA</p>
-          <h1>Rapport d’expertise avant envoi</h1>
           <p className="pregrade-hero-lead">
             Parcours en 5 étapes : identité, photos, centrage, inspection, rapport. Estimation
             indicative — pas une note officielle PSA.

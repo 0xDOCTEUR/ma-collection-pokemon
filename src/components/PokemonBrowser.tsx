@@ -62,16 +62,6 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
 
   return (
     <section className="series-page">
-      <header className="series-head">
-        <div>
-          <p className="eyebrow">Collection</p>
-          <h2>Pokémon</h2>
-          <p className="muted">
-            Choisis un Pokémon pour voir toutes ses cartes et ses différentes illustrations.
-          </p>
-        </div>
-      </header>
-
       <div className="series-toolbar">
         <TopSearch>
           <SearchField

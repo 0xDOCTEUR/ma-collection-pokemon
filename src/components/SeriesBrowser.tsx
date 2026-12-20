@@ -120,13 +120,6 @@ export function SeriesBrowser({
   return (
     <section className="series-page">
       <header className="series-head">
-        <div>
-          <p className="eyebrow">Collection</p>
-          <h2>Séries</h2>
-          <p className="muted">
-            Choisis une série pour voir ses cartes et cocher celles que tu as.
-          </p>
-        </div>
         <button type="button" className="btn ghost" onClick={() => onPick('all')}>
           Chercher dans toutes les séries
         </button>

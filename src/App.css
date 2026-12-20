@@ -10586,3 +10586,63 @@ main select,
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+
+/* ===== Titre de page commun à tous les onglets ===== */
+.page-head {
+  margin: 0 0 1.1rem;
+}
+
+.page-head .eyebrow {
+  margin: 0 0 0.25rem;
+}
+
+.page-head h2 {
+  margin: 0 0 0.3rem;
+  font-family: Outfit, 'DM Sans', system-ui, sans-serif;
+  font-size: var(--fs-page);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f4f1ec;
+}
+
+.page-head .muted {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+
+/* Les en-têtes propres à chaque page ne répètent plus le titre. */
+.scan-sheet.is-embedded .card-sheet-head .card-sheet-num,
+.scan-sheet.is-embedded .card-sheet-head h2 {
+  display: none;
+}
+
+.series-head:empty,
+.pepites-head:empty {
+  display: none;
+}
+
+/* Bouton Retour : même hauteur et mêmes angles que la barre de recherche. */
+.page-topbar .back-btn {
+  min-height: 2.6rem;
+  height: 2.6rem;
+  padding: 0 1rem;
+  border-radius: 12px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.page-topbar .page-search-slot input.site-search-input {
+  min-height: 2.6rem;
+  height: 2.6rem;
+  border-radius: 12px;
+}
+
+/* Mêmes angles que la recherche pour les boutons et listes déroulantes. */
+.btn.ghost,
+main select,
+.app select {
+  border-radius: 12px;
+}
