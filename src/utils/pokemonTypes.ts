@@ -1,5 +1,5 @@
 import speciesTypes from '../data/pokemon-species-types.json'
-import { englishCardName, mainSpecies } from './generations'
+import { pokemonSpeciesForCardName } from './pokemonSprites'
 
 /** Couleurs du noyau, d’après le type principal du Pokémon. */
 export const TYPE_CORE_RGB: Record<string, [number, number, number]> = {
@@ -25,6 +25,48 @@ export const TYPE_CORE_RGB: Record<string, [number, number, number]> = {
 
 const TYPE_MAP = speciesTypes as Record<string, string[]>
 
+/** Forme par défaut quand la fiche n'a que des formes (Mimiqui, Giratina…). */
+const DEFAULT_FORM_KEY: Record<string, string> = {
+  nidoran: 'nidoranf',
+  deoxys: 'deoxysnormal',
+  giratina: 'giratinaaltered',
+  wormadam: 'wormadamplant',
+  shaymin: 'shayminland',
+  darmanitan: 'darmanitanstandard',
+  jellicent: 'jellicentmale',
+  thundurus: 'thundurusincarnate',
+  basculin: 'basculinredstriped',
+  frillish: 'frillishmale',
+  landorus: 'landorusincarnate',
+  meloetta: 'meloettaaria',
+  tornadus: 'tornadusincarnate',
+  keldeo: 'keldeoordinary',
+  aegislash: 'aegislashshield',
+  gourgeist: 'gourgeistaverage',
+  pumpkaboo: 'pumpkabooaverage',
+  meowstic: 'meowsticmale',
+  zygarde: 'zygarde50',
+  pyroar: 'pyroarmale',
+  wishiwashi: 'wishiwashisolo',
+  lycanroc: 'lycanrocmidday',
+  oricorio: 'oricoriobaile',
+  mimikyu: 'mimikyudisguised',
+  minior: 'miniorredmeteor',
+  basculegion: 'basculegionmale',
+  toxtricity: 'toxtricityamped',
+  enamorus: 'enamorusincarnate',
+  indeedee: 'indeedeemale',
+  morpeko: 'morpekofullbelly',
+  urshifu: 'urshifusinglestrike',
+  eiscue: 'eiscueice',
+  squawkabilly: 'squawkabillygreenplumage',
+  dudunsparce: 'dudunsparcetwosegment',
+  oinkologne: 'oinkolognemale',
+  tatsugiri: 'tatsugiricurly',
+  maushold: 'mausholdfamilyoffour',
+  palafin: 'palafinzero',
+}
+
 export const NEUTRAL_CORE: [number, number, number] = [168, 176, 188]
 /** Vert un peu plus profond, pour que la lueur de hausse s’éloigne du type. */
 export const TREND_UP: [number, number, number] = [34, 148, 78]
@@ -35,11 +77,34 @@ function speciesKey(phrase: string): string {
   return phrase.replace(/[^a-z0-9]+/gi, '').toLowerCase()
 }
 
+function formKeyForCard(species: string, name: string): string {
+  const base = speciesKey(species)
+  if (TYPE_MAP[base]) return base
+  const text = name.toLowerCase()
+  if (base === 'urshifu' && /rapid|poing final|mille poings/.test(text)) return 'urshifurapidstrike'
+  if (base === 'oricorio') {
+    if (/pom-?pom|pom pom/.test(text)) return 'oricoriopompom'
+    if (/\bpau\b/.test(text)) return 'oricoriopau'
+    if (/sensu/.test(text)) return 'oricoriosensu'
+  }
+  if (base === 'lycanroc') {
+    if (/midnight|nocturne/.test(text)) return 'lycanrocmidnight'
+    if (/dusk|crépuscule|crepuscule/.test(text)) return 'lycanrocdusk'
+  }
+  if (base === 'shaymin' && /sky|céleste|celeste/.test(text)) return 'shayminsky'
+  if (base === 'giratina' && /origin|originelle/.test(text)) return 'giratinaorigin'
+  if (base === 'nidoran') {
+    if (species === 'nidoran m') return 'nidoranm'
+    return 'nidoranf'
+  }
+  return DEFAULT_FORM_KEY[base] ?? base
+}
+
 /** Types connus pour un nom de carte. Le premier est le type principal. */
 export function typesForCardName(name: string): string[] {
-  const species = mainSpecies(name) ?? mainSpecies(englishCardName(name))
+  const species = pokemonSpeciesForCardName(name)
   if (!species) return []
-  return TYPE_MAP[speciesKey(species)] ?? []
+  return TYPE_MAP[formKeyForCard(species, name)] ?? []
 }
 
 /** Type principal : premier type de la fiche. Sert à colorer le noyau. */

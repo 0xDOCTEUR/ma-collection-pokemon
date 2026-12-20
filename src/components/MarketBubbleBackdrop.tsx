@@ -2,12 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { coreRgbForCardName, mixRgb, trendFromBubbleRow, trendGlowRgb } from '../utils/pokemonTypes'
-import { pokemonSpriteUrlForCardName } from '../utils/pokemonSprites'
+import {
+  bubbleImageUrls,
+  bubblePercentLabel,
+  bubblePokemonName,
+  isPokemonBubbleCard,
+  isPokemonHomeSprite,
+} from '../utils/pokemonSprites'
 import type { PsaHuntCard, PsaHuntData } from '../utils/psaHunt'
 
 /**
  * Fond animé du marché : bulles en dérive continue.
- * Noyau = type du Pokémon. Logo = même image que l'onglet Pokémon.
+ * Seulement les cartes Pokémon. Noyau = type. Logo = même image que l'onglet Pokémon.
  * Lueur = dégradé du type vers le vert (hausse) ou le rouge (baisse).
  * Pourcentage écrit à l'extérieur de la bulle.
  */
@@ -23,7 +29,8 @@ interface BackdropItem {
   change: number | null
   core: [number, number, number]
   glow: [number, number, number]
-  spriteUrl: string | null
+  imageUrls: string[]
+  pokemonName: string
 }
 
 interface Body {
@@ -34,6 +41,13 @@ interface Body {
   vy: number
   r: number
   phase: number
+}
+
+interface ImageSlot {
+  urls: string[]
+  index: number
+  img: HTMLImageElement | null
+  status: 'loading' | 'ok' | 'fail'
 }
 
 const BUBBLE_COUNT = 36
@@ -77,6 +91,7 @@ export function MarketBubbleBackdrop({ hunt }: Props) {
       if (activity < MIN_ACTIVITY || eur <= 0) continue
       const card = cardById.get(cardId)
       if (!card) continue
+      if (!isPokemonBubbleCard(card.name)) continue
       if (!matchesLangPref(lang, card.set, (id) => Boolean(FRENCH_SETS[id]))) continue
       const change = trendFromBubbleRow(row)
       const core = coreRgbForCardName(card.name)
@@ -85,7 +100,8 @@ export function MarketBubbleBackdrop({ hunt }: Props) {
         change,
         core,
         glow: trendGlowRgb(change, core),
-        spriteUrl: pokemonSpriteUrlForCardName(card.name),
+        imageUrls: bubbleImageUrls(card),
+        pokemonName: bubblePokemonName(card.name),
         weight: Math.abs(change ?? 0) + Math.log10(eur + 10),
       })
     }
@@ -97,12 +113,13 @@ export function MarketBubbleBackdrop({ hunt }: Props) {
       const j = Math.floor(((i * 17 + 11) % (i + 1)))
       ;[mixed[i], mixed[j]] = [mixed[j]!, mixed[i]!]
     }
-    return mixed.slice(0, BUBBLE_COUNT).map(({ card, change, core, glow, spriteUrl }) => ({
+    return mixed.slice(0, BUBBLE_COUNT).map(({ card, change, core, glow, imageUrls, pokemonName }) => ({
       card,
       change,
       core,
       glow,
-      spriteUrl,
+      imageUrls,
+      pokemonName,
     }))
   }, [file, hunt, lang])
 
@@ -110,20 +127,39 @@ export function MarketBubbleBackdrop({ hunt }: Props) {
   return <BubbleDrift items={items} />
 }
 
+function startImageLoad(slot: ImageSlot) {
+  const url = slot.urls[slot.index]
+  if (!url) {
+    slot.status = 'fail'
+    slot.img = null
+    return
+  }
+  const img = new Image()
+  img.decoding = 'async'
+  img.onload = () => {
+    slot.img = img
+    slot.status = 'ok'
+  }
+  img.onerror = () => {
+    slot.index += 1
+    startImageLoad(slot)
+  }
+  img.src = url
+}
+
 function BubbleDrift({ items }: { items: BackdropItem[] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const bodiesRef = useRef<Body[]>([])
   const sizeRef = useRef({ w: 0, h: 0 })
-  const spritesRef = useRef(new Map<string, HTMLImageElement>())
+  const imagesRef = useRef(new Map<string, ImageSlot>())
 
   useEffect(() => {
     for (const item of items) {
-      const url = item.spriteUrl
-      if (!url || spritesRef.current.has(url)) continue
-      const img = new Image()
-      img.decoding = 'async'
-      img.src = url
-      spritesRef.current.set(url, img)
+      const key = item.card.cardId
+      if (imagesRef.current.has(key)) continue
+      const slot: ImageSlot = { urls: item.imageUrls, index: 0, img: null, status: 'loading' }
+      imagesRef.current.set(key, slot)
+      startImageLoad(slot)
     }
   }, [items])
 
@@ -197,7 +233,7 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       const dpr = canvas.width / Math.max(1, w)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
-      for (const b of bodiesRef.current) drawBackdropBubble(ctx, b, spritesRef.current)
+      for (const b of bodiesRef.current) drawBackdropBubble(ctx, b, imagesRef.current)
     }
 
     const loop = () => {
@@ -215,6 +251,7 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       ref={canvasRef}
       className="market-bubble-backdrop"
       aria-hidden="true"
+      data-bubble-cards={items.map((item) => item.card.name).join('|')}
     />
   )
 }
@@ -223,15 +260,41 @@ function rgba(rgb: [number, number, number], alpha: number): string {
   return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`
 }
 
-function formatPct(change: number): string {
-  const sign = change > 0 ? '+' : '−'
-  return `${sign}${Math.abs(change).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`
+function drawCoverImage(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  r: number,
+) {
+  const size = r * 2
+  const scale = Math.max(size / img.naturalWidth, size / img.naturalHeight)
+  const w = img.naturalWidth * scale
+  const h = img.naturalHeight * scale
+  ctx.drawImage(img, x - w / 2, y - h / 2, w, h)
+}
+
+function drawPokemonName(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, r: number) {
+  const maxW = r * 1.55
+  let fontSize = Math.max(9, Math.min(13, r * 0.34))
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `700 ${fontSize}px "DM Sans", system-ui, sans-serif`
+  while (fontSize > 8 && ctx.measureText(name).width > maxW) {
+    fontSize -= 0.5
+    ctx.font = `700 ${fontSize}px "DM Sans", system-ui, sans-serif`
+  }
+  ctx.lineWidth = 3
+  ctx.strokeStyle = 'rgba(8, 12, 18, 0.88)'
+  ctx.strokeText(name, x, y, maxW)
+  ctx.fillStyle = '#f4f7fb'
+  ctx.fillText(name, x, y, maxW)
 }
 
 function drawBackdropBubble(
   ctx: CanvasRenderingContext2D,
   b: Body,
-  sprites: Map<string, HTMLImageElement>,
+  images: Map<string, ImageSlot>,
 ) {
   const coreRgb = b.item.core
   const glowRgb = b.item.glow
@@ -258,28 +321,35 @@ function drawBackdropBubble(
   ctx.fillStyle = core
   ctx.fill()
 
-  const sprite = b.item.spriteUrl ? sprites.get(b.item.spriteUrl) : undefined
-  if (sprite && sprite.complete && sprite.naturalWidth > 0) {
-    const size = b.r * 1.28
+  const slot = images.get(b.item.card.cardId)
+  const sprite = slot?.status === 'ok' ? slot.img : null
+  if (sprite && sprite.naturalWidth > 0) {
     ctx.save()
     ctx.beginPath()
     ctx.arc(b.x, b.y, b.r * 0.9, 0, Math.PI * 2)
     ctx.clip()
     ctx.globalAlpha = 0.94
-    ctx.drawImage(sprite, b.x - size / 2, b.y - size / 2 + b.r * 0.04, size, size)
+    const url = slot?.urls[slot.index] ?? ''
+    if (isPokemonHomeSprite(url)) {
+      const size = b.r * 1.28
+      ctx.drawImage(sprite, b.x - size / 2, b.y - size / 2 + b.r * 0.04, size, size)
+    } else {
+      drawCoverImage(ctx, sprite, b.x, b.y, b.r * 0.9)
+    }
     ctx.restore()
+  } else {
+    drawPokemonName(ctx, b.item.pokemonName, b.x, b.y, b.r)
   }
 
-  if (b.item.change != null && b.item.change !== 0) {
-    const label = formatPct(b.item.change)
-    const labelY = b.y + b.r + 13
-    ctx.font = '700 12px "DM Sans", system-ui, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.lineWidth = 3.5
-    ctx.strokeStyle = 'rgba(8, 12, 18, 0.88)'
-    ctx.strokeText(label, b.x, labelY)
-    ctx.fillStyle = b.item.change > 0 ? '#7dffc8' : '#ffb0b8'
-    ctx.fillText(label, b.x, labelY)
-  }
+  const label = bubblePercentLabel(b.item.change)
+  const labelY = b.y + b.r + 13
+  ctx.font = '700 12px "DM Sans", system-ui, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineWidth = 3.5
+  ctx.strokeStyle = 'rgba(8, 12, 18, 0.88)'
+  ctx.strokeText(label, b.x, labelY)
+  ctx.fillStyle =
+    b.item.change == null || b.item.change === 0 ? '#d7dee8' : b.item.change > 0 ? '#7dffc8' : '#ffb0b8'
+  ctx.fillText(label, b.x, labelY)
 }

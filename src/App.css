@@ -1862,7 +1862,7 @@ textarea:focus {
 }
 
 .tile {
-  background: rgba(16, 22, 31, 0.9);
+  background: rgba(16, 22, 31, 0.96);
   border: 1px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
@@ -2880,6 +2880,8 @@ textarea:focus {
 }
 
 .footer {
+  position: relative;
+  z-index: 1;
   margin-top: 2.5rem;
   color: var(--muted);
   font-size: 0.82rem;
@@ -6494,8 +6496,11 @@ button.tile-set-label.is-link:hover {
 .bubbles-sub {
   margin: 0;
   max-width: 62ch;
-  color: var(--muted);
+  padding: 0.45rem 0.65rem;
+  border-radius: 12px;
+  color: var(--text);
   line-height: 1.5;
+  background: rgba(12, 16, 24, 0.94);
 }
 
 .bubbles-controls {
@@ -6506,7 +6511,7 @@ button.tile-set-label.is-link:hover {
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: rgba(12, 16, 24, 0.84);
+  background: rgba(12, 16, 24, 0.94);
 }
 
 .bubbles-seg {
@@ -6618,7 +6623,7 @@ button.tile-set-label.is-link:hover {
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: rgba(12, 16, 24, 0.84);
+  background: rgba(12, 16, 24, 0.94);
 }
 
 .bubbles-list h3 {
@@ -7098,16 +7103,19 @@ button.tile-set-label.is-link:hover {
 .market-bubble-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
 }
 
 .pepites-legend {
   margin: 0.35rem 0 0;
   max-width: 62ch;
-  color: var(--muted);
+  padding: 0.45rem 0.65rem;
+  border-radius: 12px;
+  color: var(--text);
   font-size: 0.88rem;
   line-height: 1.45;
+  background: rgba(12, 16, 24, 0.94);
 }
 
 .pepites-head h2 {
@@ -7117,8 +7125,11 @@ button.tile-set-label.is-link:hover {
 
 .pepites-warn {
   margin: 0.4rem 0 0;
+  padding: 0.4rem 0.65rem;
+  border-radius: 12px;
   font-size: 0.82rem;
   color: var(--gold);
+  background: rgba(12, 16, 24, 0.94);
 }
 
 .pepites-grid {
@@ -7134,7 +7145,7 @@ button.tile-set-label.is-link:hover {
   padding: 0.65rem;
   border-radius: 16px;
   border: 1px solid var(--line);
-  background: rgba(12, 16, 24, 0.84);
+  background: rgba(12, 16, 24, 0.94);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -7494,7 +7505,7 @@ button.tile-set-label.is-link:hover {
   padding: 0.45rem 0.75rem;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(12, 16, 24, 0.94);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -10035,6 +10046,7 @@ button.rank-row:hover {
   border: 1px solid var(--line);
   border-radius: 14px;
   overflow: hidden;
+  background: rgba(12, 16, 24, 0.94);
 }
 
 .grade-row {
@@ -10685,6 +10697,8 @@ main select,
 }
 
 .page-lead {
+  position: relative;
+  z-index: 1;
   margin: -0.4rem 0 1.1rem;
   font-size: var(--fs-body);
 }

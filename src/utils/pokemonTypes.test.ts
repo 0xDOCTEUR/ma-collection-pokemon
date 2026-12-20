@@ -17,6 +17,8 @@ describe('pokemonTypes', () => {
     expect(primaryTypeForCardName('Bulbasaur')).toBe('Plante')
     expect(primaryTypeForCardName('Mewtwo')).toBe('Psy')
     expect(coreRgbForCardName('Charizard')).toEqual(TYPE_CORE_RGB.Feu)
+    expect(primaryTypeForCardName('Mimikyu')).toBe('Spectre')
+    expect(primaryTypeForCardName('Nidoran ♀')).toBe('Poison')
   })
 
   it('lit une tendance déjà présente, sans en inventer', () => {
