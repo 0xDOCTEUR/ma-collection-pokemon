@@ -10373,3 +10373,24 @@ main input::placeholder {
 .lang-compare td:nth-child(2) small {
   display: inline;
 }
+
+/* Marché français : même liste en colonnes, trois chiffres */
+.grade-row.fr-row {
+  grid-template-columns: 3.2rem minmax(0, 1fr) repeat(3, 6.4rem);
+}
+
+@media (max-width: 720px) {
+  .grade-row.fr-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .grade-row.fr-row .grade-thumb {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .grade-row.fr-row .grade-name {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+}

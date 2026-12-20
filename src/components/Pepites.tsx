@@ -1,3 +1,4 @@
+import { FrenchMarket, type FrenchView } from './FrenchMarket'
 import type { FrPriceLookup } from '../utils/frPrices'
 import { useEffect, useMemo, useState } from 'react'
 import { MarketBubbles } from './MarketBubbles'
@@ -33,7 +34,7 @@ interface Props {
   onOpenFrenchCard?: (tcgdexCardId: string, localId: string) => void
 }
 
-type PepiteMode = 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
+type PepiteMode = 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive' | FrenchView
 const MODES: Array<{ id: PepiteMode; label: string }> = [
   { id: 'bubbles', label: 'Bulles (variations de prix)' },
   { id: 'rise', label: 'Hausses qui tiennent' },
@@ -41,6 +42,9 @@ const MODES: Array<{ id: PepiteMode; label: string }> = [
   { id: 'gemrate', label: 'Taux de PSA 10' },
   { id: 'wanted', label: 'Plus recherchées' },
   { id: 'expensive', label: 'Plus chères' },
+  { id: 'fr-moves', label: 'Français : hausses et baisses Cardmarket' },
+  { id: 'fr-expensive', label: 'Français : plus chères' },
+  { id: 'fr-rare10', label: 'Français : PSA 10 les plus rares' },
 ]
 
 type Band = 'all' | 'low' | 'mid' | 'high'
@@ -178,6 +182,8 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
       </header>
       {mode === 'bubbles' ? (
         <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} />
+      ) : mode === 'fr-moves' || mode === 'fr-expensive' || mode === 'fr-rare10' ? (
+        <FrenchMarket view={mode} hunt={hunt} onOpenFrenchCard={onOpenFrenchCard} />
       ) : mode === 'demand' ? (
         <DemandPicks hunt={hunt} frPrices={frPrices} onOpenCard={onOpenCard} />
       ) : mode === 'gemrate' ? (
