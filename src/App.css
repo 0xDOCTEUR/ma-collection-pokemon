@@ -830,7 +830,7 @@ button.pokedoc-logo.is-link:focus-visible {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.12) 42%, rgba(0, 0, 0, 0.22));
+    linear-gradient(90deg, rgba(10, 14, 22, 0.94), rgba(12, 16, 24, 0.92) 42%, rgba(10, 14, 22, 0.94));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
@@ -875,7 +875,7 @@ button.pokedoc-logo.is-link:focus-visible {
   padding: 0.3rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0.45rem;
-  background: rgba(18, 26, 38, 0.92);
+  background: rgba(12, 16, 24, 0.97);
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -926,7 +926,7 @@ button.pokedoc-logo.is-link:focus-visible {
 
 .binder-slot.is-empty {
   border-style: dashed;
-  background: rgba(18, 26, 38, 0.45);
+  background: rgba(12, 16, 24, 0.88);
   min-height: 9rem;
   pointer-events: none;
 }
@@ -1019,7 +1019,7 @@ button.pokedoc-logo.is-link:focus-visible {
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 0.9rem;
-  background: rgba(0, 0, 0, 0.18);
+  background: rgba(12, 16, 24, 0.94);
   display: grid;
   gap: 0.55rem;
 }
@@ -1862,7 +1862,7 @@ textarea:focus {
 }
 
 .tile {
-  background: rgba(16, 22, 31, 0.9);
+  background: rgba(12, 16, 24, 0.96);
   border: 1px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
@@ -3316,7 +3316,7 @@ textarea:focus {
   padding: 0.45rem;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(16, 22, 31, 0.9);
+  background: rgba(12, 16, 24, 0.96);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -3380,7 +3380,7 @@ textarea:focus {
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.75rem;
-  background: rgba(16, 22, 31, 0.9);
+  background: rgba(12, 16, 24, 0.96);
   border: 1px solid var(--line);
   border-radius: 16px;
   transition:
@@ -4898,7 +4898,7 @@ button.tile-set-label.is-link:hover {
   padding: 0.95rem 1.05rem;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(16, 22, 32, 0.72);
+  background: rgba(12, 16, 24, 0.94);
   cursor: pointer;
   transition:
     border-color 0.18s ease,
@@ -5061,7 +5061,7 @@ button.tile-set-label.is-link:hover {
   padding: 1rem 1.1rem 1.15rem;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: rgba(16, 22, 32, 0.78);
+  background: rgba(12, 16, 24, 0.94);
 }
 
 .pregrade-panel-head {
@@ -7136,7 +7136,7 @@ button.tile-set-label.is-link:hover {
   padding: 0.65rem;
   border-radius: 16px;
   border: 1px solid var(--line);
-  background: rgba(12, 16, 24, 0.84);
+  background: rgba(12, 16, 24, 0.96);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -7496,7 +7496,7 @@ button.tile-set-label.is-link:hover {
   padding: 0.45rem 0.75rem;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(12, 16, 24, 0.94);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -8118,7 +8118,7 @@ button.rank-row:hover {
   padding: 0.75rem;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(12, 16, 24, 0.95);
   color: var(--text);
   font: inherit;
   cursor: pointer;
@@ -8130,7 +8130,7 @@ button.rank-row:hover {
 
 .series-tile:hover {
   border-color: rgba(240, 194, 75, 0.5);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(18, 24, 34, 0.97);
   transform: translateY(-2px);
 }
 
@@ -8237,8 +8237,8 @@ button.rank-row:hover {
   gap: 0.3rem;
   padding: 0.6rem 0.4rem 0.7rem;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(12, 16, 24, 0.95);
   color: var(--text);
   font: inherit;
   cursor: pointer;
@@ -8250,7 +8250,7 @@ button.rank-row:hover {
 
 .poke-tile:hover {
   border-color: rgba(240, 194, 75, 0.5);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(18, 24, 34, 0.97);
   transform: translateY(-2px);
 }
 
@@ -8841,8 +8841,8 @@ button.rank-row:hover {
   padding: 0;
   overflow: hidden;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(12, 16, 24, 0.95);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
 }
 

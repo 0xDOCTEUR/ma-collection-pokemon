@@ -15,6 +15,8 @@ import {
  * Lueur = dégradé du type vers le vert (hausse) ou le rouge (baisse).
  * Pourcentage écrit à l'extérieur de la bulle.
  * Le canevas reste fixé à la fenêtre : le défilement ne change ni la place ni la visibilité.
+ * Apparition une à une : chaque bulle naît à un endroit différent, puis dérive depuis ce point.
+ * L'opacité ne change que pendant cette apparition ; ensuite elle reste stable.
  */
 
 type BackdropRow = [
@@ -51,6 +53,8 @@ interface Body {
   vy: number
   r: number
   phase: number
+  /** Instant de naissance, en millisecondes depuis le début de l'animation. */
+  bornAt: number
 }
 
 interface ImageSlot {
@@ -61,6 +65,10 @@ interface ImageSlot {
 
 const BUBBLE_COUNT = 36
 const MIN_ACTIVITY = 3
+/** Écart entre deux naissances, pour une apparition une à une. */
+const SPAWN_GAP_MS = 140
+/** Durée du fondu d'apparition. Ensuite l'opacité ne bouge plus. */
+const FADE_MS = 720
 
 let backdropPromise: Promise<BackdropFile | null> | null = null
 
@@ -165,11 +173,24 @@ function placeOnGrid(i: number, count: number, w: number, h: number): { x: numbe
   }
 }
 
+/** Place chaque bulle dans une case différente, dans un ordre mélangé : pas toutes au même endroit. */
+function spawnPlace(i: number, count: number, w: number, h: number): { x: number; y: number } {
+  const slot = (i * 11 + 5) % Math.max(1, count)
+  return placeOnGrid(slot, count, w, h)
+}
+
+function appearAlpha(bornAt: number, elapsed: number, reduceMotion: boolean): number {
+  if (reduceMotion) return elapsed >= bornAt ? 1 : 0
+  if (elapsed < bornAt) return 0
+  return Math.min(1, (elapsed - bornAt) / FADE_MS)
+}
+
 function BubbleDrift({ items }: { items: BackdropItem[] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const bodiesRef = useRef<Body[]>([])
   const sizeRef = useRef({ w: 0, h: 0 })
   const imagesRef = useRef(new Map<string, ImageSlot>())
+  const bornClockRef = useRef(0)
   const itemsKey = items.map((item) => item.cardId).join('|')
 
   useEffect(() => {
@@ -190,18 +211,20 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       if (!w || !h) return
       const previous = new Map(bodiesRef.current.map((b) => [b.item.cardId, b]))
       const minSide = Math.min(w, h)
+      if (reset || bornClockRef.current === 0) bornClockRef.current = performance.now()
       bodiesRef.current = items.map((item, i) => {
         const old = previous.get(item.cardId)
         const r = Math.max(18, Math.min(minSide * 0.09, 28 + (i % 7) * 6 + Math.abs(item.change ?? 0) * 0.25))
-        const placed = !reset && old ? { x: old.x, y: old.y } : placeOnGrid(i, items.length, w, h)
+        const placed = !reset && old ? { x: old.x, y: old.y } : spawnPlace(i, items.length, w, h)
         return {
           item,
           r,
           x: placed.x,
           y: placed.y,
-          vx: old?.vx ?? Math.cos((i / items.length) * Math.PI * 2) * (0.12 + (i % 5) * 0.03),
-          vy: old?.vy ?? Math.sin((i / items.length) * Math.PI * 2) * (0.1 + (i % 4) * 0.03),
+          vx: old?.vx ?? Math.cos((i / items.length) * Math.PI * 2) * (0.08 + (i % 5) * 0.02),
+          vy: old?.vy ?? Math.sin((i / items.length) * Math.PI * 2) * (0.07 + (i % 4) * 0.02),
           phase: old?.phase ?? i * 0.7,
+          bornAt: old && !reset ? old.bornAt : i * SPAWN_GAP_MS,
         }
       })
     }
@@ -249,32 +272,37 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       return value
     }
 
-    const step = () => {
+    const step = (elapsed: number) => {
       if (reduceMotion) return
       const { w, h } = sizeRef.current
       for (const b of bodiesRef.current) {
-        b.x += b.vx + Math.sin(frame * 0.008 + b.phase) * 0.18
-        b.y += b.vy + Math.cos(frame * 0.007 + b.phase) * 0.16
+        if (elapsed < b.bornAt) continue
+        b.x += b.vx + Math.sin(frame * 0.006 + b.phase) * 0.12
+        b.y += b.vy + Math.cos(frame * 0.005 + b.phase) * 0.1
         b.x = wrap(b.x, w, b.r * 2.2)
         b.y = wrap(b.y, h, b.r * 2.2)
       }
     }
 
-    const draw = () => {
+    const draw = (elapsed: number) => {
       const { w, h } = sizeRef.current
       if (!w || !h) return
       const dpr = canvas.width / Math.max(1, w)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
       for (const b of bodiesRef.current) {
-        drawBackdropBubble(ctx, b, imagesRef.current)
+        const appear = appearAlpha(b.bornAt, elapsed, reduceMotion)
+        if (appear <= 0) continue
+        drawBackdropBubble(ctx, b, imagesRef.current, appear)
       }
     }
 
     const loop = () => {
       frame += 1
-      step()
-      draw()
+      if (bornClockRef.current === 0) bornClockRef.current = performance.now()
+      const elapsed = performance.now() - bornClockRef.current
+      step(elapsed)
+      draw(elapsed)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
@@ -316,11 +344,14 @@ function drawBackdropBubble(
   ctx: CanvasRenderingContext2D,
   b: Body,
   images: Map<string, ImageSlot>,
+  appear: number,
 ) {
   const coreRgb = b.item.core
   const glowRgb = b.item.glow
   const mid = mixRgb(coreRgb, glowRgb, 0.45)
   const outer = mixRgb(coreRgb, glowRgb, 0.88)
+  ctx.save()
+  ctx.globalAlpha = appear
 
   const halo = ctx.createRadialGradient(b.x, b.y, b.r * 0.35, b.x, b.y, b.r * 2.15)
   halo.addColorStop(0, rgba(coreRgb, 0.2))
@@ -349,7 +380,7 @@ function drawBackdropBubble(
     ctx.beginPath()
     ctx.arc(b.x, b.y, b.r * 0.9, 0, Math.PI * 2)
     ctx.clip()
-    ctx.globalAlpha = 0.94
+    ctx.globalAlpha = 0.94 * appear
     const size = b.r * 1.28
     ctx.drawImage(sprite, b.x - size / 2, b.y - size / 2 + b.r * 0.04, size, size)
     ctx.restore()
@@ -368,4 +399,5 @@ function drawBackdropBubble(
   ctx.fillStyle =
     b.item.change == null || b.item.change === 0 ? '#d7dee8' : b.item.change > 0 ? '#7dffc8' : '#ffb0b8'
   ctx.fillText(label, b.x, labelY)
+  ctx.restore()
 }
