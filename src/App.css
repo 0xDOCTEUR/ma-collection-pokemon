@@ -49,13 +49,13 @@ button.pokedoc-logo.is-link:hover {
 }
 
 button.pokedoc-logo.is-link:focus-visible {
-  outline: 2px solid rgba(74, 222, 128, 0.65);
+  outline: 2px solid rgba(61, 214, 198, 0.65);
   outline-offset: 2px;
 }
 
 .pokedoc-ball {
   display: block;
-  filter: drop-shadow(0 4px 10px rgba(244, 114, 182, 0.28));
+  filter: drop-shadow(0 4px 10px rgba(230, 57, 70, 0.28));
 }
 
 .pokedoc-word {
@@ -143,18 +143,18 @@ button.pokedoc-logo.is-link:focus-visible {
 .tab.active {
   background: linear-gradient(135deg, var(--red), var(--red-deep));
   color: white;
-  box-shadow: 0 6px 16px rgba(244, 114, 182, 0.28);
+  box-shadow: 0 6px 16px rgba(230, 57, 70, 0.28);
 }
 
 .tab-scan:not(.active) {
-  border-color: rgba(139, 233, 255, 0.35);
+  border-color: rgba(255, 213, 106, 0.35);
   color: var(--gold);
 }
 
 .tab-scan:not(.active):hover {
-  border-color: rgba(139, 233, 255, 0.55);
-  background: rgba(139, 233, 255, 0.08);
-  color: #c2f4ff;
+  border-color: rgba(255, 213, 106, 0.55);
+  background: rgba(255, 213, 106, 0.08);
+  color: #ffe7a3;
 }
 
 .tab-value {
@@ -238,7 +238,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .nav-submenu-search:focus {
-  border-color: rgba(139, 233, 255, 0.55);
+  border-color: rgba(255, 213, 106, 0.55);
 }
 
 .nav-submenu-langs {
@@ -265,8 +265,8 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .nav-lang-btn.active {
-  background: rgba(139, 233, 255, 0.14);
-  border-color: rgba(139, 233, 255, 0.45);
+  background: rgba(255, 213, 106, 0.14);
+  border-color: rgba(255, 213, 106, 0.45);
   color: var(--gold);
 }
 
@@ -329,8 +329,8 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .nav-submenu-item.active {
-  background: rgba(244, 114, 182, 0.18);
-  border-color: rgba(244, 114, 182, 0.48);
+  background: rgba(230, 57, 70, 0.18);
+  border-color: rgba(230, 57, 70, 0.48);
   color: #fff;
   font-weight: 700;
 }
@@ -353,7 +353,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .nav-submenu-item.active .nav-submenu-meta {
-  background: rgba(244, 114, 182, 0.35);
+  background: rgba(230, 57, 70, 0.35);
   color: #fff;
 }
 
@@ -438,8 +438,8 @@ button.pokedoc-logo.is-link:focus-visible {
   min-width: 220px;
   padding: 1rem 1.2rem;
   border-radius: 16px;
-  background: rgba(139, 233, 255, 0.08);
-  border: 1px solid rgba(139, 233, 255, 0.25);
+  background: rgba(240, 194, 75, 0.08);
+  border: 1px solid rgba(240, 194, 75, 0.25);
   display: grid;
   gap: 0.2rem;
 }
@@ -1140,8 +1140,8 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .list-chip.active {
-  border-color: rgba(244, 114, 182, 0.55);
-  background: rgba(244, 114, 182, 0.12);
+  border-color: rgba(230, 57, 70, 0.55);
+  background: rgba(230, 57, 70, 0.12);
 }
 
 .list-chip-price {
@@ -1169,8 +1169,8 @@ button.pokedoc-logo.is-link:focus-visible {
   margin: 1rem 0;
   padding: 1rem 1.15rem;
   border-radius: 16px;
-  border: 1px solid rgba(139, 233, 255, 0.28);
-  background: rgba(139, 233, 255, 0.08);
+  border: 1px solid rgba(240, 194, 75, 0.28);
+  background: rgba(240, 194, 75, 0.08);
 }
 
 .list-price-compare {
@@ -1401,8 +1401,8 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .select-tile.active {
-  border-color: rgba(74, 222, 128, 0.5);
-  box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.2);
+  border-color: rgba(61, 214, 198, 0.5);
+  box-shadow: 0 0 0 1px rgba(61, 214, 198, 0.2);
 }
 
 .btn:disabled {
@@ -1418,9 +1418,9 @@ button.pokedoc-logo.is-link:focus-visible {
   pointer-events: none;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 70% 50% at 15% -10%, rgba(244, 114, 182, 0.28), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 15% -10%, rgba(230, 57, 70, 0.28), transparent 55%),
     radial-gradient(ellipse 50% 40% at 90% 10%, rgba(78, 168, 222, 0.14), transparent 50%),
-    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(139, 233, 255, 0.08), transparent 45%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(240, 194, 75, 0.08), transparent 45%),
     linear-gradient(180deg, #0c1118 0%, #101820 40%, #0a0e14 100%);
 }
 
@@ -1561,8 +1561,8 @@ button.pokedoc-logo.is-link:focus-visible {
   margin: 1rem 0 0;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
-  border: 1px solid rgba(74, 222, 128, 0.35);
-  background: rgba(74, 222, 128, 0.1);
+  border: 1px solid rgba(61, 214, 198, 0.35);
+  background: rgba(61, 214, 198, 0.1);
   color: var(--mint);
   font-size: 0.82rem;
   font-weight: 600;
@@ -1605,7 +1605,7 @@ button.pokedoc-logo.is-link:focus-visible {
   width: min(280px, 100%);
   max-height: 220px;
   object-fit: contain;
-  filter: drop-shadow(0 18px 40px rgba(244, 114, 182, 0.35));
+  filter: drop-shadow(0 18px 40px rgba(230, 57, 70, 0.35));
 }
 
 .progress-ring {
@@ -1656,7 +1656,7 @@ button.pokedoc-logo.is-link:focus-visible {
 .btn.primary {
   background: linear-gradient(135deg, var(--red), var(--red-deep));
   color: white;
-  box-shadow: 0 10px 28px rgba(244, 114, 182, 0.35);
+  box-shadow: 0 10px 28px rgba(230, 57, 70, 0.35);
 }
 
 .btn.ghost {
@@ -1835,8 +1835,8 @@ select optgroup {
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: rgba(244, 114, 182, 0.55);
-  box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.15);
+  border-color: rgba(230, 57, 70, 0.55);
+  box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.15);
 }
 
 .result-count {
@@ -2203,8 +2203,8 @@ textarea:focus {
   gap: 0.55rem;
   padding: 0.65rem 0.75rem;
   border-radius: 14px;
-  border: 1px solid rgba(74, 222, 128, 0.28);
-  background: rgba(74, 222, 128, 0.08);
+  border: 1px solid rgba(61, 214, 198, 0.28);
+  background: rgba(61, 214, 198, 0.08);
 }
 
 .buy-markets {
@@ -2674,7 +2674,7 @@ textarea:focus {
 .scan-frame {
   position: absolute;
   inset: 8% 12%;
-  border: 2px solid rgba(139, 233, 255, 0.85);
+  border: 2px solid rgba(255, 213, 106, 0.85);
   border-radius: 14px;
   box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.28);
   pointer-events: none;
@@ -2971,8 +2971,8 @@ textarea:focus {
   align-items: end;
   padding: 0.85rem 0.95rem;
   border-radius: 16px;
-  background: rgba(139, 233, 255, 0.06);
-  border: 1px solid rgba(139, 233, 255, 0.22);
+  background: rgba(255, 213, 106, 0.06);
+  border: 1px solid rgba(255, 213, 106, 0.22);
 }
 
 .hunt-series-pick span {
@@ -3038,14 +3038,14 @@ textarea:focus {
 }
 
 .hunt-indicator.is-watch {
-  background: rgba(139, 233, 255, 0.14);
-  color: #8be9ff;
+  background: rgba(255, 213, 106, 0.14);
+  color: #ffd56a;
 }
 
 .hunt-indicator.is-watch.is-on {
-  background: #8be9ff;
+  background: #ffd56a;
   color: #4a3200;
-  box-shadow: 0 4px 12px rgba(139, 233, 255, 0.25);
+  box-shadow: 0 4px 12px rgba(255, 213, 106, 0.25);
 }
 
 .hunt-indicator.is-narrow {
@@ -3159,8 +3159,8 @@ textarea:focus {
   gap: 0.75rem;
   padding: 0.75rem 0.9rem;
   border-radius: 14px;
-  background: rgba(139, 233, 255, 0.1);
-  border: 1px solid rgba(139, 233, 255, 0.35);
+  background: rgba(240, 194, 75, 0.1);
+  border: 1px solid rgba(240, 194, 75, 0.35);
 }
 
 .hunt-notice p {
@@ -3325,7 +3325,7 @@ textarea:focus {
 
 .hunt-binder-card:hover,
 .hunt-binder-card:focus-visible {
-  border-color: rgba(139, 233, 255, 0.45);
+  border-color: rgba(255, 213, 106, 0.45);
   outline: none;
 }
 
@@ -3389,7 +3389,7 @@ textarea:focus {
 }
 
 .hunt-card.is-openable:hover {
-  border-color: rgba(139, 233, 255, 0.38);
+  border-color: rgba(255, 213, 106, 0.38);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
 }
 
@@ -3564,7 +3564,7 @@ textarea:focus {
 }
 
 .hunt-potential.is-watch strong {
-  background: #8be9ff;
+  background: #ffd56a;
   color: #4a3200;
 }
 
@@ -3900,7 +3900,7 @@ textarea:focus {
   background: linear-gradient(135deg, var(--red), var(--red-deep));
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 4px 12px rgba(244, 114, 182, 0.28);
+  box-shadow: 0 4px 12px rgba(230, 57, 70, 0.28);
 }
 
 .status-pill.active small {
@@ -4032,7 +4032,7 @@ textarea:focus {
 }
 
 .search-scope button.is-on {
-  background: rgba(139, 233, 255, 0.16);
+  background: rgba(255, 213, 106, 0.16);
   color: var(--gold);
 }
 
@@ -4079,14 +4079,14 @@ textarea:focus {
 }
 
 .density-toggle button.is-on {
-  background: rgba(139, 233, 255, 0.16);
+  background: rgba(255, 213, 106, 0.16);
   color: var(--gold);
 }
 
 .filter-btn-active {
-  border-color: rgba(139, 233, 255, 0.48) !important;
+  border-color: rgba(255, 213, 106, 0.48) !important;
   color: var(--gold) !important;
-  background: rgba(139, 233, 255, 0.09) !important;
+  background: rgba(255, 213, 106, 0.09) !important;
 }
 
 .active-filters-bar {
@@ -4099,10 +4099,10 @@ textarea:focus {
 }
 
 .filter-tag {
-  border: 1px solid rgba(139, 233, 255, 0.35);
+  border: 1px solid rgba(255, 213, 106, 0.35);
   border-radius: 999px;
-  background: rgba(139, 233, 255, 0.1);
-  color: #c2f4ff;
+  background: rgba(255, 213, 106, 0.1);
+  color: #ffe7a3;
   padding: 0.24rem 0.62rem;
   font-size: 0.78rem;
   font-weight: 600;
@@ -4113,7 +4113,7 @@ textarea:focus {
 }
 
 .filter-tag:hover {
-  background: rgba(139, 233, 255, 0.2);
+  background: rgba(255, 213, 106, 0.2);
 }
 
 .filter-clear-link {
@@ -4453,7 +4453,7 @@ textarea:focus {
 }
 
 .scroll-top-btn:hover {
-  border-color: rgba(139, 233, 255, 0.55);
+  border-color: rgba(255, 213, 106, 0.55);
   color: var(--gold);
 }
 
@@ -4493,7 +4493,7 @@ button.tile-set-label.is-link {
 }
 
 button.tile-set-label.is-link:hover {
-  color: #a6efff;
+  color: #ffe08a;
 }
 
 .tile-media.is-broken {
@@ -4523,7 +4523,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .add-list-trigger.is-on {
-  border-color: rgba(74, 222, 128, 0.45);
+  border-color: rgba(61, 214, 198, 0.45);
   color: #7fe0d4;
 }
 
@@ -4659,8 +4659,8 @@ button.tile-set-label.is-link:hover {
 
 .lists-nav-item.active,
 .lists-nav-item:hover {
-  border-color: rgba(244, 114, 182, 0.45);
-  background: rgba(244, 114, 182, 0.1);
+  border-color: rgba(230, 57, 70, 0.45);
+  background: rgba(230, 57, 70, 0.1);
 }
 
 .lists-nav-name {
@@ -4781,8 +4781,8 @@ button.tile-set-label.is-link:hover {
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(ellipse 55% 70% at 78% 40%, rgba(244, 114, 182, 0.22), transparent 62%),
-    radial-gradient(ellipse 45% 50% at 20% 80%, rgba(74, 222, 128, 0.12), transparent 55%),
+    radial-gradient(ellipse 55% 70% at 78% 40%, rgba(230, 57, 70, 0.22), transparent 62%),
+    radial-gradient(ellipse 45% 50% at 20% 80%, rgba(61, 214, 198, 0.12), transparent 55%),
     linear-gradient(145deg, #0a1018 0%, #121a24 48%, #0c1118 100%);
 }
 
@@ -4907,13 +4907,13 @@ button.tile-set-label.is-link:hover {
 }
 
 .home-path:hover {
-  border-color: rgba(74, 222, 128, 0.4);
+  border-color: rgba(61, 214, 198, 0.4);
   background: rgba(22, 32, 44, 0.9);
   transform: translateX(4px);
 }
 
 .home-path:focus-visible {
-  outline: 2px solid rgba(74, 222, 128, 0.65);
+  outline: 2px solid rgba(61, 214, 198, 0.65);
   outline-offset: 2px;
 }
 
@@ -5046,8 +5046,8 @@ button.tile-set-label.is-link:hover {
 .pregrade-hero-grade {
   padding: 0.45rem 0.75rem;
   border-radius: 12px;
-  border: 1px solid rgba(74, 222, 128, 0.35);
-  background: rgba(74, 222, 128, 0.1);
+  border: 1px solid rgba(61, 214, 198, 0.35);
+  background: rgba(61, 214, 198, 0.1);
   min-width: 6.5rem;
 }
 
@@ -5165,8 +5165,8 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-photo-slot.is-drag .pregrade-photo-frame {
-  border-color: rgba(74, 222, 128, 0.65);
-  background: rgba(74, 222, 128, 0.08);
+  border-color: rgba(61, 214, 198, 0.65);
+  background: rgba(61, 214, 198, 0.08);
 }
 
 .pregrade-photo-frame {
@@ -5299,7 +5299,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-crop-frame {
   position: absolute;
-  border: 2px solid rgba(139, 233, 255, 0.95);
+  border: 2px solid rgba(240, 194, 75, 0.95);
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
   border-radius: 4px;
   pointer-events: none;
@@ -5396,7 +5396,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-frame-outer {
   fill: transparent;
-  stroke: var(--line-outer, #8be9ff);
+  stroke: var(--line-outer, #f0c24b);
   stroke-width: var(--line-w, 2);
   vector-effect: non-scaling-stroke;
 }
@@ -5416,7 +5416,7 @@ button.tile-set-label.is-link:hover {
   width: 22px;
   height: 22px;
   pointer-events: none;
-  border-color: #8be9ff;
+  border-color: #f0c24b;
   border-style: solid;
   border-width: 0;
   filter: drop-shadow(0 0 1px #070a0f);
@@ -5444,7 +5444,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-frame-handle.is-active {
-  border-color: #a6efff;
+  border-color: #ffe08a;
   width: 26px;
   height: 26px;
 }
@@ -5459,7 +5459,7 @@ button.tile-set-label.is-link:hover {
   width: 190px;
   height: 190px;
   border-radius: 50%;
-  border: 2px solid rgba(139, 233, 255, 0.95);
+  border: 2px solid rgba(240, 194, 75, 0.95);
   box-shadow:
     0 0 0 3px rgba(7, 10, 15, 0.85),
     0 14px 36px rgba(0, 0, 0, 0.55);
@@ -5524,7 +5524,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-corner-loupe-edge {
   fill: none;
-  stroke: var(--line-outer, #8be9ff);
+  stroke: var(--line-outer, #ffe14d);
   stroke-width: 1;
   stroke-linecap: butt;
 }
@@ -5542,7 +5542,7 @@ button.tile-set-label.is-link:hover {
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
   background: rgba(7, 10, 15, 0.78);
-  color: #a6efff;
+  color: #ffe08a;
   font-size: 0.68rem;
   white-space: nowrap;
   letter-spacing: 0.01em;
@@ -5566,8 +5566,8 @@ button.tile-set-label.is-link:hover {
   gap: 0.45rem;
   padding: 0.65rem 0.7rem;
   border-radius: 14px;
-  border: 1px solid rgba(139, 233, 255, 0.35);
-  background: rgba(139, 233, 255, 0.06);
+  border: 1px solid rgba(240, 194, 75, 0.35);
+  background: rgba(240, 194, 75, 0.06);
 }
 
 .pregrade-ratio-card {
@@ -5575,8 +5575,8 @@ button.tile-set-label.is-link:hover {
   gap: 0.2rem;
   padding: 0.7rem 0.8rem;
   border-radius: 14px;
-  border: 1px solid rgba(74, 222, 128, 0.3);
-  background: rgba(74, 222, 128, 0.08);
+  border: 1px solid rgba(61, 214, 198, 0.3);
+  background: rgba(61, 214, 198, 0.08);
 }
 
 .pregrade-ratio-card strong {
@@ -5632,8 +5632,8 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-nudge:hover {
-  border-color: rgba(74, 222, 128, 0.45);
-  background: rgba(74, 222, 128, 0.1);
+  border-color: rgba(61, 214, 198, 0.45);
+  background: rgba(61, 214, 198, 0.1);
 }
 
 .pregrade-nudge-with-num {
@@ -5693,15 +5693,15 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-criterion.risk-low {
-  border-color: rgba(74, 222, 128, 0.45);
+  border-color: rgba(61, 214, 198, 0.45);
 }
 
 .pregrade-criterion.risk-medium {
-  border-color: rgba(139, 233, 255, 0.5);
+  border-color: rgba(240, 194, 75, 0.5);
 }
 
 .pregrade-criterion.risk-high {
-  border-color: rgba(244, 114, 182, 0.55);
+  border-color: rgba(230, 57, 70, 0.55);
 }
 
 .pregrade-criterion-top {
@@ -5747,8 +5747,8 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-help-list button.is-on,
 .pregrade-help-list button:hover {
-  border-color: rgba(74, 222, 128, 0.4);
-  background: rgba(74, 222, 128, 0.1);
+  border-color: rgba(61, 214, 198, 0.4);
+  background: rgba(61, 214, 198, 0.1);
 }
 
 .pregrade-help-list strong {
@@ -5771,18 +5771,18 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-summary.risk-low {
-  border-color: rgba(74, 222, 128, 0.45);
-  background: rgba(74, 222, 128, 0.08);
+  border-color: rgba(61, 214, 198, 0.45);
+  background: rgba(61, 214, 198, 0.08);
 }
 
 .pregrade-summary.risk-medium {
-  border-color: rgba(139, 233, 255, 0.45);
-  background: rgba(139, 233, 255, 0.08);
+  border-color: rgba(240, 194, 75, 0.45);
+  background: rgba(240, 194, 75, 0.08);
 }
 
 .pregrade-summary.risk-high {
-  border-color: rgba(244, 114, 182, 0.5);
-  background: rgba(244, 114, 182, 0.08);
+  border-color: rgba(230, 57, 70, 0.5);
+  background: rgba(230, 57, 70, 0.08);
 }
 
 .pregrade-summary strong {
@@ -5819,18 +5819,18 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-reco.risk-low {
-  border-color: rgba(74, 222, 128, 0.45);
-  background: rgba(74, 222, 128, 0.08);
+  border-color: rgba(61, 214, 198, 0.45);
+  background: rgba(61, 214, 198, 0.08);
 }
 
 .pregrade-reco.risk-medium {
-  border-color: rgba(139, 233, 255, 0.45);
-  background: rgba(139, 233, 255, 0.08);
+  border-color: rgba(240, 194, 75, 0.45);
+  background: rgba(240, 194, 75, 0.08);
 }
 
 .pregrade-reco.risk-high {
-  border-color: rgba(244, 114, 182, 0.5);
-  background: rgba(244, 114, 182, 0.08);
+  border-color: rgba(230, 57, 70, 0.5);
+  background: rgba(230, 57, 70, 0.08);
 }
 
 .pregrade-hero-pot {
@@ -5877,8 +5877,8 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-inspect-tabs button.is-on,
 .pregrade-inspect-faces button.is-on {
-  border-color: rgba(74, 222, 128, 0.5);
-  background: rgba(74, 222, 128, 0.14);
+  border-color: rgba(61, 214, 198, 0.5);
+  background: rgba(61, 214, 198, 0.14);
 }
 
 .pregrade-inspect-faces button em {
@@ -5909,8 +5909,8 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-zone-thumb.is-on {
-  border-color: rgba(139, 233, 255, 0.65);
-  box-shadow: 0 0 0 1px rgba(139, 233, 255, 0.25);
+  border-color: rgba(240, 194, 75, 0.65);
+  box-shadow: 0 0 0 1px rgba(240, 194, 75, 0.25);
 }
 
 .pregrade-zone-thumb span {
@@ -5951,7 +5951,7 @@ button.tile-set-label.is-link:hover {
 .pregrade-zone-crop.is-interactive {
   cursor: grab;
   touch-action: none;
-  border: 1px solid rgba(139, 233, 255, 0.4);
+  border: 1px solid rgba(240, 194, 75, 0.4);
 }
 
 .pregrade-zone-crop.is-interactive:active {
@@ -6029,15 +6029,15 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-report.risk-low {
-  border-color: rgba(74, 222, 128, 0.45);
+  border-color: rgba(61, 214, 198, 0.45);
 }
 
 .pregrade-report.risk-medium {
-  border-color: rgba(139, 233, 255, 0.45);
+  border-color: rgba(240, 194, 75, 0.45);
 }
 
 .pregrade-report.risk-high {
-  border-color: rgba(244, 114, 182, 0.5);
+  border-color: rgba(230, 57, 70, 0.5);
 }
 
 .pregrade-report-table {
@@ -6182,7 +6182,7 @@ button.tile-set-label.is-link:hover {
 
 .pregrade-step.is-current {
   color: var(--gold);
-  background: rgba(139, 233, 255, 0.1);
+  background: rgba(240, 194, 75, 0.1);
 }
 
 .pregrade-step.is-current .pregrade-step-num {
@@ -6195,8 +6195,8 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-step.is-done .pregrade-step-num {
-  border-color: rgba(74, 222, 128, 0.55);
-  background: rgba(74, 222, 128, 0.14);
+  border-color: rgba(61, 214, 198, 0.55);
+  background: rgba(61, 214, 198, 0.14);
   color: var(--mint);
 }
 
@@ -6313,7 +6313,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-side-tabs button.is-on {
-  background: rgba(139, 233, 255, 0.16);
+  background: rgba(240, 194, 75, 0.16);
   color: var(--gold);
 }
 
@@ -6532,7 +6532,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .bubbles-seg button.is-on {
-  background: rgba(139, 233, 255, 0.16);
+  background: rgba(240, 194, 75, 0.16);
   color: var(--gold);
   font-weight: 700;
 }
@@ -6568,7 +6568,7 @@ button.tile-set-label.is-link:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background:
-    radial-gradient(ellipse 60% 50% at 50% 45%, rgba(74, 222, 128, 0.06), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 50% 45%, rgba(61, 214, 198, 0.06), transparent 70%),
     rgba(6, 9, 14, 0.85);
   overflow: hidden;
 }
@@ -7014,7 +7014,7 @@ button.tile-set-label.is-link:hover {
 .pregrade-seq-bar i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--up), #8be9ff);
+  background: linear-gradient(90deg, var(--up), #f0c24b);
   transition: width 0.2s ease;
 }
 
@@ -7061,7 +7061,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-quick-b.is-warn b {
-  color: #8be9ff;
+  color: #f0c24b;
 }
 
 .pregrade-quick-b.is-bad b {
@@ -7122,7 +7122,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pepite:hover {
-  border-color: rgba(74, 222, 128, 0.55);
+  border-color: rgba(61, 214, 198, 0.55);
   transform: translateY(-1px);
 }
 
@@ -7216,7 +7216,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pepite-rise.is-mult {
-  background: #8be9ff;
+  background: #f0c24b;
   color: #2a1e02;
 }
 
@@ -7251,7 +7251,7 @@ button.tile-set-label.is-link:hover {
 
 .pepite-tags span.is-gain {
   color: var(--up);
-  border-color: rgba(74, 222, 128, 0.4);
+  border-color: rgba(61, 214, 198, 0.4);
 }
 
 .pepite-tags span.is-risky {
@@ -7436,7 +7436,7 @@ button.tile-set-label.is-link:hover {
   margin: 0.2rem 0 0.6rem;
   padding: 0.4rem 0.8rem;
   border-radius: 99px;
-  border: 1px solid rgba(74, 222, 128, 0.45);
+  border: 1px solid rgba(61, 214, 198, 0.45);
   color: var(--up);
   font-size: 0.85rem;
   font-weight: 600;
@@ -7444,7 +7444,7 @@ button.tile-set-label.is-link:hover {
 }
 
 .pop-betterpop:hover {
-  background: rgba(74, 222, 128, 0.1);
+  background: rgba(61, 214, 198, 0.1);
 }
 
 .pepites-modes {
@@ -7484,7 +7484,7 @@ button.rank-row {
 }
 
 button.rank-row:hover {
-  border-color: rgba(74, 222, 128, 0.55);
+  border-color: rgba(61, 214, 198, 0.55);
 }
 
 .rank-n {
@@ -7494,7 +7494,7 @@ button.rank-row:hover {
 }
 
 .rank-list li:nth-child(-n + 3) .rank-n {
-  color: #8be9ff;
+  color: #f0c24b;
 }
 
 .rank-img {
@@ -7578,26 +7578,26 @@ button.rank-row:hover {
 }
 
 .pop-betterpop.is-ebay {
-  border-color: rgba(139, 233, 255, 0.5);
-  color: #8be9ff;
+  border-color: rgba(240, 194, 75, 0.5);
+  color: #f0c24b;
 }
 
 .pop-betterpop.is-ebay:hover {
-  background: rgba(139, 233, 255, 0.1);
+  background: rgba(240, 194, 75, 0.1);
 }
 
 .search-corrected {
   margin: 0 0 0.4rem;
   padding: 0.45rem 0.75rem;
   border-radius: 10px;
-  border: 1px solid rgba(139, 233, 255, 0.35);
-  background: rgba(139, 233, 255, 0.08);
+  border: 1px solid rgba(240, 194, 75, 0.35);
+  background: rgba(240, 194, 75, 0.08);
   color: var(--muted);
   font-size: 0.88rem;
 }
 
 .search-corrected strong {
-  color: #8be9ff;
+  color: #f0c24b;
 }
 
 /* Sous-sections d'un onglet regroupé */
@@ -7629,8 +7629,8 @@ button.rank-row:hover {
 
 .subtab.active {
   color: #0b0f15;
-  background: #8be9ff;
-  border-color: #8be9ff;
+  background: #f0c24b;
+  border-color: #f0c24b;
 }
 
 .subtab.active .tab-value {
@@ -7768,12 +7768,12 @@ button.rank-row:hover {
   }
 
   .subtabs .subtab.active {
-    background: rgba(139, 233, 255, 0.14);
-    color: #8be9ff;
+    background: rgba(240, 194, 75, 0.14);
+    color: #f0c24b;
   }
 
   .subtabs .subtab.active .tab-value {
-    color: #8be9ff;
+    color: #f0c24b;
   }
 
   /* Replié : icônes seules. */
@@ -7843,7 +7843,7 @@ button.rank-row:hover {
   }
 
   .tabs .tab.active {
-    background: rgba(244, 114, 182, 0.16);
+    background: rgba(230, 57, 70, 0.16);
     color: var(--down);
   }
 
@@ -7939,7 +7939,7 @@ button.rank-row:hover {
 
 .nav-link:hover,
 .nav-link:focus-visible {
-  color: #8be9ff;
+  color: #f0c24b;
   text-decoration-color: currentColor;
   outline: none;
 }
@@ -8049,15 +8049,15 @@ button.rank-row:hover {
 }
 
 .series-blocs a:hover {
-  color: #8be9ff;
-  border-color: rgba(139, 233, 255, 0.5);
+  color: #f0c24b;
+  border-color: rgba(240, 194, 75, 0.5);
 }
 
 .series-poke-search {
   justify-self: start;
-  border: 1px solid rgba(139, 233, 255, 0.45);
-  background: rgba(139, 233, 255, 0.08);
-  color: #8be9ff;
+  border: 1px solid rgba(240, 194, 75, 0.45);
+  background: rgba(240, 194, 75, 0.08);
+  color: #f0c24b;
   border-radius: 12px;
   padding: 0.55rem 0.9rem;
   font: inherit;
@@ -8106,14 +8106,14 @@ button.rank-row:hover {
 }
 
 .series-tile:hover {
-  border-color: rgba(139, 233, 255, 0.5);
+  border-color: rgba(240, 194, 75, 0.5);
   background: rgba(255, 255, 255, 0.06);
   transform: translateY(-2px);
 }
 
 .series-tile.is-active {
-  border-color: #f472b6;
-  box-shadow: 0 0 0 1px #f472b6 inset;
+  border-color: #e63946;
+  box-shadow: 0 0 0 1px #e63946 inset;
 }
 
 .series-logo {
@@ -8198,8 +8198,8 @@ button.rank-row:hover {
 /* ---------- Page Pokémon ---------- */
 .series-blocs a.is-on {
   color: #0b0f15;
-  background: #8be9ff;
-  border-color: #8be9ff;
+  background: #f0c24b;
+  border-color: #f0c24b;
 }
 
 .poke-grid {
@@ -8226,7 +8226,7 @@ button.rank-row:hover {
 }
 
 .poke-tile:hover {
-  border-color: rgba(139, 233, 255, 0.5);
+  border-color: rgba(240, 194, 75, 0.5);
   background: rgba(255, 255, 255, 0.06);
   transform: translateY(-2px);
 }
@@ -8271,7 +8271,7 @@ button.rank-row:hover {
 }
 
 .gem-rate.is-mid {
-  color: #8be9ff;
+  color: #f0c24b;
 }
 
 .gem-rate.is-easy {
@@ -8302,7 +8302,7 @@ button.rank-row:hover {
 }
 
 .lang-pref button.is-on {
-  background: #8be9ff;
+  background: #f0c24b;
   color: #0b0f15;
 }
 
@@ -8351,8 +8351,8 @@ button.rank-row:hover {
 }
 
 .back-btn:hover {
-  border-color: rgba(139, 233, 255, 0.6);
-  color: #8be9ff;
+  border-color: rgba(240, 194, 75, 0.6);
+  color: #f0c24b;
 }
 
 /* Synchro PC ↔ téléphone */
@@ -8490,7 +8490,7 @@ button.rank-row:hover {
 }
 
 .binder-set-btn:hover {
-  color: #8be9ff;
+  color: #f0c24b;
 }
 
 .binder-set-open {
@@ -8590,7 +8590,7 @@ button.rank-row:hover {
 }
 
 .estimate-set.is-on {
-  background: rgba(139, 233, 255, 0.14);
+  background: rgba(240, 194, 75, 0.14);
 }
 
 .estimate-set-name {
@@ -8610,7 +8610,7 @@ button.rank-row:hover {
   grid-area: value;
   align-self: center;
   font-size: 0.85rem;
-  color: #8be9ff;
+  color: #f0c24b;
   white-space: nowrap;
 }
 
@@ -8798,7 +8798,7 @@ button.rank-row:hover {
 
 .series-equiv {
   font-size: 0.76rem;
-  color: #8be9ff;
+  color: #f0c24b;
 }
 
 .series-tile {
@@ -8825,7 +8825,7 @@ button.rank-row:hover {
 
 .series-tile:hover {
   transform: translateY(-3px);
-  border-color: rgba(139, 233, 255, 0.45);
+  border-color: rgba(240, 194, 75, 0.45);
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
 }
 
@@ -8908,7 +8908,7 @@ button.rank-row:hover {
 }
 
 .series-lang.is-ja {
-  background: rgba(244, 114, 182, 0.18);
+  background: rgba(230, 57, 70, 0.18);
   color: var(--down);
 }
 
@@ -8930,11 +8930,11 @@ button.rank-row:hover {
 .series-progress span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--up), #8be9ff);
+  background: linear-gradient(90deg, var(--up), #f0c24b);
 }
 
 .series-tile.is-active {
-  border-color: #f472b6;
+  border-color: #e63946;
 }
 
 @media (max-width: 560px) {
@@ -8984,7 +8984,7 @@ button.rank-row:hover {
 }
 
 .series-trend-summary:hover {
-  border-color: rgba(139, 233, 255, 0.4);
+  border-color: rgba(240, 194, 75, 0.4);
 }
 
 .series-trend-label {
@@ -9059,7 +9059,7 @@ button.rank-row:hover {
 }
 
 .tile.status-owned {
-  border-color: rgba(74, 222, 128, 0.55);
+  border-color: rgba(61, 214, 198, 0.55);
 }
 
 .tile .variant-title {
@@ -9151,13 +9151,13 @@ button.rank-row:hover {
 }
 
 .advice-cell.is-ref {
-  border-color: rgba(139, 233, 255, 0.5);
-  background: rgba(139, 233, 255, 0.08);
+  border-color: rgba(240, 194, 75, 0.5);
+  background: rgba(240, 194, 75, 0.08);
 }
 
 .advice-cell.is-scan {
-  border-color: rgba(74, 222, 128, 0.6);
-  background: rgba(74, 222, 128, 0.08);
+  border-color: rgba(61, 214, 198, 0.6);
+  background: rgba(61, 214, 198, 0.08);
 }
 
 .advice-abbr {
@@ -9171,7 +9171,7 @@ button.rank-row:hover {
 }
 
 .advice-cell.is-ref .advice-abbr {
-  background: #8be9ff;
+  background: #f0c24b;
   color: #0b0f15;
 }
 
@@ -9215,7 +9215,7 @@ button.rank-row:hover {
   --slot-h: calc((100dvh - 250px) / 3);
   --slot-w: calc(var(--slot-h) * 0.716);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(139, 233, 255, 0.06), transparent 60%),
+    radial-gradient(ellipse at 50% 0%, rgba(240, 194, 75, 0.06), transparent 60%),
     #07090d;
   padding: 0.7rem 1rem 0.8rem;
 }
@@ -9264,7 +9264,7 @@ button.rank-row:hover {
 }
 
 .binder-cards.is-fullscreen .binder-slot:hover {
-  border-color: rgba(139, 233, 255, 0.5);
+  border-color: rgba(240, 194, 75, 0.5);
 }
 
 .binder-cards.is-fullscreen .binder-slot img {
@@ -9292,7 +9292,7 @@ button.rank-row:hover {
 }
 
 .binder-cards.is-fullscreen .binder-slot-meta em {
-  color: #8be9ff;
+  color: #f0c24b;
   font-style: normal;
 }
 
@@ -9329,8 +9329,8 @@ button.rank-row:hover {
   gap: 0.35rem;
   padding: 0.6rem 0.7rem;
   border-radius: 12px;
-  border: 1px solid rgba(139, 233, 255, 0.35);
-  background: rgba(139, 233, 255, 0.06);
+  border: 1px solid rgba(240, 194, 75, 0.35);
+  background: rgba(240, 194, 75, 0.06);
 }
 
 .graded-fields {
@@ -9371,7 +9371,7 @@ button.rank-row:hover {
   align-self: flex-start;
   padding: 0.05rem 0.4rem;
   border-radius: 6px;
-  background: #8be9ff;
+  background: #f0c24b;
   color: #0b0f15;
   font-size: 0.68rem;
   font-weight: 800;
@@ -9383,8 +9383,8 @@ button.rank-row:hover {
 }
 
 .graded-open.is-set {
-  border-color: rgba(139, 233, 255, 0.6);
-  color: #8be9ff;
+  border-color: rgba(240, 194, 75, 0.6);
+  color: #f0c24b;
 }
 
 /* Marché : un seul menu déroulant au lieu de six onglets */
@@ -9399,8 +9399,8 @@ button.rank-row:hover {
   min-width: 240px;
   padding: 0.55rem 2.2rem 0.55rem 0.9rem;
   border-radius: 12px;
-  border: 1px solid rgba(139, 233, 255, 0.45);
-  background: rgba(139, 233, 255, 0.08);
+  border: 1px solid rgba(240, 194, 75, 0.45);
+  background: rgba(240, 194, 75, 0.08);
   color: var(--text);
   font: inherit;
   font-weight: 700;
@@ -9696,7 +9696,7 @@ button.rank-row:hover {
 }
 
 .advice-table tr.is-compared .advice-abbr {
-  background: #8be9ff;
+  background: #f0c24b;
   color: #0b0f15;
 }
 
@@ -9760,7 +9760,7 @@ button.rank-row:hover {
   align-items: stretch;
   overflow: hidden;
   padding: 0;
-  border: 1px solid rgba(244, 114, 182, 0.75);
+  border: 1px solid rgba(230, 57, 70, 0.75);
   border-radius: 6px;
   background: #f4f1ec;
   color: #0b0f15;
@@ -9772,14 +9772,14 @@ button.rank-row:hover {
 
 .slab-badge-grade {
   padding: 0.28rem 0.55rem;
-  border-top: 3px solid #f472b6;
+  border-top: 3px solid #e63946;
   letter-spacing: 0.02em;
 }
 
 .slab-badge-value {
   padding: 0.28rem 0.55rem;
   background: #0b0f15;
-  color: #8be9ff;
+  color: #f0c24b;
   font-variant-numeric: tabular-nums;
 }
 
@@ -9854,8 +9854,8 @@ button.rank-row:hover {
 }
 
 .graded-pills button.is-on {
-  border-color: #8be9ff;
-  background: #8be9ff;
+  border-color: #f0c24b;
+  background: #f0c24b;
   color: #0b0f15;
 }
 
@@ -9896,8 +9896,8 @@ button.rank-row:hover {
 }
 
 .buy-pill:hover {
-  border-color: rgba(139, 233, 255, 0.6);
-  color: #8be9ff;
+  border-color: rgba(240, 194, 75, 0.6);
+  color: #f0c24b;
 }
 
 .buy-pill.is-cardmarket {
@@ -9994,7 +9994,7 @@ button.rank-row:hover {
 
 .pepite-tags span.is-safe {
   color: var(--up);
-  border-color: rgba(74, 222, 128, 0.45);
+  border-color: rgba(61, 214, 198, 0.45);
 }
 
 .lang-compare td small {
@@ -10423,8 +10423,8 @@ input.site-search-input::placeholder {
 }
 
 input.site-search-input:focus {
-  border-color: rgba(139, 233, 255, 0.55);
-  box-shadow: 0 0 0 3px rgba(139, 233, 255, 0.12);
+  border-color: rgba(240, 194, 75, 0.55);
+  box-shadow: 0 0 0 3px rgba(240, 194, 75, 0.12);
 }
 
 /* ===== Barre du haut commune à toutes les pages : Retour + recherche ===== */
