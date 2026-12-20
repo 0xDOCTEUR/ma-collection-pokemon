@@ -125,12 +125,14 @@ function TileInner({
       <div className="tile-body">
         <div className="tile-copy">
           <div className="tile-top">
-            <span className="tile-num">
-              {card.number}/{card.printedTotal}
-            </span>
             <span className="tile-price tile-price-inline">{formatPrice(card, 'normal')}</span>
           </div>
-          <h3 className="tile-name">{card.name}</h3>
+          <h3 className="tile-name">
+            {card.name}{' '}
+            <span className="tile-name-num">
+              {card.number}/{card.printedTotal}
+            </span>
+          </h3>
           {setLabel &&
             (onOpenSet ? (
               <button type="button" className="tile-set-label is-link" onClick={onOpenSet}>
@@ -139,9 +141,11 @@ function TileInner({
             ) : (
               <p className="tile-set-label">{setLabel}</p>
             ))}
-          <div className="tile-meta-row">
-            <p className="tile-meta">{card.rarity}</p>
-          </div>
+          {card.rarity && !/^(autres?|other|none)$/i.test(card.rarity.trim()) ? (
+            <div className="tile-meta-row">
+              <p className="tile-meta">{card.rarity}</p>
+            </div>
+          ) : null}
           <PopulationLine printings={population} />
         </div>
 

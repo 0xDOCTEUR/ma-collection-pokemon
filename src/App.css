@@ -11749,3 +11749,15 @@ input.site-search-input {
 .filter-clear-link:hover {
   background: var(--chip-bg-hover) !important;
 }
+
+/* Le numéro suit le nom : on copie « Dracaufeu 4/102 » d'un seul geste. */
+.tile-name-num {
+  font-weight: 500;
+  font-size: 0.82em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tile-top {
+  justify-content: flex-end;
+}
