@@ -13442,3 +13442,20 @@ input.site-search-input {
   font-weight: 800;
   letter-spacing: 0.03em;
 }
+
+/* Boîtiers gradés : même taille pour tous, quel que soit le texte en dessous. */
+.graded-slab {
+  align-content: start;
+  grid-template-rows: auto;
+  grid-auto-rows: auto;
+}
+
+.graded-strip-row,
+.graded-slabs-grid {
+  align-items: start;
+}
+
+.graded-slab-case.is-photo {
+  width: 100%;
+  height: auto;
+}
