@@ -3903,9 +3903,9 @@ textarea:focus {
 
 .status-pill.active {
   background: linear-gradient(135deg, var(--red), var(--red-deep));
-  border-color: transparent;
+  border-color: #ffb3b8;
   color: #fff;
-  box-shadow: 0 4px 12px rgba(230, 57, 70, 0.28);
+  box-shadow: 0 0 0 2px rgba(230, 57, 70, 0.45), 0 4px 12px rgba(230, 57, 70, 0.28);
 }
 
 .status-pill.active small {
@@ -10676,7 +10676,7 @@ main select,
 .binder-switch,
 .buy-pill:not(.is-on),
 .pgr-chip,
-.status-pill:not(.is-on),
+.status-pill:not(.active),
 .chip:not(.is-on),
 .hunt-view button:not(.is-on) {
   background: var(--chip-bg) !important;
@@ -13697,6 +13697,20 @@ input.site-search-input {
     width: 100%;
     max-width: none;
   }
+}
+
+/* Filtre de série choisi : même marque pour Toutes, Possédées, Manquantes et Reverse. */
+.status-pill.active,
+.status-pill.active:hover {
+  background: #e63946 !important;
+  border: 2px solid #ffd166 !important;
+  color: #fff !important;
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.35);
+}
+
+.status-pill.active small {
+  background: rgba(0, 0, 0, 0.28) !important;
+  color: #fff;
 }
 
 @media (max-width: 560px) {
