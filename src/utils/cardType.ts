@@ -7,7 +7,7 @@ export const CARD_TYPES = [
   'VMAX',
   'VSTAR',
   'V-UNION',
-  'ex (Écarlate et Violet)',
+  'ex',
   'Méga ex',
   'BREAK',
   'Prisme ◇',
@@ -18,7 +18,11 @@ export const CARD_TYPES = [
 export type CardType = (typeof CARD_TYPES)[number]
 
 export function cardTypeOf(name: string): CardType | null {
-  const n = name.trim()
+  // Les noms TCGdex mélangent tirets normaux et insécables (‑) : on les ramène tous à « - ».
+  const n = name
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/[\u00a0\u202f]/g, ' ')
+    .trim()
   if (/\bV-UNION\b/i.test(n)) return 'V-UNION'
   if (/\bVSTAR\b/i.test(n)) return 'VSTAR'
   if (/\bVMAX\b/i.test(n)) return 'VMAX'
@@ -29,8 +33,8 @@ export function cardTypeOf(name: string): CardType | null {
   if (/[- ]GX\b/.test(n)) return 'GX'
   // EX majuscule (époques EX et XY/NB) ; « M- » devant = Méga-EX.
   if (/[- ]EX\b/.test(n)) return /^(M[- ]|Méga[- ])/i.test(n) ? 'Méga-EX' : 'EX'
-  // ex minuscule = époque Écarlate et Violet ; « Méga- » devant = Méga ex.
-  if (/[- ]ex\b/.test(n)) return /^(Méga|Mega)[- ]/i.test(n) ? 'Méga ex' : 'ex (Écarlate et Violet)'
+  // ex minuscule (depuis Écarlate et Violet, et Méga-Évolution) ; « Méga- » devant = Méga ex.
+  if (/[- ]ex\b/.test(n)) return /^(Méga|Mega)[- ]/i.test(n) ? 'Méga ex' : 'ex'
   if (/[- ]V\b/.test(n)) return 'V'
   return null
 }
