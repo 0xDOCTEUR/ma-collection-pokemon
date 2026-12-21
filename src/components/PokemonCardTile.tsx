@@ -3,6 +3,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import { formatPrice } from '../api/pokemon'
 import type { CardStatus, CardVariant, PokemonCard } from '../types'
 import { gradedKey, gradedLabel, useGraded } from '../utils/graded'
+import { RarityIcon } from './RaritySelect'
 import type { CardPotential } from '../utils/psaHunt'
 import {
   formatCount,
@@ -333,7 +334,10 @@ function TileInner({
             ))}
           {card.rarity && !/^(autres?|other|none)$/i.test(card.rarity.trim()) ? (
             <div className="tile-meta-row">
-              <p className="tile-meta">{card.rarity}</p>
+              <p className="tile-meta">
+                <RarityIcon rarity={card.rarity} />
+                {card.rarity}
+              </p>
             </div>
           ) : null}
           <PopulationLine printings={population} />

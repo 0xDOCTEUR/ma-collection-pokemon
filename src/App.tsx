@@ -12,6 +12,7 @@ import { ExportPanel } from './components/ExportPanel'
 import { GlobalEstimate } from './components/GlobalEstimate'
 import { GradedSlabs } from './components/GradedSlabs'
 import { Duplicates } from './components/Duplicates'
+import { RaritySelect } from './components/RaritySelect'
 import { HomePage } from './components/HomePage'
 import { PreGradePartner } from './components/PreGradePartner'
 import { PokedocLogo } from './components/PokedocLogo'
@@ -1785,17 +1786,7 @@ export default function App() {
                         )}
                       </div>
 
-                      <label>
-                        <span className="sr-only">Rareté</span>
-                        <select value={rarity} onChange={(e) => setRarity(e.target.value)}>
-                          <option value="all">Toutes les raretés</option>
-                          {rarities.map((r) => (
-                            <option key={r} value={r}>
-                              {r}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <RaritySelect value={rarity} options={rarities} onChange={setRarity} />
 
                       <label>
                         <span className="sr-only">Tri</span>
