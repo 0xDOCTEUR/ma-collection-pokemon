@@ -12908,3 +12908,199 @@ input.site-search-input {
 .estimate-sets.is-band .estimate-set:hover::before {
   opacity: 0.6;
 }
+
+/* Bandes : un nombre entier de tuiles visibles, jamais une tuile coupée. */
+.scroll-row {
+  container: scrollrow / inline-size;
+}
+
+.scroll-row > .series-grid.is-row,
+.scroll-row > ul,
+.scroll-row > .graded-strip-row {
+  scroll-snap-type: x mandatory;
+}
+
+.scroll-row > .series-grid.is-row > .series-tile {
+  flex: 0 0 100% !important;
+}
+
+.estimate-sets.is-band .scroll-row > ul > li {
+  flex: 0 0 100% !important;
+}
+
+.scroll-row > .graded-strip-row > .graded-slab {
+  flex: 0 0 100% !important;
+}
+@container scrollrow (min-width: 190px) {
+  .scroll-row > .series-grid.is-row > .series-tile {
+    flex-basis: calc((100% - 0 * 0.8rem) / 1) !important;
+  }
+}
+
+@container scrollrow (min-width: 392px) {
+  .scroll-row > .series-grid.is-row > .series-tile {
+    flex-basis: calc((100% - 1 * 0.8rem) / 2) !important;
+  }
+}
+
+@container scrollrow (min-width: 595px) {
+  .scroll-row > .series-grid.is-row > .series-tile {
+    flex-basis: calc((100% - 2 * 0.8rem) / 3) !important;
+  }
+}
+
+@container scrollrow (min-width: 798px) {
+  .scroll-row > .series-grid.is-row > .series-tile {
+    flex-basis: calc((100% - 3 * 0.8rem) / 4) !important;
+  }
+}
+
+@container scrollrow (min-width: 1001px) {
+  .scroll-row > .series-grid.is-row > .series-tile {
+    flex-basis: calc((100% - 4 * 0.8rem) / 5) !important;
+  }
+}
+
+@container scrollrow (min-width: 1204px) {
+  .scroll-row > .series-grid.is-row > .series-tile {
+    flex-basis: calc((100% - 5 * 0.8rem) / 6) !important;
+  }
+}
+
+@container scrollrow (min-width: 1406px) {
+  .scroll-row > .series-grid.is-row > .series-tile {
+    flex-basis: calc((100% - 6 * 0.8rem) / 7) !important;
+  }
+}
+
+@container scrollrow (min-width: 1609px) {
+  .scroll-row > .series-grid.is-row > .series-tile {
+    flex-basis: calc((100% - 7 * 0.8rem) / 8) !important;
+  }
+}
+@container scrollrow (min-width: 165px) {
+  .estimate-sets.is-band .scroll-row > ul > li {
+    flex-basis: calc((100% - 0 * 0.7rem) / 1) !important;
+  }
+}
+
+@container scrollrow (min-width: 341px) {
+  .estimate-sets.is-band .scroll-row > ul > li {
+    flex-basis: calc((100% - 1 * 0.7rem) / 2) !important;
+  }
+}
+
+@container scrollrow (min-width: 517px) {
+  .estimate-sets.is-band .scroll-row > ul > li {
+    flex-basis: calc((100% - 2 * 0.7rem) / 3) !important;
+  }
+}
+
+@container scrollrow (min-width: 693px) {
+  .estimate-sets.is-band .scroll-row > ul > li {
+    flex-basis: calc((100% - 3 * 0.7rem) / 4) !important;
+  }
+}
+
+@container scrollrow (min-width: 869px) {
+  .estimate-sets.is-band .scroll-row > ul > li {
+    flex-basis: calc((100% - 4 * 0.7rem) / 5) !important;
+  }
+}
+
+@container scrollrow (min-width: 1046px) {
+  .estimate-sets.is-band .scroll-row > ul > li {
+    flex-basis: calc((100% - 5 * 0.7rem) / 6) !important;
+  }
+}
+
+@container scrollrow (min-width: 1222px) {
+  .estimate-sets.is-band .scroll-row > ul > li {
+    flex-basis: calc((100% - 6 * 0.7rem) / 7) !important;
+  }
+}
+
+@container scrollrow (min-width: 1398px) {
+  .estimate-sets.is-band .scroll-row > ul > li {
+    flex-basis: calc((100% - 7 * 0.7rem) / 8) !important;
+  }
+}
+@container scrollrow (min-width: 145px) {
+  .scroll-row > .graded-strip-row > .graded-slab {
+    flex-basis: calc((100% - 0 * 0.9rem) / 1) !important;
+  }
+}
+
+@container scrollrow (min-width: 304px) {
+  .scroll-row > .graded-strip-row > .graded-slab {
+    flex-basis: calc((100% - 1 * 0.9rem) / 2) !important;
+  }
+}
+
+@container scrollrow (min-width: 463px) {
+  .scroll-row > .graded-strip-row > .graded-slab {
+    flex-basis: calc((100% - 2 * 0.9rem) / 3) !important;
+  }
+}
+
+@container scrollrow (min-width: 623px) {
+  .scroll-row > .graded-strip-row > .graded-slab {
+    flex-basis: calc((100% - 3 * 0.9rem) / 4) !important;
+  }
+}
+
+@container scrollrow (min-width: 782px) {
+  .scroll-row > .graded-strip-row > .graded-slab {
+    flex-basis: calc((100% - 4 * 0.9rem) / 5) !important;
+  }
+}
+
+@container scrollrow (min-width: 942px) {
+  .scroll-row > .graded-strip-row > .graded-slab {
+    flex-basis: calc((100% - 5 * 0.9rem) / 6) !important;
+  }
+}
+
+@container scrollrow (min-width: 1101px) {
+  .scroll-row > .graded-strip-row > .graded-slab {
+    flex-basis: calc((100% - 6 * 0.9rem) / 7) !important;
+  }
+}
+
+@container scrollrow (min-width: 1260px) {
+  .scroll-row > .graded-strip-row > .graded-slab {
+    flex-basis: calc((100% - 7 * 0.9rem) / 8) !important;
+  }
+}
+
+/* Mes séries : la carte phare derrière le logo seulement, le texte reste sur fond sombre. */
+.estimate-sets.is-band .estimate-set {
+  background: var(--chip-bg) !important;
+}
+
+.estimate-sets.is-band .estimate-set::before {
+  inset: 0 0 auto 0 !important;
+  height: 4.6rem;
+  background: var(--art, none) center 24% / 125% auto no-repeat !important;
+  opacity: 0.6 !important;
+}
+
+.estimate-sets.is-band .estimate-set::after {
+  inset: 0 0 auto 0 !important;
+  height: 4.6rem;
+  background: linear-gradient(180deg, rgba(10, 14, 20, 0.1) 0%, rgba(10, 14, 20, 0.35) 60%, rgba(12, 16, 24, 0.96) 100%) !important;
+}
+
+.estimate-sets.is-band .estimate-set-logo {
+  height: 3.4rem;
+  justify-content: center;
+}
+
+.estimate-sets.is-band .estimate-set-logo img {
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
+}
+
+.estimate-sets.is-band li:first-child .estimate-set::before,
+.estimate-sets.is-band li:first-child .estimate-set::after {
+  display: none;
+}

@@ -35,7 +35,9 @@ export function ScrollRow({ className, as = 'div', children }: Props) {
   const step = (dir: 1 | -1) => {
     const el = ref.current
     if (!el) return
-    el.scrollBy({ left: dir * Math.max(200, el.clientWidth * 0.8), behavior: 'smooth' })
+    // Une « page » entière : les tuiles sont dimensionnées pour tomber juste, jamais coupées.
+    const gap = parseFloat(getComputedStyle(el).columnGap || '0') || 0
+    el.scrollBy({ left: dir * (el.clientWidth + gap), behavior: 'smooth' })
   }
 
   const Tag = as
