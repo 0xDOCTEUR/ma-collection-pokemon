@@ -231,16 +231,13 @@ export function GradedSlabs({ sets, cardsBySet, onOpenCard }: Props) {
               />
               <span className="graded-slab-meta">
                 <strong>
-                  {name}
+                  {cardTitle(name, row.card?.number)}
                   {row.variant === 'reverse' ? ' · R' : ''}
                 </strong>
+                <small>{row.setName}</small>
                 {price != null ? (
                   <span className="graded-slab-price">{formatGradedEuro(price)}</span>
                 ) : null}
-                <small>
-                  {row.setName}
-                  {row.card?.number ? ` · ${row.card.number}` : ''}
-                </small>
               </span>
             </button>
           )
