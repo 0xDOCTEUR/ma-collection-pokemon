@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CardStatus, CardVariant, CollectionMap, CollectionsBySet } from '../types'
-import { normalizeCardStatus, variantKey } from '../types'
+import { cardCount, normalizeCardStatus, storedCount, variantKey } from '../types'
 
 const STORAGE_KEY = 'pokemon-collection-v2'
 const LEGACY_KEY = 'pokemon-151-collection-v1'
@@ -8,9 +8,9 @@ const LEGACY_SET = 'sv03.5'
 
 function normalizeMap(map: CollectionMap): CollectionMap {
   const next: CollectionMap = {}
-  for (const [key, status] of Object.entries(map)) {
-    const normalized = normalizeCardStatus(status)
-    if (normalized === 'owned') next[key] = 'owned'
+  for (const [key, raw] of Object.entries(map)) {
+    const stored = storedCount(cardCount(raw))
+    if (stored != null) next[key] = stored
   }
   return next
 }
@@ -46,10 +46,30 @@ export function useCollection() {
     setSavedAt(Date.now())
   }, [collections])
 
+  const getCount = useCallback(
+    (setId: string, id: string, variant: CardVariant = 'normal'): number =>
+      cardCount(collections[setId]?.[variantKey(id, variant)]),
+    [collections],
+  )
+
   const getStatus = useCallback(
     (setId: string, id: string, variant: CardVariant = 'normal'): CardStatus =>
       normalizeCardStatus(collections[setId]?.[variantKey(id, variant)]),
     [collections],
+  )
+
+  const setCount = useCallback(
+    (setId: string, id: string, count: number, variant: CardVariant = 'normal') => {
+      const key = variantKey(id, variant)
+      const stored = storedCount(count)
+      setCollections((prev) => {
+        const setMap = { ...(prev[setId] ?? {}) }
+        if (stored == null) delete setMap[key]
+        else setMap[key] = stored
+        return { ...prev, [setId]: setMap }
+      })
+    },
+    [],
   )
 
   const setStatus = useCallback(
@@ -59,7 +79,21 @@ export function useCollection() {
       setCollections((prev) => {
         const setMap = { ...(prev[setId] ?? {}) }
         if (nextStatus === 'missing') delete setMap[key]
-        else setMap[key] = 'owned'
+        else if (cardCount(setMap[key]) <= 0) setMap[key] = 'owned'
+        return { ...prev, [setId]: setMap }
+      })
+    },
+    [],
+  )
+
+  const adjustCount = useCallback(
+    (setId: string, id: string, delta: number, variant: CardVariant = 'normal') => {
+      const key = variantKey(id, variant)
+      setCollections((prev) => {
+        const setMap = { ...(prev[setId] ?? {}) }
+        const stored = storedCount(cardCount(setMap[key]) + delta)
+        if (stored == null) delete setMap[key]
+        else setMap[key] = stored
         return { ...prev, [setId]: setMap }
       })
     },
@@ -74,7 +108,7 @@ export function useCollection() {
         for (const id of ids) {
           const key = variantKey(id, variant)
           if (nextStatus === 'missing') delete setMap[key]
-          else setMap[key] = 'owned'
+          else if (cardCount(setMap[key]) <= 0) setMap[key] = 'owned'
         }
         return { ...prev, [setId]: setMap }
       })
@@ -90,5 +124,15 @@ export function useCollection() {
     })
   }, [])
 
-  return { collections, getStatus, setStatus, markMany, resetSet, savedAt }
+  return {
+    collections,
+    getStatus,
+    getCount,
+    setStatus,
+    setCount,
+    adjustCount,
+    markMany,
+    resetSet,
+    savedAt,
+  }
 }

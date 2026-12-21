@@ -2,6 +2,8 @@ import { TopSearch } from './TopSearch'
 import { useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react'
 import { useNarrow } from '../hooks/useNarrow'
 import { gradedKey, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
+import { GradeBadgeButton } from './PokemonCardTile'
+import { CopyStepper } from './CopyStepper'
 import { Sparkline } from './Sparkline'
 import { SeriesLink } from './NavLinks'
 import { SearchField } from './SearchField'
@@ -10,7 +12,7 @@ import { euroValue, fetchCardmarketLive, formatPrice } from '../api/pokemon'
 import { SETS } from '../sets'
 import { PRICE_RANGE_OPTIONS } from '../types'
 import { periodLabelFromDates } from '../utils/pricePeriod'
-import type { CardmarketLiveStats, CardStatus, PokemonCard, PriceRangeDays } from '../types'
+import type { CardmarketLiveStats, PokemonCard, PriceRangeDays } from '../types'
 import {
   buildCollectionTrendPoints,
   deltaFromPoints,
@@ -32,6 +34,7 @@ export interface OwnedSlot {
   language?: 'fr' | 'en' | 'ja'
   /** Carte gradée (société + note) : sa valeur remplace le prix sans note. */
   graded?: GradedInfo
+  copies: number
   /** Carte en plusieurs morceaux (V-UNION, LÉGENDE) : les morceaux, dans l'ordre. */
   parts?: OwnedSlot[]
 }
@@ -71,6 +74,7 @@ function mergeMultipart(slots: OwnedSlot[]): OwnedSlot[] {
     out.push({
       ...parts[0],
       value: parts.reduce((sum, p) => sum + p.value, 0),
+      copies: parts[0]?.copies ?? 1,
       parts,
     })
   }
@@ -97,8 +101,18 @@ interface SetOption {
 interface Props {
   sets?: SetOption[]
   cardsBySet: Record<string, PokemonCard[]>
-  getStatus: (setId: string, id: string, variant: 'normal' | 'reverse') => CardStatus
-  onOpenCard?: (setId: string, card: PokemonCard) => void
+  getCount: (setId: string, id: string, variant: 'normal' | 'reverse') => number
+  onAdjustCount?: (
+    setId: string,
+    cardId: string,
+    variant: 'normal' | 'reverse',
+    delta: number,
+  ) => void
+  onOpenCard?: (
+    setId: string,
+    card: PokemonCard,
+    opts?: { grade?: boolean; variant?: 'normal' | 'reverse' },
+  ) => void
 }
 
 type SortKey = 'value-desc' | 'value-asc' | 'name' | 'set' | 'number'
@@ -153,7 +167,13 @@ async function mapPool<T, R>(
   return results
 }
 
-export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard }: Props) {
+export function GlobalEstimate({
+  sets = SETS,
+  cardsBySet,
+  getCount,
+  onAdjustCount,
+  onOpenCard,
+}: Props) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortKey>('value-desc')
   const [setFilter, setSetFilter] = useState<string>('all')
@@ -190,21 +210,23 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
 
         for (const variant of variants) {
           row.totalSlots += 1
-          const status = getStatus(set.id, card.id, variant)
-          if (status !== 'owned') continue
+          const copies = getCount(set.id, card.id, variant)
+          if (copies <= 0) continue
           const graded = gradedMap[gradedKey(set.id, card.id, variant)]
-          const value =
+          const unit =
             graded?.value != null && graded.value > 0 ? graded.value : euroValue(card, variant)
-          row.ownedCount += 1
+          const value = unit * copies
+          row.ownedCount += copies
           row.ownedValue += value
-          ownedTotal += 1
+          ownedTotal += copies
           ownedValue += value
           ownedSlots.push({
             card,
             variant,
             setId: set.id,
             setName: set.name,
-            value,
+            value: unit,
+            copies,
             graded,
             historyKey: card.tcgdexId || card.id,
             language: set.language === 'ja' ? 'ja' : set.language === 'fr' ? 'fr' : 'en',
@@ -215,7 +237,7 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
     }
 
     return { breakdowns, ownedSlots, ownedTotal, ownedValue }
-  }, [sets, cardsBySet, getStatus, gradedMap])
+  }, [sets, cardsBySet, getCount, gradedMap])
 
   useEffect(() => {
     if (ownedTotal === 0 && ownedValue === 0) return
@@ -393,39 +415,61 @@ export function GlobalEstimate({ sets = SETS, cardsBySet, getStatus, onOpenCard 
         <div className="binder-page-grid">
           {cells.map((slot, index) =>
             slot ? (
-              <button
+              <div
                 key={`${slot.setId}-${slot.card.id}-${slot.variant}`}
-                type="button"
                 className="binder-slot"
-                onClick={() => onOpenCard?.(slot.setId, slot.card)}
-                disabled={!onOpenCard}
-                title={`${slot.card.name} · ${formatPrice(slot.card, slot.variant)}`}
               >
-                {slot.parts ? (
-                  <span
-                    className={`binder-multi is-${slot.parts.length >= 3 ? 'grid' : 'row'}`}
-                    title={slot.parts.map((p) => `${p.card.name} ${p.card.number}`).join(' + ')}
-                  >
-                    {slot.parts.map((p) => (
-                      <img key={p.card.id} src={p.card.imageSmall} alt="" loading="lazy" />
-                    ))}
+                <button
+                  type="button"
+                  className="binder-slot-open"
+                  onClick={() => onOpenCard?.(slot.setId, slot.card)}
+                  disabled={!onOpenCard}
+                  title={`${slot.card.name} · ${formatPrice(slot.card, slot.variant)}`}
+                >
+                  {slot.parts ? (
+                    <span
+                      className={`binder-multi is-${slot.parts.length >= 3 ? 'grid' : 'row'}`}
+                      title={slot.parts.map((p) => `${p.card.name} ${p.card.number}`).join(' + ')}
+                    >
+                      {slot.parts.map((p) => (
+                        <img key={p.card.id} src={p.card.imageSmall} alt="" loading="lazy" />
+                      ))}
+                    </span>
+                  ) : (
+                    <img src={slot.card.imageSmall} alt="" loading="lazy" />
+                  )}
+                  <span className="binder-slot-meta">
+                    {slot.graded ? (
+                      <span className="graded-badge">{gradedLabel(slot.graded)}</span>
+                    ) : null}
+                    <strong>
+                      {slot.card.name}
+                      {slot.parts ? ` (${slot.parts.length} morceaux)` : ''}
+                    </strong>
+                    <em>
+                      {formatPrice(slot.card, slot.variant)}
+                    </em>
                   </span>
-                ) : (
-                  <img src={slot.card.imageSmall} alt="" loading="lazy" />
-                )}
-                <span className="binder-slot-meta">
-                  {slot.graded ? (
-                    <span className="graded-badge">{gradedLabel(slot.graded)}</span>
-                  ) : null}
-                  <strong>
-                    {slot.card.name}
-                    {slot.parts ? ` (${slot.parts.length} morceaux)` : ''}
-                  </strong>
-                  <em>
-                    {formatPrice(slot.card, slot.variant)}
-                  </em>
-                </span>
-              </button>
+                </button>
+                <GradeBadgeButton
+                  graded={Boolean(slot.graded)}
+                  reverse={slot.variant === 'reverse'}
+                  onClick={() =>
+                    onOpenCard?.(slot.setId, slot.card, {
+                      grade: true,
+                      variant: slot.variant,
+                    })
+                  }
+                />
+                {onAdjustCount ? (
+                  <CopyStepper
+                    count={slot.copies}
+                    reverse={slot.variant === 'reverse'}
+                    onAdd={() => onAdjustCount(slot.setId, slot.card.id, slot.variant, 1)}
+                    onRemove={() => onAdjustCount(slot.setId, slot.card.id, slot.variant, -1)}
+                  />
+                ) : null}
+              </div>
             ) : (
               <div
                 key={`empty-${pageLabel}-${index}`}

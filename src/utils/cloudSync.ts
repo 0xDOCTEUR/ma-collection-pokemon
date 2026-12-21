@@ -1,4 +1,5 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
+import { cardCount, storedCount } from '../types'
 
 /**
  * Synchronisation de la collection entre appareils (PC ↔ téléphone) via Supabase.
@@ -73,7 +74,7 @@ function writeMeta(meta: Meta) {
 
 // ---------- Fusion (aucune carte perdue quand les deux appareils ont changé) ----------
 
-type Collections = Record<string, Record<string, string>>
+type Collections = Record<string, Record<string, unknown>>
 type List = { id: string; name: string; selected: string[]; createdAt: number }
 type ValueDay = { date: string }
 
@@ -81,7 +82,13 @@ function mergeCollections(a: unknown, b: unknown): Collections {
   const out: Collections = {}
   for (const src of [a, b] as Array<Collections | null>) {
     for (const [setId, map] of Object.entries(src ?? {})) {
-      out[setId] = { ...(out[setId] ?? {}), ...map }
+      const next = { ...(out[setId] ?? {}) }
+      for (const [key, raw] of Object.entries(map ?? {})) {
+        const stored = storedCount(Math.max(cardCount(next[key]), cardCount(raw)))
+        if (stored == null) delete next[key]
+        else next[key] = stored
+      }
+      out[setId] = next
     }
   }
   return out

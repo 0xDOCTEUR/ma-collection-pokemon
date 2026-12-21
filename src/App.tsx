@@ -10,6 +10,7 @@ import { PokemonBrowser } from './components/PokemonBrowser'
 import { CustomLists } from './components/CustomLists'
 import { ExportPanel } from './components/ExportPanel'
 import { GlobalEstimate } from './components/GlobalEstimate'
+import { GradedSlabs } from './components/GradedSlabs'
 import { HomePage } from './components/HomePage'
 import { PreGradePartner } from './components/PreGradePartner'
 import { PokedocLogo } from './components/PokedocLogo'
@@ -27,6 +28,7 @@ import { PokemonCardTile } from './components/PokemonCardTile'
 import { SearchField } from './components/SearchField'
 import { QuickAdd } from './components/QuickAdd'
 import type { LooseConditionId } from './utils/cardScan'
+import { cardCount } from './types'
 import {
   buildAllCollectionSets,
   buildCatalogSetCards,
@@ -86,10 +88,11 @@ function trackSlot(
     ownedValue: number
     missingValue: number
   },
+  copies = 1,
 ) {
   if (status === 'owned') {
     acc.owned += 1
-    acc.ownedValue += value
+    acc.ownedValue += value * Math.max(1, copies)
   } else {
     acc.missing += 1
     acc.missingValue += value
@@ -138,7 +141,8 @@ function readInitialTab(): AppTab {
       savedTab === 'listes' ||
       savedTab === 'bulles' ||
       savedTab === 'pepites' ||
-      savedTab === 'pregrade'
+      savedTab === 'pregrade' ||
+      savedTab === 'gradees'
     ) {
       return savedTab
     }
@@ -224,11 +228,13 @@ export default function App() {
   const [openTool, setOpenTool] = useState<'quick' | 'export' | null>(null)
   const [showScrollTop, setShowScrollTop] = useState(false)
   const [detailCard, setDetailCard] = useState<PokemonCard | null>(null)
+  const [detailGrade, setDetailGrade] = useState<'normal' | 'reverse' | null>(null)
   /** Carte à ouvrir dès que sa série est chargée (venue d'un classement). */
   const [pendingDetail, setPendingDetail] = useState<{ setId: string; number: string } | null>(null)
   const [returnTab, setReturnTab] = useState<AppTab | null>(null)
   const returnScroll = useRef(0)
   const [catalogCard, setCatalogCard] = useState<PsaHuntCard | null>(null)
+  const [catalogGrade, setCatalogGrade] = useState<'normal' | 'reverse' | null>(null)
   const [scannedCondition, setScannedCondition] = useState<LooseConditionId | null>(null)
   const [populationBySet, setPopulationBySet] = useState<Record<string, PopulationFile | null>>({})
   const [hunt, setHunt] = useState<PsaHuntData | null>(null)
@@ -239,7 +245,9 @@ export default function App() {
   const [tcgdexJaBySet, setTcgdexJaBySet] = useState<
     Record<string, Map<string, TcgdexJapaneseCardInfo> | null>
   >({})
-  const { collections, getStatus, setStatus, markMany, resetSet } = useCollection()
+  const { collections, getStatus, getCount, setStatus, adjustCount, markMany, resetSet } =
+    useCollection()
+  const gradedMap = useGraded()
   const customLists = useCustomLists()
   const isCollectionTab = tab === 'collection'
 
@@ -488,7 +496,7 @@ export default function App() {
       // Une carte compte une fois, qu'on ait la version normale, la reverse ou les deux.
       const ids = new Set<string>()
       for (const [key, status] of Object.entries(map)) {
-        if (status === 'owned') ids.add(key.replace(/:reverse$/, ''))
+        if (cardCount(status) > 0) ids.add(key.replace(/:reverse$/, ''))
       }
       const n = ids.size
       if (n > 0) counts[setId] = n
@@ -567,6 +575,10 @@ export default function App() {
     for (const setId of Object.keys(collections)) {
       if (Object.keys(collections[setId] ?? {}).length > 0) needed.add(setId)
     }
+    for (const key of Object.keys(gradedMap)) {
+      const setId = key.split('|')[0]
+      if (setId) needed.add(setId)
+    }
     for (const list of customLists.lists) {
       for (const key of list.selected) {
         const parsed = parseListItemKey(key)
@@ -576,7 +588,7 @@ export default function App() {
     if (activeSet) needed.add(activeSet.id)
     for (const id of globalSearchSetIds) needed.add(id)
     return allCollectionSets.filter((s) => needed.has(s.id))
-  }, [allCollectionSets, collections, customLists.lists, activeSet, globalSearchSetIds])
+  }, [allCollectionSets, collections, customLists.lists, activeSet, globalSearchSetIds, gradedMap])
 
   useEffect(() => {
     let cancelled = false
@@ -746,6 +758,8 @@ export default function App() {
       returnScroll.current = window.scrollY
       setReturnTab(tab)
       setCatalogCard(null)
+      setCatalogGrade(null)
+      setDetailGrade(null)
       setQuery('')
       setSelectedSetId(set.id)
       setTab('collection')
@@ -766,6 +780,7 @@ export default function App() {
     setPendingDetail(null)
     if (card) {
       setScannedCondition(null)
+      setDetailGrade(null)
       setDetailCard(card)
     }
   }, [pendingDetail, allCardsBySet])
@@ -782,6 +797,8 @@ export default function App() {
     setName: string
     normalStatus: CardStatus
     reverseStatus: CardStatus
+    normalCount: number
+    reverseCount: number
   }
 
   const rarities = useMemo(() => {
@@ -869,6 +886,8 @@ export default function App() {
             reverseStatus: card.hasReverse
               ? getStatus(set.id, card.id, 'reverse')
               : ('missing' as CardStatus),
+            normalCount: getCount(set.id, card.id, 'normal'),
+            reverseCount: card.hasReverse ? getCount(set.id, card.id, 'reverse') : 0,
           })
         }
       }
@@ -889,6 +908,8 @@ export default function App() {
       reverseStatus: card.hasReverse
         ? getStatus(activeSet.id, card.id, 'reverse')
         : ('missing' as CardStatus),
+      normalCount: getCount(activeSet.id, card.id, 'normal'),
+      reverseCount: card.hasReverse ? getCount(activeSet.id, card.id, 'reverse') : 0,
     }))
   }, [
     isAllSets,
@@ -898,6 +919,7 @@ export default function App() {
     globalSearch.query,
     allCardsBySet,
     getStatus,
+    getCount,
     activeSet,
     cards,
   ])
@@ -910,12 +932,12 @@ export default function App() {
       missingValue: 0,
       totalSlots: 0,
     }
-    for (const { card, normalStatus, reverseStatus } of enriched) {
+    for (const { card, normalStatus, reverseStatus, normalCount, reverseCount } of enriched) {
       acc.totalSlots += 1
-      trackSlot(normalStatus, euroValue(card, 'normal'), acc)
+      trackSlot(normalStatus, euroValue(card, 'normal'), acc, normalCount)
       if (card.hasReverse) {
         acc.totalSlots += 1
-        trackSlot(reverseStatus, euroValue(card, 'reverse'), acc)
+        trackSlot(reverseStatus, euroValue(card, 'reverse'), acc, reverseCount)
       }
     }
     return {
@@ -924,22 +946,23 @@ export default function App() {
     }
   }, [enriched])
 
-  const gradedMap = useGraded()
   const globalOwnedValue = useMemo(() => {
     let total = 0
     for (const set of trackedSets) {
       for (const card of allCardsBySet[set.id] ?? []) {
         for (const variant of ['normal', 'reverse'] as const) {
           if (variant === 'reverse' && !card.hasReverse) continue
-          if (getStatus(set.id, card.id, variant) !== 'owned') continue
+          const copies = getCount(set.id, card.id, variant)
+          if (copies <= 0) continue
           const graded = gradedMap[gradedKey(set.id, card.id, variant)]
-          total +=
+          const unit =
             graded?.value != null && graded.value > 0 ? graded.value : euroValue(card, variant)
+          total += unit * copies
         }
       }
     }
     return total
-  }, [trackedSets, allCardsBySet, getStatus, gradedMap])
+  }, [trackedSets, allCardsBySet, getCount, gradedMap])
 
   const visibleResult = useMemo(() => {
     const baseQuery = isAllSets ? globalSearch.query : deferredQuery
@@ -1038,7 +1061,9 @@ export default function App() {
   function goHome() {
     setTab('accueil')
     setDetailCard(null)
+    setDetailGrade(null)
     setCatalogCard(null)
+    setCatalogGrade(null)
     setScannedCondition(null)
     setOpenTool(null)
     setQuery('')
@@ -1149,7 +1174,9 @@ export default function App() {
     setNavDepth(navStack.current.length)
     if (!snap) return
     setDetailCard(null)
+    setDetailGrade(null)
     setCatalogCard(null)
+    setCatalogGrade(null)
     if (snap.tab !== tab || snap.setId !== selectedSetId) navRestoring.current = true
     setTab(snap.tab)
     setSelectedSetId(snap.setId)
@@ -1183,7 +1210,9 @@ export default function App() {
       },
       openSeries: (collectionSetId) => {
         setDetailCard(null)
+        setDetailGrade(null)
         setCatalogCard(null)
+        setCatalogGrade(null)
         setReturnTab(null)
         setQuery('')
         setFilter('all')
@@ -1194,7 +1223,9 @@ export default function App() {
       },
       openPokemon: (name) => {
         setDetailCard(null)
+        setDetailGrade(null)
         setCatalogCard(null)
+        setCatalogGrade(null)
         setReturnTab(null)
         searchPokemonEverywhere(name)
         window.scrollTo({ top: 0 })
@@ -1293,6 +1324,15 @@ export default function App() {
                   <NavIcon name="binder" />
                   <span className="tab-label">Collection</span>
                   <span className="tab-value">{money(globalOwnedValue)}</span>
+                </button>
+                <button
+                  type="button"
+                  className={tab === 'gradees' ? 'tab active tab-gradees' : 'tab tab-gradees'}
+                  onClick={() => setTab('gradees')}
+                  title="Mes cartes gradées"
+                >
+                  <NavIcon name="graded" />
+                  <span className="tab-label">Mes cartes gradées</span>
                 </button>
                 <button
                   type="button"
@@ -1416,6 +1456,7 @@ export default function App() {
                   onOpenCard={(card) => {
                     setDetailCard(null)
                     setScannedCondition(null)
+                    setCatalogGrade(null)
                     setCatalogCard(card)
                   }}
                   onOpenFrenchCard={openFrenchCard}
@@ -1433,11 +1474,32 @@ export default function App() {
                       setScannedCondition(conditionId)
                       if (target.collectionCard) {
                         setCatalogCard(null)
+                        setCatalogGrade(null)
+                        setDetailGrade(null)
                         setDetailCard(target.collectionCard)
                       } else if (target.hunt) {
                         setDetailCard(null)
+                        setDetailGrade(null)
+                        setCatalogGrade(null)
                         setCatalogCard(target.hunt)
                       }
+                    }}
+                  />
+                )
+              ) : tab === 'gradees' ? (
+                loading ? (
+                  <p className="state-msg">Chargement des séries…</p>
+                ) : error ? (
+                  <p className="state-msg error">{error}</p>
+                ) : (
+                  <GradedSlabs
+                    sets={trackedSets}
+                    cardsBySet={allCardsBySet}
+                    onOpenCard={(setId, card) => {
+                      setCatalogCard(null)
+                      setCatalogGrade(null)
+                      setDetailGrade(null)
+                      setDetailCard({ ...card, setId })
                     }}
                   />
                 )
@@ -1486,9 +1548,13 @@ export default function App() {
                     <GlobalEstimate
                       sets={trackedSets}
                       cardsBySet={allCardsBySet}
-                      getStatus={getStatus}
-                      onOpenCard={(setId, card) => {
+                      getCount={getCount}
+                      onAdjustCount={(setId, cardId, variant, delta) =>
+                        adjustCount(setId, cardId, delta, variant)
+                      }
+                      onOpenCard={(setId, card, opts) => {
                         setCatalogCard(null)
+                        setDetailGrade(opts?.grade ? (opts.variant ?? 'normal') : null)
                         setDetailCard({ ...card, setId })
                       }}
                     />
@@ -1834,12 +1900,14 @@ export default function App() {
                                 : 'grid'
                           }
                         >
-                          {visible.map(({ card, setId, setName, normalStatus, reverseStatus }) => (
+                          {visible.map(({ card, setId, setName, normalStatus, reverseStatus, normalCount, reverseCount }) => (
                             <PokemonCardTile
                               key={`${setId}:${card.id}`}
                               card={card}
                               normalStatus={normalStatus}
                               reverseStatus={reverseStatus}
+                              normalCount={normalCount}
+                              reverseCount={reverseCount}
                               setLabel={isAllSets ? setName : null}
                               onOpenSet={
                                 isAllSets
@@ -1853,8 +1921,29 @@ export default function App() {
                               onSetStatus={(variant, status) =>
                                 setStatus(setId, card.id, status, variant)
                               }
+                              onAdjustCount={(variant, delta) =>
+                                adjustCount(setId, card.id, delta, variant)
+                              }
+                              graded={Boolean(
+                                gradedMap[gradedKey(setId, card.id, 'normal')] ||
+                                  (card.hasReverse &&
+                                    gradedMap[gradedKey(setId, card.id, 'reverse')]),
+                              )}
                               onOpenDetail={() => {
                                 setScannedCondition(null)
+                                setDetailGrade(null)
+                                setDetailCard(card)
+                              }}
+                              onOpenGrade={() => {
+                                const normalGraded = Boolean(
+                                  gradedMap[gradedKey(setId, card.id, 'normal')],
+                                )
+                                const reverseGraded = Boolean(
+                                  card.hasReverse &&
+                                    gradedMap[gradedKey(setId, card.id, 'reverse')],
+                                )
+                                setScannedCondition(null)
+                                setDetailGrade(!normalGraded && reverseGraded ? 'reverse' : 'normal')
                                 setDetailCard(card)
                               }}
                               population={
@@ -1916,10 +2005,18 @@ export default function App() {
                     reverseStatus={
                       hasReverse ? getStatus(mappedSetId, mappedCardId, 'reverse') : 'missing'
                     }
+                    normalCount={getCount(mappedSetId, mappedCardId, 'normal')}
+                    reverseCount={hasReverse ? getCount(mappedSetId, mappedCardId, 'reverse') : 0}
                     hasReverse={hasReverse}
                     onSetStatus={(variant, next) =>
                       setStatus(mappedSetId, mappedCardId, next, variant)
                     }
+                    onAdjustCount={(variant, delta) =>
+                      adjustCount(mappedSetId, mappedCardId, delta, variant)
+                    }
+                    collectionSetId={mappedSetId}
+                    collectionCardId={mappedCardId}
+                    initialGradeVariant={catalogGrade}
                     listActions={
                       <AddToListMenu
                         compact
@@ -1933,6 +2030,7 @@ export default function App() {
                     }
                     onClose={() => {
                       setCatalogCard(null)
+                      setCatalogGrade(null)
                       setScannedCondition(null)
                     }}
                   />
@@ -1951,6 +2049,7 @@ export default function App() {
                     card={detailCard}
                     onClose={() => {
                       setDetailCard(null)
+                      setDetailGrade(null)
                       setScannedCondition(null)
                       // Ouverte depuis Pépites : on y revient en fermant la fiche.
                       if (returnTab) {
@@ -1965,8 +2064,17 @@ export default function App() {
                         ? getStatus(detailCard.setId, detailCard.id, 'reverse')
                         : 'missing'
                     }
+                    normalCount={getCount(detailCard.setId, detailCard.id, 'normal')}
+                    reverseCount={
+                      detailCard.hasReverse
+                        ? getCount(detailCard.setId, detailCard.id, 'reverse')
+                        : 0
+                    }
                     onSetStatus={(variant, next) =>
                       setStatus(detailCard.setId, detailCard.id, next, variant)
+                    }
+                    onAdjustCount={(variant, delta) =>
+                      adjustCount(detailCard.setId, detailCard.id, delta, variant)
                     }
                     population={detailPop?.cards[detailCard.id]?.printings ?? null}
                     rank={
@@ -1985,6 +2093,7 @@ export default function App() {
                     frenchCensusDate={detailPop?.frenchFetchedAt ?? null}
                     potential={potentialByCardId.get(detailCard.id) ?? null}
                     scannedCondition={scannedCondition}
+                    initialGradeVariant={detailGrade}
                     listActions={
                       <AddToListMenu
                         compact

@@ -10,19 +10,31 @@ import {
   type GradedInfo,
 } from '../utils/graded'
 
-/** Dans la fiche d'une carte possédée : indiquer qu'elle est gradée (société, note, valeur). */
+/** Dans la fiche d'une carte : indiquer qu'elle est gradée (société, note, valeur). */
 export function GradedEditor({
   setId,
   cardId,
   variant,
+  startOpen = false,
+  hideIdlePrompt = false,
+  onClose,
 }: {
   setId: string
   cardId: string
   variant: 'normal' | 'reverse'
+  /** Ouvre tout de suite le réglage (clic sur le symbole de gradation). */
+  startOpen?: boolean
+  /** Le symbole de la fiche remplace le bouton « Gradée ? ». */
+  hideIdlePrompt?: boolean
+  onClose?: () => void
 }) {
   const key = gradedKey(setId, cardId, variant)
   const current = useGraded()[key] ?? null
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startOpen)
+
+  useEffect(() => {
+    if (startOpen) setOpen(true)
+  }, [startOpen])
   const [psaPrices, setPsaPrices] = useState<Record<string, number>>({})
 
   useEffect(() => {
@@ -55,19 +67,23 @@ export function GradedEditor({
   }
 
   if (!open) {
-    return current ? (
-      <button
-        type="button"
-        className="slab-badge"
-        onClick={() => setOpen(true)}
-        title="Modifier la gradation"
-      >
-        <span className="slab-badge-grade">{gradedLabel(current)}</span>
-        {current.value != null ? (
-          <span className="slab-badge-value">{current.value.toLocaleString('fr-FR')} €</span>
-        ) : null}
-      </button>
-    ) : (
+    if (current) {
+      return (
+        <button
+          type="button"
+          className="slab-badge"
+          onClick={() => setOpen(true)}
+          title="Modifier la gradation"
+        >
+          <span className="slab-badge-grade">{gradedLabel(current)}</span>
+          {current.value != null ? (
+            <span className="slab-badge-value">{current.value.toLocaleString('fr-FR')} €</span>
+          ) : null}
+        </button>
+      )
+    }
+    if (hideIdlePrompt) return null
+    return (
       <button type="button" className="chip graded-toggle" onClick={() => setOpen(true)}>
         Gradée{variant === 'reverse' ? ' (reverse)' : ''} ?
       </button>
@@ -126,6 +142,7 @@ export function GradedEditor({
             // Valide la gradation affichée même si rien n'a été changé.
             if (!current) setGraded(key, info)
             setOpen(false)
+            onClose?.()
           }}
         >
           ✓ Valider
@@ -136,6 +153,7 @@ export function GradedEditor({
           onClick={() => {
             setGraded(key, null)
             setOpen(false)
+            onClose?.()
           }}
         >
           {current ? 'Retirer' : 'Annuler'}

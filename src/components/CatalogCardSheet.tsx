@@ -25,7 +25,10 @@ import {
 } from '../utils/psaHunt'
 import type { CardStatus, CardVariant } from '../types'
 import { CardImageLightbox } from './CardImageLightbox'
-import { CheckIcon } from './PokemonCardTile'
+import { CheckIcon, GradeBadgeButton } from './PokemonCardTile'
+import { CopyStepper } from './CopyStepper'
+import { GradedEditor } from './GradedEditor'
+import { gradedKey, useGraded } from '../utils/graded'
 
 interface Props {
   /** Catalogue PSA : pour comparer la carte en français, anglais et japonais. */
@@ -37,10 +40,17 @@ interface Props {
   highlightedCondition?: string | null
   normalStatus?: CardStatus
   reverseStatus?: CardStatus
+  normalCount?: number
+  reverseCount?: number
   /** Vrai seulement si cette carte a vraiment une version reverse. */
   hasReverse?: boolean
   onSetStatus?: (variant: CardVariant, status: CardStatus) => void
+  onAdjustCount?: (variant: CardVariant, delta: number) => void
   listActions?: ReactNode
+  /** Identifiants de la collection, pour enregistrer la gradation. */
+  collectionSetId?: string
+  collectionCardId?: string
+  initialGradeVariant?: 'normal' | 'reverse' | null
 }
 
 function asPrinting(card: PsaHuntCard): PsaPrinting {
@@ -55,11 +65,25 @@ export function CatalogCardSheet({
   highlightedCondition = null,
   normalStatus = 'missing',
   reverseStatus = 'missing',
+  normalCount,
+  reverseCount,
   hasReverse = false,
   onSetStatus,
+  onAdjustCount,
   listActions = null,
+  collectionSetId,
+  collectionCardId,
+  initialGradeVariant = null,
 }: Props) {
   const titleId = useId()
+  const gradedMap = useGraded()
+  const gradeSetId = collectionSetId ?? card.set.id
+  const gradeCardId = collectionCardId ?? card.cardId
+  const normalGraded = Boolean(gradedMap[gradedKey(gradeSetId, gradeCardId, 'normal')])
+  const reverseGraded = Boolean(
+    hasReverse && gradedMap[gradedKey(gradeSetId, gradeCardId, 'reverse')],
+  )
+  const [gradePanel, setGradePanel] = useState<'normal' | 'reverse' | null>(initialGradeVariant)
   const rawEur = toEur(card.rawUsd)
   const psaEur = toEur(card.psa10Usd)
   const loose = rawEur != null && rawEur > 0 ? loosePrices(rawEur) : []
@@ -89,6 +113,10 @@ export function CatalogCardSheet({
   const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
   const [quoteState, setQuoteState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading')
   const [zoomOpen, setZoomOpen] = useState(false)
+
+  useEffect(() => {
+    setGradePanel(initialGradeVariant)
+  }, [card.cardId, initialGradeVariant])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -221,6 +249,58 @@ export function CatalogCardSheet({
                   </button>
                 )}
                 {listActions}
+                {onAdjustCount ? (
+                  <>
+                    <CopyStepper
+                      count={normalCount ?? (normalStatus === 'owned' ? 1 : 0)}
+                      onAdd={() => onAdjustCount('normal', 1)}
+                      onRemove={() => onAdjustCount('normal', -1)}
+                    />
+                    {hasReverse ? (
+                      <CopyStepper
+                        reverse
+                        count={reverseCount ?? (reverseStatus === 'owned' ? 1 : 0)}
+                        onAdd={() => onAdjustCount('reverse', 1)}
+                        onRemove={() => onAdjustCount('reverse', -1)}
+                      />
+                    ) : null}
+                  </>
+                ) : null}
+                <GradeBadgeButton
+                  graded={normalGraded}
+                  onClick={() =>
+                    setGradePanel((panel) => (panel === 'normal' ? null : 'normal'))
+                  }
+                />
+                {hasReverse && (
+                  <GradeBadgeButton
+                    reverse
+                    graded={reverseGraded}
+                    onClick={() =>
+                      setGradePanel((panel) => (panel === 'reverse' ? null : 'reverse'))
+                    }
+                  />
+                )}
+                {gradePanel === 'normal' || normalGraded ? (
+                  <GradedEditor
+                    setId={gradeSetId}
+                    cardId={gradeCardId}
+                    variant="normal"
+                    startOpen={gradePanel === 'normal'}
+                    hideIdlePrompt
+                    onClose={() => setGradePanel((panel) => (panel === 'normal' ? null : panel))}
+                  />
+                ) : null}
+                {hasReverse && (gradePanel === 'reverse' || reverseGraded) ? (
+                  <GradedEditor
+                    setId={gradeSetId}
+                    cardId={gradeCardId}
+                    variant="reverse"
+                    startOpen={gradePanel === 'reverse'}
+                    hideIdlePrompt
+                    onClose={() => setGradePanel((panel) => (panel === 'reverse' ? null : panel))}
+                  />
+                ) : null}
               </div>
             )}
 

@@ -3,9 +3,11 @@ import type { PsaHuntData } from '../utils/psaHunt'
 import { LanguageCompare } from './LanguageCompare'
 import { betterPopUrl, ebaySoldUrl, englishCardName } from '../utils/generations'
 import { GradedEditor } from './GradedEditor'
+import { gradedKey, useGraded } from '../utils/graded'
 import { buildCollectionTrendFromRarebox, loadRareboxSeriesForSlots } from '../utils/rareboxHistory'
 import { PokemonLink } from './NavLinks'
-import { CheckIcon } from './PokemonCardTile'
+import { CheckIcon, GradeBadgeButton } from './PokemonCardTile'
+import { CopyStepper } from './CopyStepper'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import {
   fetchCardmarketLive,
@@ -59,8 +61,13 @@ interface Props {
   scannedCondition?: string | null
   normalStatus?: CardStatus
   reverseStatus?: CardStatus
+  normalCount?: number
+  reverseCount?: number
   onSetStatus?: (variant: CardVariant, status: CardStatus) => void
+  onAdjustCount?: (variant: CardVariant, delta: number) => void
   listActions?: ReactNode
+  /** Ouvre tout de suite le réglage de gradation de cette variante. */
+  initialGradeVariant?: 'normal' | 'reverse' | null
 }
 
 export function CardDetailSheet({
@@ -74,10 +81,20 @@ export function CardDetailSheet({
   scannedCondition = null,
   normalStatus = 'missing',
   reverseStatus = 'missing',
+  normalCount,
+  reverseCount,
   onSetStatus,
+  onAdjustCount,
   listActions = null,
+  initialGradeVariant = null,
 }: Props) {
   const titleId = useId()
+  const gradedMap = useGraded()
+  const normalGraded = Boolean(gradedMap[gradedKey(card.setId, card.id, 'normal')])
+  const reverseGraded = Boolean(
+    card.hasReverse && gradedMap[gradedKey(card.setId, card.id, 'reverse')],
+  )
+  const [gradePanel, setGradePanel] = useState<'normal' | 'reverse' | null>(initialGradeVariant)
   const [range, setRange] = useState<PriceRangeDays>(1825)
   const [stats, setStats] = useState<CardmarketLiveStats | null>(null)
   // Côte Cardmarket en direct, écartée si elle contredit TCGplayer de plus de 4×
@@ -104,6 +121,10 @@ export function CardDetailSheet({
       variants.some((row) => row.id === prev) ? prev : (variants[0]?.id ?? 'normal'),
     )
   }, [card.id, variants])
+
+  useEffect(() => {
+    setGradePanel(initialGradeVariant)
+  }, [card.id, initialGradeVariant])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -265,25 +286,27 @@ export function CardDetailSheet({
           </div>
 
           <div className="card-sheet-main">
-            {onSetStatus && (
+            {(onSetStatus || listActions) && (
               <div className="sheet-collection-bar">
-                <button
-                  type="button"
-                  className={
-                    normalStatus === 'owned'
-                      ? 'chip tile-icon-btn active-owned'
-                      : 'chip tile-icon-btn'
-                  }
-                  onClick={() =>
-                    onSetStatus('normal', normalStatus === 'owned' ? 'missing' : 'owned')
-                  }
-                  aria-pressed={normalStatus === 'owned'}
-                  aria-label={normalStatus === 'owned' ? 'Je l’ai (retirer)' : 'Je l’ai'}
-                  title={normalStatus === 'owned' ? 'Je l’ai — cliquer pour retirer' : 'Je l’ai'}
-                >
-                  <CheckIcon />
-                </button>
-                {card.hasReverse && (
+                {onSetStatus && (
+                  <button
+                    type="button"
+                    className={
+                      normalStatus === 'owned'
+                        ? 'chip tile-icon-btn active-owned'
+                        : 'chip tile-icon-btn'
+                    }
+                    onClick={() =>
+                      onSetStatus('normal', normalStatus === 'owned' ? 'missing' : 'owned')
+                    }
+                    aria-pressed={normalStatus === 'owned'}
+                    aria-label={normalStatus === 'owned' ? 'Je l’ai (retirer)' : 'Je l’ai'}
+                    title={normalStatus === 'owned' ? 'Je l’ai — cliquer pour retirer' : 'Je l’ai'}
+                  >
+                    <CheckIcon />
+                  </button>
+                )}
+                {onSetStatus && card.hasReverse && (
                   <button
                     type="button"
                     className={
@@ -309,11 +332,57 @@ export function CardDetailSheet({
                   </button>
                 )}
                 {listActions}
-                {normalStatus === 'owned' ? (
-                  <GradedEditor setId={card.setId} cardId={card.id} variant="normal" />
+                {onAdjustCount ? (
+                  <>
+                    <CopyStepper
+                      count={normalCount ?? (normalStatus === 'owned' ? 1 : 0)}
+                      onAdd={() => onAdjustCount('normal', 1)}
+                      onRemove={() => onAdjustCount('normal', -1)}
+                    />
+                    {card.hasReverse ? (
+                      <CopyStepper
+                        reverse
+                        count={reverseCount ?? (reverseStatus === 'owned' ? 1 : 0)}
+                        onAdd={() => onAdjustCount('reverse', 1)}
+                        onRemove={() => onAdjustCount('reverse', -1)}
+                      />
+                    ) : null}
+                  </>
                 ) : null}
-                {card.hasReverse && reverseStatus === 'owned' ? (
-                  <GradedEditor setId={card.setId} cardId={card.id} variant="reverse" />
+                <GradeBadgeButton
+                  graded={normalGraded}
+                  onClick={() =>
+                    setGradePanel((panel) => (panel === 'normal' ? null : 'normal'))
+                  }
+                />
+                {card.hasReverse && (
+                  <GradeBadgeButton
+                    reverse
+                    graded={reverseGraded}
+                    onClick={() =>
+                      setGradePanel((panel) => (panel === 'reverse' ? null : 'reverse'))
+                    }
+                  />
+                )}
+                {gradePanel === 'normal' || normalGraded ? (
+                  <GradedEditor
+                    setId={card.setId}
+                    cardId={card.id}
+                    variant="normal"
+                    startOpen={gradePanel === 'normal'}
+                    hideIdlePrompt
+                    onClose={() => setGradePanel((panel) => (panel === 'normal' ? null : panel))}
+                  />
+                ) : null}
+                {card.hasReverse && (gradePanel === 'reverse' || reverseGraded) ? (
+                  <GradedEditor
+                    setId={card.setId}
+                    cardId={card.id}
+                    variant="reverse"
+                    startOpen={gradePanel === 'reverse'}
+                    hideIdlePrompt
+                    onClose={() => setGradePanel((panel) => (panel === 'reverse' ? null : panel))}
+                  />
                 ) : null}
               </div>
             )}

@@ -690,6 +690,13 @@ button.pokedoc-logo.is-link:focus-visible {
   overflow: hidden;
 }
 
+.binder-cards.is-fullscreen .binder-slot-open {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
 .binder-cards.is-fullscreen .binder-slot img {
   width: 100%;
   height: 100%;
@@ -880,6 +887,7 @@ button.pokedoc-logo.is-link:focus-visible {
 }
 
 .binder-slot {
+  position: relative;
   display: grid;
   gap: 0.28rem;
   align-content: start;
@@ -891,12 +899,47 @@ button.pokedoc-logo.is-link:focus-visible {
   color: var(--text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
   min-height: 0;
 }
 
-.binder-slot:disabled {
+.binder-slot-open {
+  display: grid;
+  gap: 0.28rem;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.binder-slot-open:disabled {
   cursor: default;
+}
+
+.binder-slot .tile-icon-btn {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: #f4f1ec;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 
@@ -11840,4 +11883,145 @@ input.site-search-input {
 .sheet-collection-bar .add-list-menu.compact .add-list-trigger.is-on {
   color: var(--red);
   border-color: rgba(230, 57, 70, 0.45);
+}
+
+/* Symbole de gradation : même bouton sombre arrondi que la coche et le cœur. */
+.tile .tile-icon-btn.is-graded,
+.sheet-collection-bar .tile-icon-btn.is-graded,
+.binder-slot .tile-icon-btn.is-graded {
+  color: #0c1118 !important;
+  background: #f0c24b !important;
+  border-color: #f0c24b !important;
+}
+
+.tile .tile-actions {
+  flex-wrap: wrap;
+}
+
+.tile-icon-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.copy-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  height: 2.25rem;
+  padding: 0 0.15rem;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: #f4f1ec;
+}
+
+.copy-stepper-btn {
+  min-width: 1.7rem !important;
+  height: 1.9rem !important;
+  padding: 0 0.35rem !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #f4f1ec !important;
+}
+
+.copy-stepper-count {
+  min-width: 1.1rem;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.binder-slot .copy-stepper {
+  position: absolute;
+  left: 0.4rem;
+  bottom: 2.4rem;
+  z-index: 1;
+  height: 1.9rem;
+}
+
+.graded-slabs-empty h2,
+.graded-slabs-head h2 {
+  margin: 0 0 0.4rem;
+}
+
+.graded-slabs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 0.9rem;
+  margin-top: 0.9rem;
+}
+
+.graded-slab {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.graded-slab:disabled {
+  cursor: default;
+}
+
+.graded-slab-case {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.45rem 0.45rem 0.55rem;
+  border-radius: 12px;
+  border: 3px solid #c9c2b4;
+  background: linear-gradient(180deg, #1b2430, #0d1218);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.graded-slab-label {
+  justify-self: stretch;
+  width: 100%;
+  cursor: pointer;
+}
+
+.graded-slab-window {
+  display: block;
+  padding: 0.28rem;
+  border-radius: 6px;
+  background: #070a0f;
+}
+
+.graded-slab-window img,
+.graded-slab-fallback {
+  display: block;
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #121821;
+}
+
+.graded-slab-fallback {
+  display: grid;
+  place-items: center;
+  padding: 0.4rem;
+  color: rgba(244, 241, 236, 0.7);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.graded-slab-meta {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.graded-slab-meta strong {
+  font-size: 0.82rem;
+}
+
+.graded-slab-meta small {
+  color: var(--muted);
+  font-size: 0.74rem;
 }

@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { formatPrice } from '../api/pokemon'
 import type { CardStatus, CardVariant, PokemonCard } from '../types'
+import { CopyStepper } from './CopyStepper'
 import type { CardPotential } from '../utils/psaHunt'
 import {
   formatCount,
@@ -17,7 +18,10 @@ interface Props {
   card: PokemonCard
   normalStatus: CardStatus
   reverseStatus: CardStatus
+  normalCount?: number
+  reverseCount?: number
   onSetStatus: (variant: CardVariant, status: CardStatus) => void
+  onAdjustCount?: (variant: CardVariant, delta: number) => void
   onOpenDetail: () => void
   /** null = la série n’a pas de population. Tableau vide = cette carte n’en a pas. */
   population: PsaPrinting[] | null
@@ -26,6 +30,10 @@ interface Props {
   setLabel?: string | null
   onOpenSet?: () => void
   listActions?: ReactNode
+  /** Vrai si au moins une variante de cette carte est déjà gradée. */
+  graded?: boolean
+  /** Ouvre la fiche sur le réglage de gradation. */
+  onOpenGrade?: () => void
 }
 
 function toggleOwned(current: CardStatus): CardStatus {
@@ -82,16 +90,90 @@ export function CheckIcon() {
   )
 }
 
+/** Petite étiquette de boîtier : la carte peut être (ou est déjà) gradée. */
+export function GradeIcon() {
+  return (
+    <svg className="tile-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <rect
+        x="6"
+        y="2.5"
+        width="12"
+        height="19"
+        rx="2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <path d="M8.5 6.5h7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M9 11.5h6M9 14.5h4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+export function GradeBadgeButton({
+  graded,
+  reverse = false,
+  onClick,
+}: {
+  graded: boolean
+  reverse?: boolean
+  onClick: () => void
+}) {
+  const label = reverse
+    ? graded
+      ? 'Gradation reverse (voir ou modifier)'
+      : 'Gradation reverse'
+    : graded
+      ? 'Gradation (voir ou modifier)'
+      : 'Gradation'
+  return (
+    <button
+      type="button"
+      className={
+        graded
+          ? reverse
+            ? 'chip tile-icon-btn is-reverse is-graded'
+            : 'chip tile-icon-btn is-graded'
+          : reverse
+            ? 'chip tile-icon-btn is-reverse'
+            : 'chip tile-icon-btn'
+      }
+      onClick={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        onClick()
+      }}
+      aria-pressed={graded}
+      aria-label={label}
+      title={label}
+    >
+      <GradeIcon />
+      {reverse ? <span className="tile-icon-tag">R</span> : null}
+    </button>
+  )
+}
+
 function TileInner({
   card,
   normalStatus,
   reverseStatus,
+  normalCount = normalStatus === 'owned' ? 1 : 0,
+  reverseCount = reverseStatus === 'owned' ? 1 : 0,
   onSetStatus,
+  onAdjustCount,
   onOpenDetail,
   population,
   setLabel = null,
   onOpenSet,
   listActions = null,
+  graded = false,
+  onOpenGrade,
 }: Props) {
   const [imgBroken, setImgBroken] = useState(false)
   useEffect(() => {
@@ -225,6 +307,27 @@ function TileInner({
               </button>
             )}
             {listActions}
+            <GradeBadgeButton
+              graded={graded}
+              onClick={() => (onOpenGrade ?? onOpenDetail)()}
+            />
+            {onAdjustCount ? (
+              <>
+                <CopyStepper
+                  count={normalCount}
+                  onAdd={() => onAdjustCount('normal', 1)}
+                  onRemove={() => onAdjustCount('normal', -1)}
+                />
+                {card.hasReverse ? (
+                  <CopyStepper
+                    reverse
+                    count={reverseCount}
+                    onAdd={() => onAdjustCount('reverse', 1)}
+                    onRemove={() => onAdjustCount('reverse', -1)}
+                  />
+                ) : null}
+              </>
+            ) : null}
           </div>
         </div>
       </div>
@@ -249,9 +352,14 @@ const MemoTile = memo(
     a.card === b.card &&
     a.normalStatus === b.normalStatus &&
     a.reverseStatus === b.reverseStatus &&
+    (a.normalCount ?? 0) === (b.normalCount ?? 0) &&
+    (a.reverseCount ?? 0) === (b.reverseCount ?? 0) &&
+    Boolean(a.onAdjustCount) === Boolean(b.onAdjustCount) &&
     a.setLabel === b.setLabel &&
     a.potential === b.potential &&
     Boolean(a.onOpenSet) === Boolean(b.onOpenSet) &&
+    Boolean(a.graded) === Boolean(b.graded) &&
+    Boolean(a.onOpenGrade) === Boolean(b.onOpenGrade) &&
     samePopulation(a.population, b.population) &&
     listsOf(a.listActions) === listsOf(b.listActions),
 )
@@ -269,6 +377,9 @@ export function PokemonCardTile(props: Props) {
         latest.current.onSetStatus(variant, status),
       onOpenDetail: () => latest.current.onOpenDetail(),
       onOpenSet: () => latest.current.onOpenSet?.(),
+      onOpenGrade: () => latest.current.onOpenGrade?.(),
+      onAdjustCount: (variant: CardVariant, delta: number) =>
+        latest.current.onAdjustCount?.(variant, delta),
     }),
     [],
   )
@@ -278,6 +389,8 @@ export function PokemonCardTile(props: Props) {
       onSetStatus={stable.onSetStatus}
       onOpenDetail={stable.onOpenDetail}
       onOpenSet={props.onOpenSet ? stable.onOpenSet : undefined}
+      onOpenGrade={props.onOpenGrade ? stable.onOpenGrade : undefined}
+      onAdjustCount={props.onAdjustCount ? stable.onAdjustCount : undefined}
     />
   )
 }

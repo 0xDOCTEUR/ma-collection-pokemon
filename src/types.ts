@@ -1,9 +1,27 @@
 export type CardStatus = 'owned' | 'missing'
 export type CardVariant = 'normal' | 'reverse'
+/** 1 exemplaire reste « owned » (anciennes sauvegardes). 2 et plus : le nombre. */
+export type StoredCount = 'owned' | number
+
+/** Nombre d’exemplaires. « owned » compte pour 1, pour ne rien perdre. */
+export function cardCount(raw: unknown): number {
+  if (raw === 'owned' || raw === true) return 1
+  if (typeof raw === 'number' && Number.isFinite(raw)) return Math.max(0, Math.floor(raw))
+  if (typeof raw === 'string' && /^\d+$/.test(raw.trim())) {
+    return Math.max(0, Number.parseInt(raw, 10))
+  }
+  return 0
+}
+
+export function storedCount(count: number): StoredCount | null {
+  if (count <= 0) return null
+  if (count === 1) return 'owned'
+  return count
+}
 
 /** Ancien statut « wanted » → traité comme manquante. */
 export function normalizeCardStatus(raw: unknown): CardStatus {
-  return raw === 'owned' ? 'owned' : 'missing'
+  return cardCount(raw) > 0 ? 'owned' : 'missing'
 }
 
 export interface CardPrices {
@@ -65,7 +83,7 @@ export interface PriceHistoryPoint {
   recorded: boolean
 }
 
-export type CollectionMap = Record<string, CardStatus>
+export type CollectionMap = Record<string, StoredCount>
 export type CollectionsBySet = Record<string, CollectionMap>
 
 export type FilterStatus = 'all' | 'owned' | 'missing' | 'reverse-missing' | 'reverse-owned'
