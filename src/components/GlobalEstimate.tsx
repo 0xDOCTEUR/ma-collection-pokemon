@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
   type TouchEvent as ReactTouchEvent,
 } from 'react'
@@ -92,6 +93,7 @@ interface SetBreakdown {
   setId: string
   setName: string
   logo?: string
+  art?: string
   ownedCount: number
   ownedValue: number
   totalSlots: number
@@ -202,6 +204,7 @@ export function GlobalEstimate({
         setName: set.name,
         // Pas de logo officiel (beaucoup de produits japonais) : la carte phare de la série.
         logo: set.logo || set.chaseImage || undefined,
+        art: set.chaseImage?.replace('/high.webp', '/low.webp') || undefined,
         ownedCount: 0,
         ownedValue: 0,
         totalSlots: 0,
@@ -723,6 +726,11 @@ export function GlobalEstimate({
                 <button
                   type="button"
                   className={setFilter === row.setId ? 'estimate-set is-on' : 'estimate-set'}
+                  style={
+                    row.art
+                      ? ({ ['--art' as string]: `url("${row.art}")` } as CSSProperties)
+                      : undefined
+                  }
                   onClick={() => pickSet(row.setId)}
                   title="Voir mes cartes de cette série"
                 >

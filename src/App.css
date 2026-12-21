@@ -12719,3 +12719,192 @@ input.site-search-input {
     right: 0.2rem;
   }
 }
+
+/* Boutons des tuiles centrés ; le compteur d'exemplaires suit directement « J'ai ». */
+.tile .tile-actions {
+  justify-content: center !important;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tile .tile-actions > * {
+  margin: 0 !important;
+}
+
+/* Mes doublons */
+.duplicates-page {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.duplicates-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.duplicates-head h2,
+.duplicates-empty h2 {
+  margin: 0 0 0.2rem;
+}
+
+.duplicates-head p {
+  margin: 0;
+}
+
+.duplicates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.8rem;
+}
+
+.duplicate-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.6rem;
+  border-radius: 14px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.duplicate-card:hover {
+  background: var(--chip-bg-hover);
+}
+
+.duplicate-media {
+  position: relative;
+  aspect-ratio: 245 / 342;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
+  margin-bottom: 0.3rem;
+}
+
+.duplicate-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.duplicate-badge {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #0c1118;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+.duplicate-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.duplicate-num,
+.duplicate-set {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.duplicate-price {
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.duplicates-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.duplicates-want select {
+  height: 2.6rem;
+  max-width: 16rem;
+  padding: 0 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  font: inherit;
+  font-weight: 600;
+}
+
+.duplicates-head {
+  padding: 1rem 1.1rem;
+}
+
+/* Mes séries (bande) : rien ne dépasse de la tuile. */
+.estimate-sets.is-band .estimate-set {
+  overflow: hidden;
+  min-width: 0;
+}
+
+.estimate-sets.is-band .estimate-set > * {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.estimate-sets.is-band .estimate-set-name,
+.estimate-sets.is-band .estimate-set-meta {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+
+.estimate-sets.is-band .estimate-set-name {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.estimate-sets.is-band .estimate-set-spark {
+  overflow: hidden;
+  font-size: 0.72rem;
+}
+
+.estimate-sets.is-band .estimate-set-open {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Mes séries : la carte phare en fond de tuile, comme dans Séries. */
+.estimate-sets.is-band .estimate-set {
+  position: relative;
+  isolation: isolate;
+}
+
+.estimate-sets.is-band .estimate-set::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--art, none) center 22% / 130% auto no-repeat;
+  opacity: 0.4;
+  transition: opacity 0.2s;
+}
+
+.estimate-sets.is-band .estimate-set::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(10, 14, 20, 0.25) 0%, rgba(10, 14, 20, 0.75) 55%, rgba(10, 14, 20, 0.95) 100%);
+}
+
+.estimate-sets.is-band .estimate-set:hover::before {
+  opacity: 0.6;
+}

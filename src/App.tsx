@@ -11,6 +11,7 @@ import { CustomLists } from './components/CustomLists'
 import { ExportPanel } from './components/ExportPanel'
 import { GlobalEstimate } from './components/GlobalEstimate'
 import { GradedSlabs } from './components/GradedSlabs'
+import { Duplicates } from './components/Duplicates'
 import { HomePage } from './components/HomePage'
 import { PreGradePartner } from './components/PreGradePartner'
 import { PokedocLogo } from './components/PokedocLogo'
@@ -139,6 +140,7 @@ function readInitialTab(): AppTab {
       savedTab === 'scan' ||
       savedTab === 'estimation' ||
       savedTab === 'listes' ||
+      savedTab === 'doublons' ||
       savedTab === 'bulles' ||
       savedTab === 'pepites' ||
       savedTab === 'pregrade'
@@ -1315,7 +1317,7 @@ export default function App() {
                 <button
                   type="button"
                   className={
-                    tab === 'estimation' || tab === 'listes'
+                    tab === 'estimation' || tab === 'listes' || tab === 'doublons'
                       ? 'tab active tab-binder'
                       : 'tab tab-binder'
                   }
@@ -1495,7 +1497,7 @@ export default function App() {
                     }}
                   />
                 )
-              ) : tab === 'estimation' || tab === 'listes' ? (
+              ) : tab === 'estimation' || tab === 'listes' || tab === 'doublons' ? (
                 <>
                   {/* Les listes d'achat font partie du Classeur : un seul onglet en bas. */}
                   <div className="binder-switch bubbles-seg" role="group" aria-label="Collection">
@@ -1513,8 +1515,30 @@ export default function App() {
                     >
                       Mes listes{customLists.lists.length ? ` (${customLists.lists.length})` : ''}
                     </button>
+                    <button
+                      type="button"
+                      className={tab === 'doublons' ? 'is-on' : undefined}
+                      onClick={() => setTab('doublons')}
+                    >
+                      Mes doublons
+                    </button>
                   </div>
-                  {tab === 'listes' ? (
+                  {tab === 'doublons' ? (
+                    loading ? (
+                      <p className="state-msg">Chargement des séries…</p>
+                    ) : (
+                      <Duplicates
+                        sets={trackedSets}
+                        cardsBySet={allCardsBySet}
+                        getCount={getCount}
+                        onOpenCard={(setId, card) => {
+                          setCatalogCard(null)
+                          setDetailGrade(null)
+                          setDetailCard({ ...card, setId })
+                        }}
+                      />
+                    )
+                  ) : tab === 'listes' ? (
                     loading ? (
                       <p className="state-msg">Chargement des séries…</p>
                     ) : error ? (

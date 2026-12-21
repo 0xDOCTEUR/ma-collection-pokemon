@@ -104,7 +104,13 @@ export function GradeIcon() {
         stroke="currentColor"
         strokeWidth="2"
       />
-      <path d="M8.5 6.5h7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M8.5 6.5h7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
       <path
         d="M9 11.5h6M9 14.5h4"
         fill="none"
@@ -283,6 +289,13 @@ function TileInner({
             >
               <CheckIcon />
             </button>
+            {onAdjustCount ? (
+              <CopyStepper
+                count={normalCount}
+                onAdd={() => onAdjustCount('normal', 1)}
+                onRemove={() => onAdjustCount('normal', -1)}
+              />
+            ) : null}
             {card.hasReverse && (
               <button
                 type="button"
@@ -306,28 +319,16 @@ function TileInner({
                 <span className="tile-icon-tag">R</span>
               </button>
             )}
-            {listActions}
-            <GradeBadgeButton
-              graded={graded}
-              onClick={() => (onOpenGrade ?? onOpenDetail)()}
-            />
-            {onAdjustCount ? (
-              <>
-                <CopyStepper
-                  count={normalCount}
-                  onAdd={() => onAdjustCount('normal', 1)}
-                  onRemove={() => onAdjustCount('normal', -1)}
-                />
-                {card.hasReverse ? (
-                  <CopyStepper
-                    reverse
-                    count={reverseCount}
-                    onAdd={() => onAdjustCount('reverse', 1)}
-                    onRemove={() => onAdjustCount('reverse', -1)}
-                  />
-                ) : null}
-              </>
+            {onAdjustCount && card.hasReverse ? (
+              <CopyStepper
+                reverse
+                count={reverseCount}
+                onAdd={() => onAdjustCount('reverse', 1)}
+                onRemove={() => onAdjustCount('reverse', -1)}
+              />
             ) : null}
+            {listActions}
+            <GradeBadgeButton graded={graded} onClick={() => (onOpenGrade ?? onOpenDetail)()} />
           </div>
         </div>
       </div>

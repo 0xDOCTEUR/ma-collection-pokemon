@@ -48,6 +48,7 @@ export type AppTab =
   | 'scan'
   | 'estimation'
   | 'listes'
+  | 'doublons'
   | 'bulles'
   | 'pepites'
   | 'pregrade'
