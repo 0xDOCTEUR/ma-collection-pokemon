@@ -14228,3 +14228,95 @@ input.site-search-input:focus {
 .lists-cart-row.is-excluded > :not(.lists-cart-check):not(.btn) {
   opacity: 0.4;
 }
+
+/* Mes listes : coche | image (plus grande) | texte | Retirer, sur une seule ligne. */
+.lists-cart-row {
+  grid-template-columns: auto 84px minmax(0, 1fr) auto !important;
+  gap: 0.9rem !important;
+}
+
+.lists-cart-row .lists-cart-thumb img {
+  width: 84px !important;
+  height: 117px !important;
+}
+
+.lists-cart-copy {
+  text-align: left;
+  justify-items: start;
+}
+
+@media (max-width: 640px) {
+  .lists-cart-row {
+    grid-template-columns: auto 64px minmax(0, 1fr) auto !important;
+    gap: 0.6rem !important;
+  }
+
+  .lists-cart-row .lists-cart-thumb img {
+    width: 64px !important;
+    height: 89px !important;
+  }
+}
+
+/* Mes listes : pas de décalage au survol de l'image. */
+.lists-cart-thumb,
+.lists-cart-thumb:hover {
+  transform: none !important;
+}
+
+.lists-cart-thumb:hover img {
+  filter: brightness(1.12);
+  outline: 2px solid rgba(240, 194, 75, 0.6);
+  outline-offset: 2px;
+}
+
+.lists-cart-row:hover {
+  transform: none !important;
+}
+
+/* Mes listes : le résultat en bas, bien visible. */
+.lists-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 0 1.4rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: 16px;
+  border: 1px solid rgba(240, 194, 75, 0.35);
+  background: var(--chip-bg);
+}
+
+.lists-summary > div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.lists-summary-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.lists-summary-value {
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--chip-text);
+}
+
+.lists-summary-sub,
+.lists-summary-side {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.lists-summary-side {
+  justify-items: end;
+  text-align: right;
+}
+
+.lists-summary-side strong {
+  color: var(--chip-text);
+}

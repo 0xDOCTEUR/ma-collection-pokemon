@@ -342,18 +342,6 @@ export function CustomLists({
                     onChange={(e) => renameList(active.id, e.target.value)}
                   />
                 </label>
-                <p className="hero-sub">
-                  {selectedEntries.length} carte{selectedEntries.length > 1 ? 's' : ''} · valeur
-                  totale <strong>{money(listTotals.total)}</strong>
-                  {alreadyOwnedCount > 0 ? (
-                    <>
-                      {' '}
-                      · {alreadyOwnedCount} déjà possédée{alreadyOwnedCount > 1 ? 's' : ''} (
-                      {money(listTotals.owned)}) · reste à acheter{' '}
-                      <strong>{money(listTotals.toBuy)}</strong>
-                    </>
-                  ) : null}
-                </p>
               </div>
               <div className="hero-tool-actions">
                 <button
@@ -402,10 +390,6 @@ export function CustomLists({
                       </button>
                     )
                   })}
-                <span className="muted">
-                  {searchEntries.length} carte{searchEntries.length > 1 ? 's' : ''} retenue
-                  {searchEntries.length > 1 ? 's' : ''}
-                </span>
               </div>
             ) : null}
 
@@ -482,6 +466,30 @@ export function CustomLists({
                 })}
               </ul>
             )}
+
+            {selectedEntries.length > 0 ? (
+              <div className="lists-summary">
+                <div>
+                  <span className="lists-summary-label">À acheter</span>
+                  <strong className="lists-summary-value">{money(listTotals.toBuy)}</strong>
+                  <span className="lists-summary-sub">
+                    {searchEntries.length} carte{searchEntries.length > 1 ? 's' : ''} retenue
+                    {searchEntries.length > 1 ? 's' : ''}
+                  </span>
+                </div>
+                <div className="lists-summary-side">
+                  <span>
+                    Valeur de la liste <strong>{money(listTotals.total)}</strong>
+                  </span>
+                  <span>
+                    {selectedEntries.length} carte{selectedEntries.length > 1 ? 's' : ''}
+                    {alreadyOwnedCount > 0
+                      ? ` · ${alreadyOwnedCount} déjà possédée${alreadyOwnedCount > 1 ? 's' : ''} (${money(listTotals.owned)})`
+                      : ''}
+                  </span>
+                </div>
+              </div>
+            ) : null}
 
             <div className="lists-export">
               <h3>Exporter les cartes à acheter</h3>
