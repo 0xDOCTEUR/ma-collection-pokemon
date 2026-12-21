@@ -13235,3 +13235,16 @@ input.site-search-input {
   border-color: var(--gold);
   color: #0c1118;
 }
+
+.progress-ring-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.progress-ring-caption {
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}

@@ -1633,11 +1633,16 @@ export default function App() {
                       </div>
                       {!isAllSets && (
                         <div
-                          className="progress-ring progress-ring-sm"
-                          style={{ ['--p' as string]: `${stats.progress}%` }}
+                          className="progress-ring-wrap"
+                          title={`Tu as ${Math.round(stats.progress)} % des cartes de cette série`}
                         >
-                          <strong>{Math.round(stats.progress)}%</strong>
-                          <span>complétée</span>
+                          <div
+                            className="progress-ring progress-ring-sm"
+                            style={{ ['--p' as string]: `${stats.progress}%` }}
+                          >
+                            <strong>{Math.round(stats.progress)}%</strong>
+                          </div>
+                          <span className="progress-ring-caption">de la série</span>
                         </div>
                       )}
                     </div>
@@ -1660,8 +1665,9 @@ export default function App() {
                             }
                             aria-expanded={openTool === 'quick'}
                             onClick={() => setOpenTool((t) => (t === 'quick' ? null : 'quick'))}
+                            title="Cocher plusieurs cartes d’un coup en tapant leurs numéros (1, 4, 25…)"
                           >
-                            + Ajout rapide
+                            Cocher par numéros
                           </button>
                           <button
                             type="button"
@@ -1670,8 +1676,9 @@ export default function App() {
                             }
                             aria-expanded={openTool === 'export'}
                             onClick={() => setOpenTool((t) => (t === 'export' ? null : 'export'))}
+                            title="Télécharger la liste de tes cartes possédées ou manquantes de cette série"
                           >
-                            Exporter
+                            Exporter la liste
                           </button>
                           <button
                             type="button"
@@ -1686,8 +1693,9 @@ export default function App() {
                                 resetSet(activeSet.id)
                               }
                             }}
+                            title="Décocher toutes tes cartes de cette série (demande confirmation)"
                           >
-                            Vider
+                            Tout décocher
                           </button>
                         </div>
                       </div>
