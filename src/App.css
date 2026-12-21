@@ -269,7 +269,10 @@ button.pokedoc-logo.is-link:focus-visible {
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .nav-lang-btn:hover {
@@ -334,7 +337,9 @@ button.pokedoc-logo.is-link:focus-visible {
   font-size: 0.88rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .nav-submenu-item:hover {
@@ -848,20 +853,23 @@ button.pokedoc-logo.is-link:focus-visible {
   border-radius: 0.85rem;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background:
-    linear-gradient(90deg, rgba(10, 14, 22, 0.94), rgba(12, 16, 24, 0.92) 42%, rgba(10, 14, 22, 0.94));
+  background: linear-gradient(
+    90deg,
+    rgba(10, 14, 22, 0.94),
+    rgba(12, 16, 24, 0.92) 42%,
+    rgba(10, 14, 22, 0.94)
+  );
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .binder-spine {
   width: 14px;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.45),
-      rgba(255, 255, 255, 0.08) 45%,
-      rgba(0, 0, 0, 0.5)
-    );
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.45),
+    rgba(255, 255, 255, 0.08) 45%,
+    rgba(0, 0, 0, 0.5)
+  );
   box-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
 }
 
@@ -941,7 +949,6 @@ button.pokedoc-logo.is-link:focus-visible {
   font-weight: 700;
   cursor: pointer;
 }
-
 
 .binder-slot img {
   width: 100%;
@@ -1960,7 +1967,6 @@ textarea:focus {
   filter: grayscale(0.55) brightness(0.72);
 }
 
-
 .potential-stamp {
   position: absolute;
   z-index: 2;
@@ -2583,7 +2589,6 @@ textarea:focus {
   margin: 0.25rem 0;
 }
 
-
 @media (max-width: 720px) {
   .card-sheet-body {
     grid-template-columns: 1fr;
@@ -2594,7 +2599,6 @@ textarea:focus {
     margin: 0 auto;
   }
 }
-
 
 .tile-body {
   padding: 0.75rem 0.8rem 0.9rem;
@@ -3913,7 +3917,10 @@ textarea:focus {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .status-pill:hover {
@@ -4897,7 +4904,12 @@ button.tile-set-label.is-link:hover {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(8, 12, 18, 0.18) 0%, rgba(8, 12, 18, 0.42) 48%, rgba(8, 12, 18, 0.88) 100%),
+    linear-gradient(
+      180deg,
+      rgba(8, 12, 18, 0.18) 0%,
+      rgba(8, 12, 18, 0.42) 48%,
+      rgba(8, 12, 18, 0.88) 100%
+    ),
     linear-gradient(90deg, rgba(8, 12, 18, 0.35) 0%, transparent 55%);
 }
 
@@ -5055,7 +5067,12 @@ button.tile-set-label.is-link:hover {
 
   .home-hero-shade {
     background:
-      linear-gradient(180deg, rgba(8, 12, 18, 0.2) 0%, rgba(8, 12, 18, 0.55) 52%, rgba(8, 12, 18, 0.94) 100%),
+      linear-gradient(
+        180deg,
+        rgba(8, 12, 18, 0.2) 0%,
+        rgba(8, 12, 18, 0.55) 52%,
+        rgba(8, 12, 18, 0.94) 100%
+      ),
       linear-gradient(90deg, rgba(8, 12, 18, 0.35) 0%, transparent 55%);
   }
 
@@ -6908,7 +6925,9 @@ button.tile-set-label.is-link:hover {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.25);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 0 0 2px rgba(255, 255, 255, 0.25);
 }
 
 /* Mesure lisible d'un coup d'œil */
@@ -7456,7 +7475,10 @@ button.tile-set-label.is-link:hover {
 }
 
 .pregrade-mark-num {
-  font: 700 13px 'DM Sans', system-ui, sans-serif;
+  font:
+    700 13px 'DM Sans',
+    system-ui,
+    sans-serif;
   paint-order: stroke;
   stroke: rgba(5, 8, 12, 0.85);
   stroke-width: 3px;
@@ -8871,7 +8893,8 @@ button.rank-row {
 /* Cartes des séries : toujours visibles en entier (plus de rognage), coins arrondis. */
 .tile-media {
   padding: 8px 8px 0;
-  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.05), transparent 70%), #070a0f;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.05), transparent 70%), #070a0f;
 }
 
 .tile-media img {
@@ -8958,7 +8981,11 @@ button.rank-row {
   position: relative;
   height: 112px;
   border-radius: 0;
-  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.09), rgba(8, 12, 18, 0.9) 75%);
+  background: radial-gradient(
+    circle at 50% 30%,
+    rgba(255, 255, 255, 0.09),
+    rgba(8, 12, 18, 0.9) 75%
+  );
   isolation: isolate;
 }
 
@@ -9340,8 +9367,7 @@ button.rank-row {
   --slot-h: calc((100dvh - 250px) / 3);
   --slot-w: calc(var(--slot-h) * 0.716);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(240, 194, 75, 0.06), transparent 60%),
-    #07090d;
+    radial-gradient(ellipse at 50% 0%, rgba(240, 194, 75, 0.06), transparent 60%), #07090d;
   padding: 0.7rem 1rem 0.8rem;
 }
 
@@ -9360,7 +9386,12 @@ button.rank-row {
 
 .binder-cards.is-fullscreen .binder-spine {
   width: 18px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.55));
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.55),
+    rgba(255, 255, 255, 0.04),
+    rgba(0, 0, 0, 0.55)
+  );
   border-radius: 4px;
 }
 
@@ -9612,7 +9643,6 @@ button.rank-row {
     padding: 0 0.35rem;
   }
 }
-
 
 /* ===== Téléphone : place à l'essentiel ===== */
 @media (max-width: 720px) {
@@ -10489,7 +10519,6 @@ button.rank-row {
   flex-wrap: wrap;
 }
 
-
 /* =====================================================================
    Harmonisation globale : mêmes tailles de texte selon le rôle
    (titre de page, titre de bloc, texte, petit texte) et mêmes couleurs.
@@ -10716,7 +10745,8 @@ main select,
 }
 
 input.site-search-input {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23aab4c3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23aab4c3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
       no-repeat 0.9rem center,
     var(--chip-bg);
   border: 1px solid var(--chip-border);
@@ -11138,7 +11168,6 @@ main select,
   .site-top .nav-collapse-btn {
     margin-top: 0.35rem;
   }
-
 }
 
 @media (max-width: 899.98px) {
@@ -11199,7 +11228,6 @@ main select,
 .page-panel .down * {
   color: var(--down);
 }
-
 
 /* ===== Pré-grade : page partenaire Mint Your Card ===== */
 .pregrade-partner-card {
@@ -11321,7 +11349,9 @@ main select,
   border: 0 !important;
   box-shadow: none !important;
   color: var(--muted);
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .price-chart-range .chip:hover {
@@ -11657,7 +11687,10 @@ input.site-search-input {
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35) !important;
   padding-left: 2.75rem !important;
   cursor: text;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
 }
 
 input.site-search-input::placeholder {
@@ -11824,7 +11857,10 @@ input.site-search-input {
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
-  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  transition:
+    color 0.15s,
+    background 0.15s,
+    border-color 0.15s;
 }
 
 .tile .tile-icon-btn:hover,
@@ -11900,7 +11936,10 @@ input.site-search-input {
   cursor: pointer;
   flex: 0 0 auto;
   width: auto;
-  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  transition:
+    color 0.15s,
+    background 0.15s,
+    border-color 0.15s;
 }
 
 .sheet-collection-bar .add-list-menu.compact .add-list-trigger {
@@ -12633,7 +12672,12 @@ input.site-search-input {
 }
 
 .series-logo::after {
-  background: linear-gradient(180deg, rgba(10, 14, 20, 0.15) 0%, rgba(10, 14, 20, 0.35) 55%, rgba(10, 14, 20, 0.85) 100%) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 14, 20, 0.15) 0%,
+    rgba(10, 14, 20, 0.35) 55%,
+    rgba(10, 14, 20, 0.85) 100%
+  ) !important;
 }
 
 .series-tile:hover .series-logo::before {
@@ -12698,7 +12742,9 @@ input.site-search-input {
   color: var(--chip-text);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   cursor: pointer;
-  transition: background 0.15s, transform 0.15s;
+  transition:
+    background 0.15s,
+    transform 0.15s;
 }
 
 .scroll-row-arrow:hover {
@@ -12925,7 +12971,12 @@ input.site-search-input {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(10, 14, 20, 0.25) 0%, rgba(10, 14, 20, 0.75) 55%, rgba(10, 14, 20, 0.95) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(10, 14, 20, 0.25) 0%,
+    rgba(10, 14, 20, 0.75) 55%,
+    rgba(10, 14, 20, 0.95) 100%
+  );
 }
 
 .estimate-sets.is-band .estimate-set:hover::before {
@@ -13111,7 +13162,12 @@ input.site-search-input {
 .estimate-sets.is-band .estimate-set::after {
   inset: 0 0 auto 0 !important;
   height: 4.6rem;
-  background: linear-gradient(180deg, rgba(10, 14, 20, 0.1) 0%, rgba(10, 14, 20, 0.35) 60%, rgba(12, 16, 24, 0.96) 100%) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 14, 20, 0.1) 0%,
+    rgba(10, 14, 20, 0.35) 60%,
+    rgba(12, 16, 24, 0.96) 100%
+  ) !important;
 }
 
 .estimate-sets.is-band .estimate-set-logo {
@@ -13757,3 +13813,152 @@ input.site-search-input {
   }
 }
 
+/* Mes séries : la période est déjà dans le titre (« Évolution sur … ») ; on garde le % seul, rien de coupé. */
+.estimate-sets.is-band .estimate-set-spark .price-period {
+  display: none;
+}
+
+.estimate-sets.is-band .estimate-set-spark .sparkline {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.estimate-sets.is-band .estimate-set-spark svg {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Revue : tuiles de séries sans grand vide au milieu. */
+.series-grid.is-row > .series-tile {
+  align-content: start;
+}
+
+/* Revue : symbole de rareté séparé du texte. */
+.tile-meta .rarity-icon {
+  margin-right: 0.3rem;
+}
+
+/* Revue : petites tuiles, le compteur garde son « + » visible. */
+.grid.grid-compact .tile-own-row {
+  flex-wrap: nowrap;
+}
+
+.grid.grid-compact .tile-own.is-stepper {
+  flex: 1 1 auto !important;
+  min-width: 4.8rem !important;
+  overflow: visible;
+}
+
+.grid.grid-compact .tile-own:not(.is-stepper) {
+  flex: 0 0 2.4rem !important;
+  min-width: 0 !important;
+}
+
+/* Revue : mobile, « Mes cartes / Mes listes / Mes doublons » tiennent sur la ligne. */
+@media (max-width: 640px) {
+  .binder-switch {
+    display: flex;
+    width: 100%;
+  }
+
+  .binder-switch button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-left: 0.3rem !important;
+    padding-right: 0.3rem !important;
+    font-size: 0.85rem !important;
+    white-space: nowrap;
+  }
+}
+
+/* Petites tuiles : compteur plus étroit pour laisser la place à « ✓ R ». */
+.grid.grid-compact .tile-own.is-stepper {
+  min-width: 0 !important;
+  flex: 1 1 0 !important;
+  gap: 0;
+}
+
+.grid.grid-compact .tile-own.is-stepper button {
+  width: 1.35rem !important;
+  height: 1.35rem !important;
+  font-size: 0.85rem !important;
+}
+
+.grid.grid-compact .tile-own-count {
+  font-size: 0.7rem;
+}
+
+/* Mes séries : chaque élément à la même hauteur dans toutes les tuiles, rien ne mord sur le logo. */
+.estimate-sets.is-band .estimate-set {
+  display: grid !important;
+  grid-template-rows: 3.6rem 2.5em 1.2em 1.5em 1.6rem !important;
+  row-gap: 0.25rem !important;
+  align-items: center;
+}
+
+.estimate-sets.is-band .estimate-set-logo {
+  height: 3.6rem !important;
+  overflow: hidden;
+  margin: 0 !important;
+}
+
+.estimate-sets.is-band .estimate-set-name {
+  align-self: start;
+  margin: 0 !important;
+  line-height: 1.25em;
+}
+
+.estimate-sets.is-band .estimate-set-meta,
+.estimate-sets.is-band .estimate-set b,
+.estimate-sets.is-band .estimate-set-spark {
+  margin: 0 !important;
+  align-self: center;
+}
+
+/* « Toutes les séries » n'a ni logo ni courbe : on aligne son texte sur les autres. */
+.estimate-sets.is-band li:first-child .estimate-set {
+  grid-template-rows: 3.6rem 2.5em 1.2em 1.5em 1.6rem !important;
+}
+
+.estimate-sets.is-band li:first-child .estimate-set .estimate-set-name {
+  grid-row: 2 !important;
+}
+
+.estimate-sets.is-band li .estimate-set > .estimate-set-logo {
+  grid-row: 1 !important;
+}
+.estimate-sets.is-band li .estimate-set > .estimate-set-name {
+  grid-row: 2 !important;
+}
+.estimate-sets.is-band li .estimate-set > .estimate-set-meta {
+  grid-row: 3 !important;
+}
+.estimate-sets.is-band li .estimate-set > b {
+  grid-row: 4 !important;
+}
+.estimate-sets.is-band li .estimate-set > .estimate-set-spark {
+  grid-row: 5 !important;
+}
+
+/* Recherche, Retour et flèches : même bordure discrète que les tuiles ; au clic, un liseré doré fin, sans halo. */
+input.site-search-input {
+  border: 1px solid var(--chip-border) !important;
+  box-shadow: none !important;
+}
+
+input.site-search-input:hover {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+input.site-search-input:focus {
+  border-color: rgba(240, 194, 75, 0.55) !important;
+  box-shadow: none !important;
+}
+
+.page-topbar .back-btn,
+.scroll-row-arrow {
+  border: 1px solid var(--chip-border) !important;
+}
