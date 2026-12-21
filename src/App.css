@@ -12620,3 +12620,22 @@ input.site-search-input {
 .series-year {
   margin: 0 0.8rem;
 }
+
+/* Les bandes qui défilent ne doivent jamais élargir la page (sinon tout « zoome »). */
+.estimate-page,
+.estimate-body.is-stacked,
+.estimate-cards,
+.estimate-sets.is-band,
+.graded-strip,
+.series-bloc {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.estimate-sets.is-band ul,
+.graded-strip-row,
+.series-grid.is-row {
+  contain: inline-size;
+  min-width: 0;
+  width: 100%;
+}
