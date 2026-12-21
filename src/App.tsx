@@ -1549,9 +1549,6 @@ export default function App() {
                       sets={trackedSets}
                       cardsBySet={allCardsBySet}
                       getCount={getCount}
-                      onAdjustCount={(setId, cardId, variant, delta) =>
-                        adjustCount(setId, cardId, delta, variant)
-                      }
                       onOpenCard={(setId, card, opts) => {
                         setCatalogCard(null)
                         setDetailGrade(opts?.grade ? (opts.variant ?? 'normal') : null)

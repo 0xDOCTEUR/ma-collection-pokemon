@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEven
 import { useNarrow } from '../hooks/useNarrow'
 import { gradedKey, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
 import { GradeBadgeButton } from './PokemonCardTile'
-import { CopyStepper } from './CopyStepper'
 import { Sparkline } from './Sparkline'
 import { SeriesLink } from './NavLinks'
 import { SearchField } from './SearchField'
@@ -102,12 +101,6 @@ interface Props {
   sets?: SetOption[]
   cardsBySet: Record<string, PokemonCard[]>
   getCount: (setId: string, id: string, variant: 'normal' | 'reverse') => number
-  onAdjustCount?: (
-    setId: string,
-    cardId: string,
-    variant: 'normal' | 'reverse',
-    delta: number,
-  ) => void
   onOpenCard?: (
     setId: string,
     card: PokemonCard,
@@ -171,7 +164,6 @@ export function GlobalEstimate({
   sets = SETS,
   cardsBySet,
   getCount,
-  onAdjustCount,
   onOpenCard,
 }: Props) {
   const [query, setQuery] = useState('')
@@ -451,22 +443,16 @@ export function GlobalEstimate({
                     </em>
                   </span>
                 </button>
-                <GradeBadgeButton
-                  graded={Boolean(slot.graded)}
-                  reverse={slot.variant === 'reverse'}
-                  onClick={() =>
-                    onOpenCard?.(slot.setId, slot.card, {
-                      grade: true,
-                      variant: slot.variant,
-                    })
-                  }
-                />
-                {onAdjustCount ? (
-                  <CopyStepper
-                    count={slot.copies}
+                {slot.graded ? (
+                  <GradeBadgeButton
+                    graded
                     reverse={slot.variant === 'reverse'}
-                    onAdd={() => onAdjustCount(slot.setId, slot.card.id, slot.variant, 1)}
-                    onRemove={() => onAdjustCount(slot.setId, slot.card.id, slot.variant, -1)}
+                    onClick={() =>
+                      onOpenCard?.(slot.setId, slot.card, {
+                        grade: true,
+                        variant: slot.variant,
+                      })
+                    }
                   />
                 ) : null}
               </div>
