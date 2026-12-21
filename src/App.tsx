@@ -112,6 +112,15 @@ const HUNT_TO_COLLECTION_SET: Record<string, string> = {
   sv3pt5: 'sv03.5',
 }
 
+function sameCardNumber(a: string, b: string): boolean {
+  const left = a.trim()
+  const right = b.trim()
+  if (/^\d+$/.test(left) && /^\d+$/.test(right)) {
+    return Number.parseInt(left, 10) === Number.parseInt(right, 10)
+  }
+  return left.toUpperCase() === right.toUpperCase()
+}
+
 const LAST_TAB_KEY = 'pokedoc-last-tab'
 const LAST_SET_KEY = 'pokedoc-last-set'
 const COLLECTION_DENSITY_KEY = 'pokedoc-collection-density'
@@ -1879,24 +1888,48 @@ export default function App() {
             {catalogCard &&
               (() => {
                 const mappedSetId = HUNT_TO_COLLECTION_SET[catalogCard.set.id] ?? catalogCard.set.id
-                const mappedCardId =
-                  HUNT_TO_COLLECTION_SET[catalogCard.set.id] && cardsBySet[mappedSetId]
-                    ? (cardsBySet[mappedSetId].find((c) => c.number === catalogCard.number)?.id ??
-                      catalogCard.cardId)
-                    : catalogCard.cardId
-                const variant: CardVariant = /reverse/i.test(catalogCard.printing)
-                  ? 'reverse'
-                  : 'normal'
+                const loadedCards = allCardsBySet[mappedSetId] ?? cardsBySet[mappedSetId]
+                const huntSetId = COLLECTION_HUNT_SET[mappedSetId] ?? mappedSetId
+                const setCards =
+                  loadedCards && loadedCards.length > 0
+                    ? loadedCards
+                    : hunt
+                      ? buildCatalogSetCards(
+                          huntSetId,
+                          hunt,
+                          tcgdexFrBySet[mappedSetId],
+                          tcgdexJaBySet[mappedSetId],
+                        )
+                      : []
+                const mappedCard =
+                  setCards.find((c) => c.id === catalogCard.cardId) ??
+                  setCards.find((c) => sameCardNumber(c.number, catalogCard.number))
+                const mappedCardId = mappedCard?.id ?? catalogCard.cardId
+                const hasReverse = Boolean(mappedCard?.hasReverse)
                 return (
                   <CatalogCardSheet
                     hunt={hunt}
                     frPrices={frPrices}
                     card={catalogCard}
                     highlightedCondition={scannedCondition}
-                    collectionStatus={getStatus(mappedSetId, mappedCardId, variant)}
-                    collectionVariantLabel={variant === 'reverse' ? 'Reverse' : 'Normale'}
-                    onSetCollectionStatus={(next) =>
+                    normalStatus={getStatus(mappedSetId, mappedCardId, 'normal')}
+                    reverseStatus={
+                      hasReverse ? getStatus(mappedSetId, mappedCardId, 'reverse') : 'missing'
+                    }
+                    hasReverse={hasReverse}
+                    onSetStatus={(variant, next) =>
                       setStatus(mappedSetId, mappedCardId, next, variant)
+                    }
+                    listActions={
+                      <AddToListMenu
+                        compact
+                        lists={customLists.lists}
+                        setId={mappedSetId}
+                        cardId={mappedCardId}
+                        createList={customLists.createList}
+                        addCard={customLists.addCard}
+                        removeCard={customLists.removeCard}
+                      />
                     }
                     onClose={() => {
                       setCatalogCard(null)

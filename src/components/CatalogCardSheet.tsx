@@ -1,7 +1,7 @@
 import type { FrPriceLookup } from '../utils/frPrices'
 import type { PsaHuntData } from '../utils/psaHunt'
 import { LanguageCompare } from './LanguageCompare'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { ConditionTable, PsaPriceTable } from './AdvicePrices'
 import { buyLinksForCard } from '../utils/marketplace'
 import { PokemonLink, SeriesLink } from './NavLinks'
@@ -23,7 +23,7 @@ import {
   toEur,
   type PsaHuntCard,
 } from '../utils/psaHunt'
-import type { CardStatus } from '../types'
+import type { CardStatus, CardVariant } from '../types'
 import { CardImageLightbox } from './CardImageLightbox'
 import { CheckIcon } from './PokemonCardTile'
 
@@ -35,9 +35,12 @@ interface Props {
   onClose: () => void
   /** État confirmé après un scan. */
   highlightedCondition?: string | null
-  collectionStatus?: CardStatus
-  collectionVariantLabel?: string
-  onSetCollectionStatus?: (status: CardStatus) => void
+  normalStatus?: CardStatus
+  reverseStatus?: CardStatus
+  /** Vrai seulement si cette carte a vraiment une version reverse. */
+  hasReverse?: boolean
+  onSetStatus?: (variant: CardVariant, status: CardStatus) => void
+  listActions?: ReactNode
 }
 
 function asPrinting(card: PsaHuntCard): PsaPrinting {
@@ -50,9 +53,11 @@ export function CatalogCardSheet({
   card,
   onClose,
   highlightedCondition = null,
-  collectionStatus = 'missing',
-  collectionVariantLabel,
-  onSetCollectionStatus,
+  normalStatus = 'missing',
+  reverseStatus = 'missing',
+  hasReverse = false,
+  onSetStatus,
+  listActions = null,
 }: Props) {
   const titleId = useId()
   const rawEur = toEur(card.rawUsd)
@@ -170,47 +175,52 @@ export function CatalogCardSheet({
           )}
 
           <div className="card-sheet-main">
-            {onSetCollectionStatus && (
+            {(onSetStatus || listActions) && (
               <div className="sheet-collection-bar">
-                <button
-                  type="button"
-                  className={
-                    collectionStatus === 'owned'
-                      ? collectionVariantLabel === 'Reverse'
-                        ? 'chip tile-icon-btn is-reverse active-owned'
-                        : 'chip tile-icon-btn active-owned'
-                      : collectionVariantLabel === 'Reverse'
-                        ? 'chip tile-icon-btn is-reverse'
+                {onSetStatus && (
+                  <button
+                    type="button"
+                    className={
+                      normalStatus === 'owned'
+                        ? 'chip tile-icon-btn active-owned'
                         : 'chip tile-icon-btn'
-                  }
-                  onClick={() =>
-                    onSetCollectionStatus(collectionStatus === 'owned' ? 'missing' : 'owned')
-                  }
-                  aria-pressed={collectionStatus === 'owned'}
-                  aria-label={
-                    collectionVariantLabel === 'Reverse'
-                      ? collectionStatus === 'owned'
-                        ? 'J’ai la reverse (retirer)'
-                        : 'J’ai la reverse'
-                      : collectionStatus === 'owned'
-                        ? 'Je l’ai (retirer)'
-                        : 'Je l’ai'
-                  }
-                  title={
-                    collectionVariantLabel === 'Reverse'
-                      ? collectionStatus === 'owned'
+                    }
+                    onClick={() =>
+                      onSetStatus('normal', normalStatus === 'owned' ? 'missing' : 'owned')
+                    }
+                    aria-pressed={normalStatus === 'owned'}
+                    aria-label={normalStatus === 'owned' ? 'Je l’ai (retirer)' : 'Je l’ai'}
+                    title={normalStatus === 'owned' ? 'Je l’ai — cliquer pour retirer' : 'Je l’ai'}
+                  >
+                    <CheckIcon />
+                  </button>
+                )}
+                {onSetStatus && hasReverse && (
+                  <button
+                    type="button"
+                    className={
+                      reverseStatus === 'owned'
+                        ? 'chip tile-icon-btn is-reverse active-owned'
+                        : 'chip tile-icon-btn is-reverse'
+                    }
+                    onClick={() =>
+                      onSetStatus('reverse', reverseStatus === 'owned' ? 'missing' : 'owned')
+                    }
+                    aria-pressed={reverseStatus === 'owned'}
+                    aria-label={
+                      reverseStatus === 'owned' ? 'J’ai la reverse (retirer)' : 'J’ai la reverse'
+                    }
+                    title={
+                      reverseStatus === 'owned'
                         ? 'J’ai la reverse — cliquer pour retirer'
                         : 'J’ai la reverse'
-                      : collectionStatus === 'owned'
-                        ? 'Je l’ai — cliquer pour retirer'
-                        : 'Je l’ai'
-                  }
-                >
-                  <CheckIcon />
-                  {collectionVariantLabel === 'Reverse' ? (
+                    }
+                  >
+                    <CheckIcon />
                     <span className="tile-icon-tag">R</span>
-                  ) : null}
-                </button>
+                  </button>
+                )}
+                {listActions}
               </div>
             )}
 
