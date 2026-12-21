@@ -67,6 +67,26 @@ function Glyph({ shape, color }: { shape: Shape; color: string }) {
   )
 }
 
+/** Abréviation utilisée par les collectionneurs (souvent venue du japonais). */
+export function rarityCode(rarity: string): string | null {
+  const r = rarity
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+  if (/^(commune|common)$/.test(r)) return 'C'
+  if (/^(peu commune|uncommon)$/.test(r)) return 'U'
+  if (/hyper/.test(r)) return 'UR'
+  if (/(illustration speciale|special illustration)/.test(r)) return 'SAR'
+  if (/illustration/.test(r)) return 'AR'
+  if (/(chromatique|shiny).*ultra/.test(r)) return 'SSR'
+  if (/(chromatique|shiny)/.test(r)) return 'S'
+  if (/ultra/.test(r)) return 'SR'
+  if (/double/.test(r)) return 'RR'
+  if (/ace/.test(r)) return 'ACE'
+  if (/^rare$/.test(r)) return 'R'
+  return null
+}
+
 export function RarityIcon({ rarity }: { rarity: string }) {
   const mark = rarityMark(rarity)
   if (!mark) return <span className="rarity-icon is-empty" aria-hidden="true" />
@@ -160,7 +180,8 @@ export function RaritySelect({
                 onClick={() => pick(r)}
               >
                 <RarityIcon rarity={r} />
-                {r}
+                <span className="rarity-name">{r}</span>
+                {rarityCode(r) ? <span className="rarity-code">{rarityCode(r)}</span> : null}
               </button>
             </li>
           ))}
