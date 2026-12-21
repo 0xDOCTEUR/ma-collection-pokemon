@@ -4,6 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { euroValue, fetchPopulation, fetchSetCards, masterSetValue } from './api/pokemon'
 import { CardDetailSheet } from './components/CardDetailSheet'
 import { SeriesBrowser } from './components/SeriesBrowser'
+import { SeriesProgressRing } from './components/SeriesProgressRing'
 import { SeriesTrend } from './components/SeriesTrend'
 import { gradedKey, useGraded } from './utils/graded'
 import { PokemonBrowser } from './components/PokemonBrowser'
@@ -1646,12 +1647,7 @@ export default function App() {
                           className="progress-ring-wrap"
                           title={`Tu as ${Math.round(stats.progress)} % des cartes de cette série`}
                         >
-                          <div
-                            className="progress-ring progress-ring-sm"
-                            style={{ ['--p' as string]: `${stats.progress}%` }}
-                          >
-                            <strong>{Math.round(stats.progress)}%</strong>
-                          </div>
+                          <SeriesProgressRing progress={stats.progress} />
                           <span className="progress-ring-caption">de la série</span>
                         </div>
                       )}
