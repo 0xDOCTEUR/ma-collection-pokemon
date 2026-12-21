@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { formatPrice } from '../api/pokemon'
 import type { CardStatus, CardVariant, PokemonCard } from '../types'
-import { CopyStepper } from './CopyStepper'
+import { gradedKey, gradedLabel, useGraded } from '../utils/graded'
 import type { CardPotential } from '../utils/psaHunt'
 import {
   formatCount,
@@ -72,6 +72,78 @@ function PopulationLine({ printings }: { printings: PsaPrinting[] | null }) {
         </p>
       )}
     </>
+  )
+}
+
+/**
+ * « J'ai » d'une version : un bouton quand on ne l'a pas ; dès qu'on l'a, il devient un compteur
+ * − n + (descendre à 0 la retire). Un seul contrôle par version, toujours au même endroit.
+ */
+function OwnControl({
+  count,
+  reverse = false,
+  onToggle,
+  onAdjust,
+}: {
+  count: number
+  reverse?: boolean
+  onToggle: () => void
+  onAdjust?: (delta: number) => void
+}) {
+  const stop = (event: { preventDefault: () => void; stopPropagation: () => void }) => {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  if (count <= 0 || !onAdjust) {
+    const owned = count > 0
+    return (
+      <button
+        type="button"
+        className={owned ? 'tile-own is-owned' : 'tile-own'}
+        onClick={(e) => {
+          stop(e)
+          onToggle()
+        }}
+        aria-pressed={owned}
+        title={reverse ? 'J’ai la reverse' : 'J’ai cette carte'}
+      >
+        <CheckIcon />
+        <span>{reverse ? 'Reverse' : 'J’ai'}</span>
+      </button>
+    )
+  }
+  return (
+    <div
+      className="tile-own is-owned is-stepper"
+      role="group"
+      aria-label={`${count} exemplaire${count > 1 ? 's' : ''}${reverse ? ' reverse' : ''}`}
+    >
+      <button
+        type="button"
+        onClick={(e) => {
+          stop(e)
+          onAdjust(-1)
+        }}
+        aria-label="Retirer un exemplaire"
+        title={count === 1 ? 'Retirer de ma collection' : 'Retirer un exemplaire'}
+      >
+        −
+      </button>
+      <span className="tile-own-count">
+        {reverse ? <small>Rev.</small> : null}×{count}
+      </span>
+      <button
+        type="button"
+        onClick={(e) => {
+          stop(e)
+          onAdjust(1)
+        }}
+        aria-label="Ajouter un exemplaire"
+        title="Ajouter un exemplaire"
+      >
+        +
+      </button>
+    </div>
   )
 }
 
@@ -185,6 +257,9 @@ function TileInner({
   useEffect(() => {
     setImgBroken(false)
   }, [card.id, card.imageSmall])
+  const gradedMap = useGraded()
+  const gradedInfo = card.setId ? gradedMap[gradedKey(card.setId, card.id, 'normal')] : undefined
+  const gradeText = gradedInfo ? gradedLabel(gradedInfo) : graded ? 'Gradée' : null
   const overall: CardStatus =
     normalStatus === 'owned' || (card.hasReverse && reverseStatus === 'owned') ? 'owned' : 'missing'
 
@@ -276,59 +351,42 @@ function TileInner({
             Normale · {formatPrice(card, 'normal')}
             {card.hasReverse ? ` · Reverse ${formatPrice(card, 'reverse')}` : ''}
           </p>
-          <div className="tile-actions">
-            <button
-              type="button"
-              className={
-                normalStatus === 'owned' ? 'chip tile-icon-btn active-owned' : 'chip tile-icon-btn'
-              }
-              onClick={() => onSetStatus('normal', toggleOwned(normalStatus))}
-              aria-pressed={normalStatus === 'owned'}
-              aria-label={normalStatus === 'owned' ? 'Je l’ai (retirer)' : 'Je l’ai'}
-              title={normalStatus === 'owned' ? 'Je l’ai — cliquer pour retirer' : 'Je l’ai'}
-            >
-              <CheckIcon />
-            </button>
-            {onAdjustCount ? (
-              <CopyStepper
-                count={normalCount}
-                onAdd={() => onAdjustCount('normal', 1)}
-                onRemove={() => onAdjustCount('normal', -1)}
+          <div className="tile-actions is-v2">
+            <div className="tile-own-row">
+              <OwnControl
+                count={onAdjustCount ? normalCount : normalStatus === 'owned' ? 1 : 0}
+                onToggle={() => onSetStatus('normal', toggleOwned(normalStatus))}
+                onAdjust={onAdjustCount ? (d) => onAdjustCount('normal', d) : undefined}
               />
-            ) : null}
-            {card.hasReverse && (
+              {card.hasReverse ? (
+                <OwnControl
+                  reverse
+                  count={onAdjustCount ? reverseCount : reverseStatus === 'owned' ? 1 : 0}
+                  onToggle={() => onSetStatus('reverse', toggleOwned(reverseStatus))}
+                  onAdjust={onAdjustCount ? (d) => onAdjustCount('reverse', d) : undefined}
+                />
+              ) : null}
+            </div>
+            <div className="tile-extra-row">
+              {listActions}
               <button
                 type="button"
-                className={
-                  reverseStatus === 'owned'
-                    ? 'chip tile-icon-btn is-reverse active-owned'
-                    : 'chip tile-icon-btn is-reverse'
-                }
-                onClick={() => onSetStatus('reverse', toggleOwned(reverseStatus))}
-                aria-pressed={reverseStatus === 'owned'}
-                aria-label={
-                  reverseStatus === 'owned' ? 'J’ai la reverse (retirer)' : 'J’ai la reverse'
-                }
+                className={gradeText ? 'tile-grade-pill is-graded' : 'tile-grade-pill'}
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  ;(onOpenGrade ?? onOpenDetail)()
+                }}
                 title={
-                  reverseStatus === 'owned'
-                    ? 'J’ai la reverse — cliquer pour retirer'
-                    : 'J’ai la reverse'
+                  gradeText
+                    ? `Gradée ${gradeText} — modifier`
+                    : 'Indiquer une gradation (PSA, CGC…)'
                 }
               >
-                <CheckIcon />
-                <span className="tile-icon-tag">R</span>
+                <GradeIcon />
+                <span>{gradeText ?? 'Gradée ?'}</span>
               </button>
-            )}
-            {onAdjustCount && card.hasReverse ? (
-              <CopyStepper
-                reverse
-                count={reverseCount}
-                onAdd={() => onAdjustCount('reverse', 1)}
-                onRemove={() => onAdjustCount('reverse', -1)}
-              />
-            ) : null}
-            {listActions}
-            <GradeBadgeButton graded={graded} onClick={() => (onOpenGrade ?? onOpenDetail)()} />
+            </div>
           </div>
         </div>
       </div>

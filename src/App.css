@@ -13104,3 +13104,134 @@ input.site-search-input {
 .estimate-sets.is-band li:first-child .estimate-set::after {
   display: none;
 }
+
+/* Tuiles de cartes v2 : une ligne « J'ai / Reverse », une ligne « Liste / Gradée ». */
+.tile .tile-actions.is-v2 {
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+  margin-top: auto;
+}
+
+.tile-own-row,
+.tile-extra-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tile-own-row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.tile-own {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  height: 2.3rem;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: rgba(244, 241, 236, 0.75);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tile-own:hover {
+  background: var(--chip-bg-hover);
+  color: var(--chip-text);
+}
+
+.tile-own .tile-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.tile-own.is-owned {
+  background: #3dd6c6;
+  border-color: #3dd6c6;
+  color: #0c1118;
+}
+
+.tile-own.is-stepper {
+  justify-content: space-between;
+  padding: 0 0.2rem;
+  cursor: default;
+}
+
+.tile-own.is-stepper button {
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(12, 16, 24, 0.18);
+  color: #0c1118;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tile-own.is-stepper button:hover {
+  background: rgba(12, 16, 24, 0.32);
+}
+
+.tile-own-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-own-count small {
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.tile-extra-row .add-list-trigger {
+  width: 2.3rem !important;
+  height: 2.3rem !important;
+}
+
+.tile-grade-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 2.3rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: rgba(244, 241, 236, 0.6);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tile-grade-pill svg {
+  width: 15px;
+  height: 15px;
+}
+
+.tile-grade-pill:hover {
+  background: var(--chip-bg-hover);
+  color: var(--chip-text);
+}
+
+.tile-grade-pill.is-graded {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #0c1118;
+}
