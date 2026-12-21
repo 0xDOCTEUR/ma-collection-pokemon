@@ -1729,12 +1729,12 @@ export default function App() {
                             ['missing', 'Manquantes', statusCounts.missing],
                             ...(setHasAnyReverse
                               ? ([
+                                  ['reverse-owned', 'Reverse possédées', statusCounts.reverseOwned],
                                   [
                                     'reverse-missing',
                                     'Reverse manquantes',
                                     statusCounts.reverseMissing,
                                   ],
-                                  ['reverse-owned', 'Reverse possédées', statusCounts.reverseOwned],
                                 ] as [FilterStatus, string, number][])
                               : []),
                           ] as [FilterStatus, string, number][]

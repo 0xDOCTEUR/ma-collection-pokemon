@@ -26,36 +26,38 @@ export function SeriesTrend({
   useEffect(() => {
     let cancelled = false
     setBySlot(null)
-    const slots = cards.flatMap((card) => {
-      const next: Array<{
-        id: string
-        setId: string
-        number: string
-        variant: 'normal' | 'reverse'
-        currentEur: number
-        language: string
-      }> = [
-        {
-          id: `${setId}:${card.id}:normal`,
-          setId,
-          number: card.number,
-          variant: 'normal',
-          currentEur: euroValue(card, 'normal'),
-          language,
-        },
-      ]
-      if (card.hasReverse) {
-        next.push({
-          id: `${setId}:${card.id}:reverse`,
-          setId,
-          number: card.number,
-          variant: 'reverse',
-          currentEur: euroValue(card, 'reverse'),
-          language,
-        })
-      }
-      return next
-    }).filter((s) => s.currentEur > 0)
+    const slots = cards
+      .flatMap((card) => {
+        const next: Array<{
+          id: string
+          setId: string
+          number: string
+          variant: 'normal' | 'reverse'
+          currentEur: number
+          language: string
+        }> = [
+          {
+            id: `${setId}:${card.id}:normal`,
+            setId,
+            number: card.number,
+            variant: 'normal',
+            currentEur: euroValue(card, 'normal'),
+            language,
+          },
+        ]
+        if (card.hasReverse) {
+          next.push({
+            id: `${setId}:${card.id}:reverse`,
+            setId,
+            number: card.number,
+            variant: 'reverse',
+            currentEur: euroValue(card, 'reverse'),
+            language,
+          })
+        }
+        return next
+      })
+      .filter((s) => s.currentEur > 0)
     setTotal(masterSetValue(cards))
     if (slots.length === 0) {
       setBySlot({})
@@ -95,12 +97,17 @@ export function SeriesTrend({
         aria-expanded={open}
       >
         <span className="series-trend-label">Master set</span>
-        <strong>{money.format(last)}</strong>
-        <span className={pct >= 0 ? 'series-trend-pct up' : 'series-trend-pct down'}>
-          {pct >= 0 ? '+' : ''}
-          {pct.toFixed(1)} % sur {label}
-        </span>
-        <Sparkline points={points} width={120} height={28} />
+        {/* Courbe ouverte : ses chiffres sont déjà dans le graphique, on ne les répète pas. */}
+        {open ? null : (
+          <>
+            <strong>{money.format(last)}</strong>
+            <span className={pct >= 0 ? 'series-trend-pct up' : 'series-trend-pct down'}>
+              {pct >= 0 ? '+' : ''}
+              {pct.toFixed(1)} % sur {label}
+            </span>
+            <Sparkline points={points} width={120} height={28} />
+          </>
+        )}
         <span className="series-trend-toggle">{open ? 'Masquer ▴' : 'Voir la courbe ▾'}</span>
       </button>
       {open ? (
