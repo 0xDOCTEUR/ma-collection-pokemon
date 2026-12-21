@@ -1024,7 +1024,7 @@ export default function App() {
         const left = populationSortGroup(activePop?.cards[a.card.id]?.printings)
         const right = populationSortGroup(activePop?.cards[b.card.id]?.printings)
         if (left.group !== right.group) return left.group - right.group
-        return sort === 'pop-asc' ? left.psa10 - right.psa10 : right.psa10 - left.psa10
+        return sort === 'pop-asc' ? left.rate - right.rate : right.psa10 - left.psa10
       }
       return Number.parseInt(a.card.number, 10) - Number.parseInt(b.card.number, 10)
     })
@@ -1800,7 +1800,7 @@ export default function App() {
                           <option value="name">Nom</option>
                           <option value="price-desc">Côte décroissante</option>
                           <option value="price-asc">Côte croissante</option>
-                          <option value="pop-asc">PSA 10 : plus rares d’abord</option>
+                          <option value="pop-asc">PSA 10 : les plus dures à obtenir</option>
                           <option value="pop-desc">PSA 10 : plus courantes d’abord</option>
                         </select>
                       </label>

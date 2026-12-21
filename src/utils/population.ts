@@ -103,10 +103,15 @@ export function rankByPsa10(
 ): PopulationRank {
   const ranked = cards
     .map((card) => ({ id: card.id, primary: primaryPrinting(card.printings) }))
-    .filter((row): row is { id: string; primary: PsaPrinting } => row.primary != null && hasEnoughGrades(row.primary))
+    .filter(
+      (row): row is { id: string; primary: PsaPrinting } =>
+        row.primary != null && hasEnoughGrades(row.primary),
+    )
     .sort(
       (a, b) =>
-        a.primary.psa10 - b.primary.psa10 || a.primary.total - b.primary.total || a.id.localeCompare(b.id),
+        a.primary.psa10 - b.primary.psa10 ||
+        a.primary.total - b.primary.total ||
+        a.id.localeCompare(b.id),
     )
 
   const rankById = new Map<string, number>()
@@ -126,9 +131,13 @@ export function rankByPsa10(
 export function populationSortGroup(printings: PsaPrinting[] | undefined): {
   group: number
   psa10: number
+  rate: number
 } {
   const primary = primaryPrinting(printings)
-  if (!primary) return { group: 2, psa10: Number.POSITIVE_INFINITY }
-  if (primary.total < MIN_POPULATION_SAMPLE) return { group: 1, psa10: primary.psa10 }
-  return { group: 0, psa10: primary.psa10 }
+  if (!primary) return { group: 2, psa10: Number.POSITIVE_INFINITY, rate: Number.POSITIVE_INFINITY }
+  // Taux de PSA 10 : part des cartes notées qui obtiennent 10. Une carte peu gradée n'est pas
+  // « rare en 10 » : sous 100 notes, elle passe après les autres.
+  const rate = primary.total > 0 ? primary.psa10 / primary.total : Number.POSITIVE_INFINITY
+  if (primary.total < MIN_POPULATION_SAMPLE) return { group: 1, psa10: primary.psa10, rate }
+  return { group: 0, psa10: primary.psa10, rate }
 }
