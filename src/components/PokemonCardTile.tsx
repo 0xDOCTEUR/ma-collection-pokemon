@@ -318,7 +318,10 @@ function TileInner({
           <div className="tile-top">
             <span className="tile-price tile-price-inline">{formatPrice(card, 'normal')}</span>
           </div>
-          <h3 className="tile-name">
+          <h3
+            className="tile-name"
+            title={`${card.name} ${card.number}/${card.printedTotal}`}
+          >
             {card.name}{' '}
             <span className="tile-name-num">
               {card.number}/{card.printedTotal}
@@ -332,14 +335,15 @@ function TileInner({
             ) : (
               <p className="tile-set-label">{setLabel}</p>
             ))}
-          {card.rarity && !/^(autres?|other|none)$/i.test(card.rarity.trim()) ? (
-            <div className="tile-meta-row">
+          {/* Toujours la même case rareté : un nom long ou une ligne vide ne décale pas les boutons. */}
+          <div className="tile-meta-row">
+            {card.rarity && !/^(autres?|other|none)$/i.test(card.rarity.trim()) ? (
               <p className="tile-meta">
                 <RarityIcon rarity={card.rarity} />
                 {card.rarity}
               </p>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
           <PopulationLine printings={population} />
         </div>
 
@@ -357,39 +361,45 @@ function TileInner({
           </p>
           <div className="tile-actions is-v2">
             <div className="tile-own-row">
-              <OwnControl
-                count={onAdjustCount ? normalCount : normalStatus === 'owned' ? 1 : 0}
-                onToggle={() => onSetStatus('normal', toggleOwned(normalStatus))}
-                onAdjust={onAdjustCount ? (d) => onAdjustCount('normal', d) : undefined}
-              />
-              {card.hasReverse ? (
+              <div className="tile-own-slot">
                 <OwnControl
-                  reverse
-                  count={onAdjustCount ? reverseCount : reverseStatus === 'owned' ? 1 : 0}
-                  onToggle={() => onSetStatus('reverse', toggleOwned(reverseStatus))}
-                  onAdjust={onAdjustCount ? (d) => onAdjustCount('reverse', d) : undefined}
+                  count={onAdjustCount ? normalCount : normalStatus === 'owned' ? 1 : 0}
+                  onToggle={() => onSetStatus('normal', toggleOwned(normalStatus))}
+                  onAdjust={onAdjustCount ? (d) => onAdjustCount('normal', d) : undefined}
                 />
+              </div>
+              {card.hasReverse ? (
+                <div className="tile-own-slot is-reverse">
+                  <OwnControl
+                    reverse
+                    count={onAdjustCount ? reverseCount : reverseStatus === 'owned' ? 1 : 0}
+                    onToggle={() => onSetStatus('reverse', toggleOwned(reverseStatus))}
+                    onAdjust={onAdjustCount ? (d) => onAdjustCount('reverse', d) : undefined}
+                  />
+                </div>
               ) : null}
             </div>
             <div className="tile-extra-row">
-              {listActions}
-              <button
-                type="button"
-                className={gradeText ? 'tile-grade-pill is-graded' : 'tile-grade-pill'}
-                onClick={(event) => {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  ;(onOpenGrade ?? onOpenDetail)()
-                }}
-                title={
-                  gradeText
-                    ? `Gradée ${gradeText} — modifier`
-                    : 'Indiquer une gradation (PSA, CGC…)'
-                }
-              >
-                <GradeIcon />
-                <span>{gradeText ?? 'Gradée ?'}</span>
-              </button>
+              <div className="tile-extra-slot is-heart">{listActions}</div>
+              <div className="tile-extra-slot is-grade">
+                <button
+                  type="button"
+                  className={gradeText ? 'tile-grade-pill is-graded' : 'tile-grade-pill'}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    ;(onOpenGrade ?? onOpenDetail)()
+                  }}
+                  title={
+                    gradeText
+                      ? `Gradée ${gradeText} — modifier`
+                      : 'Indiquer une gradation (PSA, CGC…)'
+                  }
+                >
+                  <GradeIcon />
+                  <span>{gradeText ?? 'Gradée ?'}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
