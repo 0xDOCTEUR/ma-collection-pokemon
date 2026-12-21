@@ -1386,7 +1386,7 @@ export default function App() {
             </header>
             <div key={tab} className="page-panel">
               {/* Barre du haut, identique sur chaque page : Retour à gauche, recherche à côté. */}
-              <div className="page-topbar">
+              <div className={tab === 'accueil' ? 'page-topbar is-home' : 'page-topbar'}>
                 <button
                   type="button"
                   className="back-btn"

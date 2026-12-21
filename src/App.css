@@ -13962,3 +13962,12 @@ input.site-search-input:focus {
 .scroll-row-arrow {
   border: 1px solid var(--chip-border) !important;
 }
+
+/* Accueil : pas de flèche Retour ni de barre vide au-dessus de la présentation. */
+.page-topbar.is-home .back-btn {
+  display: none;
+}
+
+.page-topbar.is-home:not(:has(input)) {
+  display: none;
+}
