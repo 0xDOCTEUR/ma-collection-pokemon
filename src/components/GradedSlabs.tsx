@@ -1,4 +1,5 @@
-import { useMemo, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { GRADING_COMPANIES, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
 import { slabTemplate, type SlabRect } from '../utils/slabTemplates'
 import type { PokemonCard } from '../types'
@@ -151,6 +152,14 @@ function SlabCase({
 /** Vue des cartes déjà gradées : un boîtier par variante notée. */
 export function GradedSlabs({ sets, cardsBySet, onOpenCard, strip = false }: Props) {
   const gradedMap = useGraded()
+  // Boîtier ouvert en grand (clic sur une carte gradée).
+  const [zoomKey, setZoomKey] = useState<string | null>(null)
+  useEffect(() => {
+    if (!zoomKey) return
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setZoomKey(null)
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [zoomKey])
   const setNameById = useMemo(() => {
     const map = new Map<string, string>()
     for (const set of sets) map.set(set.id, set.name)
@@ -234,10 +243,7 @@ export function GradedSlabs({ sets, cardsBySet, onOpenCard, strip = false }: Pro
               key={row.key}
               type="button"
               className="graded-slab"
-              onClick={() => {
-                if (row.card) onOpenCard(row.setId, row.card)
-              }}
-              disabled={!row.card}
+              onClick={() => setZoomKey(row.key)}
               title={`${name} · ${gradedLabel(row.graded)}`}
             >
               <SlabCase
@@ -263,6 +269,66 @@ export function GradedSlabs({ sets, cardsBySet, onOpenCard, strip = false }: Pro
           )
         })}
       </GradedRowWrap>
+      {(() => {
+        const row = rows.find((r) => r.key === zoomKey)
+        if (!row) return null
+        const name = row.card?.name ?? row.cardId
+        const price = savedGradedValue(row.graded.value)
+        return createPortal(
+          <div
+            className="slab-zoom"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${name} · ${gradedLabel(row.graded)}`}
+            onClick={() => setZoomKey(null)}
+          >
+            <div className="slab-zoom-inner" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className="slab-zoom-close"
+                aria-label="Fermer"
+                onClick={() => setZoomKey(null)}
+              >
+                ×
+              </button>
+              <div className="slab-zoom-case">
+                <SlabCase
+                  companyId={row.graded.company}
+                  company={companyText(row.graded.company)}
+                  grade={row.graded.grade}
+                  cardName={name}
+                  setName={row.setName}
+                  cardNumber={row.card?.number}
+                  image={cardImage(row.card)}
+                />
+              </div>
+              <div className="slab-zoom-meta">
+                <strong>
+                  {cardTitle(name, row.card?.number)}
+                  {row.variant === 'reverse' ? ' · Reverse' : ''}
+                </strong>
+                <span>
+                  {row.setName} · {companyText(row.graded.company)} {gradeText(row.graded.grade)}
+                  {price != null ? ` · ${formatGradedEuro(price)}` : ''}
+                </span>
+                {row.card ? (
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => {
+                      setZoomKey(null)
+                      if (row.card) onOpenCard(row.setId, row.card)
+                    }}
+                  >
+                    Ouvrir la fiche de la carte
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )
+      })()}
     </section>
   )
 }
