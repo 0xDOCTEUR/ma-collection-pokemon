@@ -11,6 +11,7 @@ import { FRENCH_SETS } from '../utils/frenchSets'
 import { pokemonSearchName } from './NavLinks'
 import { buildPokemonSuggestionsFromIndex, type HuntSearchEntry } from '../utils/huntSearchIndex'
 import { frenchCardName } from '../utils/generations'
+import RELEASE_DATES from '../data/setReleaseDates.json'
 
 /**
  * Page « Séries » : toutes les extensions en grille, avec leur logo, rangées par bloc
@@ -40,6 +41,30 @@ function formatSeriesEuro(value: number): string {
     currency: 'EUR',
     maximumFractionDigits: 0,
   })
+}
+
+const releaseDates = RELEASE_DATES as Record<string, string>
+
+/** Date de sortie (AAAA ou AAAA-MM-JJ) d'une série, quand on la connaît. */
+function releaseOf(set: CollectionSetInfo): string | undefined {
+  return (
+    (set.huntSetId && releaseDates[set.huntSetId]) ||
+    releaseDates[set.id] ||
+    (set.name.match(/\b(19|20)\d\d\b/)?.[0] ?? undefined)
+  )
+}
+
+function releaseYear(set: CollectionSetInfo): number | null {
+  const r = releaseOf(set)
+  return r ? Number(r.slice(0, 4)) : null
+}
+
+function yearSpan(items: CollectionSetInfo[]): string | null {
+  const years = items.map(releaseYear).filter((y): y is number => y != null)
+  if (years.length === 0) return null
+  const min = Math.min(...years)
+  const max = Math.max(...years)
+  return min === max ? String(min) : `${min} – ${max}`
 }
 
 function blocId(series: string): string {
@@ -104,7 +129,14 @@ export function SeriesBrowser({
         const ib = SERIES_ORDER.indexOf(b)
         return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib)
       })
-      .map((series) => ({ series, label: seriesLabel(series), items: map.get(series) ?? [] }))
+      .map((series) => ({
+        series,
+        label: seriesLabel(series),
+        // Dans un bloc : la plus récente d'abord, les séries sans date à la fin.
+        items: [...(map.get(series) ?? [])].sort((a, b) =>
+          (releaseOf(b) ?? '').localeCompare(releaseOf(a) ?? ''),
+        ),
+      }))
   }, [sets, query, mineOnly, lang, ownedCountBySet])
 
   const total = groups.reduce((n, g) => n + g.items.length, 0)
@@ -233,8 +265,11 @@ export function SeriesBrowser({
         <section key={g.series} className="series-bloc" id={blocId(g.series)}>
           <h3>
             {g.label} <small>{g.items.length}</small>
+            {yearSpan(g.items) ? (
+              <span className="series-bloc-years">{yearSpan(g.items)}</span>
+            ) : null}
           </h3>
-          <div className="series-grid">
+          <div className="series-grid is-row">
             {g.items.map((set) => {
               const owned = ownedCountBySet[set.id] ?? 0
               return (
@@ -274,6 +309,9 @@ export function SeriesBrowser({
                     <span className="series-logo-text">{set.name}</span>
                   </span>
                   <span className="series-name">{set.name}</span>
+                  {releaseYear(set) ? (
+                    <span className="series-year">{releaseYear(set)}</span>
+                  ) : null}
                   <span
                     className={set.frEquivalent ? 'series-equiv' : 'series-equiv is-empty'}
                     aria-hidden={set.frEquivalent ? undefined : true}
