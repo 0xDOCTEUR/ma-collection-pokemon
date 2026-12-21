@@ -134,6 +134,13 @@ function money(n: number) {
   }).format(n)
 }
 
+/** Prix affiché : une carte seule, ou la somme des morceaux d’une V-UNION / LÉGENDE. */
+function slotPriceLabel(slot: OwnedSlot): string {
+  if (!slot.parts || slot.parts.length < 2) return formatPrice(slot.card, slot.variant)
+  const total = slot.parts.reduce((sum, part) => sum + euroValue(part.card, part.variant), 0)
+  return total > 0 ? money(total) : '—'
+}
+
 function formatDelta(delta: number, pct: number): string {
   const sign = delta > 0 ? '+' : ''
   return `${sign}${money(delta)} (${sign}${pct.toFixed(1).replace('.', ',')} %)`
@@ -427,7 +434,7 @@ export function GlobalEstimate({
                   className="binder-slot-open"
                   onClick={() => onOpenCard?.(slot.setId, slot.card)}
                   disabled={!onOpenCard}
-                  title={`${slot.card.name} · ${formatPrice(slot.card, slot.variant)}`}
+                  title={`${slot.card.name} · ${slotPriceLabel(slot)}`}
                 >
                   {slot.parts ? (
                     <span
@@ -449,7 +456,7 @@ export function GlobalEstimate({
                       {slot.card.name}
                       {slot.parts ? ` (${slot.parts.length} morceaux)` : ''}
                     </strong>
-                    <em>{formatPrice(slot.card, slot.variant)}</em>
+                    <em>{slotPriceLabel(slot)}</em>
                   </span>
                 </button>
                 {slot.graded ? (
