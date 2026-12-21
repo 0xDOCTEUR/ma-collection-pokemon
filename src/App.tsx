@@ -14,6 +14,7 @@ import { GlobalEstimate } from './components/GlobalEstimate'
 import { GradedSlabs } from './components/GradedSlabs'
 import { Duplicates } from './components/Duplicates'
 import { RaritySelect } from './components/RaritySelect'
+import { CARD_TYPES, cardTypeOf } from './utils/cardType'
 import { HomePage } from './components/HomePage'
 import { PreGradePartner } from './components/PreGradePartner'
 import { PokedocLogo } from './components/PokedocLogo'
@@ -229,6 +230,7 @@ export default function App() {
   const deferredQuery = useDeferredValue(query)
   const [filter, setFilter] = useState<FilterStatus>('all')
   const [rarity, setRarity] = useState('all')
+  const [cardKind, setCardKind] = useState<string>('all')
   const [sort, setSort] = useState<SortKey>('number')
   const [density, setDensity] = useState<CollectionDensity>(() => readDensity())
   const [showSpecialProducts, setShowSpecialProducts] = useState(false)
@@ -937,6 +939,12 @@ export default function App() {
     showSpecialProducts,
   ])
 
+  // Types de cartes présents (Méga-EX, GX, VMAX…), dans l'ordre de CARD_TYPES.
+  const cardKinds = useMemo(() => {
+    const present = new Set(enriched.map((e) => cardTypeOf(e.card.name)).filter(Boolean))
+    return CARD_TYPES.filter((t) => present.has(t))
+  }, [enriched])
+
   const stats = useMemo(() => {
     const acc = {
       owned: 0,
@@ -995,6 +1003,7 @@ export default function App() {
         }
 
         if (rarity !== 'all' && card.rarity !== rarity) return false
+        if (cardKind !== 'all' && cardTypeOf(card.name) !== cardKind) return false
         if (!q) return true
         return matchesSearchText(
           `${card.name} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity}`,
@@ -1037,6 +1046,7 @@ export default function App() {
     globalSearch.corrected,
     filter,
     rarity,
+    cardKind,
     sort,
     populationFile,
   ])
@@ -1045,6 +1055,7 @@ export default function App() {
   useEffect(() => {
     setFilter('all')
     setRarity('all')
+    setCardKind('all')
     setSort('number')
     setOpenTool(null)
     try {
@@ -1114,12 +1125,17 @@ export default function App() {
   }, [enriched])
 
   const hasActiveCollectionFilters =
-    query.trim() !== '' || filter !== 'all' || rarity !== 'all' || sort !== 'number'
+    query.trim() !== '' ||
+    filter !== 'all' ||
+    rarity !== 'all' ||
+    cardKind !== 'all' ||
+    sort !== 'number'
 
   function clearCollectionFilters() {
     setQuery('')
     setFilter('all')
     setRarity('all')
+    setCardKind('all')
     setSort('number')
   }
 
@@ -1801,6 +1817,20 @@ export default function App() {
 
                       <RaritySelect value={rarity} options={rarities} onChange={setRarity} />
 
+                      {cardKinds.length > 0 ? (
+                        <label>
+                          <span className="sr-only">Type de carte</span>
+                          <select value={cardKind} onChange={(e) => setCardKind(e.target.value)}>
+                            <option value="all">Tous les types</option>
+                            {cardKinds.map((k) => (
+                              <option key={k} value={k}>
+                                {k}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : null}
+
                       <label>
                         <span className="sr-only">Tri</span>
                         <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
@@ -1871,6 +1901,16 @@ export default function App() {
                         {query.trim() && (
                           <button type="button" className="filter-tag" onClick={() => setQuery('')}>
                             <span>Recherche : « {query.trim()} »</span>
+                            <span aria-hidden="true">×</span>
+                          </button>
+                        )}
+                        {cardKind !== 'all' && (
+                          <button
+                            type="button"
+                            className="filter-tag"
+                            onClick={() => setCardKind('all')}
+                          >
+                            <span>Type : {cardKind}</span>
                             <span aria-hidden="true">×</span>
                           </button>
                         )}
