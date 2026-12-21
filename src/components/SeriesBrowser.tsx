@@ -14,6 +14,7 @@ import { frenchCardName } from '../utils/generations'
 import RELEASE_DATES from '../data/setReleaseDates.json'
 import SET_CODES from '../data/setCodes.json'
 import { ScrollRow } from './ScrollRow'
+import { isSpecialProductSet } from '../utils/specialProducts'
 
 /**
  * Page « Séries » : toutes les extensions en grille, avec leur logo, rangées par bloc
@@ -31,6 +32,8 @@ interface Props {
   huntSearchIndex?: HuntSearchEntry[]
   /** Faux tant que le catalogue n’est pas là : évite d’afficher 2 séries puis toutes. */
   catalogReady?: boolean
+  showSpecialProducts?: boolean
+  onShowSpecialProducts?: (value: boolean) => void
 }
 
 function seriesArtUrl(url: string | undefined): string | undefined {
@@ -127,6 +130,8 @@ export function SeriesBrowser({
   onSearchPokemon,
   huntSearchIndex,
   catalogReady = true,
+  showSpecialProducts = false,
+  onShowSpecialProducts,
 }: Props) {
   const [logosReady, setLogosReady] = useState(false)
   const hasMine = useMemo(
@@ -152,6 +157,7 @@ export function SeriesBrowser({
   const groups = useMemo(() => {
     const q = query.trim()
     const filtered = sets.filter((set) => {
+      if (!showSpecialProducts && isSpecialProductSet(set)) return false
       if (q) return matchesSearchText(set.searchText, q)
       if (mineOnly && !(set.featured || (ownedCountBySet[set.id] ?? 0) > 0)) return false
       if (lang === 'all') return true
@@ -175,7 +181,7 @@ export function SeriesBrowser({
         label: seriesLabel(series),
         items: sortBlocByCode(map.get(series) ?? []),
       }))
-  }, [sets, query, mineOnly, lang, ownedCountBySet])
+  }, [sets, query, mineOnly, lang, ownedCountBySet, showSpecialProducts])
 
   const total = groups.reduce((n, g) => n + g.items.length, 0)
   const q = query.trim()
@@ -251,6 +257,16 @@ export function SeriesBrowser({
               </button>
             ))}
           </div>
+        ) : null}
+        {onShowSpecialProducts ? (
+          <button
+            type="button"
+            className={showSpecialProducts ? 'btn ghost series-all-btn is-on' : 'btn ghost series-all-btn'}
+            aria-pressed={showSpecialProducts}
+            onClick={() => onShowSpecialProducts(!showSpecialProducts)}
+          >
+            Afficher les produits spéciaux
+          </button>
         ) : null}
         {!q && hasMine ? (
           <div className="bubbles-seg" role="group" aria-label="Séries affichées">

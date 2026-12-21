@@ -200,9 +200,10 @@ function trackUrl(file: string) {
   return `${import.meta.env.BASE_URL}${file}`
 }
 
-/** Lecteur discret : démarre seulement après un clic, volume bas, pistes en boucle. */
+/** Lecteur discret : bulle flottante, démarre seulement après un clic, volume bas. */
 export function BackgroundMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const rootRef = useRef<HTMLDivElement | null>(null)
   const indexRef = useRef(0)
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -211,6 +212,7 @@ export function BackgroundMusic() {
     typeof window === 'undefined' ? DEFAULT_VOLUME : readSavedVolume(),
   )
   const [creditsOpen, setCreditsOpen] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(false)
 
   useEffect(() => {
     const audio = audioRef.current
@@ -228,13 +230,24 @@ export function BackgroundMusic() {
   }, [volume])
 
   useEffect(() => {
-    if (!creditsOpen) return
+    if (!creditsOpen && !panelOpen) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setCreditsOpen(false)
+      if (event.key !== 'Escape') return
+      if (creditsOpen) setCreditsOpen(false)
+      else setPanelOpen(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [creditsOpen])
+  }, [creditsOpen, panelOpen])
+
+  useEffect(() => {
+    if (!panelOpen) return
+    const onPointer = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setPanelOpen(false)
+    }
+    window.addEventListener('mousedown', onPointer)
+    return () => window.removeEventListener('mousedown', onPointer)
+  }, [panelOpen])
 
   function applyTrack(nextIndex: number, shouldPlay: boolean) {
     const audio = audioRef.current
@@ -291,7 +304,7 @@ export function BackgroundMusic() {
   const track = BACKGROUND_TRACKS[index]
 
   return (
-    <div className="bg-music" role="group" aria-label="Musique de fond">
+    <div className="bg-music" ref={rootRef} role="group" aria-label="Musique de fond">
       <audio
         ref={audioRef}
         preload="none"
@@ -299,107 +312,86 @@ export function BackgroundMusic() {
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       />
+      {panelOpen ? (
+        <div className="bg-music-panel" role="dialog" aria-label="Réglages de la musique">
+          <p className="bg-music-now" title={`${track.title} — ${track.artist}`}>
+            {track.title}
+          </p>
+          <div className="bg-music-panel-row">
+            <button
+              type="button"
+              className="bg-music-btn"
+              onClick={togglePlay}
+              aria-pressed={playing}
+              aria-label={playing ? 'Mettre la musique en pause' : 'Lancer la musique'}
+              title={`${playing ? 'Pause' : 'Lecture'} — ${track.title}`}
+            >
+              {playing ? (
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
+                </svg>
+              )}
+            </button>
+            <button
+              type="button"
+              className="bg-music-btn"
+              onClick={() => skipTrack(1, true)}
+              aria-label="Piste suivante"
+              title="Piste suivante"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M17 6v12M7 6l8 6-8 6z" fill="currentColor" />
+              </svg>
+            </button>
+            <label className="bg-music-volume">
+              <span className="sr-only">Volume</span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={volume}
+                onChange={(e) => {
+                  const next = Number(e.target.value)
+                  setVolume(next)
+                  if (next > 0) setMuted(false)
+                }}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(volume * 100)}
+                aria-label="Volume de la musique"
+              />
+            </label>
+            <button
+              type="button"
+              className="bg-music-btn bg-music-info"
+              onClick={() => setCreditsOpen(true)}
+              aria-label="Voir les crédits de la musique"
+              title={`Crédits — ${track.title}`}
+            >
+              i
+            </button>
+          </div>
+        </div>
+      ) : null}
       <button
         type="button"
-        className="bg-music-btn bg-music-skip"
-        onClick={() => skipTrack(-1)}
-        aria-label="Piste précédente"
-        title="Piste précédente"
+        className={playing ? 'bg-music-bubble is-playing' : 'bg-music-bubble'}
+        onClick={() => setPanelOpen((v) => !v)}
+        aria-expanded={panelOpen}
+        aria-label={panelOpen ? 'Fermer le lecteur de musique' : 'Ouvrir le lecteur de musique'}
+        title="Musique de fond"
       >
-        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-          <path d="M7 6v12M17 6l-8 6 8 6z" fill="currentColor" />
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path
+            d="M9 18.5a2.5 2.5 0 1 1-2.2-2.48V7.2l10-2.2v9.52A2.5 2.5 0 1 1 14.6 12V8.1L9 9.3v9.2z"
+            fill="currentColor"
+          />
         </svg>
-      </button>
-      <button
-        type="button"
-        className="bg-music-btn"
-        onClick={togglePlay}
-        aria-pressed={playing}
-        aria-label={playing ? 'Mettre la musique en pause' : 'Lancer la musique'}
-        title={`${playing ? 'Pause' : 'Lecture'} — ${track.title}`}
-      >
-        {playing ? (
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-            <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-            <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
-          </svg>
-        )}
-        <span className="bg-music-label">{playing ? 'Pause' : 'Musique'}</span>
-      </button>
-      <button
-        type="button"
-        className={muted ? 'bg-music-btn is-muted' : 'bg-music-btn'}
-        onClick={() => setMuted((v) => !v)}
-        aria-pressed={muted}
-        aria-label={muted ? 'Remettre le son' : 'Couper le son'}
-        title={muted ? 'Remettre le son' : 'Couper le son'}
-      >
-        {muted ? (
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-            <path
-              d="M4 10v4h3l4 3V7L7 10H4zm12.5 2 2.5 2.5m0-5L16.5 12"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-            <path
-              d="M4 10v4h3l4 3V7L7 10H4zm11.2 1.2a3 3 0 0 1 0 3.6M17.5 8a6 6 0 0 1 0 8"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>
-        )}
-      </button>
-      <button
-        type="button"
-        className="bg-music-btn bg-music-skip"
-        onClick={() => skipTrack(1)}
-        aria-label="Piste suivante"
-        title="Piste suivante"
-      >
-        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-          <path d="M17 6v12M7 6l8 6-8 6z" fill="currentColor" />
-        </svg>
-      </button>
-      <label className="bg-music-volume">
-        <span className="sr-only">Volume</span>
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.01"
-          value={volume}
-          onChange={(e) => {
-            const next = Number(e.target.value)
-            setVolume(next)
-            if (next > 0) setMuted(false)
-          }}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(volume * 100)}
-          aria-label="Volume de la musique"
-        />
-      </label>
-      <p className="bg-music-now" title={`${track.title} — ${track.artist}`}>
-        {track.title}
-      </p>
-      <button
-        type="button"
-        className="bg-music-btn bg-music-info"
-        onClick={() => setCreditsOpen(true)}
-        aria-label="Voir les crédits de la musique"
-        title={`Crédits — ${track.title}`}
-      >
-        i
       </button>
       {creditsOpen ? (
         <div

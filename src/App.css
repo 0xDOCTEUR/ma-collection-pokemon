@@ -4439,7 +4439,7 @@ textarea:focus {
 .scroll-top-btn {
   position: fixed;
   right: 1.25rem;
-  bottom: 1.25rem;
+  bottom: 4.6rem;
   z-index: 45;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
@@ -10905,7 +10905,7 @@ main select,
   text-shadow: none;
 }
 
-/* Lecteur de fond : dans le menu, juste au-dessus de Synchroniser. */
+/* Lecteur de fond : bulle ronde en bas à droite, hors du menu. */
 .nav-foot {
   display: flex;
   align-items: center;
@@ -10913,12 +10913,59 @@ main select,
 }
 
 .bg-music {
+  position: fixed;
+  right: 1.15rem;
+  bottom: 1.15rem;
+  z-index: 85;
   display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.45rem;
+}
+
+.bg-music-bubble {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--text);
+  display: inline-flex;
   align-items: center;
-  gap: 0.08rem;
-  min-width: 0;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+.bg-music-bubble.is-playing {
+  color: var(--gold);
+  border-color: rgba(240, 194, 75, 0.45);
+}
+
+.bg-music-panel {
+  min-width: 13.5rem;
+  padding: 0.55rem 0.65rem 0.6rem;
+  border-radius: 14px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+.bg-music-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.bg-music-now {
+  margin: 0 0 0.4rem;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
 }
 
 .bg-music audio {
@@ -10931,9 +10978,9 @@ main select,
   justify-content: center;
   gap: 0.2rem;
   flex: 0 0 auto;
-  min-width: 1.55rem;
-  width: 1.55rem;
-  height: 1.55rem;
+  min-width: 1.9rem;
+  width: 1.9rem;
+  height: 1.9rem;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -10952,17 +10999,16 @@ main select,
   color: var(--gold);
 }
 
-.bg-music-label,
-.bg-music-now {
+.bg-music-label {
   display: none;
 }
 
 .bg-music-volume {
   display: flex;
   align-items: center;
-  flex: 1 1 2.1rem;
-  min-width: 2rem;
-  max-width: 4.2rem;
+  flex: 1 1 4.5rem;
+  min-width: 4.2rem;
+  max-width: 7rem;
 }
 
 .bg-music-volume input[type='range'] {
@@ -10972,10 +11018,6 @@ main select,
   padding: 0;
   accent-color: var(--gold);
   cursor: pointer;
-}
-
-.bg-music-now {
-  margin: 0;
 }
 
 .bg-music-info {
@@ -11069,36 +11111,6 @@ main select,
     margin-top: 0.35rem;
   }
 
-  .bg-music {
-    padding: 0.22rem 0.28rem;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.03);
-  }
-
-  .site-top.is-collapsed .bg-music {
-    padding: 0.18rem 0.04rem;
-    gap: 0;
-    overflow-x: auto;
-  }
-
-  .site-top.is-collapsed .bg-music-btn {
-    min-width: 1.35rem;
-    width: 1.35rem;
-    height: 1.35rem;
-  }
-
-  .site-top.is-collapsed .bg-music-info {
-    min-width: 1.15rem;
-    width: 1.15rem;
-    height: 1.15rem;
-  }
-
-  .site-top.is-collapsed .bg-music-volume {
-    flex: 1 1 1.1rem;
-    min-width: 1.1rem;
-    max-width: none;
-  }
 }
 
 @media (max-width: 899.98px) {
@@ -11108,14 +11120,8 @@ main select,
   }
 
   .bg-music {
-    max-width: 100%;
-  }
-
-  .bg-music-volume {
-    flex: 1 1 2.4rem;
-    min-width: 2.2rem;
-    max-width: 3.6rem;
-    width: auto;
+    right: 0.85rem;
+    bottom: calc(5.6rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -11254,6 +11260,11 @@ main select,
   padding: 0 1.1rem;
   border-radius: 12px;
   font-size: var(--fs-body);
+}
+
+.series-toolbar > .series-all-btn.is-on {
+  border-color: rgba(240, 194, 75, 0.55);
+  color: var(--gold);
 }
 
 /* Boutons de période des graphiques (7 j, 30 j, 1 an, 5 ans) : un sélecteur segmenté,
@@ -12494,17 +12505,26 @@ input.site-search-input {
   margin-top: 0.2rem;
 }
 
-/* Lecteur de musique : même tuile que le reste du site (fond, bordure, arrondi). */
+/* Lecteur de musique : bulle flottante, même fond et bordure que les tuiles. */
 .bg-music {
+  position: fixed !important;
+  right: 1.15rem;
+  bottom: 1.15rem;
+  z-index: 85;
   display: flex !important;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.45rem 0.6rem !important;
-  border-radius: 14px !important;
-  border: 1px solid var(--chip-border) !important;
-  background: var(--chip-bg) !important;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.45rem;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
   box-shadow: none !important;
-  backdrop-filter: none !important;
+  overflow: visible !important;
+}
+
+.bg-music .bg-music-bubble {
+  background: var(--chip-bg) !important;
+  border: 1px solid var(--chip-border) !important;
 }
 
 .bg-music .bg-music-btn {
@@ -12526,45 +12546,20 @@ input.site-search-input {
   color: var(--chip-text) !important;
 }
 
-.bg-music .bg-music-volume {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .bg-music .bg-music-volume input[type='range'] {
   width: 100%;
   accent-color: var(--gold);
 }
 
-.bg-music .bg-music-info {
-  border: 1px solid var(--chip-border) !important;
-  width: 1.6rem;
-  height: 1.6rem;
-  font-size: 0.75rem;
-}
+@media (max-width: 899.98px) {
+  .bg-music {
+    right: 0.85rem;
+    bottom: calc(5.6rem + env(safe-area-inset-bottom));
+  }
 
-.bg-music .bg-music-volume {
-  display: flex;
-  align-items: center;
-  flex: 1 1 3.5rem;
-  min-width: 3.5rem;
-}
-
-.bg-music {
-  gap: 0.1rem;
-  overflow: hidden;
-}
-
-.bg-music .bg-music-btn {
-  flex: 0 0 auto;
-  width: 1.65rem;
-  height: 1.65rem;
-}
-
-.bg-music .bg-music-volume {
-  flex: 1 1 2.5rem;
-  min-width: 2.5rem;
-  margin: 0 0.25rem;
+  .scroll-top-btn {
+    bottom: calc(9.1rem + env(safe-area-inset-bottom));
+  }
 }
 
 /* Séries : une bande horizontale par bloc, de la plus récente à la plus ancienne. */
@@ -13356,8 +13351,16 @@ input.site-search-input {
 }
 
 /* Petites tuiles : actions compactes, icônes seules, rien ne déborde. */
+.grid.grid-compact .tile-actions.is-v2 {
+  gap: 0.3rem;
+}
+
+.grid.grid-compact .tile-actions.is-v2 .tile-own-row,
+.grid.grid-compact .tile-actions.is-v2 .tile-extra-row,
 .grid.grid-compact .tile-own-row,
 .grid.grid-compact .tile-extra-row {
+  justify-content: center;
+  flex-wrap: nowrap;
   gap: 0.25rem;
 }
 
@@ -13468,38 +13471,3 @@ input.site-search-input {
   height: auto;
 }
 
-/* Menu replié : le lecteur tient dans la colonne étroite, tous les boutons restent visibles. */
-@media (min-width: 900px) {
-  .site-top.is-collapsed .bg-music {
-    display: flex !important;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.18rem;
-    width: 100%;
-    min-width: 0;
-    padding: 0.32rem 0.12rem !important;
-    overflow: visible;
-  }
-
-  .site-top.is-collapsed .bg-music .bg-music-btn,
-  .site-top.is-collapsed .bg-music .bg-music-info {
-    width: 1.75rem;
-    height: 1.75rem;
-    min-width: 1.75rem;
-  }
-
-  .site-top.is-collapsed .bg-music-volume {
-    display: flex;
-    width: 100%;
-    min-width: 0 !important;
-    max-width: none;
-    margin: 0.1rem 0;
-    flex: none;
-  }
-
-  .site-top.is-collapsed .bg-music-volume input[type='range'] {
-    width: 100%;
-  }
-}

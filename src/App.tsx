@@ -19,6 +19,7 @@ import { PokedocLogo } from './components/PokedocLogo'
 import { NavIcon } from './components/NavIcon'
 import { CloudSync } from './components/CloudSync'
 import { BackgroundMusic } from './components/BackgroundMusic'
+import { isSpecialProductSet, SPECIAL_PRODUCT_SET_IDS } from './utils/specialProducts'
 import { LangProvider } from './components/LangPref'
 import { NavLinksProvider, type NavLinksApi } from './components/NavLinks'
 import { CardScan } from './components/CardScan'
@@ -229,6 +230,7 @@ export default function App() {
   const [rarity, setRarity] = useState('all')
   const [sort, setSort] = useState<SortKey>('number')
   const [density, setDensity] = useState<CollectionDensity>(() => readDensity())
+  const [showSpecialProducts, setShowSpecialProducts] = useState(false)
   const [openTool, setOpenTool] = useState<'quick' | 'export' | null>(null)
   const [showScrollTop, setShowScrollTop] = useState(false)
   const [detailCard, setDetailCard] = useState<PokemonCard | null>(null)
@@ -433,6 +435,10 @@ export default function App() {
     () => getHuntSearchIndex(searchIndexHunt, HUNT_TO_COLLECTION_SET),
     [searchIndexHunt],
   )
+  const visibleHuntSearchIndex = useMemo(() => {
+    if (showSpecialProducts) return huntSearchIndex
+    return huntSearchIndex.filter((entry) => !SPECIAL_PRODUCT_SET_IDS.has(entry.huntSetId))
+  }, [huntSearchIndex, showSpecialProducts])
 
   const activeSet =
     isCollectionTab && selectedSetId !== 'all'
@@ -513,19 +519,19 @@ export default function App() {
   const globalSearch = useMemo(() => {
     const none = { ids: [] as string[], query: deferredQuery, corrected: null as string | null }
     if (!isAllSets || deferredQuery.trim().length < 2) return none
-    const ids = findHuntSetIds(huntSearchIndex, deferredQuery, 40)
+    const ids = findHuntSetIds(visibleHuntSearchIndex, deferredQuery, 40)
     if (ids.length > 0) return { ids, query: deferredQuery, corrected: null }
     // « 199/165 » : on trouve les séries par le numéro, le total sert ensuite à filtrer.
     const numberOnly = deferredQuery.replace(/(\d+)\s*\/\s*\d+/, '$1')
     if (numberOnly !== deferredQuery) {
-      const byNumber = findHuntSetIds(huntSearchIndex, numberOnly, 40)
+      const byNumber = findHuntSetIds(visibleHuntSearchIndex, numberOnly, 40)
       if (byNumber.length) return { ids: byNumber, query: deferredQuery, corrected: null }
     }
     const corrected = correctSearchQuery(deferredQuery)
     if (!corrected) return none
-    const fixedIds = findHuntSetIds(huntSearchIndex, corrected, 40)
+    const fixedIds = findHuntSetIds(visibleHuntSearchIndex, corrected, 40)
     return fixedIds.length ? { ids: fixedIds, query: corrected, corrected } : none
-  }, [isAllSets, huntSearchIndex, deferredQuery])
+  }, [isAllSets, visibleHuntSearchIndex, deferredQuery])
   const globalSearchSetIds = globalSearch.ids
 
   const tcgdexFrBySetRef = useRef(tcgdexFrBySet)
@@ -873,6 +879,7 @@ export default function App() {
       const rows: EnrichedCard[] = []
       for (const set of trackedSets) {
         if (!setRank.has(set.id)) continue
+        if (!showSpecialProducts && isSpecialProductSet(set)) continue
         for (const card of allCardsBySet[set.id] ?? []) {
           if (
             !matchesSearchText(
@@ -926,6 +933,7 @@ export default function App() {
     getCount,
     activeSet,
     cards,
+    showSpecialProducts,
   ])
 
   const stats = useMemo(() => {
@@ -1362,7 +1370,6 @@ export default function App() {
                 </button>
               </nav>
               <div className="nav-foot">
-                <BackgroundMusic />
                 <CloudSync />
               </div>
               <button
@@ -1429,7 +1436,9 @@ export default function App() {
                     setTab('collection')
                     window.scrollTo({ top: 0 })
                   }}
-                  huntSearchIndex={huntSearchIndex}
+                  huntSearchIndex={visibleHuntSearchIndex}
+                  showSpecialProducts={showSpecialProducts}
+                  onShowSpecialProducts={setShowSpecialProducts}
                   onSearchPokemon={(name) => {
                     searchPokemonEverywhere(name)
                     window.scrollTo({ top: 0 })
@@ -1800,6 +1809,17 @@ export default function App() {
                         </select>
                       </label>
 
+                      {isAllSets ? (
+                        <button
+                          type="button"
+                          className={showSpecialProducts ? 'status-pill active' : 'status-pill'}
+                          aria-pressed={showSpecialProducts}
+                          onClick={() => setShowSpecialProducts((v) => !v)}
+                        >
+                          <span>Afficher les produits spéciaux</span>
+                        </button>
+                      ) : null}
+
                       <div
                         className="density-toggle bubbles-seg"
                         role="group"
@@ -2160,6 +2180,7 @@ export default function App() {
             <footer className="footer">
               <PokedocLogo compact onClick={goHome} />
             </footer>
+            <BackgroundMusic />
           </div>
         </SearchSlotContext.Provider>
       </NavLinksProvider>
