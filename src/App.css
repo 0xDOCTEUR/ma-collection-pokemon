@@ -13351,3 +13351,64 @@ input.site-search-input {
 .tile-meta .rarity-icon.is-empty {
   display: none;
 }
+
+/* Petites tuiles : actions compactes, icônes seules, rien ne déborde. */
+.grid.grid-compact .tile-own-row,
+.grid.grid-compact .tile-extra-row {
+  gap: 0.25rem;
+}
+
+.grid.grid-compact .tile-own {
+  height: 1.9rem;
+  padding: 0 0.35rem;
+  font-size: 0.7rem;
+}
+
+.grid.grid-compact .tile-own:not(.is-stepper) span {
+  display: none;
+}
+
+.grid.grid-compact .tile-own:not(.is-stepper)[title*='reverse']::after {
+  content: 'R';
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.grid.grid-compact .tile-own.is-stepper button {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.9rem;
+}
+
+.grid.grid-compact .tile-own-count {
+  font-size: 0.72rem;
+}
+
+.grid.grid-compact .tile-own-count small {
+  display: none;
+}
+
+.grid.grid-compact .tile-grade-pill {
+  height: 1.9rem;
+  padding: 0 0.5rem;
+  font-size: 0.68rem;
+}
+
+.grid.grid-compact .tile-grade-pill:not(.is-graded) span {
+  display: none;
+}
+
+.grid.grid-compact .tile-extra-row .add-list-trigger {
+  width: 1.9rem !important;
+  height: 1.9rem !important;
+}
+
+.grid.grid-compact .tile-own:not(.is-stepper) {
+  flex: 0 0 2.6rem;
+}
+
+.grid.grid-compact .tile-own.is-stepper {
+  flex: 1 1 auto;
+  min-width: 4.6rem;
+  padding: 0 0.15rem;
+}
