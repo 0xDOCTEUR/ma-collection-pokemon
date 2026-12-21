@@ -14060,3 +14060,26 @@ input.site-search-input:focus {
     mask-image: linear-gradient(90deg, #000 85%, transparent);
   }
 }
+
+/* Filtres d'une série : une seule police pour tous (même taille, même graisse). */
+.status-pills button,
+.rarity-select-btn,
+.controls-row select,
+.controls-row .density-toggle button,
+.series-more > summary,
+.filter-tag,
+.filter-clear-link {
+  font-family: inherit !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+
+.controls-row select,
+.rarity-select-btn {
+  height: 2.6rem !important;
+}
+
+.controls-row .density-toggle button.is-on {
+  font-weight: 700 !important;
+}
