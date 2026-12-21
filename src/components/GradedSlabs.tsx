@@ -232,7 +232,6 @@ function MockupPreview({
   const [previewCompany, setPreviewCompany] = useState('PSA')
   const [previewGrade, setPreviewGrade] = useState('10')
   const picks = useMemo(() => pickPreviewCards(sets, cardsBySet), [sets, cardsBySet])
-  const template = slabTemplate(previewCompany)
 
   if (picks.length === 0) {
     return (
