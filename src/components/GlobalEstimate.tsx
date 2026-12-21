@@ -1,4 +1,5 @@
 import { TopSearch } from './TopSearch'
+import { ScrollRow } from './ScrollRow'
 import {
   useEffect,
   useMemo,
@@ -703,7 +704,7 @@ export function GlobalEstimate({
               {PRICE_RANGE_OPTIONS.find((o) => o.days === range)?.label ?? `${range} j`}
             </span>
           </h3>
-          <ul>
+          <ScrollRow as="ul">
             <li>
               <button
                 type="button"
@@ -752,7 +753,7 @@ export function GlobalEstimate({
                 ) : null}
               </li>
             ))}
-          </ul>
+          </ScrollRow>
         </aside>
 
         <div className="estimate-cards">

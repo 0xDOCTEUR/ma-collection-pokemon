@@ -2,6 +2,16 @@ import { useMemo, type CSSProperties } from 'react'
 import { GRADING_COMPANIES, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
 import { slabTemplate, type SlabRect } from '../utils/slabTemplates'
 import type { PokemonCard } from '../types'
+import { ScrollRow } from './ScrollRow'
+import type { ReactNode } from 'react'
+
+function GradedRowWrap({ strip, children }: { strip: boolean; children: ReactNode }) {
+  return strip ? (
+    <ScrollRow className="graded-strip-row">{children}</ScrollRow>
+  ) : (
+    <div className="graded-slabs-grid">{children}</div>
+  )
+}
 
 interface SetOption {
   id: string
@@ -214,7 +224,7 @@ export function GradedSlabs({ sets, cardsBySet, onOpenCard, strip = false }: Pro
           </p>
         </header>
       )}
-      <div className={strip ? 'graded-strip-row' : 'graded-slabs-grid'}>
+      <GradedRowWrap strip={strip}>
         {rows.map((row) => {
           const name = row.card?.name ?? row.cardId
           const image = cardImage(row.card)
@@ -252,7 +262,7 @@ export function GradedSlabs({ sets, cardsBySet, onOpenCard, strip = false }: Pro
             </button>
           )
         })}
-      </div>
+      </GradedRowWrap>
     </section>
   )
 }

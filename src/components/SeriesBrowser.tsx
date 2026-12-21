@@ -12,6 +12,8 @@ import { pokemonSearchName } from './NavLinks'
 import { buildPokemonSuggestionsFromIndex, type HuntSearchEntry } from '../utils/huntSearchIndex'
 import { frenchCardName } from '../utils/generations'
 import RELEASE_DATES from '../data/setReleaseDates.json'
+import SET_CODES from '../data/setCodes.json'
+import { ScrollRow } from './ScrollRow'
 
 /**
  * Page « Séries » : toutes les extensions en grille, avec leur logo, rangées par bloc
@@ -44,6 +46,12 @@ function formatSeriesEuro(value: number): string {
 }
 
 const releaseDates = RELEASE_DATES as Record<string, string>
+const setCodes = SET_CODES as Record<string, string>
+
+/** Code français de la série (EV03, EB05, ME01…), quand il existe. */
+function codeOf(set: CollectionSetInfo): string | undefined {
+  return (set.huntSetId && setCodes[set.huntSetId]) || setCodes[set.id] || undefined
+}
 
 /** Date de sortie (AAAA ou AAAA-MM-JJ) d'une série, quand on la connaît. */
 function releaseOf(set: CollectionSetInfo): string | undefined {
@@ -269,7 +277,7 @@ export function SeriesBrowser({
               <span className="series-bloc-years">{yearSpan(g.items)}</span>
             ) : null}
           </h3>
-          <div className="series-grid is-row">
+          <ScrollRow className="series-grid is-row">
             {g.items.map((set) => {
               const owned = ownedCountBySet[set.id] ?? 0
               return (
@@ -309,8 +317,11 @@ export function SeriesBrowser({
                     <span className="series-logo-text">{set.name}</span>
                   </span>
                   <span className="series-name">{set.name}</span>
-                  {releaseYear(set) ? (
-                    <span className="series-year">{releaseYear(set)}</span>
+                  {releaseYear(set) || codeOf(set) ? (
+                    <span className="series-year">
+                      {codeOf(set) ? <b className="series-code">{codeOf(set)}</b> : null}
+                      {releaseYear(set) ?? ''}
+                    </span>
                   ) : null}
                   <span
                     className={set.frEquivalent ? 'series-equiv' : 'series-equiv is-empty'}
@@ -384,7 +395,7 @@ export function SeriesBrowser({
                 </button>
               )
             })}
-          </div>
+          </ScrollRow>
         </section>
       ))}
     </section>
