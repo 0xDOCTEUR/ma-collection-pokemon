@@ -73,6 +73,31 @@ export function CustomLists({
     return map
   }, [sets])
 
+  // Cartes décochées : gardées dans la liste, mais hors du total à acheter et de l'export.
+  const [excludedByList, setExcludedByList] = useState<Record<string, string[]>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('bubbledex-list-excluded-v1') ?? '{}')
+    } catch {
+      return {}
+    }
+  })
+  const excluded = useMemo(
+    () => new Set(active ? (excludedByList[active.id] ?? []) : []),
+    [active, excludedByList],
+  )
+  const saveExcluded = (listId: string, keys: string[]) => {
+    setExcludedByList((prev) => {
+      const next = { ...prev, [listId]: keys }
+      try {
+        localStorage.setItem('bubbledex-list-excluded-v1', JSON.stringify(next))
+      } catch {
+        /* stockage indisponible */
+      }
+      return next
+    })
+  }
+  const entryKey = (e: ListEntry) => `${e.card.setId}|${e.card.id}|${e.variant}`
+
   const selectedEntries = useMemo(() => {
     if (!active) return [] as ListEntry[]
     const entries: ListEntry[] = []
@@ -99,10 +124,36 @@ export function CustomLists({
   }, [active, cardsBySet, getStatus, setNameById])
 
   const searchEntries = useMemo(
-    () => selectedEntries.filter((entry) => entry.status !== 'owned'),
-    [selectedEntries],
+    () =>
+      selectedEntries.filter(
+        (entry) =>
+          entry.status !== 'owned' &&
+          !excluded.has(`${entry.card.setId}|${entry.card.id}|${entry.variant}`),
+      ),
+    [selectedEntries, excluded],
   )
-  const alreadyOwnedCount = selectedEntries.length - searchEntries.length
+  const toggleEntry = (e: ListEntry) => {
+    if (!active) return
+    const k = entryKey(e)
+    const next = new Set(excluded)
+    if (next.has(k)) next.delete(k)
+    else next.add(k)
+    saveExcluded(active.id, [...next])
+  }
+  const setVariantIncluded = (variant: 'normal' | 'reverse', include: boolean) => {
+    if (!active) return
+    const next = new Set(excluded)
+    for (const e of selectedEntries) {
+      if (e.variant !== variant) continue
+      if (include) next.delete(entryKey(e))
+      else next.add(entryKey(e))
+    }
+    saveExcluded(active.id, [...next])
+  }
+  const variantAllIncluded = (variant: 'normal' | 'reverse') =>
+    selectedEntries.some((e) => e.variant === variant) &&
+    selectedEntries.filter((e) => e.variant === variant).every((e) => !excluded.has(entryKey(e)))
+  const alreadyOwnedCount = selectedEntries.filter((e) => e.status === 'owned').length
 
   const selectedValue = useMemo(
     () => selectedEntries.reduce((sum, e) => sum + tcgEuroValue(e.card, e.variant), 0),
@@ -125,8 +176,9 @@ export function CustomLists({
       total += v
       if (e.status === 'owned') owned += v
     }
-    return { total, owned, toBuy: total - owned }
-  }, [selectedEntries])
+    const toBuy = searchEntries.reduce((sum, e) => sum + euroValue(e.card, e.variant), 0)
+    return { total, owned, toBuy }
+  }, [selectedEntries, searchEntries])
 
   const money = (n: number) =>
     new Intl.NumberFormat('fr-FR', {
@@ -330,6 +382,33 @@ export function CustomLists({
               </div>
             </header>
 
+            {selectedEntries.length > 0 ? (
+              <div className="lists-include-bar">
+                <span className="muted">À acheter :</span>
+                {(['normal', 'reverse'] as const)
+                  .filter((v) => selectedEntries.some((e) => e.variant === v))
+                  .map((v) => {
+                    const on = variantAllIncluded(v)
+                    return (
+                      <button
+                        key={v}
+                        type="button"
+                        className={on ? 'lists-include-chip is-on' : 'lists-include-chip'}
+                        aria-pressed={on}
+                        onClick={() => setVariantIncluded(v, !on)}
+                      >
+                        {on ? '✓ ' : ''}
+                        {v === 'normal' ? 'Normales' : 'Reverse'}
+                      </button>
+                    )
+                  })}
+                <span className="muted">
+                  {searchEntries.length} carte{searchEntries.length > 1 ? 's' : ''} retenue
+                  {searchEntries.length > 1 ? 's' : ''}
+                </span>
+              </div>
+            ) : null}
+
             {selectedEntries.length === 0 ? (
               <p className="state-msg">
                 Liste vide. Va dans Collection, ouvre une carte, puis clique sur « + Liste ».
@@ -341,8 +420,25 @@ export function CustomLists({
                   return (
                     <li
                       key={`${parsedSetId}|${entry.card.id}|${entry.variant}`}
-                      className="lists-cart-row"
+                      className={
+                        excluded.has(entryKey(entry))
+                          ? 'lists-cart-row is-excluded'
+                          : 'lists-cart-row'
+                      }
                     >
+                      <input
+                        type="checkbox"
+                        className="lists-cart-check"
+                        checked={!excluded.has(entryKey(entry)) && entry.status !== 'owned'}
+                        disabled={entry.status === 'owned'}
+                        onChange={() => toggleEntry(entry)}
+                        title={
+                          entry.status === 'owned'
+                            ? 'Déjà possédée : pas à acheter'
+                            : 'Inclure dans les cartes à acheter et l’export'
+                        }
+                        aria-label={`Inclure ${entry.card.name} dans les cartes à acheter`}
+                      />
                       <button
                         type="button"
                         className="lists-cart-thumb"

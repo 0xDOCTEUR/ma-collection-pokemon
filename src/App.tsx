@@ -231,7 +231,7 @@ export default function App() {
   const [filter, setFilter] = useState<FilterStatus>('all')
   const [rarity, setRarity] = useState('all')
   const [cardKind, setCardKind] = useState<string>('all')
-  const [sort, setSort] = useState<SortKey>('number')
+  const [sort, setSort] = useState<SortKey>('price-desc')
   const [density, setDensity] = useState<CollectionDensity>(() => readDensity())
   const [showSpecialProducts, setShowSpecialProducts] = useState(false)
   const [openTool, setOpenTool] = useState<'quick' | 'export' | null>(null)
@@ -1056,7 +1056,7 @@ export default function App() {
     setFilter('all')
     setRarity('all')
     setCardKind('all')
-    setSort('number')
+    setSort('price-desc')
     setOpenTool(null)
     try {
       localStorage.setItem(LAST_TAB_KEY, tab)
@@ -1129,14 +1129,14 @@ export default function App() {
     filter !== 'all' ||
     rarity !== 'all' ||
     cardKind !== 'all' ||
-    sort !== 'number'
+    sort !== 'price-desc'
 
   function clearCollectionFilters() {
     setQuery('')
     setFilter('all')
     setRarity('all')
     setCardKind('all')
-    setSort('number')
+    setSort('price-desc')
   }
 
   const collectionSetIndex = useMemo(() => {
@@ -1841,8 +1841,8 @@ export default function App() {
                         <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
                           <option value="number">Numéro</option>
                           <option value="name">Nom</option>
-                          <option value="price-desc">Côte décroissante</option>
-                          <option value="price-asc">Côte croissante</option>
+                          <option value="price-desc">Cote décroissante</option>
+                          <option value="price-asc">Cote croissante</option>
                           <option value="pop-asc">PSA 10 : les plus dures à obtenir</option>
                           <option value="pop-desc">PSA 10 : plus courantes d’abord</option>
                         </select>
@@ -1929,11 +1929,11 @@ export default function App() {
                             <span aria-hidden="true">×</span>
                           </button>
                         )}
-                        {sort !== 'number' && (
+                        {sort !== 'price-desc' && (
                           <button
                             type="button"
                             className="filter-tag"
-                            onClick={() => setSort('number')}
+                            onClick={() => setSort('price-desc')}
                           >
                             <span>Tri modifié</span>
                             <span aria-hidden="true">×</span>
