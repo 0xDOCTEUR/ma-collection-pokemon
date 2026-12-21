@@ -13459,3 +13459,39 @@ input.site-search-input {
   width: 100%;
   height: auto;
 }
+
+/* Menu replié : le lecteur tient dans la colonne étroite, tous les boutons restent visibles. */
+@media (min-width: 900px) {
+  .site-top.is-collapsed .bg-music {
+    display: flex !important;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.18rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.32rem 0.12rem !important;
+    overflow: visible;
+  }
+
+  .site-top.is-collapsed .bg-music .bg-music-btn,
+  .site-top.is-collapsed .bg-music .bg-music-info {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-width: 1.75rem;
+  }
+
+  .site-top.is-collapsed .bg-music-volume {
+    display: flex;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    margin: 0.1rem 0;
+    flex: none;
+  }
+
+  .site-top.is-collapsed .bg-music-volume input[type='range'] {
+    width: 100%;
+  }
+}
