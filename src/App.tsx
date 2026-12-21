@@ -141,11 +141,12 @@ function readInitialTab(): AppTab {
       savedTab === 'listes' ||
       savedTab === 'bulles' ||
       savedTab === 'pepites' ||
-      savedTab === 'pregrade' ||
-      savedTab === 'gradees'
+      savedTab === 'pregrade'
     ) {
       return savedTab
     }
+    // Les cartes gradées vivent désormais dans Collection, sous le classeur.
+    if (savedTab === 'gradees') return 'estimation'
     const legacy = localStorage.getItem(LAST_SET_KEY)
     if (legacy === 'scan' || legacy === 'estimation' || legacy === 'listes') return legacy
   } catch {
@@ -1327,15 +1328,6 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  className={tab === 'gradees' ? 'tab active tab-gradees' : 'tab tab-gradees'}
-                  onClick={() => setTab('gradees')}
-                  title="Mes cartes gradées"
-                >
-                  <NavIcon name="graded" />
-                  <span className="tab-label">Mes cartes gradées</span>
-                </button>
-                <button
-                  type="button"
                   className={
                     tab === 'pepites' || tab === 'bulles'
                       ? 'tab active tab-pepites'
@@ -1554,6 +1546,19 @@ export default function App() {
                         setDetailGrade(opts?.grade ? (opts.variant ?? 'normal') : null)
                         setDetailCard({ ...card, setId })
                       }}
+                      afterBinder={
+                        <GradedSlabs
+                          strip
+                          sets={trackedSets}
+                          cardsBySet={allCardsBySet}
+                          onOpenCard={(setId, card) => {
+                            setCatalogCard(null)
+                            setCatalogGrade(null)
+                            setDetailGrade(null)
+                            setDetailCard({ ...card, setId })
+                          }}
+                        />
+                      }
                     />
                   )}
                 </>
@@ -1897,73 +1902,85 @@ export default function App() {
                                 : 'grid'
                           }
                         >
-                          {visible.map(({ card, setId, setName, normalStatus, reverseStatus, normalCount, reverseCount }) => (
-                            <PokemonCardTile
-                              key={`${setId}:${card.id}`}
-                              card={card}
-                              normalStatus={normalStatus}
-                              reverseStatus={reverseStatus}
-                              normalCount={normalCount}
-                              reverseCount={reverseCount}
-                              setLabel={isAllSets ? setName : null}
-                              onOpenSet={
-                                isAllSets
-                                  ? () => {
-                                      setSelectedSetId(setId)
-                                      setQuery('')
-                                      window.scrollTo({ top: 0, behavior: 'smooth' })
-                                    }
-                                  : undefined
-                              }
-                              onSetStatus={(variant, status) =>
-                                setStatus(setId, card.id, status, variant)
-                              }
-                              onAdjustCount={(variant, delta) =>
-                                adjustCount(setId, card.id, delta, variant)
-                              }
-                              graded={Boolean(
-                                gradedMap[gradedKey(setId, card.id, 'normal')] ||
+                          {visible.map(
+                            ({
+                              card,
+                              setId,
+                              setName,
+                              normalStatus,
+                              reverseStatus,
+                              normalCount,
+                              reverseCount,
+                            }) => (
+                              <PokemonCardTile
+                                key={`${setId}:${card.id}`}
+                                card={card}
+                                normalStatus={normalStatus}
+                                reverseStatus={reverseStatus}
+                                normalCount={normalCount}
+                                reverseCount={reverseCount}
+                                setLabel={isAllSets ? setName : null}
+                                onOpenSet={
+                                  isAllSets
+                                    ? () => {
+                                        setSelectedSetId(setId)
+                                        setQuery('')
+                                        window.scrollTo({ top: 0, behavior: 'smooth' })
+                                      }
+                                    : undefined
+                                }
+                                onSetStatus={(variant, status) =>
+                                  setStatus(setId, card.id, status, variant)
+                                }
+                                onAdjustCount={(variant, delta) =>
+                                  adjustCount(setId, card.id, delta, variant)
+                                }
+                                graded={Boolean(
+                                  gradedMap[gradedKey(setId, card.id, 'normal')] ||
                                   (card.hasReverse &&
                                     gradedMap[gradedKey(setId, card.id, 'reverse')]),
-                              )}
-                              onOpenDetail={() => {
-                                setScannedCondition(null)
-                                setDetailGrade(null)
-                                setDetailCard(card)
-                              }}
-                              onOpenGrade={() => {
-                                const normalGraded = Boolean(
-                                  gradedMap[gradedKey(setId, card.id, 'normal')],
-                                )
-                                const reverseGraded = Boolean(
-                                  card.hasReverse &&
+                                )}
+                                onOpenDetail={() => {
+                                  setScannedCondition(null)
+                                  setDetailGrade(null)
+                                  setDetailCard(card)
+                                }}
+                                onOpenGrade={() => {
+                                  const normalGraded = Boolean(
+                                    gradedMap[gradedKey(setId, card.id, 'normal')],
+                                  )
+                                  const reverseGraded = Boolean(
+                                    card.hasReverse &&
                                     gradedMap[gradedKey(setId, card.id, 'reverse')],
-                                )
-                                setScannedCondition(null)
-                                setDetailGrade(!normalGraded && reverseGraded ? 'reverse' : 'normal')
-                                setDetailCard(card)
-                              }}
-                              population={
-                                !isAllSets && setHasPopulation
-                                  ? (populationFile?.cards[card.id]?.printings ?? [])
-                                  : null
-                              }
-                              potential={
-                                !isAllSets ? (potentialByCardId.get(card.id) ?? null) : null
-                              }
-                              listActions={
-                                <AddToListMenu
-                                  compact
-                                  lists={customLists.lists}
-                                  setId={setId}
-                                  cardId={card.id}
-                                  createList={customLists.createList}
-                                  addCard={customLists.addCard}
-                                  removeCard={customLists.removeCard}
-                                />
-                              }
-                            />
-                          ))}
+                                  )
+                                  setScannedCondition(null)
+                                  setDetailGrade(
+                                    !normalGraded && reverseGraded ? 'reverse' : 'normal',
+                                  )
+                                  setDetailCard(card)
+                                }}
+                                population={
+                                  !isAllSets && setHasPopulation
+                                    ? (populationFile?.cards[card.id]?.printings ?? [])
+                                    : null
+                                }
+                                potential={
+                                  !isAllSets ? (potentialByCardId.get(card.id) ?? null) : null
+                                }
+                                listActions={
+                                  <AddToListMenu
+                                    compact
+                                    lists={customLists.lists}
+                                    setId={setId}
+                                    cardId={card.id}
+                                    createList={customLists.createList}
+                                    addCard={customLists.addCard}
+                                    removeCard={customLists.removeCard}
+                                  />
+                                }
+                              />
+                            ),
+                          )}
                         </div>
                       </>
                     )}

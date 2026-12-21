@@ -1,5 +1,12 @@
 import { TopSearch } from './TopSearch'
-import { useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type TouchEvent as ReactTouchEvent,
+} from 'react'
 import { useNarrow } from '../hooks/useNarrow'
 import { gradedKey, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
 import { GradeBadgeButton } from './PokemonCardTile'
@@ -98,6 +105,8 @@ interface SetOption {
 }
 
 interface Props {
+  /** Affiché sous le classeur (bande des cartes gradées). */
+  afterBinder?: ReactNode
   sets?: SetOption[]
   cardsBySet: Record<string, PokemonCard[]>
   getCount: (setId: string, id: string, variant: 'normal' | 'reverse') => number
@@ -165,6 +174,7 @@ export function GlobalEstimate({
   cardsBySet,
   getCount,
   onOpenCard,
+  afterBinder,
 }: Props) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortKey>('value-desc')
@@ -407,10 +417,7 @@ export function GlobalEstimate({
         <div className="binder-page-grid">
           {cells.map((slot, index) =>
             slot ? (
-              <div
-                key={`${slot.setId}-${slot.card.id}-${slot.variant}`}
-                className="binder-slot"
-              >
+              <div key={`${slot.setId}-${slot.card.id}-${slot.variant}`} className="binder-slot">
                 <button
                   type="button"
                   className="binder-slot-open"
@@ -438,9 +445,7 @@ export function GlobalEstimate({
                       {slot.card.name}
                       {slot.parts ? ` (${slot.parts.length} morceaux)` : ''}
                     </strong>
-                    <em>
-                      {formatPrice(slot.card, slot.variant)}
-                    </em>
+                    <em>{formatPrice(slot.card, slot.variant)}</em>
                   </span>
                 </button>
                 {slot.graded ? (
@@ -484,7 +489,11 @@ export function GlobalEstimate({
           <label className="binder-filter">
             <span className="sr-only">Rechercher</span>
             <TopSearch>
-              <SearchField value={query} onChange={setQuery} placeholder="Nom ou numéro d’une carte…" />
+              <SearchField
+                value={query}
+                onChange={setQuery}
+                placeholder="Nom ou numéro d’une carte…"
+              />
             </TopSearch>
           </label>
           <label className="binder-filter">
@@ -684,8 +693,8 @@ export function GlobalEstimate({
         </div>
       </header>
 
-      <div className="estimate-body">
-        <aside className="panel estimate-sets" aria-label="Mes séries">
+      <div className="estimate-body is-stacked">
+        <aside className="panel estimate-sets is-band" aria-label="Mes séries">
           <h3>
             Mes séries
             {/* Les petites courbes suivent la période choisie au-dessus du graphique. */}
@@ -702,7 +711,9 @@ export function GlobalEstimate({
                 onClick={() => pickSet('all')}
               >
                 <span className="estimate-set-name">Toutes les séries</span>
-                <span className="estimate-set-meta">{ownedTotal}</span>
+                <span className="estimate-set-meta">
+                  {ownedTotal} carte{ownedTotal > 1 ? 's' : ''}
+                </span>
                 <b>{money(ownedValue)}</b>
               </button>
             </li>
@@ -753,6 +764,7 @@ export function GlobalEstimate({
           ) : (
             binderSection
           )}
+          {afterBinder}
         </div>
       </div>
     </section>

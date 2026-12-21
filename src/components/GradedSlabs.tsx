@@ -1,10 +1,5 @@
 import { useMemo, type CSSProperties } from 'react'
-import {
-  GRADING_COMPANIES,
-  gradedLabel,
-  useGraded,
-  type GradedInfo,
-} from '../utils/graded'
+import { GRADING_COMPANIES, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
 import { slabTemplate, type SlabRect } from '../utils/slabTemplates'
 import type { PokemonCard } from '../types'
 
@@ -27,6 +22,8 @@ interface Props {
   sets: SetOption[]
   cardsBySet: Record<string, PokemonCard[]>
   onOpenCard: (setId: string, card: PokemonCard) => void
+  /** Bande horizontale sous le classeur (au lieu d'une page entière). */
+  strip?: boolean
 }
 
 function parseGradedKey(
@@ -105,12 +102,7 @@ function SlabCase({
   if (template.photoSrc && template.regions) {
     return (
       <span className="graded-slab-case is-photo is-vide">
-        <img
-          className="graded-slab-photo"
-          src={template.photoSrc}
-          alt=""
-          draggable={false}
-        />
+        <img className="graded-slab-photo" src={template.photoSrc} alt="" draggable={false} />
         <span className="graded-slab-photo-card" style={boxStyle(template.regions.card)}>
           {card}
         </span>
@@ -147,7 +139,7 @@ function SlabCase({
 }
 
 /** Vue des cartes déjà gradées : un boîtier par variante notée. */
-export function GradedSlabs({ sets, cardsBySet, onOpenCard }: Props) {
+export function GradedSlabs({ sets, cardsBySet, onOpenCard, strip = false }: Props) {
   const gradedMap = useGraded()
   const setNameById = useMemo(() => {
     const map = new Map<string, string>()
@@ -184,27 +176,45 @@ export function GradedSlabs({ sets, cardsBySet, onOpenCard }: Props) {
     return out
   }, [gradedMap, cardsBySet, setNameById])
 
+  if (strip && rows.length === 0) {
+    return (
+      <section className="panel graded-strip is-empty" aria-label="Mes cartes gradées">
+        <h3 className="graded-strip-title">Mes cartes gradées</h3>
+        <p className="muted">Ouvre une carte et indique sa note pour la voir ici.</p>
+      </section>
+    )
+  }
+
   if (rows.length === 0) {
     return (
       <section className="panel graded-slabs-empty">
         <h2>Mes cartes gradées</h2>
         <p>
-          Aucune carte gradée pour l’instant. Ouvre une fiche, clique sur le symbole de
-          gradation, puis indique la société et la note.
+          Aucune carte gradée pour l’instant. Ouvre une fiche, clique sur le symbole de gradation,
+          puis indique la société et la note.
         </p>
       </section>
     )
   }
 
   return (
-    <section className="graded-slabs-page">
-      <header className="panel graded-slabs-head">
-        <h2>Mes cartes gradées</h2>
-        <p className="muted">
-          {rows.length} boîtier{rows.length > 1 ? 's' : ''} · clique pour ouvrir la fiche
-        </p>
-      </header>
-      <div className="graded-slabs-grid">
+    <section
+      className={strip ? 'panel graded-strip' : 'graded-slabs-page'}
+      aria-label="Mes cartes gradées"
+    >
+      {strip ? (
+        <h3 className="graded-strip-title">
+          Mes cartes gradées <span className="graded-strip-count">{rows.length}</span>
+        </h3>
+      ) : (
+        <header className="panel graded-slabs-head">
+          <h2>Mes cartes gradées</h2>
+          <p className="muted">
+            {rows.length} boîtier{rows.length > 1 ? 's' : ''} · clique pour ouvrir la fiche
+          </p>
+        </header>
+      )}
+      <div className={strip ? 'graded-strip-row' : 'graded-slabs-grid'}>
         {rows.map((row) => {
           const name = row.card?.name ?? row.cardId
           const image = cardImage(row.card)
