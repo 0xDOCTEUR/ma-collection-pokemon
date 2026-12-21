@@ -14083,3 +14083,108 @@ input.site-search-input:focus {
 .controls-row .density-toggle button.is-on {
   font-weight: 700 !important;
 }
+
+/* Fiche : « Mon prix d'achat ». */
+.purchase-block {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+}
+
+.purchase-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.purchase-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.purchase-variant {
+  display: inline-flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.purchase-variant button {
+  padding: 0.3rem 0.7rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.purchase-variant button.is-on {
+  background: rgba(240, 194, 75, 0.16);
+  color: var(--gold);
+}
+
+.purchase-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.purchase-fields label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.purchase-fields input {
+  height: 2.4rem;
+  padding: 0 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--chip-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chip-text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.purchase-fields input:focus {
+  outline: none;
+  border-color: rgba(240, 194, 75, 0.55);
+}
+
+.purchase-result {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.purchase-result.is-up strong {
+  color: #3dd6c6;
+}
+
+.purchase-result.is-down strong {
+  color: #ff8a95;
+}
+
+/* Mes listes : la vignette ouvre la fiche de la carte. */
+.lists-cart-thumb {
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: zoom-in;
+  line-height: 0;
+  transition: transform 0.15s;
+}
+
+.lists-cart-thumb:hover {
+  transform: scale(1.06);
+}

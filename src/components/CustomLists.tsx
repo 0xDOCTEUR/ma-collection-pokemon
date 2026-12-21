@@ -35,6 +35,8 @@ interface Props {
   deleteList: (id: string) => void
   removeCard: (id: string, setId: string, cardId: string, variant: CardVariant) => void
   clearSelection: (id: string) => void
+  /** Ouvre la fiche de la carte (aperçu). */
+  onOpenCard?: (setId: string, card: PokemonCard) => void
 }
 
 export function CustomLists({
@@ -47,6 +49,7 @@ export function CustomLists({
   deleteList,
   removeCard,
   clearSelection,
+  onOpenCard,
 }: Props) {
   const [activeId, setActiveId] = useState<string | null>(lists[0]?.id ?? null)
   const [newName, setNewName] = useState('')
@@ -340,13 +343,21 @@ export function CustomLists({
                       key={`${parsedSetId}|${entry.card.id}|${entry.variant}`}
                       className="lists-cart-row"
                     >
-                      <img
-                        src={entry.card.imageSmall}
-                        alt=""
-                        width={48}
-                        height={67}
-                        loading="lazy"
-                      />
+                      <button
+                        type="button"
+                        className="lists-cart-thumb"
+                        onClick={() => onOpenCard?.(parsedSetId, entry.card)}
+                        title="Voir la fiche de la carte"
+                        aria-label={`Voir la fiche de ${entry.card.name}`}
+                      >
+                        <img
+                          src={entry.card.imageSmall}
+                          alt=""
+                          width={48}
+                          height={67}
+                          loading="lazy"
+                        />
+                      </button>
                       <div className="lists-cart-copy">
                         <strong>
                           {entry.card.number} —{' '}

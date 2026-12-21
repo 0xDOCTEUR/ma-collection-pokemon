@@ -1581,6 +1581,11 @@ export default function App() {
                         deleteList={customLists.deleteList}
                         removeCard={customLists.removeCard}
                         clearSelection={customLists.clearSelection}
+                        onOpenCard={(setId, card) => {
+                          setCatalogCard(null)
+                          setDetailGrade(null)
+                          setDetailCard({ ...card, setId })
+                        }}
                       />
                     )
                   ) : loading ? (

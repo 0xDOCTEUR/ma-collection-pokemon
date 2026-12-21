@@ -1,3 +1,4 @@
+import { PurchaseEditor } from './PurchaseEditor'
 import type { FrPriceLookup } from '../utils/frPrices'
 import type { PsaHuntData } from '../utils/psaHunt'
 import { LanguageCompare } from './LanguageCompare'
@@ -351,9 +352,7 @@ export function CardDetailSheet({
                 ) : null}
                 <GradeBadgeButton
                   graded={normalGraded}
-                  onClick={() =>
-                    setGradePanel((panel) => (panel === 'normal' ? null : 'normal'))
-                  }
+                  onClick={() => setGradePanel((panel) => (panel === 'normal' ? null : 'normal'))}
                 />
                 {card.hasReverse && (
                   <GradeBadgeButton
@@ -386,6 +385,13 @@ export function CardDetailSheet({
                 ) : null}
               </div>
             )}
+
+            <PurchaseEditor
+              setId={card.setId}
+              cardId={card.id}
+              hasReverse={Boolean(card.hasReverse)}
+              valueOf={(variant) => euroValue(card, variant)}
+            />
 
             {/* Évolution du prix, en haut de la fiche (avant prix conseillés et population). */}
             <PriceTrendChart points={points} range={range} onRangeChange={setRange} />
