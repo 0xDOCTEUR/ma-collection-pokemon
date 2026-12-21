@@ -62,6 +62,39 @@ function releaseOf(set: CollectionSetInfo): string | undefined {
   )
 }
 
+function codeNumber(set: CollectionSetInfo): number | null {
+  const m = codeOf(set)?.match(/(\d+(?:\.\d+)?)$/)
+  return m ? Number(m[1]) : null
+}
+
+/**
+ * Dans un bloc : par code décroissant (ME06, ME05… ME01). Une sous-série sans code
+ * (« Zénith Suprême — Galerie de Galar ») suit sa série mère ; le reste (promos, coffrets)
+ * vient ensuite, de la plus récente à la plus ancienne.
+ */
+function sortBlocByCode(items: CollectionSetInfo[]): CollectionSetInfo[] {
+  const keyOf = (set: CollectionSetInfo): number | null => {
+    const own = codeNumber(set)
+    if (own != null) return own
+    const parent = items.find(
+      (other) =>
+        other !== set &&
+        codeNumber(other) != null &&
+        set.name.startsWith(other.name) &&
+        set.name.length > other.name.length,
+    )
+    return parent ? (codeNumber(parent) as number) - 0.001 : null
+  }
+  return [...items].sort((a, b) => {
+    const ka = keyOf(a)
+    const kb = keyOf(b)
+    if (ka != null && kb != null && ka !== kb) return kb - ka
+    if (ka != null && kb == null) return -1
+    if (ka == null && kb != null) return 1
+    return (releaseOf(b) ?? '').localeCompare(releaseOf(a) ?? '')
+  })
+}
+
 function releaseYear(set: CollectionSetInfo): number | null {
   const r = releaseOf(set)
   return r ? Number(r.slice(0, 4)) : null
@@ -140,10 +173,7 @@ export function SeriesBrowser({
       .map((series) => ({
         series,
         label: seriesLabel(series),
-        // Dans un bloc : la plus récente d'abord, les séries sans date à la fin.
-        items: [...(map.get(series) ?? [])].sort((a, b) =>
-          (releaseOf(b) ?? '').localeCompare(releaseOf(a) ?? ''),
-        ),
+        items: sortBlocByCode(map.get(series) ?? []),
       }))
   }, [sets, query, mineOnly, lang, ownedCountBySet])
 
