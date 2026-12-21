@@ -9866,7 +9866,8 @@ button.rank-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
+  justify-content: flex-start;
+  gap: 0.4rem;
   padding: 0;
   border: 0;
   background: none;
@@ -11796,4 +11797,47 @@ input.site-search-input {
   padding: 0.6rem;
   text-align: center;
   color: rgba(244, 241, 236, 0.6);
+}
+
+/* Fiche carte : mêmes boutons icônes que l’aperçu (coche, coche R, cœur). */
+.sheet-collection-bar .tile-icon-btn,
+.sheet-collection-bar .add-list-menu.compact .add-list-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: #f4f1ec;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 0 0 auto;
+  width: auto;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.sheet-collection-bar .add-list-menu.compact .add-list-trigger {
+  color: rgba(244, 241, 236, 0.55);
+}
+
+.sheet-collection-bar .tile-icon-btn:hover,
+.sheet-collection-bar .add-list-menu.compact .add-list-trigger:hover {
+  color: var(--chip-text);
+  background: var(--chip-bg-hover);
+}
+
+.sheet-collection-bar .tile-icon-btn.active-owned {
+  color: #0c1118 !important;
+  background: #3dd6c6 !important;
+  border-color: #3dd6c6 !important;
+}
+
+.sheet-collection-bar .add-list-menu.compact .add-list-trigger.is-on {
+  color: var(--red);
+  border-color: rgba(230, 57, 70, 0.45);
 }

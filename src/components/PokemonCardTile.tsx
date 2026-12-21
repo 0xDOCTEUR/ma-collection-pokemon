@@ -67,7 +67,7 @@ function PopulationLine({ printings }: { printings: PsaPrinting[] | null }) {
   )
 }
 
-function CheckIcon() {
+export function CheckIcon() {
   return (
     <svg className="tile-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <path

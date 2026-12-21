@@ -1954,6 +1954,7 @@ export default function App() {
                     scannedCondition={scannedCondition}
                     listActions={
                       <AddToListMenu
+                        compact
                         lists={customLists.lists}
                         setId={detailCard.setId}
                         cardId={detailCard.id}

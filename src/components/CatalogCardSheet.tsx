@@ -25,6 +25,7 @@ import {
 } from '../utils/psaHunt'
 import type { CardStatus } from '../types'
 import { CardImageLightbox } from './CardImageLightbox'
+import { CheckIcon } from './PokemonCardTile'
 
 interface Props {
   /** Catalogue PSA : pour comparer la carte en français, anglais et japonais. */
@@ -173,13 +174,42 @@ export function CatalogCardSheet({
               <div className="sheet-collection-bar">
                 <button
                   type="button"
-                  className={collectionStatus === 'owned' ? 'chip active-owned' : 'chip'}
+                  className={
+                    collectionStatus === 'owned'
+                      ? collectionVariantLabel === 'Reverse'
+                        ? 'chip tile-icon-btn is-reverse active-owned'
+                        : 'chip tile-icon-btn active-owned'
+                      : collectionVariantLabel === 'Reverse'
+                        ? 'chip tile-icon-btn is-reverse'
+                        : 'chip tile-icon-btn'
+                  }
                   onClick={() =>
                     onSetCollectionStatus(collectionStatus === 'owned' ? 'missing' : 'owned')
                   }
+                  aria-pressed={collectionStatus === 'owned'}
+                  aria-label={
+                    collectionVariantLabel === 'Reverse'
+                      ? collectionStatus === 'owned'
+                        ? 'J’ai la reverse (retirer)'
+                        : 'J’ai la reverse'
+                      : collectionStatus === 'owned'
+                        ? 'Je l’ai (retirer)'
+                        : 'Je l’ai'
+                  }
+                  title={
+                    collectionVariantLabel === 'Reverse'
+                      ? collectionStatus === 'owned'
+                        ? 'J’ai la reverse — cliquer pour retirer'
+                        : 'J’ai la reverse'
+                      : collectionStatus === 'owned'
+                        ? 'Je l’ai — cliquer pour retirer'
+                        : 'Je l’ai'
+                  }
                 >
-                  {collectionStatus === 'owned' ? '✓ J’ai' : '+ J’ai'}
-                  {collectionVariantLabel ? ` · ${collectionVariantLabel}` : ''}
+                  <CheckIcon />
+                  {collectionVariantLabel === 'Reverse' ? (
+                    <span className="tile-icon-tag">R</span>
+                  ) : null}
                 </button>
               </div>
             )}

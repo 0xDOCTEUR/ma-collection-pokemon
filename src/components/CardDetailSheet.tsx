@@ -5,6 +5,7 @@ import { betterPopUrl, ebaySoldUrl, englishCardName } from '../utils/generations
 import { GradedEditor } from './GradedEditor'
 import { buildCollectionTrendFromRarebox, loadRareboxSeriesForSlots } from '../utils/rareboxHistory'
 import { PokemonLink } from './NavLinks'
+import { CheckIcon } from './PokemonCardTile'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import {
   fetchCardmarketLive,
@@ -268,22 +269,43 @@ export function CardDetailSheet({
               <div className="sheet-collection-bar">
                 <button
                   type="button"
-                  className={normalStatus === 'owned' ? 'chip active-owned' : 'chip'}
+                  className={
+                    normalStatus === 'owned'
+                      ? 'chip tile-icon-btn active-owned'
+                      : 'chip tile-icon-btn'
+                  }
                   onClick={() =>
                     onSetStatus('normal', normalStatus === 'owned' ? 'missing' : 'owned')
                   }
+                  aria-pressed={normalStatus === 'owned'}
+                  aria-label={normalStatus === 'owned' ? 'Je l’ai (retirer)' : 'Je l’ai'}
+                  title={normalStatus === 'owned' ? 'Je l’ai — cliquer pour retirer' : 'Je l’ai'}
                 >
-                  {normalStatus === 'owned' ? '✓ J’ai' : '+ J’ai'}
+                  <CheckIcon />
                 </button>
                 {card.hasReverse && (
                   <button
                     type="button"
-                    className={reverseStatus === 'owned' ? 'chip active-owned' : 'chip'}
+                    className={
+                      reverseStatus === 'owned'
+                        ? 'chip tile-icon-btn is-reverse active-owned'
+                        : 'chip tile-icon-btn is-reverse'
+                    }
                     onClick={() =>
                       onSetStatus('reverse', reverseStatus === 'owned' ? 'missing' : 'owned')
                     }
+                    aria-pressed={reverseStatus === 'owned'}
+                    aria-label={
+                      reverseStatus === 'owned' ? 'J’ai la reverse (retirer)' : 'J’ai la reverse'
+                    }
+                    title={
+                      reverseStatus === 'owned'
+                        ? 'J’ai la reverse — cliquer pour retirer'
+                        : 'J’ai la reverse'
+                    }
                   >
-                    {reverseStatus === 'owned' ? '✓ Reverse' : '+ Reverse'}
+                    <CheckIcon />
+                    <span className="tile-icon-tag">R</span>
                   </button>
                 )}
                 {listActions}
