@@ -118,7 +118,7 @@ function blocId(series: string): string {
 const lastView: { mineOnly: boolean; query: string; lang: 'all' | 'fr' | 'en' | 'ja' } = {
   mineOnly: false,
   query: '',
-  lang: 'all',
+  lang: 'fr',
 }
 
 export function SeriesBrowser({

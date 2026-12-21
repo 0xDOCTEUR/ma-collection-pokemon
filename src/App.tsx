@@ -1162,6 +1162,9 @@ export default function App() {
   const navCurrent = useRef<NavSnap | null>(null)
   const navRestoring = useRef(false)
   const [navDepth, setNavDepth] = useState(0)
+  // Pages quittées avec « Retour » : la flèche « Suivant » y ramène.
+  const navForward = useRef<NavSnap[]>([])
+  const [fwdDepth, setFwdDepth] = useState(0)
 
   useEffect(() => {
     const onScroll = () => {
@@ -1179,6 +1182,9 @@ export default function App() {
       return
     }
     if (prev && (prev.tab !== tab || prev.setId !== selectedSetId)) {
+      // Nouvelle navigation : l'avant n'existe plus (comme dans un navigateur).
+      navForward.current = []
+      setFwdDepth(0)
       navStack.current.push(prev)
       if (navStack.current.length > 50) navStack.current.shift()
       setNavDepth(navStack.current.length)
@@ -1202,6 +1208,10 @@ export default function App() {
     const snap = navStack.current.pop()
     setNavDepth(navStack.current.length)
     if (!snap) return
+    if (navCurrent.current) {
+      navForward.current.push({ ...navCurrent.current, scroll: window.scrollY })
+      setFwdDepth(navForward.current.length)
+    }
     setDetailCard(null)
     setDetailGrade(null)
     setCatalogCard(null)
@@ -1218,6 +1228,30 @@ export default function App() {
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
+
+  const goForward = () => {
+    const snap = navForward.current.pop()
+    setFwdDepth(navForward.current.length)
+    if (!snap) return
+    if (navCurrent.current) {
+      navStack.current.push({ ...navCurrent.current, scroll: window.scrollY })
+      setNavDepth(navStack.current.length)
+      try {
+        window.history.pushState({ pokedoc: navStack.current.length }, '')
+      } catch {
+        /* historique indisponible */
+      }
+    }
+    setDetailCard(null)
+    setDetailGrade(null)
+    setCatalogCard(null)
+    setCatalogGrade(null)
+    if (snap.tab !== tab || snap.setId !== selectedSetId) navRestoring.current = true
+    setTab(snap.tab)
+    setSelectedSetId(snap.setId)
+    setQuery(snap.query)
+    window.setTimeout(() => window.scrollTo({ top: snap.scroll }), 60)
+  }
 
   const goBack = () => {
     if (navStack.current.length === 0) return
@@ -1428,6 +1462,31 @@ export default function App() {
                     <path d="m11 6-6 6 6 6" />
                   </svg>
                 </button>
+                {fwdDepth > 0 ? (
+                  <button
+                    type="button"
+                    className="back-btn forward-btn"
+                    onClick={goForward}
+                    aria-label="Suivant"
+                    title="Revenir à la page suivante"
+                  >
+                    <svg
+                      className="back-btn-icon"
+                      viewBox="0 0 24 24"
+                      width="22"
+                      height="22"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h14" />
+                      <path d="m13 6 6 6-6 6" />
+                    </svg>
+                  </button>
+                ) : null}
                 <div className="page-search-slot" ref={setSearchSlot} />
               </div>
 
