@@ -19,7 +19,6 @@ import { createPortal } from 'react-dom'
 import { euroValue, fetchCardmarketLive, formatPrice } from '../api/pokemon'
 import { SETS } from '../sets'
 import { PRICE_RANGE_OPTIONS } from '../types'
-import { periodLabelFromDates } from '../utils/pricePeriod'
 import type { CardmarketLiveStats, PokemonCard, PriceRangeDays } from '../types'
 import {
   buildCollectionTrendPoints,
@@ -141,23 +140,10 @@ function slotPriceLabel(slot: OwnedSlot): string {
   return total > 0 ? money(total) : '—'
 }
 
-function formatDelta(delta: number, pct: number): string {
-  const sign = delta > 0 ? '+' : ''
-  return `${sign}${money(delta)} (${sign}${pct.toFixed(1).replace('.', ',')} %)`
-}
-
 function formatDay(iso: string): string {
   const [y, m, d] = iso.split('-')
   if (!y || !m || !d) return iso
   return `${d}/${m}/${y}`
-}
-
-function localTodayIso(): string {
-  const d = new Date()
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
 }
 
 async function mapPool<T, R>(
@@ -671,14 +657,10 @@ export function GlobalEstimate({
                     : 'binder-delta'
               }
             >
-              {formatDelta(delta.delta, delta.pct)}
-              {delta.previousDate
-                ? (() => {
-                    const period = periodLabelFromDates(delta.previousDate, localTodayIso())
-                    return period ? ` · ${period}` : ''
-                  })()
-                : ''}
-              {delta.previousDate ? ` · depuis le ${formatDay(delta.previousDate)}` : ''}
+              {/* Le % et la durée sont dans le graphique juste à côté : ici, le gain en euros seulement. */}
+              {delta.delta >= 0 ? '+' : '−'}
+              {money(Math.abs(delta.delta))}
+              {delta.previousDate ? ` depuis le ${formatDay(delta.previousDate)}` : ''}
             </small>
           ) : null}
         </div>

@@ -1686,23 +1686,31 @@ export default function App() {
                           >
                             Exporter la liste
                           </button>
-                          <button
-                            type="button"
-                            className="btn ghost danger"
-                            onClick={() => {
-                              if (
-                                activeSet &&
-                                window.confirm(
-                                  `Vider toutes tes cartes cochées dans « ${activeSet.name} » ?`,
-                                )
-                              ) {
-                                resetSet(activeSet.id)
-                              }
-                            }}
-                            title="Décocher toutes tes cartes de cette série (demande confirmation)"
-                          >
-                            Tout décocher
-                          </button>
+                          <details className="series-more">
+                            <summary aria-label="Plus d’options" title="Plus d’options">
+                              •••
+                            </summary>
+                            <button
+                              type="button"
+                              className="series-more-item danger"
+                              onClick={(e) => {
+                                if (
+                                  activeSet &&
+                                  window.confirm(
+                                    `Vider toutes tes cartes cochées dans « ${activeSet.name} » ?`,
+                                  )
+                                ) {
+                                  resetSet(activeSet.id)
+                                }
+                                ;(
+                                  e.currentTarget.closest('details') as HTMLDetailsElement | null
+                                )?.removeAttribute('open')
+                              }}
+                              title="Décocher toutes tes cartes de cette série (demande confirmation)"
+                            >
+                              Tout décocher
+                            </button>
+                          </details>
                         </div>
                       </div>
                     )}
