@@ -14990,3 +14990,40 @@ input.site-search-input:focus {
   display: inline;
   margin-left: 0.4rem;
 }
+
+/* Faire grader ? */
+.grade-worth {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.75rem 0 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  font-size: 0.85rem;
+}
+.grade-worth small {
+  color: var(--muted);
+}
+.grade-worth.is-good strong {
+  color: #5fd39a;
+}
+.grade-worth.is-mid strong {
+  color: var(--gold);
+}
+.grade-worth.is-bad strong {
+  color: #ef8a80;
+}
+
+/* Bon prix dans les listes. */
+.good-price-badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(95, 211, 154, 0.15);
+  color: #5fd39a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: middle;
+}

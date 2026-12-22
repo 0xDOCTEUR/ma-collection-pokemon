@@ -73,6 +73,37 @@ export function PsaPriceTable({ quote }: { quote: PsaPriceQuote }) {
   )
 }
 
+/** Prix d'une gradation PSA, envoi compris (ordre de grandeur). */
+const GRADING_FEE = 25
+
+/** « Ça vaut le coup de la faire grader ? » : gain si la carte brute sort en 9 ou en 10. */
+function GradeWorth({ raw, quote }: { raw: number; quote: PsaPriceQuote }) {
+  const price = (label: string) => quote.rows.find((r) => r.label === label)?.eur ?? null
+  const p10 = price('PSA 10')
+  const p9 = price('PSA 9')
+  if (p10 == null) return null
+  const gain = (p: number) => p - raw - GRADING_FEE
+  const g10 = gain(p10)
+  const g9 = p9 != null ? gain(p9) : null
+  const verdict =
+    g9 != null && g9 > 0
+      ? { cls: 'is-good', text: 'Rentable, même si elle sort en 9.' }
+      : g10 > 0
+        ? { cls: 'is-mid', text: 'Rentable seulement si elle sort en 10 : pari risqué.' }
+        : { cls: 'is-bad', text: 'Pas rentable : garde-la brute.' }
+  const signed = (v: number) => `${v >= 0 ? '+' : '−'}${formatEuro(Math.abs(v))}`
+  return (
+    <div className={`grade-worth ${verdict.cls}`}>
+      <strong>Faire grader cette carte ?</strong>
+      <span>{verdict.text}</span>
+      <small>
+        Brute {formatEuro(raw)} + gradation ~{GRADING_FEE} € → PSA 10 {signed(g10)}
+        {g9 != null ? ` · PSA 9 ${signed(g9)}` : ''}
+      </small>
+    </div>
+  )
+}
+
 export function AdvicePrices({
   card,
   stats,
@@ -124,6 +155,9 @@ export function AdvicePrices({
         <h3>PSA</h3>
         {state === 'loading' && <p className="pop-note">Chargement…</p>}
         {state === 'ready' && quote && <PsaPriceTable quote={quote} />}
+        {state === 'ready' && quote && base != null ? (
+          <GradeWorth raw={base} quote={quote} />
+        ) : null}
         {children}
       </section>
     </>

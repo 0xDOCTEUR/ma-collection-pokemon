@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PokemonLink, SeriesLink } from './NavLinks'
 import {
+  fetchCardmarketLive,
   cardmarketEuroValue,
   euroValue,
   formatCardmarketPrice,
@@ -18,6 +19,46 @@ import {
   type ListFormat,
 } from '../utils/lists'
 import { downloadListImage } from '../utils/listImage'
+
+/** Cote Cardmarket du jour sous la moyenne 30 jours : bon moment pour acheter. */
+const GOOD_PRICE_RATIO = 0.9
+const goodPriceCache = new Map<string, { now: number; avg30: number } | null>()
+
+function useGoodPrices(cards: PokemonCard[]) {
+  const [, bump] = useState(0)
+  const ids = cards
+    .filter((c) => !c.setId.startsWith('jp-'))
+    .map((c) => c.tcgdexId)
+    .filter((id): id is string => Boolean(id))
+    .slice(0, 40)
+  const idsKey = ids.join(',')
+  useEffect(() => {
+    let cancelled = false
+    const todo = idsKey.split(',').filter((id) => id && !goodPriceCache.has(id))
+    ;(async () => {
+      for (const id of todo) {
+        if (cancelled) return
+        goodPriceCache.set(id, null)
+        try {
+          const stats = await fetchCardmarketLive(id)
+          const now = stats?.avg1 ?? stats?.trend ?? null
+          if (stats?.avg30 && now) goodPriceCache.set(id, { now, avg30: stats.avg30 })
+        } catch {
+          goodPriceCache.delete(id)
+        }
+        if (!cancelled) bump((n) => n + 1)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [idsKey])
+  return (card: PokemonCard): number | null => {
+    const hit = card.tcgdexId ? goodPriceCache.get(card.tcgdexId) : null
+    if (!hit || hit.now > hit.avg30 * GOOD_PRICE_RATIO) return null
+    return Math.round((1 - hit.now / hit.avg30) * 100)
+  }
+}
 
 interface SetOption {
   id: string
@@ -187,6 +228,11 @@ export function CustomLists({
       maximumFractionDigits: 2,
     }).format(n)
 
+  const goodPriceDrop = useGoodPrices(
+    selectedEntries
+      .filter((e) => e.variant === 'normal' && e.status !== 'owned')
+      .map((e) => e.card),
+  )
   const listValues = useMemo(() => {
     const map = new Map<string, { count: number; toBuy: number; total: number }>()
     for (const list of lists) {
@@ -443,6 +489,18 @@ export function CustomLists({
                           {entry.card.number} —{' '}
                           <PokemonLink name={entry.card.name}>{entry.card.name}</PokemonLink>
                           {entry.variant === 'reverse' ? ' (reverse)' : ''}
+                          {(() => {
+                            if (entry.variant !== 'normal' || entry.status === 'owned') return null
+                            const drop = goodPriceDrop(entry.card)
+                            return drop != null ? (
+                              <span
+                                className="good-price-badge"
+                                title="Cote du jour sous la moyenne des 30 derniers jours sur Cardmarket"
+                              >
+                                Bon prix −{drop} %
+                              </span>
+                            ) : null
+                          })()}
                         </strong>
                         <span>
                           <SeriesLink setId={entry.card.setId} name={entry.setName}>
