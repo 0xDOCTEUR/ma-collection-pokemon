@@ -100,39 +100,50 @@ export interface GradeAdvice {
   text: string
 }
 
+/** Sous ce prix, un PSA 10 vaut toujours le coup : l'écart en euros reste faible. */
+export const CHEAP_PSA10_EUR = 50
+/** Écart en euros en dessous duquel on ne descend pas d'un grade. */
+const MIN_SAVING_EUR = 30
+
 /**
- * Quel grade acheter, d'après l'écart de prix entre les notes. Indicateur seulement :
- * les prix PSA bougent et reposent parfois sur peu de ventes.
+ * Quel grade acheter, en comparant tous les grades connus (10, 9, 8, 7) : on part du 10
+ * et on descend tant que le grade du dessous coûte nettement moins cher.
+ * Indicateur seulement : les prix PSA bougent et reposent parfois sur peu de ventes.
  */
 export function gradeAdvice(rows: PsaPriceRow[]): GradeAdvice | null {
-  const price = (label: string) => rows.find((r) => r.label === label)?.eur ?? null
-  const p10 = price('PSA 10')
-  const p9 = price('PSA 9')
-  const p8 = price('PSA 8')
-  const p7 = price('PSA 7')
+  const order = ['PSA 10', 'PSA 9', 'PSA 8', 'PSA 7']
+  const known = order
+    .map((label) => ({ label, eur: rows.find((r) => r.label === label)?.eur ?? null }))
+    .filter((g): g is { label: string; eur: number } => g.eur != null && g.eur > 0)
+  if (known.length < 2) return null
   const times = (n: number) => `×${n.toFixed(1).replace('.', ',').replace(',0', '')}`
-  if (p10 && p9) {
-    const r = p10 / p9
-    if (r <= 1.6)
-      return {
-        best: 'PSA 10',
-        text: `Le 10 ne coûte que ${times(r)} le 9 : autant prendre le 10, plus facile à revendre.`,
-      }
-    if (r >= 2.5)
-      return {
-        best: 'PSA 9',
-        text: `Le 10 coûte ${times(r)} le 9 : le 9 est le meilleur rapport qualité-prix.`,
-      }
+  const top = known[0]
+  if (top.label === 'PSA 10' && top.eur <= CHEAP_PSA10_EUR) {
     return {
       best: 'PSA 10',
-      text: `Le 10 coûte ${times(r)} le 9 : le 10 pour investir, le 9 pour collectionner.`,
+      text: `Le 10 est à moins de ${CHEAP_PSA10_EUR} € : à ce prix, autant prendre le 10.`,
     }
   }
-  if (p8 && p7) {
-    const r = p8 / p7
-    return r <= 1.4
-      ? { best: 'PSA 8', text: `Le 8 ne coûte que ${times(r)} le 7 : prends le 8.` }
-      : { best: 'PSA 7', text: `Le 8 coûte ${times(r)} le 7 : le 7 suffit pour collectionner.` }
+  let best = top
+  const steps: string[] = []
+  for (let i = 1; i < known.length; i++) {
+    const lower = known[i]
+    const ratio = best.eur / lower.eur
+    const need = best.label === 'PSA 10' ? 2.5 : 2
+    if (ratio >= need && best.eur - lower.eur >= MIN_SAVING_EUR) {
+      steps.push(`le ${best.label.slice(4)} coûte ${times(ratio)} le ${lower.label.slice(4)}`)
+      best = lower
+    } else {
+      steps.push(
+        `le ${best.label.slice(4)} ne coûte que ${times(ratio)} le ${lower.label.slice(4)}`,
+      )
+      break
+    }
   }
-  return null
+  const why = steps.join(', ')
+  const text =
+    best.label === 'PSA 10'
+      ? `${why[0].toUpperCase()}${why.slice(1)} : autant prendre le 10, plus facile à revendre.`
+      : `${why[0].toUpperCase()}${why.slice(1)} : le ${best.label.slice(4)} est le meilleur rapport qualité-prix.`
+  return { best: best.label, text }
 }
