@@ -291,7 +291,7 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
     const resize = () => {
       const w = window.innerWidth
       const h = window.innerHeight
-      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      const dpr = Math.min(2, Math.min(1.5, window.devicePixelRatio || 1))
       const nextW = Math.round(w * dpr)
       const nextH = Math.round(h * dpr)
       if (canvas.width !== nextW || canvas.height !== nextH) {
@@ -393,7 +393,9 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
       if (bornClockRef.current === 0) bornClockRef.current = performance.now()
       const elapsed = performance.now() - bornClockRef.current
       step(elapsed)
-      draw(elapsed)
+      // Fluidité : le fond bouge lentement, 20 images par seconde suffisent ; rien quand
+      // l'onglet est caché. Le reste de la page garde tout le processeur.
+      if (frame % 3 === 0 && !document.hidden) draw(elapsed)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
