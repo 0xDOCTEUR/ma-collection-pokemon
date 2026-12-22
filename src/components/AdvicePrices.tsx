@@ -76,6 +76,108 @@ export function PsaPriceTable({ quote }: { quote: PsaPriceQuote }) {
 /** Prix d'une gradation PSA, envoi compris (ordre de grandeur). */
 const GRADING_FEE = 25
 
+const FOUND_KEY = 'bubbledex-found-raw-v1'
+
+function readFound(id: string): string {
+  try {
+    const all = JSON.parse(localStorage.getItem(FOUND_KEY) ?? '{}') as Record<string, number>
+    return all[id] ? String(all[id]).replace('.', ',') : ''
+  } catch {
+    return ''
+  }
+}
+
+function saveFound(id: string, value: number | null) {
+  try {
+    const all = JSON.parse(localStorage.getItem(FOUND_KEY) ?? '{}') as Record<string, number>
+    if (value == null) delete all[id]
+    else all[id] = value
+    localStorage.setItem(FOUND_KEY, JSON.stringify(all))
+  } catch {
+    /* stockage indisponible */
+  }
+}
+
+/**
+ * Prix de la carte brute la moins chère trouvée (Vinted, Leboncoin…) : vaut-il mieux
+ * la prendre, ou acheter directement une PSA ?
+ */
+function LooseVsGraded({
+  cardId,
+  cote,
+  quote,
+}: {
+  cardId: string
+  cote: number | null
+  quote: PsaPriceQuote
+}) {
+  const [text, setText] = useState(() => readFound(cardId))
+  useEffect(() => setText(readFound(cardId)), [cardId])
+  const n = Number(text.replace(',', '.').replace(/[^\d.]/g, ''))
+  const found = text.trim() && Number.isFinite(n) && n > 0 ? n : null
+  const price = (label: string) => quote.rows.find((r) => r.label === label)?.eur ?? null
+  const p10 = price('PSA 10')
+  const p9 = price('PSA 9')
+  const p8 = price('PSA 8')
+
+  let verdict: { cls: string; text: string } | null = null
+  if (found != null) {
+    const graded = [
+      ['PSA 10', p10],
+      ['PSA 9', p9],
+      ['PSA 8', p8],
+    ].filter((g): g is [string, number] => g[1] != null)
+    // Grade le plus haut qui ne coûte pas plus de 20 % au-dessus de la brute trouvée.
+    const better = graded.find(([, eur]) => eur <= found * 1.2)
+    if (better) {
+      const [label, eur] = better
+      verdict =
+        eur <= found
+          ? {
+              cls: 'is-good',
+              text: `Prends le ${label} : il coûte ${formatEuro(found - eur)} de moins que cette brute, et son état est garanti.`,
+            }
+          : {
+              cls: 'is-good',
+              text: `Prends le ${label} : seulement ${formatEuro(eur - found)} de plus que cette brute, et son état est garanti.`,
+            }
+    } else if (p9 != null) {
+      verdict = {
+        cls: 'is-mid',
+        text: `La brute reste moins chère que le PSA 9 (${formatEuro(p9 - found)} d'écart) : bon choix si elle est vraiment Near Mint.`,
+      }
+    }
+  }
+  const overCote = found != null && cote ? Math.round((found / cote - 1) * 100) : null
+
+  return (
+    <div className="loose-vs">
+      <label>
+        <span>Brute la moins chère trouvée</span>
+        <span className="loose-vs-input">
+          <input
+            inputMode="decimal"
+            placeholder="ex. 120"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              const v = Number(e.target.value.replace(',', '.'))
+              saveFound(cardId, e.target.value.trim() && v > 0 ? v : null)
+            }}
+          />
+          €
+        </span>
+      </label>
+      {overCote != null && overCote > 0 ? (
+        <small>
+          {overCote} % au-dessus de la cote ({formatEuro(cote!)})
+        </small>
+      ) : null}
+      {verdict ? <p className={`loose-vs-verdict ${verdict.cls}`}>{verdict.text}</p> : null}
+    </div>
+  )
+}
+
 /** « Ça vaut le coup de la faire grader ? » : gain si la carte brute sort en 9 ou en 10. */
 function GradeWorth({ raw, quote }: { raw: number; quote: PsaPriceQuote }) {
   const price = (label: string) => quote.rows.find((r) => r.label === label)?.eur ?? null
@@ -155,6 +257,9 @@ export function AdvicePrices({
         <h3>PSA</h3>
         {state === 'loading' && <p className="pop-note">Chargement…</p>}
         {state === 'ready' && quote && <PsaPriceTable quote={quote} />}
+        {state === 'ready' && quote ? (
+          <LooseVsGraded cardId={card.id} cote={base} quote={quote} />
+        ) : null}
         {state === 'ready' && quote && base != null ? (
           <GradeWorth raw={base} quote={quote} />
         ) : null}
