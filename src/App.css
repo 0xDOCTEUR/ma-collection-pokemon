@@ -14561,3 +14561,175 @@ input.site-search-input:focus {
     transition: none;
   }
 }
+
+/* ===== Boîtier gradé dessiné : plastique transparent, étiquette par société ===== */
+.graded-slab-case.is-drawn {
+  --slab-accent: #8a94a6;
+  --slab-label-bg: #ffffff;
+  --slab-label-ink: #10141c;
+  --slab-label-sub: #4a5260;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4%;
+  aspect-ratio: 0.7;
+  width: 100%;
+  padding: 3.6%;
+  box-sizing: border-box;
+  border-radius: 7%/5%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0.14));
+  box-shadow:
+    inset 0 0 0 4px rgba(255, 255, 255, 0.08),
+    inset 0 0 24px rgba(255, 255, 255, 0.12),
+    0 14px 30px rgba(0, 0, 0, 0.45);
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+.graded-slab-case.is-drawn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.26) 38%, transparent 46%, transparent 70%, rgba(255, 255, 255, 0.1) 76%, transparent 82%);
+}
+
+.slab-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3cqw;
+  padding: 3cqw 3.4cqw;
+  border-radius: 1.6cqw;
+  border-top: 1.4cqw solid var(--slab-accent);
+  background: var(--slab-label-bg);
+  color: var(--slab-label-ink);
+  text-align: left;
+}
+
+.slab-label-text {
+  display: grid;
+  gap: 0.6cqw;
+  min-width: 0;
+}
+
+.slab-label-name {
+  font-size: 4.1cqw;
+  font-weight: 800;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.slab-label-set {
+  font-size: 3cqw;
+  color: var(--slab-label-sub);
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.slab-label-grade {
+  display: grid;
+  justify-items: end;
+  flex: 0 0 auto;
+  line-height: 1;
+}
+
+.slab-label-company {
+  font-size: 3.2cqw;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--slab-accent);
+}
+
+.slab-label-grade strong {
+  font-size: 9cqw;
+  font-weight: 800;
+}
+
+.slab-label-grade em {
+  margin-top: 0.6cqw;
+  font-size: 2.2cqw;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--slab-label-sub);
+}
+
+.slab-window {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 2cqw;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  padding: 2.4cqw;
+}
+
+.slab-window img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 3cqw;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  object-fit: contain;
+}
+
+.slab-window .graded-slab-fallback {
+  font-size: 4cqw;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Couleurs d'étiquette par société (inspirées, sans logo). */
+.slab-co-psa { --slab-accent: #c8102e; }
+.slab-co-cgc { --slab-accent: #1f6fd1; --slab-label-bg: #e8f1fd; }
+.slab-co-bgs { --slab-accent: #b08d2a; --slab-label-bg: linear-gradient(135deg, #f1f3f6, #c9ced6); }
+.slab-co-sgc { --slab-accent: #111; --slab-label-bg: #111; --slab-label-ink: #f4f1ec; --slab-label-sub: #b9bec8; }
+.slab-co-tag { --slab-accent: #0c0c0c; --slab-label-bg: #f7f7f7; }
+.slab-co-ace { --slab-accent: #6b2fd6; }
+.slab-co-pca { --slab-accent: #1b3a8a; --slab-label-bg: #f3f6ff; }
+.slab-co-ccc { --slab-accent: #0e8f6e; }
+.slab-co-collectaura { --slab-accent: #8a3fd1; }
+.slab-co-sfg { --slab-accent: #1e3e9c; }
+.slab-co-egs { --slab-accent: #e07a1a; }
+
+/* Toutes les cartes à la même taille dans le boîtier, bords d'image rognés (plus de fond visible). */
+.slab-window img {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 63 / 88;
+  object-fit: cover;
+  object-position: center;
+  clip-path: inset(1.2% round 3cqw);
+  transform: scale(1.025);
+}
+
+/* Le dos du boîtier a les mêmes proportions que l'avant. */
+.slab-zoom-face.is-back {
+  aspect-ratio: 0.7;
+  border-radius: 7% / 5%;
+}
+
+.slab-window {
+  position: relative;
+  overflow: hidden;
+  display: block;
+}
+
+.slab-window img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: calc(100% - 4.8cqw);
+  width: auto;
+  max-width: calc(100% - 4.8cqw);
+}

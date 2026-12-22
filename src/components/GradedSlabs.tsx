@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { GRADING_COMPANIES, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
-import { slabTemplate, type SlabRect } from '../utils/slabTemplates'
 import type { PokemonCard } from '../types'
 import { ScrollRow } from './ScrollRow'
 import type { ReactNode } from 'react'
@@ -59,10 +58,6 @@ function cardImage(card: PokemonCard | null | undefined): string | undefined {
   return card?.imageLarge || card?.imageSmall
 }
 
-function boxStyle(box: SlabRect): CSSProperties {
-  return { left: box.left, top: box.top, width: box.width, height: box.height }
-}
-
 function gradeText(grade: string): string {
   return grade.replace('.', ',')
 }
@@ -103,50 +98,44 @@ function SlabCase({
   cardNumber?: string
   image?: string
 }) {
-  const template = slabTemplate(companyId)
-
   const card = image ? (
     <img src={image} alt={cardName} loading="lazy" />
   ) : (
     <span className="graded-slab-fallback">{cardName}</span>
   )
-  if (template.photoSrc && template.regions) {
-    return (
-      <span className="graded-slab-case is-photo is-vide">
-        <img className="graded-slab-photo" src={template.photoSrc} alt="" draggable={false} />
-        <span className="graded-slab-photo-card" style={boxStyle(template.regions.card)}>
-          {card}
-        </span>
-        {template.frameSrc ? (
-          <img
-            className="graded-slab-photo-frame"
-            src={template.frameSrc}
-            alt=""
-            draggable={false}
-          />
-        ) : null}
-        <span className="graded-slab-photo-title" style={boxStyle(template.regions.title)}>
-          <span className="graded-slab-photo-name">{cardTitle(cardName, cardNumber)}</span>
-          {setName ? <span className="graded-slab-photo-set">{setName}</span> : null}
-        </span>
-        <span className="graded-slab-photo-texts" style={boxStyle(template.regions.texts)}>
-          <span className="graded-slab-photo-company">{company}</span>
-          <span className="graded-slab-photo-grade">{gradeText(grade)}</span>
-        </span>
-      </span>
-    )
-  }
-
+  // Boîtier dessiné (plus de photo détourée) : plastique transparent, étiquette aux couleurs
+  // de la société de gradation (sans ses logos), carte qui remplit la fenêtre.
+  const theme = companyId.toLowerCase().replace(/[^a-z0-9]/g, '')
   return (
-    <span className="graded-slab-case is-missing-photo">
-      <span className="graded-slab-missing-label">
-        <span className="graded-slab-company">{company}</span>
-        <span className="graded-slab-grade">{gradeText(grade)}</span>
+    <span className={`graded-slab-case is-drawn slab-co-${theme}`}>
+      <span className="slab-label">
+        <span className="slab-label-text">
+          <span className="slab-label-name">{cardTitle(cardName, cardNumber)}</span>
+          {setName ? <span className="slab-label-set">{setName}</span> : null}
+        </span>
+        <span className="slab-label-grade">
+          <span className="slab-label-company">{company}</span>
+          <strong>{gradeText(grade)}</strong>
+          {gradeMention(grade) ? <em>{gradeMention(grade)}</em> : null}
+        </span>
       </span>
-      <span className="graded-slab-missing-photo">{template.missingPhotoText}</span>
-      <span className="graded-slab-window">{card}</span>
+      <span className="slab-window">{card}</span>
     </span>
   )
+}
+
+/** Mention imprimée sous la note (GEM MINT pour un 10…). */
+function gradeMention(grade: string): string {
+  const g = Number.parseFloat(grade)
+  if (!Number.isFinite(g)) return ''
+  if (g >= 10) return 'GEM MINT'
+  if (g >= 9.5) return 'GEM MINT'
+  if (g >= 9) return 'MINT'
+  if (g >= 8) return 'NM-MT'
+  if (g >= 7) return 'NM'
+  if (g >= 6) return 'EX-MT'
+  if (g >= 5) return 'EX'
+  return ''
 }
 
 /** Vue des cartes déjà gradées : un boîtier par variante notée. */
