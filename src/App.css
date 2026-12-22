@@ -14733,3 +14733,14 @@ input.site-search-input:focus {
   width: auto;
   max-width: calc(100% - 4.8cqw);
 }
+
+/* Le logo du bas reste en bas de l'écran, même quand la page a peu de contenu. */
+.page-panel {
+  min-height: calc(100dvh - 11rem);
+}
+
+@media (max-width: 900px) {
+  .page-panel {
+    min-height: calc(100dvh - 16rem);
+  }
+}
