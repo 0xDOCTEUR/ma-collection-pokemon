@@ -14467,3 +14467,97 @@ input.site-search-input:focus {
   text-overflow: clip !important;
   overflow-wrap: anywhere;
 }
+
+/* Boîtier en grand : on le retourne d'un clic pour voir le dos. */
+.slab-zoom-case {
+  position: relative;
+  display: grid;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.slab-zoom-case.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.slab-zoom-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.slab-zoom-face.is-back {
+  transform: rotateY(180deg);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 4%;
+  padding: 5%;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(240, 244, 250, 0.95), rgba(205, 212, 224, 0.92));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7), 0 10px 22px rgba(0, 0, 0, 0.28);
+}
+
+.slab-back-label {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: #fff;
+  color: #10141c;
+  font-weight: 800;
+}
+
+.slab-back-label strong {
+  font-size: 1.3rem;
+}
+
+.slab-back-barcode {
+  justify-self: end;
+  width: 55%;
+  height: 1.6rem;
+  background: repeating-linear-gradient(90deg, #10141c 0 2px, transparent 2px 4px, #10141c 4px 5px, transparent 5px 8px);
+}
+
+.slab-back-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 6px solid #1d3f8f;
+  background: radial-gradient(circle at 50% 50%, #3b7be0 0%, #1d4fb0 45%, #10306f 100%);
+}
+
+/* Dos générique (pas le dos officiel) : un tourbillon bleu et une bulle BubbleDex. */
+.slab-back-swirl {
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #f4f1ec 0 16%, transparent 17%),
+    conic-gradient(from 0deg, rgba(255, 255, 255, 0.25), transparent 30%, rgba(255, 255, 255, 0.18) 55%, transparent 80%);
+  box-shadow: 0 0 40px rgba(120, 180, 255, 0.45);
+}
+
+.slab-zoom-flip {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slab-zoom-case {
+    transition: none;
+  }
+}

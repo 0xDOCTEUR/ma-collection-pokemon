@@ -154,6 +154,8 @@ export function GradedSlabs({ sets, cardsBySet, onOpenCard, strip = false }: Pro
   const gradedMap = useGraded()
   // Boîtier ouvert en grand (clic sur une carte gradée).
   const [zoomKey, setZoomKey] = useState<string | null>(null)
+  const [flipped, setFlipped] = useState(false)
+  useEffect(() => setFlipped(false), [zoomKey])
   useEffect(() => {
     if (!zoomKey) return
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setZoomKey(null)
@@ -291,17 +293,42 @@ export function GradedSlabs({ sets, cardsBySet, onOpenCard, strip = false }: Pro
               >
                 ×
               </button>
-              <div className="slab-zoom-case">
-                <SlabCase
-                  companyId={row.graded.company}
-                  company={companyText(row.graded.company)}
-                  grade={row.graded.grade}
-                  cardName={name}
-                  setName={row.setName}
-                  cardNumber={row.card?.number}
-                  image={cardImage(row.card)}
-                />
-              </div>
+              <button
+                type="button"
+                className={flipped ? 'slab-zoom-case is-flipped' : 'slab-zoom-case'}
+                onClick={() => setFlipped((v) => !v)}
+                title="Cliquer pour retourner le boîtier"
+                aria-label="Retourner le boîtier"
+              >
+                <div className="slab-zoom-face is-front">
+                  <SlabCase
+                    companyId={row.graded.company}
+                    company={companyText(row.graded.company)}
+                    grade={row.graded.grade}
+                    cardName={name}
+                    setName={row.setName}
+                    cardNumber={row.card?.number}
+                    image={cardImage(row.card)}
+                  />
+                </div>
+                <div className="slab-zoom-face is-back" aria-hidden="true">
+                  <div className="slab-back-label">
+                    <span>{companyText(row.graded.company)}</span>
+                    <strong>{gradeText(row.graded.grade)}</strong>
+                    <span className="slab-back-barcode" />
+                  </div>
+                  <div className="slab-back-card">
+                    <span className="slab-back-swirl" />
+                  </div>
+                </div>
+              </button>
+              <button
+                type="button"
+                className="slab-zoom-flip"
+                onClick={() => setFlipped((v) => !v)}
+              >
+                ⟲ {flipped ? 'Voir l’avant' : 'Voir le dos'}
+              </button>
               <div className="slab-zoom-meta">
                 <strong>
                   {cardTitle(name, row.card?.number)}
