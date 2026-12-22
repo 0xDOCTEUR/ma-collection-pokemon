@@ -14890,3 +14890,52 @@ input.site-search-input:focus {
 .search-suggest {
   overflow: visible !important;
 }
+
+.search-suggest-list {
+  max-height: min(70vh, 34rem);
+  overflow-y: auto;
+}
+.search-suggest-list button {
+  justify-content: flex-start;
+  padding: 0.4rem 0.6rem;
+}
+.search-suggest-img {
+  flex: none;
+  width: 72px;
+  aspect-ratio: 63 / 88;
+  object-fit: cover;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.search-suggest-name {
+  flex: 1;
+  min-width: 0;
+}
+.search-suggest-list small {
+  margin-left: auto;
+  text-align: right;
+}
+@media (max-width: 600px) {
+  .search-suggest-img {
+    width: 60px;
+  }
+}
+
+/* Carte entière reconnaissable, bords jaunes/argent rognés. */
+.search-suggest-img {
+  position: relative;
+  overflow: hidden;
+  width: 84px;
+}
+.search-suggest-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.1);
+}
+@media (max-width: 600px) {
+  .search-suggest-img {
+    width: 68px;
+  }
+}

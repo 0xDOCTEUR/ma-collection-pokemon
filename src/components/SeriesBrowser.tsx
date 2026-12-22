@@ -208,7 +208,7 @@ export function SeriesBrowser({
   // ceux qui commencent par le texte tapé d'abord ; un numéro donne les cartes de ce numéro.
   const suggestions = useMemo(() => {
     if (q.length < 2 || !huntSearchIndex)
-      return [] as { label: string; sub?: string; search: string }[]
+      return [] as { label: string; sub?: string; search: string; image?: string }[]
     const norm = (v: string) =>
       v
         .toLowerCase()
@@ -224,7 +224,7 @@ export function SeriesBrowser({
         .split('/')[0]
         .replace(/^([a-z]*)0*(\d)/, '$1$2')
     const isNumber = /^[a-z]{0,6}\s?\d+$/i.test(q.trim())
-    const out: { label: string; sub?: string; search: string }[] = []
+    const out: { label: string; sub?: string; search: string; image?: string }[] = []
     const seen = new Set<string>()
     for (const item of rows) {
       const name = frenchCardName(item.name)
@@ -237,12 +237,17 @@ export function SeriesBrowser({
         const key = `${name}|${item.setName}`
         if (seen.has(key)) continue
         seen.add(key)
-        out.push({ label: `${name} #${item.number}`, sub: item.setName, search: name })
+        out.push({
+          label: `${name} #${item.number}`,
+          sub: item.setName,
+          search: name,
+          image: item.image,
+        })
       } else {
         const key = norm(name)
         if (seen.has(key)) continue
         seen.add(key)
-        out.push({ label: name, search: name })
+        out.push({ label: name, search: name, image: item.image })
       }
     }
     if (!isNumber) {
@@ -307,7 +312,14 @@ export function SeriesBrowser({
                         onSearchPokemon(sug.search)
                       }}
                     >
-                      <span>{sug.label}</span>
+                      {sug.image ? (
+                        <span className="search-suggest-img">
+                          <img src={sug.image} alt="" loading="lazy" />
+                        </span>
+                      ) : (
+                        <span className="search-suggest-img" />
+                      )}
+                      <span className="search-suggest-name">{sug.label}</span>
                       <small>{sug.sub ?? 'Toutes les cartes →'}</small>
                     </button>
                   </li>
