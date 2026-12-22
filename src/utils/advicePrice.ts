@@ -38,6 +38,8 @@ export const LOOSE_CONDITIONS = [
 export interface PsaPriceRow {
   label: string
   eur: number
+  /** Prix saisi à la main (trouvé sur le marché). */
+  found?: boolean
 }
 
 export interface PsaPriceQuote {

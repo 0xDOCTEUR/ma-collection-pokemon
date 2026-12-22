@@ -15073,3 +15073,34 @@ input.site-search-input:focus {
 .loose-vs-verdict.is-mid {
   color: var(--gold);
 }
+
+.loose-vs-title {
+  font-size: 0.85rem;
+}
+.loose-vs-grade {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.loose-vs-grade select {
+  padding: 0.35rem 0.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--chip-border);
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--chip-text);
+  font: inherit;
+  font-weight: 600;
+}
+.advice-table td small.grade-found-tag {
+  display: inline;
+  margin-left: 0.4rem;
+  color: #5fd39a;
+  font-weight: 600;
+}
+.psa-source-note {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+}
+.loose-vs-grade {
+  white-space: nowrap;
+}

@@ -60,6 +60,7 @@ export function PsaPriceTable({ quote }: { quote: PsaPriceQuote }) {
             <tr key={row.label} className={row.label === 'PSA 10' ? 'is-compared' : undefined}>
               <td>
                 {row.label}
+                {row.found ? <small className="grade-found-tag"> trouvé</small> : null}
                 {advice?.best === row.label ? (
                   <small className="grade-advice-tag"> conseillé</small>
                 ) : null}
@@ -77,100 +78,174 @@ export function PsaPriceTable({ quote }: { quote: PsaPriceQuote }) {
 const GRADING_FEE = 25
 
 const FOUND_KEY = 'bubbledex-found-raw-v1'
+/** Grades qu'on peut saisir : PSA remplace la cote du tableau, les autres s'y ajoutent. */
+const FOUND_GRADES = [
+  'PSA 10',
+  'PSA 9',
+  'PSA 8',
+  'PSA 7',
+  'PCA 10',
+  'PCA 9',
+  'PCA 8',
+  'CGC 10',
+  'CGC 9,5',
+  'CGC 9',
+  'BGS 9,5',
+  'BGS 9',
+  'CCC 10',
+  'CCC 9',
+]
+const FOUND_PSA_KEY = 'bubbledex-found-psa-v1'
 
-function readFound(id: string): string {
+function readStore<T>(key: string): Record<string, T> {
   try {
-    const all = JSON.parse(localStorage.getItem(FOUND_KEY) ?? '{}') as Record<string, number>
-    return all[id] ? String(all[id]).replace('.', ',') : ''
+    return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, T>
   } catch {
-    return ''
+    return {}
   }
 }
 
-function saveFound(id: string, value: number | null) {
+function writeStore<T>(key: string, id: string, value: T | null) {
   try {
-    const all = JSON.parse(localStorage.getItem(FOUND_KEY) ?? '{}') as Record<string, number>
+    const all = readStore<T>(key)
     if (value == null) delete all[id]
     else all[id] = value
-    localStorage.setItem(FOUND_KEY, JSON.stringify(all))
+    localStorage.setItem(key, JSON.stringify(all))
   } catch {
     /* stockage indisponible */
   }
 }
 
+function parseEuro(text: string): number | null {
+  const n = Number(text.replace(',', '.').replace(/[^\d.]/g, ''))
+  return text.trim() && Number.isFinite(n) && n > 0 ? n : null
+}
+
+const euroText = (n: number | undefined) => (n ? String(n).replace('.', ',') : '')
+
+/** Prix trouvés à la main (Vinted, Leboncoin…), souvent en français, mémorisés par carte. */
+function useFoundPrices(cardId: string) {
+  const [rawText, setRawText] = useState('')
+  const [psaGrade, setPsaGrade] = useState('PSA 9')
+  const [psaText, setPsaText] = useState('')
+  useEffect(() => {
+    setRawText(euroText(readStore<number>(FOUND_KEY)[cardId]))
+    const psa = readStore<{ grade: string; eur: number }>(FOUND_PSA_KEY)[cardId]
+    setPsaGrade(psa?.grade ?? 'PSA 9')
+    setPsaText(euroText(psa?.eur))
+  }, [cardId])
+  const raw = parseEuro(rawText)
+  const psa = parseEuro(psaText)
+  return {
+    rawText,
+    psaText,
+    psaGrade,
+    raw,
+    psa: psa != null ? { grade: psaGrade, eur: psa } : null,
+    setRaw(text: string) {
+      setRawText(text)
+      writeStore(FOUND_KEY, cardId, parseEuro(text))
+    },
+    setPsa(grade: string, text: string) {
+      setPsaGrade(grade)
+      setPsaText(text)
+      const eur = parseEuro(text)
+      writeStore(FOUND_PSA_KEY, cardId, eur != null ? { grade, eur } : null)
+    },
+  }
+}
+
+type Found = ReturnType<typeof useFoundPrices>
+
 /**
- * Prix de la carte brute la moins chère trouvée (Vinted, Leboncoin…) : vaut-il mieux
- * la prendre, ou acheter directement une PSA ?
+ * Prix trouvés sur le marché : vaut-il mieux prendre la brute, ou directement une PSA ?
+ * Un prix PSA trouvé remplace la cote américaine de ce grade.
  */
 function LooseVsGraded({
-  cardId,
+  found,
   cote,
   quote,
 }: {
-  cardId: string
+  found: Found
   cote: number | null
   quote: PsaPriceQuote
 }) {
-  const [text, setText] = useState(() => readFound(cardId))
-  useEffect(() => setText(readFound(cardId)), [cardId])
-  const n = Number(text.replace(',', '.').replace(/[^\d.]/g, ''))
-  const found = text.trim() && Number.isFinite(n) && n > 0 ? n : null
+  const raw = found.raw
   const price = (label: string) => quote.rows.find((r) => r.label === label)?.eur ?? null
-  const p10 = price('PSA 10')
-  const p9 = price('PSA 9')
-  const p8 = price('PSA 8')
-
   let verdict: { cls: string; text: string } | null = null
-  if (found != null) {
-    const graded = [
-      ['PSA 10', p10],
-      ['PSA 9', p9],
-      ['PSA 8', p8],
-    ].filter((g): g is [string, number] => g[1] != null)
+  if (raw != null) {
+    const graded = ['PSA 10', 'PSA 9', 'PSA 8']
+      .map((label) => [label, price(label)] as const)
+      .filter((g): g is readonly [string, number] => g[1] != null)
+    // Une note d'une autre société trouvée (PCA 9…) entre aussi dans la comparaison.
+    if (found.psa && !found.psa.grade.startsWith('PSA')) {
+      graded.push([found.psa.grade, found.psa.eur] as const)
+      graded.sort((x, y) => y[1] - x[1])
+    }
     // Grade le plus haut qui ne coûte pas plus de 20 % au-dessus de la brute trouvée.
-    const better = graded.find(([, eur]) => eur <= found * 1.2)
+    const better = graded.find(([, eur]) => eur <= raw * 1.2)
+    const p9 = price('PSA 9')
     if (better) {
       const [label, eur] = better
-      verdict =
-        eur <= found
-          ? {
-              cls: 'is-good',
-              text: `Prends le ${label} : il coûte ${formatEuro(found - eur)} de moins que cette brute, et son état est garanti.`,
-            }
-          : {
-              cls: 'is-good',
-              text: `Prends le ${label} : seulement ${formatEuro(eur - found)} de plus que cette brute, et son état est garanti.`,
-            }
+      verdict = {
+        cls: 'is-good',
+        text:
+          eur <= raw
+            ? `Prends le ${label} : il coûte ${formatEuro(raw - eur)} de moins que cette brute, et son état est garanti.`
+            : `Prends le ${label} : seulement ${formatEuro(eur - raw)} de plus que cette brute, et son état est garanti.`,
+      }
     } else if (p9 != null) {
       verdict = {
         cls: 'is-mid',
-        text: `La brute reste moins chère que le PSA 9 (${formatEuro(p9 - found)} d'écart) : bon choix si elle est vraiment Near Mint.`,
+        text: `La brute reste moins chère que le PSA 9 (${formatEuro(p9 - raw)} d'écart) : bon choix si elle est vraiment Near Mint.`,
       }
     }
   }
-  const overCote = found != null && cote ? Math.round((found / cote - 1) * 100) : null
+  const overCote = raw != null && cote ? Math.round((raw / cote - 1) * 100) : null
 
   return (
     <div className="loose-vs">
+      <strong className="loose-vs-title">Prix trouvés sur le marché</strong>
       <label>
-        <span>Brute la moins chère trouvée</span>
+        <span>Brute la moins chère</span>
         <span className="loose-vs-input">
           <input
             inputMode="decimal"
             placeholder="ex. 120"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value)
-              const v = Number(e.target.value.replace(',', '.'))
-              saveFound(cardId, e.target.value.trim() && v > 0 ? v : null)
-            }}
+            value={found.rawText}
+            onChange={(e) => found.setRaw(e.target.value)}
+          />
+          €
+        </span>
+      </label>
+      <label>
+        <span className="loose-vs-grade">
+          <select
+            value={found.psaGrade}
+            onChange={(e) => found.setPsa(e.target.value, found.psaText)}
+            aria-label="Note trouvée"
+          >
+            {FOUND_GRADES.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+          la moins chère
+        </span>
+        <span className="loose-vs-input">
+          <input
+            inputMode="decimal"
+            placeholder="ex. 312"
+            value={found.psaText}
+            onChange={(e) => found.setPsa(found.psaGrade, e.target.value)}
           />
           €
         </span>
       </label>
       {overCote != null && overCote > 0 ? (
         <small>
-          {overCote} % au-dessus de la cote ({formatEuro(cote!)})
+          Brute {overCote} % au-dessus de la cote ({formatEuro(cote!)})
         </small>
       ) : null}
       {verdict ? <p className={`loose-vs-verdict ${verdict.cls}`}>{verdict.text}</p> : null}
@@ -179,7 +254,15 @@ function LooseVsGraded({
 }
 
 /** « Ça vaut le coup de la faire grader ? » : gain si la carte brute sort en 9 ou en 10. */
-function GradeWorth({ raw, quote }: { raw: number; quote: PsaPriceQuote }) {
+function GradeWorth({
+  raw,
+  rawLabel = 'Brute',
+  quote,
+}: {
+  raw: number
+  rawLabel?: string
+  quote: PsaPriceQuote
+}) {
   const price = (label: string) => quote.rows.find((r) => r.label === label)?.eur ?? null
   const p10 = price('PSA 10')
   const p9 = price('PSA 9')
@@ -199,7 +282,7 @@ function GradeWorth({ raw, quote }: { raw: number; quote: PsaPriceQuote }) {
       <strong>Faire grader cette carte ?</strong>
       <span>{verdict.text}</span>
       <small>
-        Brute {formatEuro(raw)} + gradation ~{GRADING_FEE} € → PSA 10 {signed(g10)}
+        {rawLabel} {formatEuro(raw)} + gradation ~{GRADING_FEE} € → PSA 10 {signed(g10)}
         {g9 != null ? ` · PSA 9 ${signed(g9)}` : ''}
       </small>
     </div>
@@ -223,6 +306,25 @@ export function AdvicePrices({
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading')
   const base = nearMintEuro(card, stats)
   const loose = base == null ? [] : loosePrices(base)
+  const found = useFoundPrices(card.id)
+  // Un prix PSA trouvé (souvent français) remplace la cote américaine de ce grade.
+  const shown: PsaPriceQuote | null = quote
+    ? found.psa
+      ? {
+          ...quote,
+          rows: [
+            ...['PSA 10', 'PSA 9', 'PSA 8', 'PSA 7'].flatMap((label) => {
+              if (label === found.psa!.grade) return [{ label, eur: found.psa!.eur, found: true }]
+              const row = quote.rows.find((r) => r.label === label)
+              return row ? [row] : []
+            }),
+            ...(found.psa.grade.startsWith('PSA')
+              ? []
+              : [{ label: found.psa.grade, eur: found.psa.eur, found: true }]),
+          ],
+        }
+      : quote
+    : null
 
   useEffect(() => {
     let cancelled = false
@@ -256,12 +358,23 @@ export function AdvicePrices({
       <section className="advice-block psa-block">
         <h3>PSA</h3>
         {state === 'loading' && <p className="pop-note">Chargement…</p>}
-        {state === 'ready' && quote && <PsaPriceTable quote={quote} />}
-        {state === 'ready' && quote ? (
-          <LooseVsGraded cardId={card.id} cote={base} quote={quote} />
+        {state === 'ready' && shown && <PsaPriceTable quote={shown} />}
+        {state === 'ready' && shown ? (
+          <p className="pop-note psa-source-note">
+            Cotes PSA des ventes américaines (cartes anglaises), cote brute Cardmarket toutes
+            langues. Les cartes françaises se vendent souvent à un autre prix : saisis ceux que tu
+            trouves.
+          </p>
         ) : null}
-        {state === 'ready' && quote && base != null ? (
-          <GradeWorth raw={base} quote={quote} />
+        {state === 'ready' && shown ? (
+          <LooseVsGraded found={found} cote={base} quote={shown} />
+        ) : null}
+        {state === 'ready' && shown && (found.raw ?? base) != null ? (
+          <GradeWorth
+            raw={(found.raw ?? base)!}
+            rawLabel={found.raw != null ? 'Brute trouvée' : 'Brute'}
+            quote={shown}
+          />
         ) : null}
         {children}
       </section>
