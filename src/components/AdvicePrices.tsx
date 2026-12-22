@@ -3,7 +3,7 @@ import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import { formatEuro } from '../api/pokemon'
 import { cardmarketEuroValue } from '../api/pokemon'
 import type { CardmarketLiveStats, PokemonCard } from '../types'
-import { fetchPsaPrices, loosePrices, type PsaPriceQuote } from '../utils/advicePrice'
+import { fetchPsaPrices, gradeAdvice, loosePrices, type PsaPriceQuote } from '../utils/advicePrice'
 
 function nearMintEuro(card: PokemonCard, stats: CardmarketLiveStats | null): number | null {
   const live = stats?.trend ?? stats?.avg7 ?? stats?.avg30 ?? null
@@ -45,17 +45,31 @@ export function ConditionTable({
 
 /** Prix conseillé par note PSA (PSA 10 en doré). */
 export function PsaPriceTable({ quote }: { quote: PsaPriceQuote }) {
+  const advice = gradeAdvice(quote.rows)
   return (
-    <table className="pop-table advice-table">
-      <tbody>
-        {quote.rows.map((row) => (
-          <tr key={row.label} className={row.label === 'PSA 10' ? 'is-compared' : undefined}>
-            <td>{row.label}</td>
-            <td>{formatEuro(row.eur)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <>
+      {advice ? (
+        <p className="grade-advice" title="Indicateur d'après l'écart de prix entre les notes.">
+          <strong>Meilleur achat : {advice.best}</strong>
+          <span>{advice.text}</span>
+        </p>
+      ) : null}
+      <table className="pop-table advice-table">
+        <tbody>
+          {quote.rows.map((row) => (
+            <tr key={row.label} className={row.label === 'PSA 10' ? 'is-compared' : undefined}>
+              <td>
+                {row.label}
+                {advice?.best === row.label ? (
+                  <small className="grade-advice-tag"> conseillé</small>
+                ) : null}
+              </td>
+              <td>{formatEuro(row.eur)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   )
 }
 

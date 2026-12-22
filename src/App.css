@@ -14963,3 +14963,30 @@ input.site-search-input:focus {
   border-color: var(--gold);
   color: var(--gold);
 }
+
+/* Quel grade acheter. */
+.grade-advice {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0 0 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid rgba(240, 194, 75, 0.35);
+  border-radius: 12px;
+  background: rgba(240, 194, 75, 0.08);
+  font-size: 0.85rem;
+}
+.grade-advice strong {
+  color: var(--gold);
+}
+.grade-advice span {
+  color: var(--chip-text);
+  opacity: 0.85;
+}
+.grade-advice-tag {
+  color: var(--gold);
+  font-weight: 600;
+}
+.advice-table td small.grade-advice-tag {
+  display: inline;
+  margin-left: 0.4rem;
+}

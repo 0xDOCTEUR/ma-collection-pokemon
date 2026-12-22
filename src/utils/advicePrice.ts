@@ -93,3 +93,46 @@ export async function fetchPsaPrices(cardId: string): Promise<PsaPriceQuote | nu
     rows,
   }
 }
+
+export interface GradeAdvice {
+  /** Note conseillée, ex. « PSA 9 ». */
+  best: string
+  text: string
+}
+
+/**
+ * Quel grade acheter, d'après l'écart de prix entre les notes. Indicateur seulement :
+ * les prix PSA bougent et reposent parfois sur peu de ventes.
+ */
+export function gradeAdvice(rows: PsaPriceRow[]): GradeAdvice | null {
+  const price = (label: string) => rows.find((r) => r.label === label)?.eur ?? null
+  const p10 = price('PSA 10')
+  const p9 = price('PSA 9')
+  const p8 = price('PSA 8')
+  const p7 = price('PSA 7')
+  const times = (n: number) => `×${n.toFixed(1).replace('.', ',').replace(',0', '')}`
+  if (p10 && p9) {
+    const r = p10 / p9
+    if (r <= 1.6)
+      return {
+        best: 'PSA 10',
+        text: `Le 10 ne coûte que ${times(r)} le 9 : autant prendre le 10, plus facile à revendre.`,
+      }
+    if (r >= 2.5)
+      return {
+        best: 'PSA 9',
+        text: `Le 10 coûte ${times(r)} le 9 : le 9 est le meilleur rapport qualité-prix.`,
+      }
+    return {
+      best: 'PSA 10',
+      text: `Le 10 coûte ${times(r)} le 9 : le 10 pour investir, le 9 pour collectionner.`,
+    }
+  }
+  if (p8 && p7) {
+    const r = p8 / p7
+    return r <= 1.4
+      ? { best: 'PSA 8', text: `Le 8 ne coûte que ${times(r)} le 7 : prends le 8.` }
+      : { best: 'PSA 7', text: `Le 8 coûte ${times(r)} le 7 : le 7 suffit pour collectionner.` }
+  }
+  return null
+}
