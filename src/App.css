@@ -14758,3 +14758,15 @@ input.site-search-input:focus {
 .graded-slab-case.is-pristine .slab-label {
   box-shadow: 0 0 0 1.5px rgba(212, 175, 55, 0.8);
 }
+
+/* BGS Black Label : étiquette noire, note dorée. */
+.graded-slab-case.is-black-label .slab-label {
+  background: #0d0d0f;
+  color: #f4f1ec;
+  border-top-color: #d4af37;
+}
+
+.graded-slab-case.is-black-label .slab-label-set,
+.graded-slab-case.is-black-label .slab-label-grade em {
+  color: #d4af37;
+}

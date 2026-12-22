@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchPsaPrices } from '../utils/advicePrice'
 import {
-  GRADES,
+  gradesFor,
   gradeDisplay,
   GRADING_COMPANIES,
   gradedKey,
@@ -56,6 +56,11 @@ export function GradedEditor({
   const save = (next: Partial<GradedInfo>) => {
     const base: GradedInfo = current ?? { company: 'PSA', grade: '10', value: null }
     const merged = { ...base, ...next }
+    // Changement de société : la note doit exister dans sa nouvelle échelle (pas de Pristine chez PSA…).
+    if (next.company !== undefined && !gradesFor(merged.company).includes(merged.grade)) {
+      const n = Number.parseFloat(merged.grade)
+      merged.grade = gradesFor(merged.company).find((g) => Number.parseFloat(g) <= n) ?? '10'
+    }
     // Valeur reprise du prix PSA quand la société est PSA et qu'aucune valeur n'a été saisie.
     if (
       merged.company === 'PSA' &&
@@ -124,7 +129,7 @@ export function GradedEditor({
         </label>
       </div>
       <div className="graded-pills" role="group" aria-label="Note">
-        {GRADES.map((g) => (
+        {gradesFor(info.company).map((g) => (
           <button
             key={g}
             type="button"

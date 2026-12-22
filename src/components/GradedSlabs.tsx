@@ -59,7 +59,7 @@ function cardImage(card: PokemonCard | null | undefined): string | undefined {
 }
 
 function gradeText(grade: string): string {
-  return grade === '10P' ? '10' : grade.replace('.', ',')
+  return grade === '10P' || grade === '10B' ? '10' : grade.replace('.', ',')
 }
 
 function cardNumberLabel(number?: string): string | undefined {
@@ -108,7 +108,7 @@ function SlabCase({
   const theme = companyId.toLowerCase().replace(/[^a-z0-9]/g, '')
   return (
     <span
-      className={`graded-slab-case is-drawn slab-co-${theme}${grade === '10P' ? ' is-pristine' : ''}`}
+      className={`graded-slab-case is-drawn slab-co-${theme}${grade === '10P' || grade === '10+' ? ' is-pristine' : ''}${grade === '10B' ? ' is-black-label' : ''}`}
     >
       <span className="slab-label">
         <span className="slab-label-text">
@@ -128,7 +128,9 @@ function SlabCase({
 
 /** Mention imprimée sous la note (GEM MINT pour un 10…). */
 function gradeMention(grade: string): string {
+  if (grade === '10B') return 'BLACK LABEL'
   if (grade === '10P') return 'PRISTINE'
+  if (grade === '10+') return 'COLLECTOR'
   const g = Number.parseFloat(grade)
   if (!Number.isFinite(g)) return ''
   if (g >= 10) return 'GEM MINT'
