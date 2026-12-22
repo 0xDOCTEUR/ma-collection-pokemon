@@ -14401,3 +14401,69 @@ input.site-search-input:focus {
   text-overflow: clip !important;
   overflow-wrap: anywhere;
 }
+
+.purchase-fields {
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+}
+
+.purchase-remove {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 10px;
+  border: 1px solid var(--chip-border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.purchase-add {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.estimate-paid {
+  margin: 0.35rem 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.estimate-paid strong {
+  color: var(--chip-text);
+}
+
+.estimate-paid .is-up {
+  color: #3dd6c6;
+  font-weight: 700;
+}
+
+.estimate-paid .is-down {
+  color: #ff8a95;
+  font-weight: 700;
+}
+
+/* Étiquette du boîtier : le nom de la carte en entier aussi (deux lignes, taille réduite si long). */
+.graded-slab-photo-name {
+  white-space: normal !important;
+  text-overflow: clip !important;
+  overflow: hidden;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.1;
+  font-size: 3.4cqw !important;
+}
+
+.graded-slab-meta strong {
+  white-space: normal !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
+}

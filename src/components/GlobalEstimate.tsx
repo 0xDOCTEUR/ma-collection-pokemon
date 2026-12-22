@@ -17,6 +17,7 @@ import { SeriesLink } from './NavLinks'
 import { SearchField } from './SearchField'
 import { createPortal } from 'react-dom'
 import { euroValue, fetchCardmarketLive, formatPrice } from '../api/pokemon'
+import { purchaseGain, usePurchases } from '../utils/purchases'
 import { SETS } from '../sets'
 import { PRICE_RANGE_OPTIONS } from '../types'
 import type { CardmarketLiveStats, PokemonCard, PriceRangeDays } from '../types'
@@ -183,6 +184,23 @@ export function GlobalEstimate({
   const [binderFullscreen, setBinderFullscreen] = useState(false)
   const binderSectionRef = useRef<HTMLElement>(null)
 
+  // Prix d'achat notés sur les fiches : total payé et gain si tout était revendu à la cote.
+  const purchases = usePurchases()
+  const paid = useMemo(() => {
+    let cost = 0
+    let worth = 0
+    let count = 0
+    for (const [key, info] of Object.entries(purchases)) {
+      const [setId, cardId, variant] = key.split('|')
+      const card = (cardsBySet[setId] ?? []).find((c) => c.id === cardId)
+      if (!card) continue
+      const g = purchaseGain(info, euroValue(card, variant === 'reverse' ? 'reverse' : 'normal'))
+      cost += g.cost
+      worth += g.worth
+      count += g.n
+    }
+    return count ? { cost, gain: worth - cost, count } : null
+  }, [purchases, cardsBySet])
   const gradedMap = useGraded()
   const { breakdowns, ownedSlots, ownedTotal, ownedValue } = useMemo(() => {
     const breakdowns: SetBreakdown[] = []
@@ -662,6 +680,20 @@ export function GlobalEstimate({
               {money(Math.abs(delta.delta))}
               {delta.previousDate ? ` depuis le ${formatDay(delta.previousDate)}` : ''}
             </small>
+          ) : null}
+          {paid ? (
+            <p className="estimate-paid">
+              Total payé <strong>{money(paid.cost)}</strong>
+              {' · '}
+              <span className={paid.gain >= 0 ? 'is-up' : 'is-down'}>
+                {paid.gain >= 0 ? '+' : '−'}
+                {money(Math.abs(paid.gain))} à la cote
+              </span>
+              <small>
+                {' '}
+                ({paid.count} carte{paid.count > 1 ? 's' : ''} avec un prix d’achat)
+              </small>
+            </p>
           ) : null}
         </div>
         <div className="estimate-top-chart">
