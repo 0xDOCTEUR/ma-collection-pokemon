@@ -14748,3 +14748,13 @@ input.site-search-input:focus {
 .slab-zoom-case {
   cursor: default;
 }
+
+/* 10 Pristine : la note ressort en doré. */
+.graded-slab-case.is-pristine .slab-label-grade strong,
+.graded-slab-case.is-pristine .slab-label-grade em {
+  color: #b8860b;
+}
+
+.graded-slab-case.is-pristine .slab-label {
+  box-shadow: 0 0 0 1.5px rgba(212, 175, 55, 0.8);
+}

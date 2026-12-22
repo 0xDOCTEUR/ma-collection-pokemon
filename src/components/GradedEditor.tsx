@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchPsaPrices } from '../utils/advicePrice'
 import {
   GRADES,
+  gradeDisplay,
   GRADING_COMPANIES,
   gradedKey,
   gradedLabel,
@@ -130,7 +131,7 @@ export function GradedEditor({
             className={info.grade === g ? 'is-on' : undefined}
             onClick={() => save({ grade: g })}
           >
-            {g}
+            {gradeDisplay(g)}
           </button>
         ))}
       </div>
