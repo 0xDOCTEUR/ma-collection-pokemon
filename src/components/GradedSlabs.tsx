@@ -107,9 +107,7 @@ function SlabCase({
   // de la société de gradation (sans ses logos), carte qui remplit la fenêtre.
   const theme = companyId.toLowerCase().replace(/[^a-z0-9]/g, '')
   return (
-    <span
-      className={`graded-slab-case is-drawn slab-co-${theme}${grade === '10P' || grade === '10+' ? ' is-pristine' : ''}${grade === '10B' ? ' is-black-label' : ''}`}
-    >
+    <span className={`graded-slab-case is-drawn slab-co-${theme}${labelTier(companyId, grade)}`}>
       <span className="slab-label">
         <span className="slab-label-text">
           <span className="slab-label-name">{cardTitle(cardName, cardNumber)}</span>
@@ -124,6 +122,23 @@ function SlabCase({
       <span className="slab-window">{card}</span>
     </span>
   )
+}
+
+/**
+ * Couleur d'étiquette selon la note, comme sur les vrais boîtiers :
+ * BGS : noire (Black Label), dorée (9,5 et 10), argentée (8,5 et 9), blanche sinon.
+ * CGC / SGC / TAG : dorée pour le Pristine 10. PCA : dorée pour le 10+.
+ */
+function labelTier(companyId: string, grade: string): string {
+  if (grade === '10B') return ' is-black-label'
+  const g = Number.parseFloat(grade)
+  if (companyId === 'BGS') {
+    if (grade === '10P' || g >= 9.5) return ' tier-gold'
+    if (g >= 8.5) return ' tier-silver'
+    return ' tier-white'
+  }
+  if (grade === '10P' || grade === '10+') return ' is-pristine'
+  return ''
 }
 
 /** Mention imprimée sous la note (GEM MINT pour un 10…). */

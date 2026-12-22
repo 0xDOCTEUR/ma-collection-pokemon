@@ -14770,3 +14770,70 @@ input.site-search-input:focus {
 .graded-slab-case.is-black-label .slab-label-grade em {
   color: #d4af37;
 }
+
+/* Couleurs vérifiées : CGC = étiquette blanche (palette noir/argent/or), Pristine 10 en or ;
+   SGC Pristine = liseré or ; BGS = or (9,5-10), argent (8,5-9), blanc sinon. */
+.slab-co-cgc { --slab-accent: #1c1c1f; --slab-label-bg: #ffffff; }
+.slab-co-bgs { --slab-accent: #8a6d1f; --slab-label-bg: #ffffff; }
+
+.graded-slab-case.tier-gold .slab-label {
+  background: linear-gradient(135deg, #f7e3a1, #d4af37 55%, #b8902a);
+  border-top-color: #8a6d1f;
+}
+
+.graded-slab-case.tier-silver .slab-label {
+  background: linear-gradient(135deg, #f3f5f8, #c4cad3 60%, #a9b0bb);
+  border-top-color: #6b7380;
+}
+
+.graded-slab-case.slab-co-cgc.is-pristine .slab-label,
+.graded-slab-case.slab-co-tag.is-pristine .slab-label {
+  background: linear-gradient(135deg, #f7e3a1, #d4af37 55%, #b8902a);
+}
+
+.graded-slab-case.slab-co-sgc .slab-label {
+  border-top-color: #f4f1ec;
+}
+
+.graded-slab-case.slab-co-sgc.is-pristine .slab-label {
+  box-shadow: 0 0 0 2px #d4af37;
+  border-top-color: #d4af37;
+}
+
+.graded-slab-case.tier-gold .slab-label-grade strong,
+.graded-slab-case.slab-co-cgc.is-pristine .slab-label-grade strong,
+.graded-slab-case.slab-co-tag.is-pristine .slab-label-grade strong {
+  color: #1a1407;
+}
+
+/* Notes de gradation : toutes visibles, sur plusieurs lignes au besoin (plus de défilement caché). */
+.graded-pills {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  gap: 0.35rem;
+}
+
+/* Fluidité : cartes non possédées ternies par l'opacité (bien moins coûteux qu'un filtre). */
+.tile.status-missing .tile-media img {
+  filter: none !important;
+  opacity: 0.55;
+  transition: opacity 0.18s ease;
+}
+
+.tile.status-missing:hover .tile-media img,
+.tile.status-missing:focus-within .tile-media img {
+  opacity: 1;
+}
+
+.slab-zoom {
+  backdrop-filter: none;
+  background: rgba(5, 8, 12, 0.9);
+}
+
+/* Fluidité : plus de flou d'arrière-plan sur les grands panneaux (le fond animé forçait
+   le navigateur à recalculer le flou à chaque image). Les panneaux sont déjà presque opaques. */
+.panel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
