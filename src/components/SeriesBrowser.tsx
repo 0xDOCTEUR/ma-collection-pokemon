@@ -158,7 +158,8 @@ export function SeriesBrowser({
     const q = query.trim()
     const filtered = sets.filter((set) => {
       if (!showSpecialProducts && isSpecialProductSet(set)) return false
-      if (q) return matchesSearchText(set.searchText, q)
+      // Un numéro de carte (« 169 ») cherche des cartes, pas des séries de 169 cartes.
+      if (q) return !/^[a-z]{0,6}\s?\d+$/i.test(q) && matchesSearchText(set.searchText, q)
       if (mineOnly && !(set.featured || (ownedCountBySet[set.id] ?? 0) > 0)) return false
       if (lang === 'all') return true
       if (lang === 'fr') return set.language === 'fr' || Boolean(FRENCH_SETS[set.id])
@@ -187,6 +188,7 @@ export function SeriesBrowser({
   const q = query.trim()
 
   // Pokémon correspondant à la saisie (« dracau » → Dracaufeu) : un clic montre toutes ses cartes.
+  const [suggestOpen, setSuggestOpen] = useState(false)
   const pokemonMatches = useMemo(() => {
     if (q.length < 2 || !huntSearchIndex) return []
     const seen = new Set<string>()
@@ -201,6 +203,56 @@ export function SeriesBrowser({
       if (out.length >= 6) break
     }
     return out
+  }, [q, huntSearchIndex])
+  // Suggestions sous la recherche : noms complets avec leur type (GX, VMAX, Méga, ex…),
+  // ceux qui commencent par le texte tapé d'abord ; un numéro donne les cartes de ce numéro.
+  const suggestions = useMemo(() => {
+    if (q.length < 2 || !huntSearchIndex)
+      return [] as { label: string; sub?: string; search: string }[]
+    const norm = (v: string) =>
+      v
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+    const nq = norm(q)
+    const rows = buildPokemonSuggestionsFromIndex(huntSearchIndex, q, 120)
+    // Numéro de carte : « 169 », ou code promo lettres + chiffres (« SWSH052 », « SVP 85 »).
+    const numKey = (v: string) =>
+      v
+        .toLowerCase()
+        .replace(/\s+/g, '')
+        .split('/')[0]
+        .replace(/^([a-z]*)0*(\d)/, '$1$2')
+    const isNumber = /^[a-z]{0,6}\s?\d+$/i.test(q.trim())
+    const out: { label: string; sub?: string; search: string }[] = []
+    const seen = new Set<string>()
+    for (const item of rows) {
+      const name = frenchCardName(item.name)
+        .split(/\s*[[(]/)[0]
+        .replace(/\s+/g, ' ')
+        .trim()
+      if (name.length < 2) continue
+      if (isNumber) {
+        if (numKey(String(item.number ?? '')) !== numKey(q)) continue
+        const key = `${name}|${item.setName}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        out.push({ label: `${name} #${item.number}`, sub: item.setName, search: name })
+      } else {
+        const key = norm(name)
+        if (seen.has(key)) continue
+        seen.add(key)
+        out.push({ label: name, search: name })
+      }
+    }
+    if (!isNumber) {
+      out.sort((a, b) => {
+        const pa = norm(a.label).startsWith(nq) ? 0 : 1
+        const pb = norm(b.label).startsWith(nq) ? 0 : 1
+        return pa - pb || a.label.length - b.label.length
+      })
+    }
+    return out.slice(0, 8)
   }, [q, huntSearchIndex])
 
   useEffect(() => {
@@ -230,12 +282,39 @@ export function SeriesBrowser({
           Chercher dans toutes les séries
         </button>
         <TopSearch>
-          <SearchField
-            value={query}
-            onChange={setQuery}
-            placeholder="Série ou Pokémon…"
-            aria-label="Chercher une série"
-          />
+          <div
+            className="search-suggest"
+            onFocusCapture={() => setSuggestOpen(true)}
+            onBlurCapture={() => window.setTimeout(() => setSuggestOpen(false), 150)}
+          >
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder="Série ou Pokémon…"
+              aria-label="Chercher une série"
+            />
+            {suggestOpen && suggestions.length > 0 ? (
+              <ul className="search-suggest-list" role="listbox" aria-label="Pokémon suggérés">
+                {suggestions.map((sug) => (
+                  <li key={sug.label + (sug.sub ?? '')}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setSuggestOpen(false)
+                        onSearchPokemon(sug.search)
+                      }}
+                    >
+                      <span>{sug.label}</span>
+                      <small>{sug.sub ?? 'Toutes les cartes →'}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         </TopSearch>
         {!q ? (
           <div className="bubbles-seg" role="group" aria-label="Langue">
@@ -261,7 +340,9 @@ export function SeriesBrowser({
         {onShowSpecialProducts ? (
           <button
             type="button"
-            className={showSpecialProducts ? 'btn ghost series-all-btn is-on' : 'btn ghost series-all-btn'}
+            className={
+              showSpecialProducts ? 'btn ghost series-all-btn is-on' : 'btn ghost series-all-btn'
+            }
             aria-pressed={showSpecialProducts}
             onClick={() => onShowSpecialProducts(!showSpecialProducts)}
           >

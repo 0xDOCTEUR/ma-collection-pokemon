@@ -14837,3 +14837,56 @@ input.site-search-input:focus {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+
+/* Suggestions de Pokémon sous la recherche. */
+.search-suggest {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.search-suggest-list {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border-radius: 14px;
+  border: 1px solid var(--chip-border);
+  background: rgba(12, 16, 24, 0.98);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+}
+
+.search-suggest-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--chip-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-suggest-list button:hover,
+.search-suggest-list button:focus-visible {
+  background: var(--chip-bg-hover);
+}
+
+.search-suggest-list small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.search-suggest {
+  overflow: visible !important;
+}
