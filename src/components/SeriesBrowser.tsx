@@ -115,7 +115,12 @@ function blocId(series: string): string {
   return `bloc-${series.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 }
 
-const lastView: { mineOnly: boolean; query: string; lang: 'all' | 'fr' | 'en' | 'ja' } = {
+const lastView: {
+  mineOnly: boolean
+  query: string
+  lang: 'all' | 'fr' | 'en' | 'ja'
+  suggestLang?: 'fr' | 'en' | 'ja' | 'all'
+} = {
   mineOnly: false,
   query: '',
   lang: 'fr',
@@ -189,6 +194,12 @@ export function SeriesBrowser({
 
   // Pokémon correspondant à la saisie (« dracau » → Dracaufeu) : un clic montre toutes ses cartes.
   const [suggestOpen, setSuggestOpen] = useState(false)
+  type SuggestLang = 'fr' | 'en' | 'ja' | 'all'
+  const [suggestLang, setSuggestLangState] = useState<SuggestLang>(lastView.suggestLang ?? 'fr')
+  const setSuggestLang = (v: SuggestLang) => {
+    lastView.suggestLang = v
+    setSuggestLangState(v)
+  }
   const pokemonMatches = useMemo(() => {
     if (q.length < 2 || !huntSearchIndex) return []
     const seen = new Set<string>()
@@ -215,7 +226,18 @@ export function SeriesBrowser({
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
     const nq = norm(q)
-    const rows = buildPokemonSuggestionsFromIndex(huntSearchIndex, q, 120)
+    // Cartes françaises uniquement : séries sorties en France (pas les exclusivités japonaises).
+    const index =
+      suggestLang === 'all'
+        ? huntSearchIndex
+        : huntSearchIndex.filter((e) =>
+            suggestLang === 'ja'
+              ? e.language === 'ja'
+              : suggestLang === 'en'
+                ? e.language !== 'ja'
+                : e.language !== 'ja' && Boolean(FRENCH_SETS[e.collectionSetId]),
+          )
+    const rows = buildPokemonSuggestionsFromIndex(index, q, 120)
     // Numéro de carte : « 169 », ou code promo lettres + chiffres (« SWSH052 », « SVP 85 »).
     const numKey = (v: string) =>
       v
@@ -258,7 +280,7 @@ export function SeriesBrowser({
       })
     }
     return out.slice(0, 8)
-  }, [q, huntSearchIndex])
+  }, [q, huntSearchIndex, suggestLang])
 
   useEffect(() => {
     if (!catalogReady || logosReady) return
@@ -298,8 +320,30 @@ export function SeriesBrowser({
               placeholder="Série ou Pokémon…"
               aria-label="Chercher une série"
             />
-            {suggestOpen && suggestions.length > 0 ? (
+            {suggestOpen && q.length >= 2 ? (
               <ul className="search-suggest-list" role="listbox" aria-label="Pokémon suggérés">
+                <li className="search-suggest-head">
+                  {(
+                    [
+                      ['fr', 'Françaises'],
+                      ['en', 'Anglaises'],
+                      ['ja', 'Japonaises'],
+                      ['all', 'Toutes'],
+                    ] as const
+                  ).map(([v, label]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      className={suggestLang === v ? 'is-active' : ''}
+                      aria-pressed={suggestLang === v}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setSuggestLang(v)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                  {suggestions.length === 0 ? <small>Aucune carte</small> : null}
+                </li>
                 {suggestions.map((sug) => (
                   <li key={sug.label + (sug.sub ?? '')}>
                     <button

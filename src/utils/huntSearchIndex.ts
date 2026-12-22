@@ -14,6 +14,7 @@ export interface HuntSearchEntry {
   /** Texte déjà normalisé pour la recherche. */
   searchKey: string
   image?: string
+  language?: string
 }
 
 /** Index une seule fois : évite de recalculer les noms FR à chaque frappe. */
@@ -41,6 +42,7 @@ export function buildHuntSearchIndex(
       setName,
       searchKey: searchKey(hay),
       image: huntImageUrl(row, 'low') ?? undefined,
+      language: row.set.language,
     })
   }
   return rows
@@ -85,11 +87,7 @@ function scoreEntry(entry: HuntSearchEntry, query: string): number {
   return score
 }
 
-export function findHuntSetIds(
-  index: HuntSearchEntry[],
-  query: string,
-  limit = 40,
-): string[] {
+export function findHuntSetIds(index: HuntSearchEntry[], query: string, limit = 40): string[] {
   const q = query.trim()
   if (q.length < 2 || index.length === 0) return []
   const bestBySet = new Map<string, number>()

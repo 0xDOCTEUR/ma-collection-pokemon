@@ -14939,3 +14939,27 @@ input.site-search-input:focus {
     width: 68px;
   }
 }
+
+.search-suggest-list li.search-suggest-head {
+  position: sticky;
+  top: -0.35rem;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.25rem 0.5rem;
+  background: rgba(12, 16, 24, 0.98);
+}
+.search-suggest-list li.search-suggest-head button {
+  width: auto;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--chip-border);
+  border-radius: 999px;
+  background: var(--chip-bg);
+  font-size: 0.8rem;
+}
+.search-suggest-list li.search-suggest-head button.is-active {
+  border-color: var(--gold);
+  color: var(--gold);
+}
