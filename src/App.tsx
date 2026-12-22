@@ -522,17 +522,17 @@ export default function App() {
   const globalSearch = useMemo(() => {
     const none = { ids: [] as string[], query: deferredQuery, corrected: null as string | null }
     if (!isAllSets || deferredQuery.trim().length < 2) return none
-    const ids = findHuntSetIds(visibleHuntSearchIndex, deferredQuery, 40)
+    const ids = findHuntSetIds(visibleHuntSearchIndex, deferredQuery, 200)
     if (ids.length > 0) return { ids, query: deferredQuery, corrected: null }
     // « 199/165 » : on trouve les séries par le numéro, le total sert ensuite à filtrer.
     const numberOnly = deferredQuery.replace(/(\d+)\s*\/\s*\d+/, '$1')
     if (numberOnly !== deferredQuery) {
-      const byNumber = findHuntSetIds(visibleHuntSearchIndex, numberOnly, 40)
+      const byNumber = findHuntSetIds(visibleHuntSearchIndex, numberOnly, 200)
       if (byNumber.length) return { ids: byNumber, query: deferredQuery, corrected: null }
     }
     const corrected = correctSearchQuery(deferredQuery)
     if (!corrected) return none
-    const fixedIds = findHuntSetIds(visibleHuntSearchIndex, corrected, 40)
+    const fixedIds = findHuntSetIds(visibleHuntSearchIndex, corrected, 200)
     return fixedIds.length ? { ids: fixedIds, query: corrected, corrected } : none
   }, [isAllSets, visibleHuntSearchIndex, deferredQuery])
   const globalSearchSetIds = globalSearch.ids
