@@ -14744,3 +14744,7 @@ input.site-search-input:focus {
     min-height: calc(100dvh - 16rem);
   }
 }
+
+.slab-zoom-case {
+  cursor: default;
+}
