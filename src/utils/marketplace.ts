@@ -1,3 +1,5 @@
+import { FRENCH_NAMES, foldName } from './frenchNames'
+
 export type Marketplace = 'leboncoin' | 'cardmarket' | 'ebay' | 'vinted'
 
 /** Catégorie Leboncoin « Collection » (pas Électronique / Tablettes). */
@@ -30,18 +32,31 @@ export function searchUrl(market: Marketplace, query: string): string {
   return `https://www.ebay.fr/sch/i.html?_nkw=${q}&_sop=15`
 }
 
+/**
+ * Nom anglais d'une carte pour Cardmarket, qui nomme les cartes Pokémon en anglais :
+ * « Dracaufeu-ex » → « Charizard ex », « Méga-Dracaufeu X-ex » → « Mega Charizard X ex ».
+ * Les mots non traduits (dresseurs, objets) restent tels quels.
+ */
+export function englishCardName(name: string): string {
+  const words = name
+    .replace(/^Méga[-\s]/i, 'Mega ')
+    .replace(/^M-/, 'M ')
+    .replace(/-(ex|EX|GX|V|VMAX|VSTAR|V-UNION)\b/g, ' $1')
+    .split(/\s+/)
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1)
+  return words
+    .map((w) => {
+      const en = FRENCH_NAMES[foldName(w)]
+      return en ? cap(en) : w
+    })
+    .join(' ')
+}
+
 /** Numéro d’affichage type catalogue : 1 → 001, 12 → 012, TG01 reste TG01. */
 function padCatalogNum(value: string | number): string {
   const raw = String(value).trim()
   if (!/^\d+$/.test(raw)) return raw
   return raw.padStart(3, '0')
-}
-
-/** Numéro simple sans zéros : 001 → 1, TG01 reste TG01. */
-function plainCatalogNum(value: string | number): string {
-  const raw = String(value).trim()
-  if (!/^\d+$/.test(raw)) return raw
-  return String(Number.parseInt(raw, 10))
 }
 
 type BuyCard = {
@@ -70,7 +85,8 @@ export function cardBuyQuery(card: BuyCard, market: Marketplace = 'cardmarket'):
   // Si le numéro stocké contient déjà un « / », ne garder que la partie locale.
   const localRaw = String(card.number).split('/')[0]?.trim() || String(card.number)
   if (market === 'cardmarket') {
-    return `${card.name} ${plainCatalogNum(localRaw)}`.replace(/\s+/g, ' ').trim()
+    // Cardmarket : nom anglais seul (le numéro et le nom français ne donnent aucun résultat).
+    return englishCardName(card.name).replace(/\s+/g, ' ').trim()
   }
   const local = padCatalogNum(localRaw)
   const total = card.printedTotal && card.printedTotal > 0 ? padCatalogNum(card.printedTotal) : null
