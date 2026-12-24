@@ -2,12 +2,20 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SETS } from '../sets'
 import type { HuntSearchEntry } from '../utils/huntSearchIndex'
-import { toEur } from '../utils/psaHunt'
+import { cardImageUrl, isStampedPrinting, toEur } from '../utils/psaHunt'
+import {
+  FRENCH_SETS,
+  fetchTcgdexFrenchSet,
+  normalizeCardNum,
+  type TcgdexFrenchCardInfo,
+} from '../utils/frenchSets'
 
 export interface PreviewCard {
   name: string
   number: string
   image?: string
+  /** Image de secours si la première ne se charge pas. */
+  fallback?: string
   eur: number | null
 }
 
@@ -53,25 +61,52 @@ export function useSetTopCards(
   count = 10,
 ): PreviewCard[] | null {
   const [local, setLocal] = useState<{ id: string; cards: PreviewCard[] } | null>(null)
+  // Noms et images de la version française (TCGdex) : plus fiables que les photos du catalogue.
+  const [fr, setFr] = useState<{ id: string; map: Map<string, TcgdexFrenchCardInfo> } | null>(null)
+  useEffect(() => {
+    if (!setId || !FRENCH_SETS[setId]) return
+    let alive = true
+    fetchTcgdexFrenchSet(setId).then((map) => alive && map && setFr({ id: setId, map }))
+    return () => {
+      alive = false
+    }
+  }, [setId])
   const fromIndex = (() => {
     if (!setId || !index) return []
+    // Une ligne par impression recherchée : la normale, et les motifs Master Ball / Poké Ball
+    // (bien plus chers sur 151, Évolutions Prismatiques…). Les reverses simples et les
+    // versions tamponnées ne sont pas des cartes phares.
+    const items: (PreviewCard & { key: string })[] = []
+    for (const e of index) {
+      if (e.collectionSetId !== setId) continue
+      for (const p of e.prices ?? []) {
+        const variant = /master\s*ball/i.test(p.printing)
+          ? 'Master Ball'
+          : /pok[eé]\s*ball/i.test(p.printing)
+            ? 'Poké Ball'
+            : p.printing === '' || (/holo/i.test(p.printing) && !/reverse/i.test(p.printing))
+              ? ''
+              : null
+        if (variant == null || isStampedPrinting(p.printing)) continue
+        const frInfo = fr?.id === setId ? fr.map.get(normalizeCardNum(e.number)) : undefined
+        const name = frInfo?.name ?? e.name
+        items.push({
+          key: `${e.numberKey}|${variant}`,
+          name: variant ? `${name} (${variant})` : name,
+          number: e.number,
+          image: frInfo?.imageSmall || e.image,
+          // Photo du catalogue (CardPrice) si l'image TCGdex manque.
+          fallback: cardImageUrl(e.cardId) ?? (frInfo?.imageSmall ? e.image : undefined),
+          eur: toEur(p.usd),
+        })
+      }
+    }
     const seen = new Set<string>()
-    return index
-      .filter((e) => e.collectionSetId === setId && e.priceUsd)
-      .sort((a, b) => (b.priceUsd ?? 0) - (a.priceUsd ?? 0))
-      .filter((e) => {
-        const k = e.numberKey
-        if (seen.has(k)) return false
-        seen.add(k)
-        return true
-      })
+    return items
+      .sort((a, b) => (b.eur ?? 0) - (a.eur ?? 0))
+      .filter((c) => (seen.has(c.key) ? false : (seen.add(c.key), true)))
       .slice(0, count)
-      .map((e) => ({
-        name: e.name,
-        number: e.number,
-        image: e.image,
-        eur: toEur(e.priceUsd ?? null),
-      }))
+      .map(({ key: _key, ...c }) => c)
   })()
   const needLocal = Boolean(setId) && fromIndex.length === 0
   useEffect(() => {
@@ -130,7 +165,24 @@ export function SetPreviewPopover({
         <ul className="set-preview-grid">
           {cards.map((c) => (
             <li key={c.number + c.name}>
-              {c.image ? <img src={c.image} alt="" loading="lazy" /> : <span className="ph" />}
+              {c.image ? (
+                <img
+                  src={c.image}
+                  alt=""
+                  loading="lazy"
+                  onError={(ev) => {
+                    const img = ev.currentTarget
+                    if (c.fallback && img.dataset.fb !== '1') {
+                      img.dataset.fb = '1'
+                      img.src = c.fallback
+                    } else {
+                      img.style.visibility = 'hidden'
+                    }
+                  }}
+                />
+              ) : (
+                <span className="ph" />
+              )}
               <span className="set-preview-name">{c.name}</span>
               <span className="set-preview-price">{euro(c.eur)}</span>
             </li>

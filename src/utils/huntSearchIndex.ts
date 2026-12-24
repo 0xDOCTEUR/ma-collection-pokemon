@@ -15,8 +15,8 @@ export interface HuntSearchEntry {
   searchKey: string
   image?: string
   language?: string
-  /** Prix brut TCGplayer (USD), pour classer les cartes phares. */
-  priceUsd?: number
+  /** Prix brut TCGplayer (USD) de chaque impression (« » normale, Master Ball…), pour l'aperçu. */
+  prices?: { printing: string; usd: number }[]
 }
 
 /** Index une seule fois : évite de recalculer les noms FR à chaque frappe. */
@@ -26,15 +26,21 @@ export function buildHuntSearchIndex(
 ): HuntSearchEntry[] {
   const seen = new Set<string>()
   const rows: HuntSearchEntry[] = []
+  const byKey = new Map<string, HuntSearchEntry>()
   for (const row of hunt.cards) {
     if (row.set.language === 'fr') continue
     const dedupe = `${row.set.id}:${row.number}:${row.name}`
+    const known = byKey.get(dedupe)
+    if (known) {
+      if (row.rawUsd) (known.prices ??= []).push({ printing: row.printing, usd: row.rawUsd })
+      continue
+    }
     if (seen.has(dedupe)) continue
     seen.add(dedupe)
     const name = frenchCardName(row.name)
     const setName = catalogSetName(row.set)
     const hay = `${name} ${row.name} ${row.number} ${setName} ${row.set.id}`
-    rows.push({
+    const entry: HuntSearchEntry = {
       collectionSetId: huntToCollection[row.set.id] ?? row.set.id,
       huntSetId: row.set.id,
       cardId: row.cardId,
@@ -45,8 +51,10 @@ export function buildHuntSearchIndex(
       searchKey: searchKey(hay),
       image: huntImageUrl(row, 'low') ?? undefined,
       language: row.set.language,
-      priceUsd: row.rawUsd ?? undefined,
-    })
+      prices: row.rawUsd ? [{ printing: row.printing, usd: row.rawUsd }] : undefined,
+    }
+    byKey.set(dedupe, entry)
+    rows.push(entry)
   }
   return rows
 }
