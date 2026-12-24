@@ -3,7 +3,7 @@ import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import { formatEuro } from '../api/pokemon'
 import { cardmarketEuroValue } from '../api/pokemon'
 import type { CardmarketLiveStats, PokemonCard } from '../types'
-import { type FrMarketPrices, frListingFor } from './FrenchMarket'
+import { type FrMarketPrices, frListingFor, frShortDate } from './FrenchMarket'
 import { fetchPsaPrices, gradeAdvice, loosePrices, type PsaPriceQuote } from '../utils/advicePrice'
 
 function nearMintEuro(card: PokemonCard, stats: CardmarketLiveStats | null): number | null {
@@ -35,7 +35,14 @@ export function ConditionTable({
         <tr>
           <th>État</th>
           <th>Cote</th>
-          {withFr ? <th>Annonce FR dès</th> : null}
+          {withFr ? (
+            <th title="Annonce française la moins chère relevée par ValoTCG (pas en direct)">
+              Annonce FR dès
+              {fr?.frListings?.observedAt ? (
+                <small> · {frShortDate(fr.frListings.observedAt)}</small>
+              ) : null}
+            </th>
+          ) : null}
         </tr>
       </thead>
       <tbody>
@@ -60,8 +67,7 @@ export function ConditionTable({
                       rel="noopener noreferrer"
                       title="Voir les annonces sur Cardmarket (filtre « Français » et l'état)"
                     >
-                      {formatEuro(listing.low)}
-                      {listing.offers ? <small> ({listing.offers})</small> : null} ↗
+                      {formatEuro(listing.low)}↗
                     </a>
                   ) : (
                     <span className="muted">—</span>

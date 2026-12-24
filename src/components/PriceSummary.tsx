@@ -52,7 +52,7 @@ export function PriceSummary({
           >
             <span>À vendre en FR</span>
             <strong>{formatEuro(frListing.low)}</strong>
-            <small>Near Mint ↗</small>
+            <small>Near Mint, relevé ↗</small>
           </a>
         ) : null}
         {ebayFr?.median != null ? (
