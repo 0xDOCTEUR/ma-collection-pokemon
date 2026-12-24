@@ -15494,3 +15494,10 @@ a.price-chip:hover {
   display: inline;
   font-weight: 500;
 }
+.loose-vs-grade select {
+  color-scheme: dark;
+}
+.loose-vs-grade select option {
+  background: #0c1018;
+  color: #f4f1ec;
+}

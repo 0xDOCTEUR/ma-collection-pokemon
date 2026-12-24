@@ -228,30 +228,44 @@ function LooseVsGraded({
   const price = (label: string) => quote.rows.find((r) => r.label === label)?.eur ?? null
   let verdict: { cls: string; text: string } | null = null
   if (raw != null) {
-    const graded = ['PSA 10', 'PSA 9', 'PSA 8']
-      .map((label) => [label, price(label)] as const)
-      .filter((g): g is readonly [string, number] => g[1] != null)
-    // Une note d'une autre société trouvée (PCA 9…) entre aussi dans la comparaison.
-    if (found.psa && !found.psa.grade.startsWith('PSA')) {
-      graded.push([found.psa.grade, found.psa.eur] as const)
-      graded.sort((x, y) => y[1] - x[1])
-    }
-    // Grade le plus haut qui ne coûte pas plus de 20 % au-dessus de la brute trouvée.
-    const better = graded.find(([, eur]) => eur <= raw * 1.2)
-    const p9 = price('PSA 9')
-    if (better) {
-      const [label, eur] = better
-      verdict = {
-        cls: 'is-good',
-        text:
-          eur <= raw
-            ? `Prends le ${label} : il coûte ${formatEuro(raw - eur)} de moins que cette brute, et son état est garanti.`
-            : `Prends le ${label} : seulement ${formatEuro(eur - raw)} de plus que cette brute, et son état est garanti.`,
-      }
-    } else if (p9 != null) {
-      verdict = {
-        cls: 'is-mid',
-        text: `La brute reste moins chère que le PSA 9 (${formatEuro(p9 - raw)} d'écart) : bon choix si elle est vraiment Near Mint.`,
+    if (found.psa) {
+      // Carte gradée trouvée (PSA, PCA, CGC…) : on compare les deux annonces réelles entre elles.
+      const { grade, eur } = found.psa
+      const diff = eur - raw
+      verdict =
+        diff <= raw * 0.2
+          ? {
+              cls: 'is-good',
+              text:
+                diff <= 0
+                  ? `Prends la ${grade} : elle coûte ${formatEuro(-diff)} de moins que cette brute, et son état est garanti.`
+                  : `Prends la ${grade} : seulement ${formatEuro(diff)} de plus que cette brute, et son état est garanti.`,
+            }
+          : {
+              cls: 'is-mid',
+              text: `La brute coûte ${formatEuro(diff)} de moins que la ${grade} : bon choix si elle est vraiment Near Mint.`,
+            }
+    } else {
+      // Sinon, comparaison avec les cotes PSA américaines (repère, pas une annonce réelle).
+      const graded = ['PSA 10', 'PSA 9', 'PSA 8']
+        .map((label) => [label, price(label)] as const)
+        .filter((g): g is readonly [string, number] => g[1] != null)
+      const better = graded.find(([, eur]) => eur <= raw * 1.2)
+      const p9 = price('PSA 9')
+      if (better) {
+        const [label, eur] = better
+        verdict = {
+          cls: 'is-good',
+          text:
+            eur <= raw
+              ? `Une ${label} se vend environ ${formatEuro(raw - eur)} de moins que cette brute (cote US) : cherche plutôt une ${label}.`
+              : `Une ${label} ne coûte qu'environ ${formatEuro(eur - raw)} de plus (cote US) : cherche plutôt une ${label}.`,
+        }
+      } else if (p9 != null) {
+        verdict = {
+          cls: 'is-mid',
+          text: `La brute reste moins chère qu'une PSA 9 (${formatEuro(p9 - raw)} d'écart, cote US) : bon choix si elle est vraiment Near Mint.`,
+        }
       }
     }
   }
@@ -285,7 +299,7 @@ function LooseVsGraded({
               </option>
             ))}
           </select>
-          la moins chère
+          trouvée
         </span>
         <span className="loose-vs-input">
           <input
