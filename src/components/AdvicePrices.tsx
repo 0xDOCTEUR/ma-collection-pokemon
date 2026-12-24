@@ -131,6 +131,47 @@ export function PsaPriceTable({ quote }: { quote: PsaPriceQuote }) {
 /** Prix d'une gradation PSA, envoi compris (ordre de grandeur). */
 const GRADING_FEE = 25
 
+/**
+ * Valeur de revente habituelle d'une note par rapport à la même note chez PSA (ordre de grandeur,
+ * le marché varie selon la carte) : PSA reste la référence, les autres se revendent moins cher.
+ */
+const COMPANY_VS_PSA: Record<string, { ratio: number; label: string }> = {
+  PSA: { ratio: 1, label: 'PSA' },
+  BGS: { ratio: 0.85, label: 'BGS' },
+  CGC: { ratio: 0.7, label: 'CGC' },
+  PCA: { ratio: 0.55, label: 'PCA' },
+  CCC: { ratio: 0.5, label: 'CCC' },
+}
+
+/** Valeur attendue d'une note gradée trouvée, d'après la cote PSA de la même note. */
+function gradedFairValue(
+  grade: string,
+  quote: PsaPriceQuote,
+): { value: number; why: string; psaLabel: string } | null {
+  const [company, rawNote] = grade.split(' ')
+  const note = Number((rawNote ?? '').replace(',', '.'))
+  const rule = COMPANY_VS_PSA[company]
+  if (!rule || !Number.isFinite(note)) return null
+  const psa = (n: number) => quote.rows.find((r) => r.label === `PSA ${n}`)?.eur ?? null
+  // Demi-note (9,5) : entre le 9 et le 10 PSA.
+  const psaValue =
+    note % 1 === 0
+      ? psa(note)
+      : psa(Math.floor(note)) != null && psa(Math.ceil(note)) != null
+        ? (psa(Math.floor(note))! + psa(Math.ceil(note))!) / 2
+        : null
+  if (psaValue == null) return null
+  const psaLabel = `PSA ${Math.floor(note)}`
+  if (company === 'PSA')
+    return { value: psaValue, why: `une ${grade} se vend ≈ ${formatEuro(psaValue)}`, psaLabel }
+  const pct = Math.round((1 - rule.ratio) * 100)
+  return {
+    value: Math.round(psaValue * rule.ratio * 100) / 100,
+    why: `une ${company} se revend en général ~${pct} % moins cher qu'une PSA (${psaLabel} ≈ ${formatEuro(psaValue)})`,
+    psaLabel,
+  }
+}
+
 const FOUND_KEY = 'bubbledex-found-raw-v1'
 /** Grades qu'on peut saisir : PSA remplace la cote du tableau, les autres s'y ajoutent. */
 const FOUND_GRADES = [
@@ -229,22 +270,34 @@ function LooseVsGraded({
   let verdict: { cls: string; text: string } | null = null
   if (raw != null) {
     if (found.psa) {
-      // Carte gradée trouvée (PSA, PCA, CGC…) : on compare les deux annonces réelles entre elles.
+      // Carte gradée trouvée : on la compare à la brute, mais à sa vraie valeur de revente.
+      // Une même note ne vaut pas la même chose selon la société (PCA 9 < PSA 9).
       const { grade, eur } = found.psa
+      const fair = gradedFairValue(grade, quote)
       const diff = eur - raw
-      verdict =
-        diff <= raw * 0.2
-          ? {
-              cls: 'is-good',
-              text:
-                diff <= 0
-                  ? `Prends la ${grade} : elle coûte ${formatEuro(-diff)} de moins que cette brute, et son état est garanti.`
-                  : `Prends la ${grade} : seulement ${formatEuro(diff)} de plus que cette brute, et son état est garanti.`,
-            }
-          : {
-              cls: 'is-mid',
-              text: `La brute coûte ${formatEuro(diff)} de moins que la ${grade} : bon choix si elle est vraiment Near Mint.`,
-            }
+      const tooExpensive = fair != null && eur > fair.value * 1.15
+      if (tooExpensive && fair) {
+        verdict = {
+          cls: 'is-mid',
+          text: `Chère pour une ${grade} : ${fair.why}, soit ≈ ${formatEuro(fair.value)} attendus. À ce prix, la brute ou une ${fair.psaLabel} est un meilleur achat.`,
+        }
+      } else if (diff <= raw * 0.2) {
+        verdict = {
+          cls: 'is-good',
+          text:
+            (diff <= 0
+              ? `Prends la ${grade} : elle coûte ${formatEuro(-diff)} de moins que cette brute, et son état est garanti.`
+              : `Prends la ${grade} : seulement ${formatEuro(diff)} de plus que cette brute, et son état est garanti.`) +
+            (fair && !grade.startsWith('PSA')
+              ? ` Prix correct pour une ${grade} (≈ ${formatEuro(fair.value)} attendus).`
+              : ''),
+        }
+      } else {
+        verdict = {
+          cls: 'is-mid',
+          text: `La brute coûte ${formatEuro(diff)} de moins que la ${grade} : bon choix si elle est vraiment Near Mint.`,
+        }
+      }
     } else {
       // Sinon, comparaison avec les cotes PSA américaines (repère, pas une annonce réelle).
       const graded = ['PSA 10', 'PSA 9', 'PSA 8']
