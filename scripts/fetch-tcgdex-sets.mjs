@@ -42,6 +42,7 @@ async function buildSet(setId) {
   }
   const printedTotal = set.cardCount?.official ?? set.cards.length
   const out = []
+  const missingImages = []
   const queue = [...set.cards]
   const workers = Array.from({ length: 8 }, async () => {
     while (queue.length) {
@@ -54,7 +55,14 @@ async function buildSet(setId) {
       const tpReverse = tp['reverse-holofoil'] ?? tp.reverse ?? null
       const usdToEur = 0.92
       const number = String(Number(c.localId) || c.localId)
-      const img = c.image ?? `https://assets.tcgdex.net/fr/me/${setId}/${c.localId}`
+      // Pas encore d'image française (cartes secrètes récentes) : image anglaise, sinon japonaise.
+      let img = c.image
+      if (!img) {
+        const en = await getJson(`https://api.tcgdex.net/v2/en/cards/${brief.id}`).catch(() => null)
+        img = en?.image
+      }
+      if (!img) missingImages.push(brief.id)
+      img ??= `https://assets.tcgdex.net/fr/me/${setId}/${c.localId}`
       const hasReverse = Boolean(c.variants?.reverse)
       out.push({
         id: `${setId}-${number}`,
@@ -92,6 +100,7 @@ async function buildSet(setId) {
   out.sort((a, b) => Number(a.localId) - Number(b.localId) || a.localId.localeCompare(b.localId))
   await mkdir(OUT_DIR, { recursive: true })
   await writeFile(resolve(OUT_DIR, `${setId}.json`), JSON.stringify(out))
+  if (missingImages.length) console.log(`${setId} : sans image ${missingImages.join(', ')}`)
   console.log(
     `${setId} « ${set.name} » : ${out.length} cartes (officielles ${printedTotal}), logo ${set.logo ?? '—'}, sortie ${set.releaseDate ?? '—'}`,
   )
