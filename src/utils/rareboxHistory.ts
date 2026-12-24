@@ -26,11 +26,10 @@ function epochDayToIso(epochDay: number): string {
 }
 
 function todayEpochDay(): number {
-  return Math.floor(Date.UTC(
-    new Date().getUTCFullYear(),
-    new Date().getUTCMonth(),
-    new Date().getUTCDate(),
-  ) / 86400000)
+  return Math.floor(
+    Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) /
+      86400000,
+  )
 }
 
 export function rareboxSetKey(setId: string): string {
@@ -107,6 +106,14 @@ async function fetchSetFile(game: string, setKey: string): Promise<SetFile | nul
   }
 }
 
+/** Télécharge à l'avance l'historique d'une série (survol de sa tuile) : la courbe s'affiche aussitôt. */
+export function prefetchRareboxSet(setId: string, language?: string): void {
+  const game = rareboxGamePath(setId, language)
+  const setKey =
+    game === 'pokemon-ja' ? setId.toLowerCase().replace(/^jp-/, '') : rareboxSetKey(setId)
+  void fetchSetFile(game, setKey)
+}
+
 export type RareboxSlotRef = {
   id: string
   setId: string
@@ -129,7 +136,9 @@ export async function loadRareboxSeriesForSlots(
     if (!slot.currentEur || slot.currentEur <= 0) continue
     const game = rareboxGamePath(slot.setId, slot.language)
     const setKey =
-      game === 'pokemon-ja' ? slot.setId.toLowerCase().replace(/^jp-/, '') : rareboxSetKey(slot.setId)
+      game === 'pokemon-ja'
+        ? slot.setId.toLowerCase().replace(/^jp-/, '')
+        : rareboxSetKey(slot.setId)
     const groupKey = `${game}:${setKey}`
     const group = bySet.get(groupKey) ?? { game, setKey, slots: [] }
     group.slots.push(slot)
@@ -177,9 +186,7 @@ function expandAndScale(
   const rawEur = lastUsd * USD_TO_EUR
   const ratio = currentEur / rawEur
   const scale =
-    Number.isFinite(ratio) && ratio >= 0.25 && ratio <= 4
-      ? currentEur / lastUsd
-      : USD_TO_EUR
+    Number.isFinite(ratio) && ratio >= 0.25 && ratio <= 4 ? currentEur / lastUsd : USD_TO_EUR
 
   const points: PriceHistoryPoint[] = sorted.map(([day, usd]) => ({
     date: epochDayToIso(day),

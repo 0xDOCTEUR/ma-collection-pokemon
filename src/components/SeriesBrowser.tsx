@@ -15,6 +15,7 @@ import RELEASE_DATES from '../data/setReleaseDates.json'
 import SET_CODES from '../data/setCodes.json'
 import { ScrollRow } from './ScrollRow'
 import { SetPreviewPopover, useSetTopCards } from './SetPreview'
+import { prefetchRareboxSet } from '../utils/rareboxHistory'
 import { isSpecialProductSet } from '../utils/specialProducts'
 
 /**
@@ -533,7 +534,9 @@ export function SeriesBrowser({
                     lastView.pickedId = set.id
                     onPick(set.id)
                   }}
+                  onPointerDown={() => prefetchRareboxSet(set.id, set.language)}
                   onMouseEnter={(e) => {
+                    prefetchRareboxSet(set.id, set.language)
                     if (
                       window.matchMedia('(hover: hover)').matches &&
                       Date.now() > hoverMutedUntil.current

@@ -25,7 +25,8 @@ export function SeriesTrend({
 
   useEffect(() => {
     let cancelled = false
-    setBySlot(null)
+    // La liste des cartes se complète en plusieurs temps (prix FR, cartes ajoutées) : on garde
+    // la courbe déjà affichée pendant le recalcul au lieu de la faire disparaître.
     const slots = cards
       .flatMap((card) => {
         const next: Array<{
@@ -76,7 +77,15 @@ export function SeriesTrend({
   }, [setId, language, cards])
 
   if (bySlot == null)
-    return <p className="muted series-trend-msg">Chargement de la courbe de la série…</p>
+    return (
+      <div className="series-trend is-open is-loading" aria-busy="true">
+        <div className="series-trend-summary">
+          <span className="series-trend-label">Master set</span>
+          <span className="series-trend-toggle">Chargement de la courbe…</span>
+        </div>
+        <div className="series-trend-skeleton" />
+      </div>
+    )
   const points = buildCollectionTrendFromRarebox(bySlot, total, range)
   if (points.length < 2) return null
   const first = points[0].value

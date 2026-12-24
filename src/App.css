@@ -15225,3 +15225,18 @@ input.site-search-input:focus {
   outline-offset: 2px;
   transition: outline-color 1.2s;
 }
+
+/* Emplacement de la courbe pendant son chargement : pas de saut de mise en page. */
+.series-trend-skeleton {
+  height: 22rem;
+  margin-top: 0.75rem;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03));
+  background-size: 200% 100%;
+  animation: trend-skeleton 1.4s linear infinite;
+}
+@keyframes trend-skeleton {
+  to {
+    background-position: -200% 0;
+  }
+}
