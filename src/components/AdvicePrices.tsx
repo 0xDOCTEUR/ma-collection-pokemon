@@ -3,6 +3,7 @@ import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import { formatEuro } from '../api/pokemon'
 import { cardmarketEuroValue } from '../api/pokemon'
 import type { CardmarketLiveStats, PokemonCard } from '../types'
+import { type FrMarketPrices, frListingFor } from './FrenchMarket'
 import { fetchPsaPrices, gradeAdvice, loosePrices, type PsaPriceQuote } from '../utils/advicePrice'
 
 function nearMintEuro(card: PokemonCard, stats: CardmarketLiveStats | null): number | null {
@@ -18,16 +19,30 @@ function nearMintEuro(card: PokemonCard, stats: CardmarketLiveStats | null): num
 export function ConditionTable({
   rows,
   highlighted = null,
+  fr = null,
+  cardmarketUrl,
 }: {
   rows: ReturnType<typeof loosePrices>
   highlighted?: string | null
+  /** Annonces françaises (ValoTCG) : colonne « Annonce FR » quand elles existent. */
+  fr?: FrMarketPrices | null
+  cardmarketUrl?: string
 }) {
+  const withFr = Boolean(fr?.frListings?.conditions.length)
   return (
-    <table className="pop-table advice-table">
+    <table className="pop-table advice-table condition-table">
+      <thead>
+        <tr>
+          <th>État</th>
+          <th>Cote</th>
+          {withFr ? <th>Annonce FR dès</th> : null}
+        </tr>
+      </thead>
       <tbody>
         {rows.map((row) => {
           const abbr = LOOSE_CONDITIONS.find((c) => c.id === row.id)?.abbr ?? ''
           const cls = highlighted === row.id ? 'is-scan' : row.reference ? 'is-compared' : undefined
+          const listing = withFr ? frListingFor(fr, abbr) : null
           return (
             <tr key={row.id} className={cls} title={row.hint}>
               <td>
@@ -35,6 +50,24 @@ export function ConditionTable({
                 {highlighted === row.id ? <small> état du scan</small> : null}
               </td>
               <td>{formatEuro(row.eur)}</td>
+              {withFr ? (
+                <td>
+                  {listing ? (
+                    <a
+                      className="fr-listing-link"
+                      href={cardmarketUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Voir les annonces sur Cardmarket (filtre « Français » et l'état)"
+                    >
+                      {formatEuro(listing.low)}
+                      {listing.offers ? <small> ({listing.offers})</small> : null} ↗
+                    </a>
+                  ) : (
+                    <span className="muted">—</span>
+                  )}
+                </td>
+              ) : null}
             </tr>
           )
         })}
@@ -293,10 +326,17 @@ export function AdvicePrices({
   card,
   stats,
   highlightedCondition = null,
+  part = 'all',
+  fr = null,
+  cardmarketUrl,
   children,
 }: {
   card: PokemonCard
   stats: CardmarketLiveStats | null
+  /** Partie affichée : prix selon l'état (Marché), PSA (Gradation) ou les deux. */
+  part?: 'all' | 'market' | 'grading'
+  fr?: FrMarketPrices | null
+  cardmarketUrl?: string
   /** État choisi après un scan, pour le mettre en avant dans le tableau. */
   highlightedCondition?: string | null
   /** Population PSA, affichée dans le même bloc que les prix PSA. */
@@ -346,38 +386,46 @@ export function AdvicePrices({
 
   return (
     <>
-      <section className="advice-block">
-        <h3>Prix selon l’état</h3>
-        {loose.length === 0 ? (
-          <p className="pop-note">Pas de prix pour cette carte.</p>
-        ) : (
-          <ConditionTable rows={loose} highlighted={highlightedCondition} />
-        )}
-      </section>
+      {part !== 'grading' ? (
+        <section className="advice-block">
+          <h3>Prix selon l’état</h3>
+          {loose.length === 0 ? (
+            <p className="pop-note">Pas de prix pour cette carte.</p>
+          ) : (
+            <ConditionTable
+              rows={loose}
+              highlighted={highlightedCondition}
+              fr={fr}
+              cardmarketUrl={cardmarketUrl}
+            />
+          )}
+        </section>
+      ) : null}
 
-      <section className="advice-block psa-block">
-        <h3>PSA</h3>
-        {state === 'loading' && <p className="pop-note">Chargement…</p>}
-        {state === 'ready' && shown && <PsaPriceTable quote={shown} />}
-        {state === 'ready' && shown ? (
-          <p className="pop-note psa-source-note">
-            Cotes PSA des ventes américaines (cartes anglaises), cote brute Cardmarket toutes
-            langues. Les cartes françaises se vendent souvent à un autre prix : saisis ceux que tu
-            trouves.
-          </p>
-        ) : null}
-        {state === 'ready' && shown ? (
-          <LooseVsGraded found={found} cote={base} quote={shown} />
-        ) : null}
-        {state === 'ready' && shown && (found.raw ?? base) != null ? (
-          <GradeWorth
-            raw={(found.raw ?? base)!}
-            rawLabel={found.raw != null ? 'Brute trouvée' : 'Brute'}
-            quote={shown}
-          />
-        ) : null}
-        {children}
-      </section>
+      {part !== 'market' ? (
+        <section className="advice-block psa-block">
+          <h3>PSA</h3>
+          {state === 'loading' && <p className="pop-note">Chargement…</p>}
+          {state === 'ready' && shown && <PsaPriceTable quote={shown} />}
+          {state === 'ready' && shown ? (
+            <p className="pop-note psa-source-note">
+              Cotes PSA : ventes américaines de cartes anglaises. Les cartes françaises se vendent
+              souvent à un autre prix : saisis ceux que tu trouves ci-dessous.
+            </p>
+          ) : null}
+          {state === 'ready' && shown ? (
+            <LooseVsGraded found={found} cote={base} quote={shown} />
+          ) : null}
+          {state === 'ready' && shown && (found.raw ?? base) != null ? (
+            <GradeWorth
+              raw={(found.raw ?? base)!}
+              rawLabel={found.raw != null ? 'Brute trouvée' : 'Brute'}
+              quote={shown}
+            />
+          ) : null}
+          {children}
+        </section>
+      ) : null}
     </>
   )
 }

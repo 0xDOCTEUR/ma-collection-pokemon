@@ -67,8 +67,23 @@ function positive(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 }
 
+const psaQuoteCache = new Map<string, Promise<PsaPriceQuote | null>>()
+
+/** Prix des cartes déjà notées (mis en cache : le résumé et l'onglet Gradation les partagent). */
+export function fetchPsaPrices(cardId: string): Promise<PsaPriceQuote | null> {
+  let req = psaQuoteCache.get(cardId)
+  if (!req) {
+    req = fetchPsaPricesUncached(cardId).catch((err) => {
+      psaQuoteCache.delete(cardId)
+      throw err
+    })
+    psaQuoteCache.set(cardId, req)
+  }
+  return req
+}
+
 /** Prix des cartes déjà notées, en dollars chez la source, convertis en euros. */
-export async function fetchPsaPrices(cardId: string): Promise<PsaPriceQuote | null> {
+async function fetchPsaPricesUncached(cardId: string): Promise<PsaPriceQuote | null> {
   const response = await fetch(
     `https://api.cardprice.com/api/card/${encodeURIComponent(cardpriceId(cardId))}`,
     { cache: 'no-cache' },

@@ -1,0 +1,81 @@
+import { useEffect, useState } from 'react'
+import { formatEuro } from '../api/pokemon'
+import { fetchPsaPrices } from '../utils/advicePrice'
+import type { FrListing } from './FrenchMarket'
+
+/**
+ * Résumé des prix en haut de la fiche : la cote, puis trois repères (annonce FR, vente FR, PSA 10).
+ * Chaque prix n'apparaît qu'ici ; le détail est dans les onglets.
+ */
+export function PriceSummary({
+  cote,
+  cardId,
+  frListing,
+  ebayFr,
+  cardmarketUrl,
+  ebayUrl,
+}: {
+  cote: number | null
+  cardId: string
+  frListing: FrListing | null
+  ebayFr: { median: number | null; sales: number | null } | null
+  cardmarketUrl?: string
+  ebayUrl: string
+}) {
+  const [psa10, setPsa10] = useState<number | null>(null)
+  useEffect(() => {
+    let alive = true
+    setPsa10(null)
+    fetchPsaPrices(cardId)
+      .then((q) => alive && setPsa10(q?.rows.find((r) => r.label === 'PSA 10')?.eur ?? null))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [cardId])
+
+  return (
+    <section className="price-summary" aria-label="Résumé des prix">
+      <div className="price-summary-main">
+        <span className="price-summary-label">Cote</span>
+        <strong>{cote != null ? formatEuro(cote) : '—'}</strong>
+        <small>Cardmarket, Near Mint</small>
+      </div>
+      <div className="price-summary-chips">
+        {frListing?.low != null ? (
+          <a
+            className="price-chip"
+            href={cardmarketUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Annonce française la moins chère en Near Mint"
+          >
+            <span>À vendre en FR</span>
+            <strong>{formatEuro(frListing.low)}</strong>
+            <small>Near Mint ↗</small>
+          </a>
+        ) : null}
+        {ebayFr?.median != null ? (
+          <a
+            className="price-chip"
+            href={ebayUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Prix médian des ventes eBay en France"
+          >
+            <span>Vendue en FR</span>
+            <strong>{formatEuro(ebayFr.median)}</strong>
+            <small>{ebayFr.sales ?? '?'} ventes eBay ↗</small>
+          </a>
+        ) : null}
+        {psa10 != null ? (
+          <div className="price-chip is-psa">
+            <span>PSA 10</span>
+            <strong>{formatEuro(psa10)}</strong>
+            <small>ventes US</small>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  )
+}

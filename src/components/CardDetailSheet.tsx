@@ -32,7 +32,14 @@ import { buildTrendPoints, recordPriceSnapshot } from '../utils/priceHistory'
 import { PriceTrendChart } from './PriceTrendChart'
 import { AdvicePrices } from './AdvicePrices'
 import { CardImageLightbox } from './CardImageLightbox'
-import { FrenchMarket } from './FrenchMarket'
+import {
+  cardmarketLink,
+  ebaySoldLink,
+  frListingFor,
+  frShortDate,
+  useFrenchMarket,
+} from './FrenchMarket'
+import { PriceSummary } from './PriceSummary'
 import type { CardPotential } from '../utils/psaHunt'
 import {
   MIN_POPULATION_SAMPLE,
@@ -113,6 +120,13 @@ export function CardDetailSheet({
   const [zoomOpen, setZoomOpen] = useState(false)
   const [variantId, setVariantId] = useState('normal')
   const buyLinks = useMemo(() => buyLinksForCard(card), [card])
+  const fr = useFrenchMarket(card)
+  const owned = normalStatus === 'owned' || reverseStatus === 'owned'
+  // Onglets de la fiche : Marché (prix), Gradation (PSA), Ma carte (prix d'achat, si possédée).
+  const [tab, setTab] = useState<'market' | 'grading' | 'mine'>('market')
+  useEffect(() => {
+    if (tab === 'mine' && !owned) setTab('market')
+  }, [tab, owned])
 
   const historyKey = card.tcgdexId || card.id
   const variants = useMemo(() => buildVisualVariants(card, population), [card, population])
@@ -387,93 +401,154 @@ export function CardDetailSheet({
               </div>
             )}
 
-            <FrenchMarket card={card} />
-            {/* Prix d'achat : seulement pour une carte que je possède, sur la ou les versions possédées. */}
-            {normalStatus === 'owned' || reverseStatus === 'owned' ? (
-              <PurchaseEditor
-                setId={card.setId}
-                cardId={card.id}
-                hasReverse={normalStatus === 'owned' && reverseStatus === 'owned'}
-                defaultVariant={normalStatus === 'owned' ? 'normal' : 'reverse'}
-                valueOf={(variant) => euroValue(card, variant)}
-              />
-            ) : null}
+            <PriceSummary
+              cote={liveCardmarket ?? (euroValue(card, 'normal') || null)}
+              cardId={card.id}
+              frListing={frListingFor(fr, 'NM')}
+              ebayFr={fr?.ebayFr ?? null}
+              cardmarketUrl={cardmarketLink(card)}
+              ebayUrl={ebaySoldLink(card)}
+            />
 
-            {/* Évolution du prix, en haut de la fiche (avant prix conseillés et population). */}
+            {/* Évolution du prix. */}
             <PriceTrendChart points={points} range={range} onRangeChange={setRange} />
 
-            {/* Un seul tableau de prix : Cardmarket (Europe) d'abord, TCGPlayer (USA) en repère. */}
-            <section className="advice-block">
-              <h3>Prix</h3>
-              <table className="pop-table advice-table">
-                <tbody>
-                  <tr className="is-compared">
-                    <td>Cardmarket</td>
-                    <td>
-                      {liveCardmarket != null
-                        ? formatEuro(liveCardmarket)
-                        : formatCardmarketPrice(card, 'normal')}
-                    </td>
-                  </tr>
-                  {card.hasReverse && (
-                    <tr>
-                      <td>Cardmarket reverse</td>
-                      <td>{formatCardmarketPrice(card, 'reverse')}</td>
-                    </tr>
-                  )}
-                  {!loading && stats?.avg7 != null && (
-                    <tr>
-                      <td>Moyenne 7 jours</td>
-                      <td>{formatEuro(stats.avg7)}</td>
-                    </tr>
-                  )}
-                  {!loading && stats?.avg30 != null && (
-                    <tr>
-                      <td>Moyenne 30 jours</td>
-                      <td>{formatEuro(stats.avg30)}</td>
-                    </tr>
-                  )}
-                  {!loading && stats?.low != null && (
-                    <tr>
-                      <td>Plus bas en vente</td>
-                      <td>{formatEuro(stats.low)}</td>
-                    </tr>
-                  )}
-                  <tr>
-                    <td>TCGPlayer (USA)</td>
-                    <td>{formatTcgPrice(card, 'normal')}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </section>
-
-            <AdvicePrices card={card} stats={stats} highlightedCondition={scannedCondition}>
-              <PopulationBlock
-                cardName={card.name}
-                cardNumber={card.localId ?? ''}
-                printings={population}
-                rank={rank}
-                comparableCount={comparableCount}
-              />
-            </AdvicePrices>
-
-            <LanguageCompare hunt={hunt} cardId={card.id} frPrices={frPrices} />
-
-            <div className="buy-bar">
-              <span className="buy-label">Acheter</span>
-              {buyLinks.map((link) => (
-                <a
-                  key={link.id}
-                  className={`buy-pill is-${link.id}`}
-                  href={link.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={cardBuyQuery(card, link.id)}
+            <div className="sheet-tabs" role="tablist" aria-label="Détails de la carte">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'market'}
+                className={tab === 'market' ? 'is-active' : ''}
+                onClick={() => setTab('market')}
+              >
+                Marché
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'grading'}
+                className={tab === 'grading' ? 'is-active' : ''}
+                onClick={() => setTab('grading')}
+              >
+                Gradation
+              </button>
+              {owned ? (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'mine'}
+                  className={tab === 'mine' ? 'is-active' : ''}
+                  onClick={() => setTab('mine')}
                 >
-                  {link.label} ↗
-                </a>
-              ))}
+                  Ma carte
+                </button>
+              ) : null}
             </div>
+
+            {tab === 'market' ? (
+              <div role="tabpanel" className="sheet-tab-panel">
+                <AdvicePrices
+                  card={card}
+                  stats={stats}
+                  highlightedCondition={scannedCondition}
+                  part="market"
+                  fr={fr}
+                  cardmarketUrl={cardmarketLink(card)}
+                />
+                {fr?.ebayFr?.median != null ? (
+                  <p className="sheet-line">
+                    <a href={ebaySoldLink(card)} target="_blank" rel="noopener noreferrer">
+                      Ventes eBay en France ↗
+                    </a>
+                    <span>
+                      <strong>{formatEuro(fr.ebayFr.median)}</strong> · médiane de{' '}
+                      {fr.ebayFr.sales ?? '?'} ventes sur {fr.ebayFr.days ?? 30} jours
+                    </span>
+                  </p>
+                ) : null}
+                <details className="sheet-details">
+                  <summary>Détails des prix</summary>
+                  <table className="pop-table advice-table">
+                    <tbody>
+                      {card.hasReverse && (
+                        <tr>
+                          <td>Cardmarket reverse</td>
+                          <td>{formatCardmarketPrice(card, 'reverse')}</td>
+                        </tr>
+                      )}
+                      {!loading && stats?.avg7 != null && (
+                        <tr>
+                          <td>Moyenne 7 jours</td>
+                          <td>{formatEuro(stats.avg7)}</td>
+                        </tr>
+                      )}
+                      {!loading && stats?.avg30 != null && (
+                        <tr>
+                          <td>Moyenne 30 jours</td>
+                          <td>{formatEuro(stats.avg30)}</td>
+                        </tr>
+                      )}
+                      {!loading && stats?.low != null && (
+                        <tr>
+                          <td>Plus bas en vente (toutes langues)</td>
+                          <td>{formatEuro(stats.low)}</td>
+                        </tr>
+                      )}
+                      <tr>
+                        <td>TCGPlayer (USA)</td>
+                        <td>{formatTcgPrice(card, 'normal')}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </details>
+                <div className="buy-bar">
+                  <span className="buy-label">Acheter</span>
+                  {buyLinks.map((link) => (
+                    <a
+                      key={link.id}
+                      className={`buy-pill is-${link.id}`}
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={cardBuyQuery(card, link.id)}
+                    >
+                      {link.label} ↗
+                    </a>
+                  ))}
+                </div>
+                <p className="sheet-sources">
+                  Cote Cardmarket toutes langues
+                  {fr ? ` · marché français ValoTCG, relevé du ${frShortDate(fr.observedAt)}` : ''}
+                </p>
+              </div>
+            ) : null}
+
+            {tab === 'grading' ? (
+              <div role="tabpanel" className="sheet-tab-panel">
+                <AdvicePrices card={card} stats={stats} part="grading">
+                  <PopulationBlock
+                    cardName={card.name}
+                    cardNumber={card.localId ?? ''}
+                    printings={population}
+                    rank={rank}
+                    comparableCount={comparableCount}
+                  />
+                </AdvicePrices>
+                <LanguageCompare hunt={hunt} cardId={card.id} frPrices={frPrices} />
+              </div>
+            ) : null}
+
+            {tab === 'mine' && owned ? (
+              <div role="tabpanel" className="sheet-tab-panel">
+                <PurchaseEditor
+                  setId={card.setId}
+                  cardId={card.id}
+                  hasReverse={normalStatus === 'owned' && reverseStatus === 'owned'}
+                  defaultVariant={normalStatus === 'owned' ? 'normal' : 'reverse'}
+                  valueOf={(variant) => euroValue(card, variant)}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       </aside>
