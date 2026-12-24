@@ -30,7 +30,8 @@ export function searchUrl(market: Marketplace, query: string): string {
     // 4874 = Cartes à collectionner (pas Fiction / livres).
     return `https://www.vinted.fr/catalog?search_text=${q}&catalog[]=4874`
   }
-  return `https://www.ebay.fr/sch/i.html?_nkw=${q}&_sop=15`
+  // LH_BIN=1 : achat immédiat seulement (pas les enchères), triés du moins cher au plus cher.
+  return `https://www.ebay.fr/sch/i.html?_nkw=${q}&_sop=15&LH_BIN=1`
 }
 
 /**
