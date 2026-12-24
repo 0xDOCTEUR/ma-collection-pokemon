@@ -25,7 +25,10 @@ async function get(path) {
   return { status: res.status, headers: Object.fromEntries(res.headers), body }
 }
 
-for (const arg of process.argv.slice(2)) {
+const args = process.argv.slice(2).length
+  ? process.argv.slice(2)
+  : (process.env.PROBE_PATHS ?? '').split(/\s+/).filter(Boolean)
+for (const arg of args) {
   if (arg === 'openapi') {
     const { status, body } = await get('/openapi.json')
     console.log(`=== openapi (${status})`)
@@ -47,5 +50,5 @@ for (const arg of process.argv.slice(2)) {
     .map(([k, v]) => `${k}=${v}`)
     .join(' ')
   console.log(`=== ${arg} (${status}) ${credits}`)
-  console.log(JSON.stringify(body, null, 1).slice(0, 6000))
+  console.log(JSON.stringify(body).slice(0, 7000))
 }

@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/valotcg-probe.mjs ${{ github.event.inputs.paths }}
+      - run: node scripts/valotcg-probe.mjs
         env:
+          PROBE_PATHS: ${{ github.event.inputs.paths }}
           VALOTCG_API_KEY: ${{ secrets.VALOTCG_API_KEY }}
