@@ -32,6 +32,7 @@ import { buildTrendPoints, recordPriceSnapshot } from '../utils/priceHistory'
 import { PriceTrendChart } from './PriceTrendChart'
 import { AdvicePrices } from './AdvicePrices'
 import { CardImageLightbox } from './CardImageLightbox'
+import { FrenchMarket } from './FrenchMarket'
 import type { CardPotential } from '../utils/psaHunt'
 import {
   MIN_POPULATION_SAMPLE,
@@ -386,6 +387,7 @@ export function CardDetailSheet({
               </div>
             )}
 
+            <FrenchMarket card={card} />
             {/* Prix d'achat : seulement pour une carte que je possède, sur la ou les versions possédées. */}
             {normalStatus === 'owned' || reverseStatus === 'owned' ? (
               <PurchaseEditor

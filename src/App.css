@@ -15240,3 +15240,65 @@ input.site-search-input:focus {
     background-position: -200% 0;
   }
 }
+
+/* Marché français (ValoTCG). */
+.fr-market {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+}
+.fr-market h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.fr-market-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  font-size: 0.9rem;
+}
+.fr-market-label {
+  color: var(--muted);
+}
+.fr-market-row strong {
+  color: var(--chip-text);
+}
+.fr-market-row small {
+  color: var(--muted);
+}
+.fr-market-listings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fr-market-listings li {
+  display: grid;
+  padding: 0.35rem 0.6rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: center;
+}
+.fr-market-listings li span {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.fr-market-listings li strong {
+  color: var(--gold);
+}
+.fr-market-listings li small {
+  font-size: 0.68rem;
+}
+.fr-market-source {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
