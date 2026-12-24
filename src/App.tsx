@@ -233,7 +233,8 @@ export default function App() {
   const [cardKind, setCardKind] = useState<string>('all')
   const [sort, setSort] = useState<SortKey>('price-desc')
   const [density, setDensity] = useState<CollectionDensity>(() => readDensity())
-  const [showSpecialProducts, setShowSpecialProducts] = useState(false)
+  // Produits spéciaux (cartes Jumbo, decks championnat du monde, divers) : toujours cachés.
+  const showSpecialProducts = false
   const [openTool, setOpenTool] = useState<'quick' | 'export' | null>(null)
   const [showScrollTop, setShowScrollTop] = useState(false)
   const [detailCard, setDetailCard] = useState<PokemonCard | null>(null)
@@ -1519,7 +1520,6 @@ export default function App() {
                   }}
                   huntSearchIndex={visibleHuntSearchIndex}
                   showSpecialProducts={showSpecialProducts}
-                  onShowSpecialProducts={setShowSpecialProducts}
                   onSearchPokemon={(name) => {
                     searchPokemonEverywhere(name)
                     window.scrollTo({ top: 0 })
@@ -1912,16 +1912,7 @@ export default function App() {
                         </select>
                       </label>
 
-                      {isAllSets ? (
-                        <button
-                          type="button"
-                          className={showSpecialProducts ? 'status-pill active' : 'status-pill'}
-                          aria-pressed={showSpecialProducts}
-                          onClick={() => setShowSpecialProducts((v) => !v)}
-                        >
-                          <span>Afficher les produits spéciaux</span>
-                        </button>
-                      ) : null}
+
 
                       <div
                         className="density-toggle bubbles-seg"
