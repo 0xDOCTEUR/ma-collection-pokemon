@@ -19,6 +19,9 @@ export interface PreviewCard {
   eur: number | null
 }
 
+/** Séries internationales dont les motifs Master Ball / Poké Ball n'existent qu'au Japon. */
+const JAPAN_ONLY_BALL_PATTERNS = new Set(['sv3pt5'])
+
 const localCache = new Map<string, Promise<PreviewCard[]>>()
 
 /** Cartes les plus chères d'une série locale (fichier public/data/sets). */
@@ -88,6 +91,9 @@ export function useSetTopCards(
               ? ''
               : null
         if (variant == null || isStampedPrinting(p.printing)) continue
+        // Motifs Master Ball / Poké Ball de 151 : exclusifs à la version japonaise (sv2a),
+        // ils n'existent ni en français ni en anglais.
+        if (variant && JAPAN_ONLY_BALL_PATTERNS.has(e.huntSetId)) continue
         const frInfo = fr?.id === setId ? fr.map.get(normalizeCardNum(e.number)) : undefined
         const name = frInfo?.name ?? e.name
         items.push({
