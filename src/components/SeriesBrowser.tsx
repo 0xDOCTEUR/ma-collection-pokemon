@@ -1,7 +1,7 @@
 import './SeriesBrowser.css'
 import { TopSearch } from './TopSearch'
 import type { SetValue } from '../utils/frPrices'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { waitForImages } from '../utils/preloadImages'
 import { matchesSearchText } from '../utils/frenchNames'
 import { SERIES_ORDER, seriesLabel } from '../utils/psaHunt'
@@ -14,6 +14,7 @@ import { frenchCardName } from '../utils/generations'
 import RELEASE_DATES from '../data/setReleaseDates.json'
 import SET_CODES from '../data/setCodes.json'
 import { ScrollRow } from './ScrollRow'
+import { SetPreviewPopover, useSetTopCards } from './SetPreview'
 import { isSpecialProductSet } from '../utils/specialProducts'
 
 /**
@@ -194,6 +195,39 @@ export function SeriesBrowser({
 
   // Pokémon correspondant à la saisie (« dracau » → Dracaufeu) : un clic montre toutes ses cartes.
   const [suggestOpen, setSuggestOpen] = useState(false)
+  // Aperçu des cartes phares au survol d'une tuile (ou via le bouton œil sur mobile).
+  const [preview, setPreview] = useState<{ id: string; name: string; rect: DOMRect } | null>(null)
+  const previewTimer = useRef<number | null>(null)
+  const previewCards = useSetTopCards(preview?.id ?? null, huntSearchIndex)
+  const openPreview = (set: CollectionSetInfo, el: HTMLElement, delay: number) => {
+    if (previewTimer.current) window.clearTimeout(previewTimer.current)
+    previewTimer.current = window.setTimeout(
+      () => setPreview({ id: set.id, name: set.name, rect: el.getBoundingClientRect() }),
+      delay,
+    )
+  }
+  const closePreview = () => {
+    if (previewTimer.current) window.clearTimeout(previewTimer.current)
+    setPreview(null)
+  }
+  useEffect(() => {
+    if (!preview) return
+    // Le tap fait parfois défiler la rangée pour montrer la tuile : on l'ignore juste après l'ouverture.
+    const openedAt = Date.now()
+    const close = () => {
+      if (Date.now() - openedAt > 500) setPreview(null)
+    }
+    // Un toucher ailleurs que sur le bouton œil ferme l'aperçu.
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.('.series-peek')) setPreview(null)
+    }
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('pointerdown', onDown)
+    }
+  }, [preview])
   type SuggestLang = 'fr' | 'en' | 'ja' | 'all'
   const [suggestLang, setSuggestLangState] = useState<SuggestLang>(lastView.suggestLang ?? 'fr')
   const setSuggestLang = (v: SuggestLang) => {
@@ -452,6 +486,9 @@ export function SeriesBrowser({
         <p className="state-msg">Aucune série ne correspond.</p>
       ) : null}
 
+      {preview ? (
+        <SetPreviewPopover rect={preview.rect} title={preview.name} cards={previewCards} />
+      ) : null}
       {groups.map((g) => (
         <section key={g.series} className="series-bloc" id={blocId(g.series)}>
           <h3>
@@ -468,8 +505,37 @@ export function SeriesBrowser({
                   key={set.id}
                   type="button"
                   className={set.id === activeSetId ? 'series-tile is-active' : 'series-tile'}
-                  onClick={() => onPick(set.id)}
+                  onClick={() => {
+                    closePreview()
+                    onPick(set.id)
+                  }}
+                  onMouseEnter={(e) => {
+                    if (window.matchMedia('(hover: hover)').matches)
+                      openPreview(set, e.currentTarget, 350)
+                  }}
+                  onMouseLeave={() => {
+                    if (window.matchMedia('(hover: hover)').matches) closePreview()
+                  }}
                 >
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    className="series-peek"
+                    aria-label={`Aperçu des cartes phares de ${set.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      const tile = e.currentTarget.closest('.series-tile') as HTMLElement
+                      if (preview?.id === set.id) closePreview()
+                      else openPreview(set, tile, 0)
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                      <path
+                        d="M12 5C6.5 5 2.7 9.3 1.5 12c1.2 2.7 5 7 10.5 7s9.3-4.3 10.5-7C21.3 9.3 17.5 5 12 5Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z"
+                        fill="currentColor"
+                      />
+                    </svg>
+                  </span>
                   <span
                     className="series-logo"
                     style={

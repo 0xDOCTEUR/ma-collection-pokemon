@@ -15,6 +15,8 @@ export interface HuntSearchEntry {
   searchKey: string
   image?: string
   language?: string
+  /** Prix brut TCGplayer (USD), pour classer les cartes phares. */
+  priceUsd?: number
 }
 
 /** Index une seule fois : évite de recalculer les noms FR à chaque frappe. */
@@ -43,6 +45,7 @@ export function buildHuntSearchIndex(
       searchKey: searchKey(hay),
       image: huntImageUrl(row, 'low') ?? undefined,
       language: row.set.language,
+      priceUsd: row.rawUsd ?? undefined,
     })
   }
   return rows
