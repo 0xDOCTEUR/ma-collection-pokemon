@@ -1,0 +1,35 @@
+name: Ajouter des séries
+
+# Lancé à la main : construit les fichiers des séries françaises absentes du catalogue
+# (TCGdex) et les enregistre dans le dépôt.
+on:
+  workflow_dispatch:
+    inputs:
+      sets:
+        description: 'Identifiants TCGdex séparés par des espaces (vide = séries ME manquantes)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  sets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/fetch-tcgdex-sets.mjs ${{ github.event.inputs.sets }}
+      - run: |
+          curl -s https://api.tcgdex.net/v2/fr/series/me | head -c 3000
+      - name: Enregistrer
+        run: |
+          git config user.name "0xDOCTEUR"
+          git config user.email "0xDOCTEUR@users.noreply.github.com"
+          git add public/data/sets
+          git diff --cached --quiet && echo "Rien de nouveau" && exit 0
+          git commit -m "Séries ajoutées depuis TCGdex"
+          git pull --rebase origin main
+          git push origin HEAD:main
