@@ -38,6 +38,36 @@ export const SETS: SetInfo[] = [
     logoFallback:
       'https://www.pokepedia.fr/images/thumb/0/0a/Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png/300px-Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png',
   },
+  {
+    id: 'me05',
+    cardCount: 120,
+    name: 'Nuit Noire',
+    shortName: 'Nuit Noire',
+    dataUrl: `${base}data/sets/me05.json`,
+    populationUrl: `${base}data/population/me05.json`,
+    logo: 'https://assets.tcgdex.net/fr/me/me05/logo.webp',
+    logoFallback: 'https://assets.tcgdex.net/fr/me/me05/logo.png',
+  },
+  {
+    id: 'me04',
+    cardCount: 122,
+    name: 'Chaos Ascendant',
+    shortName: 'Chaos Ascendant',
+    dataUrl: `${base}data/sets/me04.json`,
+    populationUrl: `${base}data/population/me04.json`,
+    logo: 'https://assets.tcgdex.net/fr/me/me04/logo.webp',
+    logoFallback: 'https://assets.tcgdex.net/fr/me/me04/logo.png',
+  },
+  {
+    id: 'me03',
+    cardCount: 124,
+    name: 'Équilibre Parfait',
+    shortName: 'Équilibre Parfait',
+    dataUrl: `${base}data/sets/me03.json`,
+    populationUrl: `${base}data/population/me03.json`,
+    logo: 'https://assets.tcgdex.net/fr/me/me03/logo.webp',
+    logoFallback: 'https://assets.tcgdex.net/fr/me/me03/logo.png',
+  },
 ]
 
 export type AppTab =

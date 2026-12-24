@@ -50,6 +50,9 @@ const FEATURED_HUNT_ALIAS: Record<string, string> = {
 const FEATURED_SERIES: Record<string, string> = {
   'sv03.5': 'Scarlet & Violet',
   me06: 'Mega Evolution',
+  me05: 'Mega Evolution',
+  me04: 'Mega Evolution',
+  me03: 'Mega Evolution',
 }
 
 const SKIPPED_HUNT_SET_IDS = new Set(Object.values(FEATURED_HUNT_ALIAS))
@@ -138,6 +141,9 @@ function buildAllCollectionSetsUncached(hunt: PsaHuntData | null): CollectionSet
     hunt.sets.find((s) => s.language === 'en' && re.test(s.name))?.id
   const dynamicAlias: Record<string, string | undefined> = {
     me06: huntByEnglishName(/delta reign/i),
+    me05: huntByEnglishName(/pitch black/i),
+    me04: huntByEnglishName(/chaos rising/i),
+    me03: huntByEnglishName(/perfect order/i),
   }
   const featured = SETS.map((set) =>
     toFeaturedMeta(set, chaseFor(FEATURED_HUNT_ALIAS[set.id] ?? dynamicAlias[set.id])),
