@@ -29,12 +29,24 @@ export function ConditionTable({
   cardmarketUrl?: string
 }) {
   const withFr = Boolean(fr?.frListings?.conditions.length)
+  // Une annonce dans un état moins bon ne peut pas valoir plus qu'une annonce en meilleur état :
+  // si c'est le cas (Poor à 299 € quand Played est à 150 €), c'est une erreur d'annonce, on l'écarte.
+  const frByAbbr = new Map<string, number>()
+  let cheapestBetter = Infinity
+  for (const c of LOOSE_CONDITIONS) {
+    const low = frListingFor(fr, c.abbr)?.low
+    if (low == null) continue
+    if (low <= cheapestBetter) frByAbbr.set(c.abbr, low)
+    cheapestBetter = Math.min(cheapestBetter, low)
+  }
   return (
     <table className="pop-table advice-table condition-table">
       <thead>
         <tr>
           <th>État</th>
-          <th>Cote</th>
+          <th title="Cote Near Mint de Cardmarket ; les autres états sont estimés à partir d'elle">
+            Cote
+          </th>
           {withFr ? (
             <th title="Annonce française la moins chère relevée par ValoTCG (pas en direct)">
               Annonce FR dès
@@ -49,17 +61,20 @@ export function ConditionTable({
         {rows.map((row) => {
           const abbr = LOOSE_CONDITIONS.find((c) => c.id === row.id)?.abbr ?? ''
           const cls = highlighted === row.id ? 'is-scan' : row.reference ? 'is-compared' : undefined
-          const listing = withFr ? frListingFor(fr, abbr) : null
+          const listingLow = withFr ? (frByAbbr.get(abbr) ?? null) : null
           return (
             <tr key={row.id} className={cls} title={row.hint}>
               <td>
                 <span className="advice-abbr">{abbr}</span> {row.label}
                 {highlighted === row.id ? <small> état du scan</small> : null}
               </td>
-              <td>{formatEuro(row.eur)}</td>
+              <td className={row.reference ? undefined : 'is-estimate'}>
+                {row.reference ? '' : '≈ '}
+                {formatEuro(row.eur)}
+              </td>
               {withFr ? (
                 <td>
-                  {listing ? (
+                  {listingLow != null ? (
                     <a
                       className="fr-listing-link"
                       href={cardmarketUrl}
@@ -67,7 +82,7 @@ export function ConditionTable({
                       rel="noopener noreferrer"
                       title="Voir les annonces sur Cardmarket (filtre « Français » et l'état)"
                     >
-                      {formatEuro(listing.low)}↗
+                      {formatEuro(listingLow)}↗
                     </a>
                   ) : (
                     <span className="muted">—</span>

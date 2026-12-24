@@ -15484,3 +15484,13 @@ a.price-chip:hover {
     padding: 0.45rem 0.55rem;
   }
 }
+.condition-table th {
+  white-space: nowrap;
+}
+.condition-table td.is-estimate {
+  color: var(--muted);
+}
+.condition-table th small {
+  display: inline;
+  font-weight: 500;
+}
