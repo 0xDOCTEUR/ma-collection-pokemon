@@ -56,7 +56,7 @@ type BuyCard = {
  * Lien direct vers la fiche produit Cardmarket, via la redirection gratuite de pokemontcg.io.
  * Plus de recherche approximative : on tombe pile sur la bonne carte.
  */
-function cardmarketDirectUrl(id: string | undefined): string | null {
+export function cardmarketDirectUrl(id: string | undefined): string | null {
   if (!id || /^(en|jp)-/.test(id) || !/^[a-z0-9]+-[A-Za-z0-9]+$/.test(id)) return null
   return `https://prices.pokemontcg.io/cardmarket/${id}`
 }
@@ -89,9 +89,9 @@ export function buyLinksForCard(card: BuyCard): BuyLink[] {
   return BUY_MARKETPLACES.map((market) => ({
     id: market.id,
     label: market.label,
-    url:
-      (market.id === 'cardmarket' ? cardmarketDirectUrl(card.id) : null) ??
-      searchUrl(market.id, cardBuyQuery(card, market.id)),
+    // Recherche Cardmarket (nom + numéro) : la redirection directe de pokemontcg.io tombe
+    // parfois en panne (erreur 502), la recherche marche toujours.
+    url: searchUrl(market.id, cardBuyQuery(card, market.id)),
   }))
 }
 
