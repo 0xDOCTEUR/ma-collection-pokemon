@@ -15501,3 +15501,10 @@ a.price-chip:hover {
   background: #0c1018;
   color: #f4f1ec;
 }
+
+.footer-legal {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  opacity: 0.75;
+}

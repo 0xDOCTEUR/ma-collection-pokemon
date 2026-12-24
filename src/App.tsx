@@ -2283,6 +2283,14 @@ export default function App() {
 
             <footer className="footer">
               <PokedocLogo compact onClick={goHome} />
+              {/* Mention légale : site de fan, sans lien avec les ayants droit de Pokémon. */}
+              <p className="footer-legal">
+                BubbleDex est un site indépendant de collectionneur. Il n’est ni affilié, ni
+                approuvé, ni sponsorisé par Nintendo, The Pokémon Company, Creatures ou GAME FREAK.
+                Pokémon, les noms des Pokémon, les images des cartes et les logos des séries sont
+                des marques et des œuvres de leurs propriétaires respectifs. ©Pokémon. ©Nintendo /
+                Creatures Inc. / GAME FREAK inc.
+              </p>
             </footer>
             <BackgroundMusic />
           </div>
