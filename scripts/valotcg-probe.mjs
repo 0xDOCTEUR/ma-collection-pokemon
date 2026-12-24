@@ -13,7 +13,8 @@ if (!KEY) {
 const headers = { Authorization: `Bearer ${KEY}`, Accept: 'application/json' }
 
 async function get(path) {
-  const res = await fetch(`${BASE}${path}`, { headers })
+  const url = path.startsWith('/developer/') ? `https://api.valotcg.com${path}` : `${BASE}${path}`
+  const res = await fetch(url, { headers })
   const text = await res.text()
   let body
   try {
