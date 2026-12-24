@@ -1,0 +1,21 @@
+name: Essai ValoTCG
+
+on:
+  workflow_dispatch:
+    inputs:
+      paths:
+        description: 'Chemins à interroger (séparés par des espaces)'
+        required: true
+        default: 'openapi /usage'
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/valotcg-probe.mjs ${{ github.event.inputs.paths }}
+        env:
+          VALOTCG_API_KEY: ${{ secrets.VALOTCG_API_KEY }}
