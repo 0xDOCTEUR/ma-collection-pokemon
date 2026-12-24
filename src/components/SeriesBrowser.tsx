@@ -121,6 +121,8 @@ const lastView: {
   query: string
   lang: 'all' | 'fr' | 'en' | 'ja'
   suggestLang?: 'fr' | 'en' | 'ja' | 'all'
+  /** Dernière série ouverte : on y revient au retour arrière. */
+  pickedId?: string
 } = {
   mineOnly: false,
   query: '',
@@ -198,6 +200,7 @@ export function SeriesBrowser({
   // Aperçu des cartes phares au survol d'une tuile (ou via le bouton œil sur mobile).
   const [preview, setPreview] = useState<{ id: string; name: string; rect: DOMRect } | null>(null)
   const previewTimer = useRef<number | null>(null)
+  const hoverMutedUntil = useRef(0)
   const previewCards = useSetTopCards(preview?.id ?? null, huntSearchIndex)
   const openPreview = (set: CollectionSetInfo, el: HTMLElement, delay: number) => {
     if (previewTimer.current) window.clearTimeout(previewTimer.current)
@@ -327,6 +330,25 @@ export function SeriesBrowser({
       cancelled = true
     }
   }, [catalogReady, logosReady, sets])
+
+  // Retour depuis une série : on remet sous les yeux la tuile de la série ouverte juste avant.
+  const ready = catalogReady && logosReady
+  useEffect(() => {
+    if (!ready || !lastView.pickedId) return
+    const id = lastView.pickedId
+    const raf = window.requestAnimationFrame(() => {
+      const tile = document.querySelector<HTMLElement>(
+        `.series-tile[data-set-id="${CSS.escape(id)}"]`,
+      )
+      if (!tile) return
+      // Le défilement place une autre tuile sous la souris : pas d'aperçu tant qu'elle ne bouge pas.
+      hoverMutedUntil.current = Date.now() + 1500
+      tile.scrollIntoView({ block: 'center', inline: 'center' })
+      tile.classList.add('is-returned')
+      window.setTimeout(() => tile.classList.remove('is-returned'), 1600)
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [ready])
 
   if (!catalogReady || !logosReady) {
     return (
@@ -505,12 +527,17 @@ export function SeriesBrowser({
                   key={set.id}
                   type="button"
                   className={set.id === activeSetId ? 'series-tile is-active' : 'series-tile'}
+                  data-set-id={set.id}
                   onClick={() => {
                     closePreview()
+                    lastView.pickedId = set.id
                     onPick(set.id)
                   }}
                   onMouseEnter={(e) => {
-                    if (window.matchMedia('(hover: hover)').matches)
+                    if (
+                      window.matchMedia('(hover: hover)').matches &&
+                      Date.now() > hoverMutedUntil.current
+                    )
                       openPreview(set, e.currentTarget, 350)
                   }}
                   onMouseLeave={() => {

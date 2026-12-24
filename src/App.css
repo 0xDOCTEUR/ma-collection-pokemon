@@ -15218,3 +15218,10 @@ input.site-search-input:focus {
 .price-chart.trend-flat .price-chart-dot.active {
   stroke: currentColor;
 }
+
+/* Série d'où l'on revient : brève mise en évidence. */
+.series-tile.is-returned {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  transition: outline-color 1.2s;
+}
