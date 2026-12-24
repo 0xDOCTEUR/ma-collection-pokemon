@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { PokemonCard } from '../types'
+import { buyLinksForCard, cardBuyQuery, encodeQuery } from '../utils/marketplace'
 
 interface Listing {
   condition: string
@@ -70,6 +71,11 @@ export function FrenchMarket({ card }: { card: PokemonCard }) {
   const v = entry?.variants.default
   if (!v || (!v.frListings && !v.ebayFr && v.cmTrend == null)) return null
   const listings = (v.frListings?.conditions ?? []).filter((c) => c.low != null).slice(0, 3)
+  // Fiche Cardmarket de la carte (les annonces) et ventes terminées sur eBay.fr.
+  const cardmarketUrl = buyLinksForCard(card).find((l) => l.id === 'cardmarket')?.url
+  const ebaySoldUrl = `https://www.ebay.fr/sch/i.html?_nkw=${encodeQuery(
+    cardBuyQuery(card, 'ebay'),
+  )}&LH_Sold=1&LH_Complete=1`
 
   return (
     <section className="fr-market panel-lite" aria-label="Marché français">
@@ -83,13 +89,20 @@ export function FrenchMarket({ card }: { card: PokemonCard }) {
           <ul className="fr-market-listings">
             {listings.map((l) => (
               <li key={l.condition}>
-                <span>{CONDITION_LABEL[l.condition] ?? l.condition}</span>
-                <strong>{euro(l.low)}</strong>
-                {l.offers ? (
-                  <small>
-                    {l.offers} annonce{l.offers > 1 ? 's' : ''}
-                  </small>
-                ) : null}
+                <a
+                  href={cardmarketUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Voir les annonces sur Cardmarket (filtre « Français » et l'état)"
+                >
+                  <span>{CONDITION_LABEL[l.condition] ?? l.condition}</span>
+                  <strong>{euro(l.low)}</strong>
+                  {l.offers ? (
+                    <small>
+                      {l.offers} annonce{l.offers > 1 ? 's' : ''} ↗
+                    </small>
+                  ) : null}
+                </a>
               </li>
             ))}
           </ul>
@@ -97,7 +110,14 @@ export function FrenchMarket({ card }: { card: PokemonCard }) {
       ) : null}
       {v.ebayFr?.median != null ? (
         <div className="fr-market-row">
-          <span className="fr-market-label">Ventes eBay en France</span>
+          <a
+            className="fr-market-label fr-market-link"
+            href={ebaySoldUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ventes eBay en France ↗
+          </a>
           <span>
             <strong>{euro(v.ebayFr.median)}</strong>
             <small>
