@@ -53,7 +53,7 @@ for (const arg of args) {
     const res = await fetch(`${BASE}/cards/batch`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: ids.map((id) => ({ card_id: id })) }),
+      body: JSON.stringify({ ids }),
     })
     const text = await res.text()
     console.log(`=== batch (${res.status}) crédits utilisés ${res.headers.get('x-credits-used')} restants ${res.headers.get('x-credits-remaining')}`)
