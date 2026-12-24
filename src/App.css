@@ -8995,7 +8995,7 @@ button.rank-row {
   position: absolute;
   inset: -20px;
   z-index: -1;
-  background: var(--art, none) center 30% / cover no-repeat;
+  background: var(--art, none) center 30% / cover no-repeat, var(--art2, none) center 30% / cover no-repeat;
   filter: blur(14px) saturate(1.2);
   opacity: 0.35;
 }
@@ -12666,7 +12666,7 @@ input.site-search-input {
 /* Fond des tuiles Séries : l'illustration nette de la carte phare, et plus un flou. */
 .series-logo::before {
   inset: 0 !important;
-  background: var(--art, none) center 24% / 125% auto no-repeat !important;
+  background: var(--art, none) center 24% / 125% auto no-repeat, var(--art2, none) center 24% / 125% auto no-repeat !important;
   filter: saturate(1.1) !important;
   opacity: 0.6 !important;
 }
@@ -12961,7 +12961,7 @@ input.site-search-input {
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: var(--art, none) center 22% / 130% auto no-repeat;
+  background: var(--art, none) center 22% / 130% auto no-repeat, var(--art2, none) center 22% / 130% auto no-repeat;
   opacity: 0.4;
   transition: opacity 0.2s;
 }
@@ -13155,7 +13155,7 @@ input.site-search-input {
 .estimate-sets.is-band .estimate-set::before {
   inset: 0 0 auto 0 !important;
   height: 4.6rem;
-  background: var(--art, none) center 24% / 125% auto no-repeat !important;
+  background: var(--art, none) center 24% / 125% auto no-repeat, var(--art2, none) center 24% / 125% auto no-repeat !important;
   opacity: 0.6 !important;
 }
 

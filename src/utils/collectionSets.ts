@@ -31,6 +31,8 @@ export interface CollectionSetInfo {
   logoFallback?: string
   /** Image de la carte phare (chase) pour le thème du bandeau. */
   chaseImage?: string
+  /** Photo de secours de la carte phare (CardPrice) si l'image TCGdex manque. */
+  chaseFallback?: string
   cardCount?: number
   featured?: boolean
   /** Identifiant correspondant dans `psa-hunt.json` pour les données PSA / prix. */
@@ -129,6 +131,10 @@ function buildAllCollectionSetsUncached(hunt: PsaHuntData | null): CollectionSet
     }
   }
 
+  const chaseFallbackFor = (huntSetId: string | undefined) => {
+    const hero = huntSetId ? heroCardBySet.get(huntSetId) : undefined
+    return (hero ? cardImageUrl(hero.cardId) : null) ?? undefined
+  }
   const chaseFor = (huntSetId: string | undefined) => {
     if (!huntSetId) return undefined
     const hero = heroCardBySet.get(huntSetId)
@@ -177,6 +183,7 @@ function buildAllCollectionSetsUncached(hunt: PsaHuntData | null): CollectionSet
       logo: featuredLogoByHunt.get(set.id) ?? resolved.logo,
       logoFallback: featuredLogoByHunt.has(set.id) ? resolved.logo : resolved.logoFallback,
       chaseImage: chaseFor(set.id),
+      chaseFallback: chaseFallbackFor(set.id),
       cardCount: count,
       featured: false,
       huntSetId: set.id,

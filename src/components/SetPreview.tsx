@@ -177,10 +177,18 @@ export function SetPreviewPopover({
                   alt=""
                   loading="lazy"
                   onError={(ev) => {
+                    // Image française, puis photo du catalogue, puis image anglaise TCGdex.
                     const img = ev.currentTarget
-                    if (c.fallback && img.dataset.fb !== '1') {
-                      img.dataset.fb = '1'
-                      img.src = c.fallback
+                    const chain = [
+                      c.fallback,
+                      c.image?.includes('assets.tcgdex.net/fr/')
+                        ? c.image.replace('/fr/', '/en/')
+                        : undefined,
+                    ].filter(Boolean) as string[]
+                    const step = Number(img.dataset.fb ?? '0')
+                    if (step < chain.length) {
+                      img.dataset.fb = String(step + 1)
+                      img.src = chain[step]
                     } else {
                       img.style.visibility = 'hidden'
                     }

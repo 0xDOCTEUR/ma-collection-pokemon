@@ -542,6 +542,9 @@ export function SeriesBrowser({
                       set.chaseImage
                         ? ({
                             ['--art' as string]: `url("${seriesArtUrl(set.chaseImage)}")`,
+                            ...(set.chaseFallback
+                              ? { ['--art2' as string]: `url("${set.chaseFallback}")` }
+                              : {}),
                           } as CSSProperties)
                         : undefined
                     }
