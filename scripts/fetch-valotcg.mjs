@@ -110,6 +110,8 @@ for (const [setId, editionId] of Object.entries(EDITIONS)) {
         id: item.card.card_id,
         name: item.card.name,
         rarity: item.card.rarity,
+        cardmarketId: item.card.cardmarket_product_id ?? null,
+        cardmarketUrl: item.card.cardmarket_url ?? null,
         variants: Object.fromEntries(
           Object.entries(byVariant).map(([v, ps]) => [v, summarize(ps)]),
         ),
