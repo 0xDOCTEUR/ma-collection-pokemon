@@ -21,15 +21,20 @@ export function PurchaseEditor({
   setId,
   cardId,
   hasReverse,
+  defaultVariant = 'normal',
   valueOf,
 }: {
   setId: string
   cardId: string
+  /** Afficher le choix Normale / Reverse (les deux versions possédées). */
   hasReverse: boolean
+  /** Version possédée quand une seule l'est. */
+  defaultVariant?: 'normal' | 'reverse'
   valueOf: (variant: 'normal' | 'reverse') => number
 }) {
   const map = usePurchases()
-  const [variant, setVariant] = useState<'normal' | 'reverse'>('normal')
+  const [variant, setVariant] = useState<'normal' | 'reverse'>(defaultVariant)
+  useEffect(() => setVariant(defaultVariant), [defaultVariant, cardId])
   const key = purchaseKey(setId, cardId, variant)
   const [rows, setRows] = useState<Row[]>([{ price: '', fees: '' }])
 

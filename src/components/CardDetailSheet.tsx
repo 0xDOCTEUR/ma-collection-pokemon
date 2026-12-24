@@ -386,12 +386,16 @@ export function CardDetailSheet({
               </div>
             )}
 
-            <PurchaseEditor
-              setId={card.setId}
-              cardId={card.id}
-              hasReverse={Boolean(card.hasReverse)}
-              valueOf={(variant) => euroValue(card, variant)}
-            />
+            {/* Prix d'achat : seulement pour une carte que je possède, sur la ou les versions possédées. */}
+            {normalStatus === 'owned' || reverseStatus === 'owned' ? (
+              <PurchaseEditor
+                setId={card.setId}
+                cardId={card.id}
+                hasReverse={normalStatus === 'owned' && reverseStatus === 'owned'}
+                defaultVariant={normalStatus === 'owned' ? 'normal' : 'reverse'}
+                valueOf={(variant) => euroValue(card, variant)}
+              />
+            ) : null}
 
             {/* Évolution du prix, en haut de la fiche (avant prix conseillés et population). */}
             <PriceTrendChart points={points} range={range} onRangeChange={setRange} />
