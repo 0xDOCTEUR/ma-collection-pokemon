@@ -148,6 +148,14 @@ function OwnControl({
   )
 }
 
+/** Image de secours : celle prévue, sinon la version anglaise TCGdex d'une image française. */
+function tileImageFallback(card: PokemonCard): string | undefined {
+  if (card.imageFallback) return card.imageFallback
+  return card.imageSmall?.includes('assets.tcgdex.net/fr/')
+    ? card.imageSmall.replace('/fr/', '/en/')
+    : undefined
+}
+
 export function CheckIcon() {
   return (
     <svg className="tile-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -287,9 +295,10 @@ function TileInner({
               // Certaines sources renvoient une image vide (1 px) : on la traite comme absente.
               const img = e.currentTarget
               if (img.naturalWidth < 40 || img.naturalHeight < 40) {
-                if (card.imageFallback && img.dataset.fallbackTried !== '1') {
+                const fb = tileImageFallback(card)
+                if (fb && img.dataset.fallbackTried !== '1') {
                   img.dataset.fallbackTried = '1'
-                  img.src = card.imageFallback
+                  img.src = fb
                   return
                 }
                 setImgBroken(true)
@@ -297,9 +306,10 @@ function TileInner({
             }}
             onError={(e) => {
               const img = e.currentTarget
-              if (card.imageFallback && img.dataset.fallbackTried !== '1') {
+              const fb = tileImageFallback(card)
+              if (fb && img.dataset.fallbackTried !== '1') {
                 img.dataset.fallbackTried = '1'
-                img.src = card.imageFallback
+                img.src = fb
                 return
               }
               setImgBroken(true)

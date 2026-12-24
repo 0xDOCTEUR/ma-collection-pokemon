@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useNarrow } from '../hooks/useNarrow'
 import { formatEuro } from '../api/pokemon'
 import { PRICE_RANGE_OPTIONS, type PriceHistoryPoint, type PriceRangeDays } from '../types'
@@ -253,6 +253,7 @@ export function PriceTrendChart({
   const innerW = width - pad.left - pad.right
   const innerH = height - pad.top - pad.bottom
 
+  const gradientId = `trend-${useId().replace(/:/g, '')}`
   const svgRef = useRef<SVGSVGElement>(null)
   const [hoverIndex, setHoverIndex] = useState<number | null>(null)
 
@@ -371,8 +372,18 @@ export function PriceTrendChart({
   const priceBadgePos = activePoint ? pct(width - pad.right, yAt(activePoint.value)) : undefined
   const dateBadgePos = hoverPoint ? pct(xAtDate(hoverPoint.date), pad.top + innerH) : undefined
 
+  // Couleur de la courbe selon la tendance de toute la période : verte si elle monte, rouge sinon.
+  const trendFirst = points[0]?.value
+  const trendLast = points[points.length - 1]?.value
+  const trendClass =
+    trendFirst == null || trendLast == null || trendLast === trendFirst
+      ? 'trend-flat'
+      : trendLast > trendFirst
+        ? 'trend-up'
+        : 'trend-down'
+
   return (
-    <div className={compact ? 'price-chart is-compact' : 'price-chart'}>
+    <div className={`${compact ? 'price-chart is-compact' : 'price-chart'} ${trendClass}`}>
       <div className="price-chart-head">
         <h3>{title}</h3>
         <div
@@ -472,7 +483,19 @@ export function PriceTrendChart({
                 />
               ))}
 
-              {area && <path d={area} className="price-chart-area" />}
+              <defs>
+                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="currentColor" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {area && (
+                <path
+                  d={area}
+                  className="price-chart-area"
+                  style={{ fill: `url(#${gradientId})` }}
+                />
+              )}
               {line && (
                 <path
                   d={line}

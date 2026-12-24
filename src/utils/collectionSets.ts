@@ -354,6 +354,10 @@ export function buildCatalogSetCards(
         types: [],
         imageSmall: info.imageSmall,
         imageLarge: info.imageLarge,
+        // Les vieilles séries n'ont souvent pas d'image française chez TCGdex : l'anglaise.
+        imageFallback: info.imageSmall.includes('/fr/')
+          ? info.imageSmall.replace('/fr/', '/en/')
+          : undefined,
         hasNormal: true,
         hasReverse: false,
         prices: { eur: null, usd: null, source: null, updatedAt: hunt.fetchedAt },

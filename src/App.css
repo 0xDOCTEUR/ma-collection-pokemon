@@ -15193,3 +15193,28 @@ input.site-search-input:focus {
 .set-preview-name {
   font-size: 0.65rem;
 }
+
+/* Courbes colorées selon la tendance. */
+.price-chart.trend-up .price-chart-svg {
+  color: #3ddc84;
+}
+.price-chart.trend-down .price-chart-svg {
+  color: #ff6b6b;
+}
+.price-chart.trend-flat .price-chart-svg {
+  color: var(--gold);
+}
+.price-chart .price-chart-area {
+  fill-opacity: 1;
+}
+.price-chart.trend-up .price-chart-line,
+.price-chart.trend-down .price-chart-line,
+.price-chart.trend-flat .price-chart-line {
+  stroke: currentColor;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 45%, transparent));
+}
+.price-chart.trend-up .price-chart-dot.active,
+.price-chart.trend-down .price-chart-dot.active,
+.price-chart.trend-flat .price-chart-dot.active {
+  stroke: currentColor;
+}

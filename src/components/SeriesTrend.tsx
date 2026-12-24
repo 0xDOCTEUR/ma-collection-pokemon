@@ -21,7 +21,7 @@ export function SeriesTrend({
   const [bySlot, setBySlot] = useState<Record<string, PriceHistoryPoint[]> | null>(null)
   const [range, setRange] = useState<PriceRangeDays>(1825)
   const [total, setTotal] = useState(0)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
 
   useEffect(() => {
     let cancelled = false
