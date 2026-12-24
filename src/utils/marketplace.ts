@@ -1,4 +1,5 @@
 import { FRENCH_NAMES, foldName } from './frenchNames'
+import PTCGO_CODES from '../data/ptcgoCodes.json'
 
 export type Marketplace = 'leboncoin' | 'cardmarket' | 'ebay' | 'vinted'
 
@@ -52,6 +53,13 @@ export function englishCardName(name: string): string {
     .join(' ')
 }
 
+/** Code de série Cardmarket (MEW, PAL, EVO…), d'après l'identifiant pokemontcg.io. */
+function setCodeOf(card: BuyCard): string | null {
+  const codes = PTCGO_CODES as Record<string, string>
+  const fromId = card.id?.includes('-') ? card.id.slice(0, card.id.lastIndexOf('-')) : null
+  return (fromId && codes[fromId]) || (card.setId && codes[card.setId]) || null
+}
+
 /** Numéro d’affichage type catalogue : 1 → 001, 12 → 012, TG01 reste TG01. */
 function padCatalogNum(value: string | number): string {
   const raw = String(value).trim()
@@ -62,6 +70,7 @@ function padCatalogNum(value: string | number): string {
 type BuyCard = {
   /** Identifiant pokemontcg.io (ex. sv3pt5-199) : lien direct vers la fiche Cardmarket. */
   id?: string
+  setId?: string
   name: string
   number: string
   printedTotal?: number
@@ -85,8 +94,11 @@ export function cardBuyQuery(card: BuyCard, market: Marketplace = 'cardmarket'):
   // Si le numéro stocké contient déjà un « / », ne garder que la partie locale.
   const localRaw = String(card.number).split('/')[0]?.trim() || String(card.number)
   if (market === 'cardmarket') {
-    // Cardmarket : nom anglais seul (le numéro et le nom français ne donnent aucun résultat).
-    return englishCardName(card.name).replace(/\s+/g, ' ').trim()
+    // Cardmarket nomme ses cartes en anglais avec le code de série et le numéro sur 3 chiffres :
+    // « Charizard ex (MEW 199) ». Sans code connu, le nom anglais seul.
+    const en = englishCardName(card.name).replace(/\s+/g, ' ').trim()
+    const code = setCodeOf(card)
+    return code && /^\d+$/.test(localRaw) ? `${en} (${code} ${padCatalogNum(localRaw)})` : en
   }
   const local = padCatalogNum(localRaw)
   const total = card.printedTotal && card.printedTotal > 0 ? padCatalogNum(card.printedTotal) : null
