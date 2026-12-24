@@ -146,7 +146,10 @@ function buildAllCollectionSetsUncached(hunt: PsaHuntData | null): CollectionSet
     me03: huntByEnglishName(/perfect order/i),
   }
   const featured = SETS.map((set) =>
-    toFeaturedMeta(set, chaseFor(FEATURED_HUNT_ALIAS[set.id] ?? dynamicAlias[set.id])),
+    toFeaturedMeta(
+      set,
+      chaseFor(FEATURED_HUNT_ALIAS[set.id] ?? dynamicAlias[set.id]) ?? set.chaseImage,
+    ),
   )
   // Logo de la version française pour sa jumelle anglaise quand celle-ci n'en a pas encore.
   const featuredLogoByHunt = new Map<string, string>()
@@ -329,6 +332,35 @@ export function buildCatalogSetCards(
         : null,
       printedTotal: totalCount,
     })
+  }
+
+  // Cartes de la version française absentes du catalogue PSA (jamais gradées, secrètes
+  // récentes…) : ajoutées depuis TCGdex pour que la série soit complète.
+  if (frenchCards?.size) {
+    const present = new Set(cards.map((c) => normalizeCardNum(c.number)))
+    const printed = Math.max(totalCount, ...cards.map((c) => c.printedTotal ?? 0))
+    for (const [num, info] of frenchCards) {
+      if (present.has(num)) continue
+      present.add(num)
+      cards.push({
+        id: `fr-${info.id}`,
+        setId,
+        tcgdexId: info.id,
+        name: info.name,
+        number: info.localId,
+        localId: info.localId,
+        rarity: 'Autre',
+        artist: '',
+        types: [],
+        imageSmall: info.imageSmall,
+        imageLarge: info.imageLarge,
+        hasNormal: true,
+        hasReverse: false,
+        prices: { eur: null, usd: null, source: null, updatedAt: hunt.fetchedAt },
+        reversePrices: null,
+        printedTotal: printed,
+      })
+    }
   }
 
   return cards.sort((a, b) => compareCardNumbers(a.number, b.number))

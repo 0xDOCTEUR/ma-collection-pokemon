@@ -398,8 +398,13 @@ export default function App() {
       }
       const logo = frPrices.logos.get(key)
       // Séries mises en avant (FR) : le nombre de cartes vient des prix du jour.
+      // Séries du catalogue PSA : la version française peut compter plus de cartes (celles
+      // jamais gradées), ajoutées à l'ouverture de la série.
+      const frCount = FRENCH_SETS[set.id] ? frPrices.counts.get(key) : undefined
       const cardCount =
-        set.cardCount || (set.language === 'fr' ? frPrices.counts.get(key) : undefined)
+        set.language === 'en' && frCount
+          ? Math.max(set.cardCount ?? 0, frCount)
+          : set.cardCount || (set.language === 'fr' ? frPrices.counts.get(key) : undefined)
       const next = cardCount !== set.cardCount ? { ...set, cardCount } : set
       return logo && set.language === 'fr' && !isOfficialLogoUrl(set.logo)
         ? { ...next, logo, logoFallback: set.logo }

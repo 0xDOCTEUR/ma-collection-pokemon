@@ -10,6 +10,8 @@ export interface SetInfo {
   frenchPopulationUrl?: string
   logo: string
   logoFallback?: string
+  /** Carte phare affichée derrière le logo (série hors catalogue PSA). */
+  chaseImage?: string
 }
 
 const base = import.meta.env.BASE_URL
@@ -37,6 +39,7 @@ export const SETS: SetInfo[] = [
     logo: `${base}logos/regne-delta.webp`,
     logoFallback:
       'https://www.pokepedia.fr/images/thumb/0/0a/Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png/300px-Logo_M%C3%A9ga-%C3%89volution_R%C3%A8gne_Delta_JCC.png',
+    chaseImage: 'https://assets.tcgdex.net/fr/me/me06/138/high.webp',
   },
   {
     id: 'me05',
@@ -47,6 +50,7 @@ export const SETS: SetInfo[] = [
     populationUrl: `${base}data/population/me05.json`,
     logo: 'https://assets.tcgdex.net/fr/me/me05/logo.webp',
     logoFallback: 'https://assets.tcgdex.net/fr/me/me05/logo.png',
+    chaseImage: 'https://assets.tcgdex.net/fr/me/me05/116/high.webp',
   },
   {
     id: 'me04',
@@ -57,6 +61,7 @@ export const SETS: SetInfo[] = [
     populationUrl: `${base}data/population/me04.json`,
     logo: 'https://assets.tcgdex.net/fr/me/me04/logo.webp',
     logoFallback: 'https://assets.tcgdex.net/fr/me/me04/logo.png',
+    chaseImage: 'https://assets.tcgdex.net/fr/me/me04/116/high.webp',
   },
   {
     id: 'me03',
@@ -67,6 +72,7 @@ export const SETS: SetInfo[] = [
     populationUrl: `${base}data/population/me03.json`,
     logo: 'https://assets.tcgdex.net/fr/me/me03/logo.webp',
     logoFallback: 'https://assets.tcgdex.net/fr/me/me03/logo.png',
+    chaseImage: 'https://assets.tcgdex.net/fr/me/me03/124/high.webp',
   },
 ]
 
