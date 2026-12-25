@@ -15617,3 +15617,10 @@ a.price-chip:hover {
     column-gap: 0.25rem;
   }
 }
+
+/* Liste affichée · Versions · Format */
+@media (min-width: 721px) {
+  .export-filters {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

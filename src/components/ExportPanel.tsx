@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardStatus, CardVariant, PokemonCard } from '../types'
 import {
   buildEntries,
@@ -16,6 +16,8 @@ interface Props {
 }
 
 type ListKind = 'complete' | 'owned' | 'missing'
+/** Versions gardées dans la liste : normales, reverse ou les deux. */
+type Versions = 'both' | 'normal' | 'reverse'
 
 const KIND_LABEL: Record<ListKind, string> = {
   complete: 'Liste complète',
@@ -23,7 +25,8 @@ const KIND_LABEL: Record<ListKind, string> = {
   missing: 'Cartes manquantes',
 }
 
-function filterEntries(all: ListEntry[], kind: ListKind): ListEntry[] {
+function filterEntries(all: ListEntry[], kind: ListKind, versions: Versions = 'both'): ListEntry[] {
+  if (versions !== 'both') all = all.filter((e) => e.variant === versions)
   if (kind === 'complete') return all
   if (kind === 'owned') return all.filter((e) => e.status === 'owned')
   return all.filter((e) => e.status !== 'owned')
@@ -32,23 +35,33 @@ function filterEntries(all: ListEntry[], kind: ListKind): ListEntry[] {
 export function ExportPanel({ setName, cards, getStatus }: Props) {
   const [format, setFormat] = useState<ListFormat>('numbers-names')
   const [kind, setKind] = useState<ListKind>('owned')
+  const [versions, setVersions] = useState<Versions>('both')
+  const panelRef = useRef<HTMLElement>(null)
+  // Ouvert depuis « Exporter la liste » : on l'amène au centre de l'écran.
+  useEffect(() => {
+    panelRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [])
   const [copied, setCopied] = useState(false)
 
   const allEntries = useMemo(() => buildEntries(cards, getStatus), [cards, getStatus])
 
   const counts = useMemo(
     () => ({
-      complete: allEntries.length,
-      owned: allEntries.filter((e) => e.status === 'owned').length,
-      missing: allEntries.filter((e) => e.status !== 'owned').length,
+      complete: filterEntries(allEntries, 'complete', versions).length,
+      owned: filterEntries(allEntries, 'owned', versions).length,
+      missing: filterEntries(allEntries, 'missing', versions).length,
     }),
-    [allEntries],
+    [allEntries, versions],
   )
 
-  const entries = useMemo(() => filterEntries(allEntries, kind), [allEntries, kind])
+  const entries = useMemo(
+    () => filterEntries(allEntries, kind, versions),
+    [allEntries, kind, versions],
+  )
   const text = useMemo(() => formatList(entries, format), [entries, format])
 
-  const filenameBase = `${slugify(setName) || 'collection'}-${kind}`
+  const versionSuffix = versions === 'both' ? '' : versions === 'normal' ? '-normales' : '-reverse'
+  const filenameBase = `${slugify(setName) || 'collection'}-${kind}${versionSuffix}`
   const filename = `${filenameBase}.${format === 'csv' ? 'csv' : 'txt'}`
 
   async function copy() {
@@ -64,9 +77,9 @@ export function ExportPanel({ setName, cards, getStatus }: Props) {
   }
 
   function downloadQuick(target: ListKind) {
-    const list = filterEntries(allEntries, target)
+    const list = filterEntries(allEntries, target, versions)
     const body = formatList(list, 'numbers-names')
-    downloadText(body, `${slugify(setName)}-${target}.txt`)
+    downloadText(body, `${slugify(setName)}-${target}${versionSuffix}.txt`)
   }
 
   const emptyMessage =
@@ -77,7 +90,7 @@ export function ExportPanel({ setName, cards, getStatus }: Props) {
         : 'Aucune carte dans cette série.'
 
   return (
-    <section className="export panel" id="export">
+    <section className="export panel" id="export" ref={panelRef}>
       <div className="export-head">
         <div>
           <h2>Voir et télécharger les listes</h2>
@@ -109,6 +122,14 @@ export function ExportPanel({ setName, cards, getStatus }: Props) {
             <option value="owned">Possédées ({counts.owned})</option>
             <option value="missing">Manquantes ({counts.missing})</option>
             <option value="complete">Complète ({counts.complete})</option>
+          </select>
+        </label>
+        <label>
+          Versions
+          <select value={versions} onChange={(e) => setVersions(e.target.value as Versions)}>
+            <option value="both">Normales + reverse</option>
+            <option value="normal">Normales seulement</option>
+            <option value="reverse">Reverse seulement</option>
           </select>
         </label>
         <label>
