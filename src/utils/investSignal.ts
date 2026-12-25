@@ -5,13 +5,17 @@
  */
 import type { PriceHistoryPoint } from '../types'
 
-export type TimingVerdict = 'buy' | 'wait' | 'sell' | 'neutral' | 'unknown'
+export type TimingVerdict = 'buy' | 'wait' | 'sell' | 'unknown'
 export type PotentialVerdict = 'strong' | 'medium' | 'weak'
+export type Confidence = 'high' | 'medium' | 'low'
 
 export interface TimingSignal {
   verdict: TimingVerdict
   label: string
   reasons: string[]
+  confidence: Confidence
+  /** Pourquoi la fiabilité est ce qu'elle est. */
+  confidenceNote: string
 }
 
 export interface PotentialSignal {
@@ -20,43 +24,41 @@ export interface PotentialSignal {
   reasons: string[]
   /** « 1 booster sur ~N » pour cette carte précise, si le taux de la rareté est connu. */
   packsPerCard: number | null
+  /** Taux relevés pour cette série (sinon moyenne des séries récentes). */
+  packsMeasured: boolean
 }
 
 const DAY = 86_400_000
 
-function valueAt(points: PriceHistoryPoint[], daysAgo: number, now: number): number | null {
-  const target = now - daysAgo * DAY
-  let best: PriceHistoryPoint | null = null
-  let bestGap = Infinity
-  for (const p of points) {
-    const gap = Math.abs(Date.parse(p.date) - target)
-    if (gap < bestGap) {
-      best = p
-      bestGap = gap
-    }
-  }
-  // Point trop loin de la date voulue : pas de comparaison.
-  return best && bestGap <= 21 * DAY ? best.value : null
-}
-
 const pct = (v: number) =>
   `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v * 100)).toLocaleString('fr-FR')} %`
 
-/** Nombre de mois (récents) pendant lesquels le prix reste à ±12 % du prix actuel. */
-function stableMonths(points: PriceHistoryPoint[], current: number, now: number): number {
-  let months = 0
-  for (let m = 1; m <= 24; m++) {
-    const window = points.filter((p) => {
-      const t = Date.parse(p.date)
-      return t <= now - (m - 1) * 30 * DAY && t > now - m * 30 * DAY
-    })
-    if (window.length === 0) break
-    if (window.some((p) => Math.abs(p.value / current - 1) > 0.12)) break
-    months = m
-  }
-  return months
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b)
+  const m = Math.floor(s.length / 2)
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
 }
 
+/** Prix sur une fenêtre de jours (médiane : un relevé aberrant ne fausse pas le signal). */
+function windowValues(
+  points: PriceHistoryPoint[],
+  fromDaysAgo: number,
+  toDaysAgo: number,
+  now: number,
+) {
+  return points
+    .filter((p) => {
+      const t = Date.parse(p.date)
+      return t > now - fromDaysAgo * DAY && t <= now - toDaysAgo * DAY
+    })
+    .map((p) => p.value)
+}
+
+/**
+ * Moment du marché : toujours Acheter, Attendre ou Vendre, avec une fiabilité.
+ * Les prix sont lissés (médianes par mois) pour ne pas réagir à une seule vente.
+ */
 export function timingSignal(
   rawPoints: PriceHistoryPoint[],
   opts: {
@@ -71,87 +73,138 @@ export function timingSignal(
   const points = rawPoints
     .filter((p) => Number.isFinite(p.value) && p.value > 0)
     .sort((a, b) => a.date.localeCompare(b.date))
-  const spanDays =
-    points.length > 1
-      ? (Date.parse(points[points.length - 1].date) - Date.parse(points[0].date)) / DAY
-      : 0
+  const first = points.length ? Date.parse(points[0].date) : now
+  const last = points.length ? Date.parse(points[points.length - 1].date) : 0
+  const spanDays = (last - first) / DAY
   if (points.length < 6 || spanDays < 80) {
-    return { verdict: 'unknown', label: 'Pas assez d’historique', reasons: [] }
+    return {
+      verdict: 'unknown',
+      label: 'Pas assez d’historique',
+      reasons: ['Il faut au moins 3 mois de prix pour juger'],
+      confidence: 'low',
+      confidenceNote: `${points.length} relevé${points.length > 1 ? 's' : ''} seulement`,
+    }
   }
-  const current = points[points.length - 1].value
-  const record = Math.max(...points.map((p) => p.value))
-  const fromRecord = current / record - 1
-  const v1 = valueAt(points, 30, now)
-  const v3 = valueAt(points, 90, now)
-  const ch1 = v1 ? current / v1 - 1 : null
-  const ch3 = v3 ? current / v3 - 1 : null
-  const flat = stableMonths(points, current, now)
+
+  // Médianes : dernier mois, mois précédent, il y a 3 mois, et sur l'année.
+  const m0v = windowValues(points, 30, 0, now)
+  const m1v = windowValues(points, 60, 30, now)
+  const m3v = windowValues(points, 120, 75, now)
+  const yearV = windowValues(points, 365, 0, now)
+  const p0 = m0v.length ? median(m0v) : points[points.length - 1].value
+  const p1 = m1v.length ? median(m1v) : null
+  const p3 = m3v.length ? median(m3v) : null
+  const ch1 = p1 ? p0 / p1 - 1 : null
+  const ch3 = p3 ? p0 / p3 - 1 : null
+  // Record lissé (médiane mensuelle la plus haute), pas un pic d'une vente.
+  let record = p0
+  for (let m = 0; m * 30 < spanDays; m++) {
+    const v = windowValues(points, (m + 1) * 30, m * 30, now)
+    if (v.length) record = Math.max(record, median(v))
+  }
+  const fromRecord = p0 / record - 1
+  const yMin = Math.min(...yearV)
+  const yMax = Math.max(...yearV)
+  const pos = yMax > yMin ? (p0 - yMin) / (yMax - yMin) : 0.5
+  // Stabilité : écart moyen au prix actuel sur les 3 derniers mois.
+  const last3 = windowValues(points, 90, 0, now)
+  const spread = last3.length ? mean(last3.map((v) => Math.abs(v / p0 - 1))) : 1
+  const stable = last3.length >= 4 && spread < 0.08 && (ch3 == null || Math.abs(ch3) < 0.12)
 
   const ageMonths = opts.releaseDate ? (now - Date.parse(opts.releaseDate)) / (30 * DAY) : null
   const young = ageMonths != null && ageMonths >= 0 && ageMonths < 6
-  const youngReason = young
-    ? `Série sortie il y a ${Math.max(1, Math.round(ageMonths!))} mois : la baisse après la sortie dure souvent 6 à 12 mois`
-    : null
   const gap =
     opts.askEur && opts.soldEur && opts.soldEur > 0 ? opts.askEur / opts.soldEur - 1 : null
-  const gapReason =
-    gap != null && gap >= 0.3
-      ? `Les annonces sont ${pct(gap)} au-dessus des ventes réelles`
-      : gap != null && gap <= 0.1
-        ? 'Annonces proches des ventes réelles'
-        : null
 
-  const falling = (ch1 != null && ch1 <= -0.08) || (ch3 != null && ch3 <= -0.2)
+  const falling = (ch1 != null && ch1 <= -0.05) || (ch3 != null && ch3 <= -0.12)
+  const rising = (ch1 != null && ch1 >= 0.05) || (ch3 != null && ch3 >= 0.12)
+
+  // Points pour acheter / pour vendre ; une baisse en cours bloque l'achat.
+  let buy = 0
+  let sell = 0
+  const why: Array<[number, string]> = []
+  if (fromRecord <= -0.3) {
+    buy += 1
+    why.push([1, `${pct(fromRecord)} sous son record`])
+  }
+  if (pos <= 0.3) {
+    buy += 1
+    why.push([1, 'Dans le bas de sa fourchette de l’année'])
+  }
+  if (stable) {
+    buy += 1.5
+    why.push([1.5, 'Prix stable depuis 3 mois : plancher probable'])
+  }
+  if (!falling && rising && fromRecord <= -0.25) {
+    buy += 1
+    why.push([1, `Repart à la hausse : ${pct((ch1 ?? ch3)!)}`])
+  }
+  if (fromRecord >= -0.08 && rising) {
+    sell += 2
+    why.push([2, 'Au niveau de son record après une hausse'])
+  }
+  if (pos >= 0.85 && ch3 != null && ch3 >= 0.2) {
+    sell += 1.5
+    why.push([1.5, `${pct(ch3)} en 3 mois, haut de sa fourchette`])
+  }
+  if (gap != null && gap >= 0.3) {
+    buy -= 0.5
+    why.push([0.5, `Annonces ${pct(gap)} au-dessus des ventes réelles`])
+  } else if (gap != null && gap <= 0.1) {
+    why.push([0.3, 'Annonces proches des ventes réelles'])
+  }
+
+  let verdict: TimingVerdict
+  const reasons: string[] = []
   if (falling) {
-    return {
-      verdict: 'wait',
-      label: 'Attendre',
-      reasons: [
-        ch3 != null ? `En baisse : ${pct(ch3)} sur 3 mois` : `En baisse : ${pct(ch1!)} sur 1 mois`,
-        'Pas encore de plancher',
-        youngReason ?? gapReason,
-      ].filter(Boolean) as string[],
-    }
+    verdict = 'wait'
+    reasons.push(
+      ch1 != null && ch1 <= -0.05
+        ? `Baisse en cours : ${pct(ch1)} sur 1 mois`
+        : `Baisse en cours : ${pct(ch3!)} sur 3 mois`,
+      'Attendre qu’elle se stabilise (plancher)',
+    )
+  } else if (young && sell < 2) {
+    verdict = 'wait'
+    reasons.push(
+      `Série sortie il y a ${Math.max(1, Math.round(ageMonths!))} mois : la baisse après la sortie dure souvent 6 à 12 mois`,
+    )
+  } else if (sell >= 2 && sell > buy) {
+    verdict = 'sell'
+  } else if (buy >= 2.5) {
+    verdict = 'buy'
+  } else {
+    verdict = 'wait'
+    reasons.push('Pas d’avantage net à acheter maintenant')
   }
-  if (fromRecord <= -0.25 && flat >= 3) {
-    return {
-      verdict: young ? 'wait' : 'buy',
-      label: young ? 'Bientôt' : 'Zone d’achat',
-      reasons: [
-        `${pct(fromRecord)} sous son record`,
-        `Prix stable depuis ${flat} mois`,
-        youngReason ?? gapReason,
-      ].filter(Boolean) as string[],
-    }
+  for (const [, r] of why.sort((a, b) => b[0] - a[0])) {
+    if (reasons.length >= 3) break
+    if (!reasons.includes(r)) reasons.push(r)
   }
-  if (fromRecord >= -0.1 && ch3 != null && ch3 >= 0.25) {
-    return {
-      verdict: 'sell',
-      label: 'Zone de vente',
-      reasons: ['Proche de son record', `${pct(ch3)} en 3 mois`, gapReason].filter(
-        Boolean,
-      ) as string[],
-    }
-  }
-  if (fromRecord <= -0.25 && ch1 != null && ch1 >= 0.08) {
-    return {
-      verdict: 'neutral',
-      label: 'Reprise',
-      reasons: [
-        `${pct(fromRecord)} sous son record`,
-        `Remonte : ${pct(ch1)} sur 1 mois`,
-        youngReason ?? gapReason,
-      ].filter(Boolean) as string[],
-    }
-  }
+
+  // Fiabilité : profondeur de l'historique, fraîcheur, densité des relevés, agitation du prix.
+  const staleDays = (now - last) / DAY
+  const perMonth = points.length / Math.max(1, spanDays / 30)
+  let score = 0
+  if (spanDays >= 365) score += 2
+  else if (spanDays >= 180) score += 1
+  if (staleDays <= 14) score += 1
+  if (perMonth >= 0.9) score += 1
+  if (spread >= 0.2) score -= 1
+  const confidence: Confidence = score >= 4 ? 'high' : score >= 2 ? 'medium' : 'low'
+  const notes = [
+    `${Math.round(spanDays / 30)} mois de prix`,
+    staleDays > 14 ? `dernier relevé il y a ${Math.round(staleDays)} jours` : null,
+    perMonth < 0.9 ? 'peu de relevés' : null,
+    spread >= 0.2 ? 'prix très agité' : null,
+  ].filter(Boolean)
+
   return {
-    verdict: young ? 'wait' : 'neutral',
-    label: young ? 'Attendre' : 'Pas de signal net',
-    reasons: [
-      fromRecord <= -0.05 ? `${pct(fromRecord)} sous son record` : 'Au niveau de son record',
-      ch3 != null ? `${pct(ch3)} sur 3 mois` : null,
-      youngReason ?? gapReason,
-    ].filter(Boolean) as string[],
+    verdict,
+    label: verdict === 'buy' ? 'Acheter' : verdict === 'sell' ? 'Vendre' : 'Attendre',
+    reasons,
+    confidence,
+    confidenceNote: notes.join(' · '),
   }
 }
 
@@ -169,7 +222,38 @@ const PACKS_PER_RARITY: Array<[RegExp, number]> = [
   [/ace spec/i, 20],
 ]
 
-export function packsPerRarity(rarity: string): number | null {
+/**
+ * Taux relevés par série (TCGplayer, plus de 1 500 boosters ouverts) :
+ * double rare, ultra rare, illustration rare, illustration spéciale rare, hyper rare.
+ */
+type Rates = { dr?: number; ur?: number; ir?: number; sir?: number; hr?: number }
+const SET_RATES: Record<string, Rates> = {
+  // 151
+  'sv03.5': { dr: 8, ur: 16, ir: 12, sir: 32, hr: 51 },
+  sv3pt5: { dr: 8, ur: 16, ir: 12, sir: 32, hr: 51 },
+  // Destinées de Paldea
+  'sv04.5': { ur: 15, ir: 14, sir: 58, hr: 62 },
+  sv4pt5: { ur: 15, ir: 14, sir: 58, hr: 62 },
+  // Rivalités Destinées
+  sv10: { dr: 5, ur: 16, ir: 12, sir: 94, hr: 149 },
+}
+
+function rateKey(rarity: string): keyof Rates | null {
+  const r = rarity.trim()
+  if (/sp[ée]ciale? (rare|illustration)|special illustration|illustration sp[ée]ciale/i.test(r))
+    return 'sir'
+  if (/m[ée]ga hyper|mega hyper/i.test(r)) return null
+  if (/hyper rare|gold/i.test(r)) return 'hr'
+  if (/^illustration rare$/i.test(r)) return 'ir'
+  if (/ultra rare/i.test(r)) return 'ur'
+  if (/double rare/i.test(r)) return 'dr'
+  return null
+}
+
+export function packsPerRarity(rarity: string, setId?: string): number | null {
+  const key = rateKey(rarity)
+  const measured = setId && key ? SET_RATES[setId]?.[key] : undefined
+  if (measured) return measured
   for (const [re, n] of PACKS_PER_RARITY) if (re.test(rarity.trim())) return n
   return null
 }
@@ -229,7 +313,8 @@ export function potentialSignal(input: {
     scored.push([-1, 'Série spéciale souvent réimprimée : l’offre reste abondante'])
   }
   const ageMonths = input.releaseDate ? (now - Date.parse(input.releaseDate)) / (30 * DAY) : null
-  if (ageMonths != null && ageMonths >= 0) {
+  // Série réimprimée : son âge ne dit pas si l'offre se tarit.
+  if (ageMonths != null && ageMonths >= 0 && !REPRINTED_SETS.has(input.setId)) {
     if (ageMonths < 12)
       scored.push([-1, 'Série encore imprimée : de nouveaux exemplaires arrivent'])
     else if (ageMonths >= 24) scored.push([1, 'Série qui n’est plus imprimée'])
@@ -241,7 +326,9 @@ export function potentialSignal(input: {
       scored.push([-1, `Beaucoup de PSA 10 (${input.psa10Pop.toLocaleString('fr-FR')})`])
   }
 
-  const perRarity = packsPerRarity(rarity)
+  const perRarity = packsPerRarity(rarity, input.setId)
+  const rk = rateKey(rarity)
+  const packsMeasured = Boolean(rk && SET_RATES[input.setId]?.[rk])
   const packsPerCard =
     perRarity && input.sameRarityCount && input.sameRarityCount > 0
       ? Math.round(perRarity * input.sameRarityCount)
@@ -253,7 +340,7 @@ export function potentialSignal(input: {
     .filter(([s]) => s !== 0 || scored.length === 1)
     .sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]))
     .map(([, r]) => r)
-    .slice(0, 3)
+    .slice(0, 4)
   return {
     verdict,
     label:
@@ -264,5 +351,6 @@ export function potentialSignal(input: {
           : 'Potentiel faible',
     reasons,
     packsPerCard,
+    packsMeasured,
   }
 }

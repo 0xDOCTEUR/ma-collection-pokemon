@@ -28,25 +28,49 @@ describe('timingSignal', () => {
   })
 
   it('loin du record et stable depuis des mois : zone d’achat', () => {
-    const s = series([...Array(8).fill(200), ...Array(20).fill(100)])
+    const s = series([...Array(30).fill(200), ...Array(20).fill(100)])
     const r = timingSignal(s, { now: NOW, releaseDate: '2024-01-01' })
     expect(r.verdict).toBe('buy')
+    expect(r.label).toBe('Acheter')
     expect(r.reasons.join(' ')).toMatch(/stable depuis/)
   })
 
   it('série toute récente : on attend même si le prix est stable', () => {
-    const s = series([...Array(8).fill(200), ...Array(20).fill(100)])
+    const s = series([...Array(30).fill(200), ...Array(20).fill(100)])
     expect(timingSignal(s, { now: NOW, releaseDate: '2026-10-01' }).verdict).toBe('wait')
   })
 
-  it('forte hausse jusqu’au record : zone de vente', () => {
+  it('forte hausse jusqu’au record : vendre', () => {
     const s = series([
-      ...Array(10).fill(50),
+      ...Array(30).fill(50),
       ...Array(14)
         .fill(0)
         .map((_, i) => 60 + i * 5),
     ])
-    expect(timingSignal(s, { now: NOW, releaseDate: '2023-01-01' }).verdict).toBe('sell')
+    const r = timingSignal(s, { now: NOW, releaseDate: '2023-01-01' })
+    expect(r.verdict).toBe('sell')
+    expect(r.label).toBe('Vendre')
+  })
+
+  it('jamais de verdict flou : toujours acheter, attendre ou vendre', () => {
+    const s = series(
+      Array(40)
+        .fill(0)
+        .map((_, i) => 100 + Math.sin(i) * 3),
+    )
+    expect(['buy', 'wait', 'sell']).toContain(timingSignal(s, { now: NOW }).verdict)
+  })
+
+  it('une vente aberrante isolée ne crée pas de signal de vente', () => {
+    const vals = Array(40).fill(100)
+    vals[39] = 300
+    expect(timingSignal(series(vals), { now: NOW, releaseDate: '2023-01-01' }).verdict).not.toBe(
+      'sell',
+    )
+  })
+
+  it('fiabilité bonne avec un an de relevés hebdomadaires récents', () => {
+    expect(timingSignal(series(Array(60).fill(100)), { now: NOW }).confidence).toBe('high')
   })
 })
 
@@ -79,5 +103,7 @@ describe('potentialSignal', () => {
     expect(packsPerRarity('Hyper rare')).toBe(137)
     expect(packsPerRarity('Special Illustration Rare')).toBe(86)
     expect(packsPerRarity('Commune')).toBeNull()
+    // 151 : taux relevés par TCGplayer, pas la moyenne générale.
+    expect(packsPerRarity('Illustration spéciale rare', 'sv03.5')).toBe(32)
   })
 })

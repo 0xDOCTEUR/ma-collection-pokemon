@@ -15624,3 +15624,15 @@ a.price-chip:hover {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+.invest-confidence {
+  font-size: 0.78rem !important;
+}
+.invest-confidence.is-high b {
+  color: #3ddc84;
+}
+.invest-confidence.is-medium b {
+  color: #f0c24b;
+}
+.invest-confidence.is-low b {
+  color: #ff6b6b;
+}

@@ -58,15 +58,22 @@ export function InvestPanel({ card, history, setCards, psa10Pop, askEur, soldEur
           <span>Moment</span>
           <b>{timing.label}</b>
         </header>
-        {timing.reasons.length ? (
-          <ul>
-            {timing.reasons.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-        ) : (
-          <p>Il faut au moins 3 mois de prix pour juger.</p>
-        )}
+        <ul>
+          {timing.reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+        <p className={`invest-confidence is-${timing.confidence}`}>
+          Fiabilité{' '}
+          <b>
+            {timing.confidence === 'high'
+              ? 'bonne'
+              : timing.confidence === 'medium'
+                ? 'moyenne'
+                : 'faible'}
+          </b>
+          {timing.confidenceNote ? ` · ${timing.confidenceNote}` : ''}
+        </p>
       </section>
 
       <section className={`invest-block is-${potential.verdict}`}>
@@ -79,15 +86,18 @@ export function InvestPanel({ card, history, setCards, psa10Pop, askEur, soldEur
             <li key={r}>{r}</li>
           ))}
           {potential.packsPerCard ? (
-            <li>Tirage estimé : 1 booster sur ~{potential.packsPerCard.toLocaleString('fr-FR')}</li>
+            <li>
+              Tirage : 1 booster sur ~{potential.packsPerCard.toLocaleString('fr-FR')}
+              {potential.packsMeasured ? ' (relevé TCGplayer)' : ' (moyenne des séries récentes)'}
+            </li>
           ) : null}
         </ul>
       </section>
 
       <p className="invest-note">
-        Indices calculés à partir des prix, de la rareté et de la population PSA. Les quantités
-        imprimées ne sont pas publiées ; les taux de tirage sont des estimations. Ce n’est pas un
-        conseil financier.
+        Prix lissés par mois (une vente isolée ne change pas le verdict), marché américain TCGplayer
+        ou Cardmarket. Les quantités imprimées ne sont pas publiées ; les taux de tirage sont des
+        estimations. Ce n’est pas un conseil financier.
       </p>
     </div>
   )
