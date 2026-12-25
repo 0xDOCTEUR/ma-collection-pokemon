@@ -1,0 +1,35 @@
+name: Diagnostic catalogue
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            public/data/psa-hunt.json
+            public/data/pop-growth.json
+            public/data/psa9.json
+          key: psa-run-${{ github.run_id }}
+          restore-keys: |
+            psa-run-
+      - uses: actions/cache/restore@v4
+        with:
+          path: public/data/fr-prices.json
+          key: fr-prices-run-${{ github.run_id }}
+          restore-keys: |
+            fr-prices-run-
+            fr-prices-
+      - run: |
+          node -e '
+          const h=require("./public/data/psa-hunt.json");
+          console.log("HUNT fetchedAt", h.fetchedAt, "sets", h.sets.length, "cards", h.cards.length);
+          h.sets.forEach((s,i)=>{ if(/30th|anniv|celebr/i.test(s.name)||/^me5/.test(s.id)) console.log("SET",i,JSON.stringify(s), "cards", h.cards.filter(c=>c[0]===i).length) });
+          const mew=h.cards.filter(c=>/mew/i.test(c[2])&&/30th/.test(c[9]||"")).slice(0,12); console.log("MEW", JSON.stringify(mew));
+          const f=require("./public/data/fr-prices.json");
+          console.log("FR sets", f.sets.filter(s=>/30|me5/.test(s.id)).map(s=>JSON.stringify(s)).join(" "));
+          '
