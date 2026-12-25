@@ -30,6 +30,7 @@ import { buildVisualVariants } from '../utils/cardVariants'
 import { buyLinksForCard, cardBuyQuery } from '../utils/marketplace'
 import { buildTrendPoints, recordPriceSnapshot } from '../utils/priceHistory'
 import { PriceTrendChart } from './PriceTrendChart'
+import { InvestPanel } from './InvestPanel'
 import { AdvicePrices } from './AdvicePrices'
 import { CardImageLightbox } from './CardImageLightbox'
 import {
@@ -77,6 +78,8 @@ interface Props {
   listActions?: ReactNode
   /** Ouvre tout de suite le réglage de gradation de cette variante. */
   initialGradeVariant?: 'normal' | 'reverse' | null
+  /** Cartes de la même série (rareté comparée, taux de tirage). */
+  setCards?: PokemonCard[] | null
 }
 
 export function CardDetailSheet({
@@ -96,6 +99,7 @@ export function CardDetailSheet({
   onAdjustCount,
   listActions = null,
   initialGradeVariant = null,
+  setCards = null,
 }: Props) {
   const titleId = useId()
   const gradedMap = useGraded()
@@ -123,7 +127,7 @@ export function CardDetailSheet({
   const fr = useFrenchMarket(card)
   const owned = normalStatus === 'owned' || reverseStatus === 'owned'
   // Onglets de la fiche : Marché (prix), Gradation (PSA), Ma carte (prix d'achat, si possédée).
-  const [tab, setTab] = useState<'market' | 'grading' | 'mine'>('market')
+  const [tab, setTab] = useState<'market' | 'grading' | 'invest' | 'mine'>('market')
   useEffect(() => {
     if (tab === 'mine' && !owned) setTab('market')
   }, [tab, owned])
@@ -226,6 +230,17 @@ export function CardDetailSheet({
     [rarebox, range, liveCardmarket],
   )
   const points = rareboxPoints.length >= cmPoints.length ? rareboxPoints : cmPoints
+  // Historique long, indépendant de la période choisie sur le graphique : pour l'onglet Investir.
+  const longPoints = useMemo(() => {
+    const rb = buildCollectionTrendFromRarebox(
+      { card: rarebox },
+      liveCardmarket ?? euroValue(card, 'normal'),
+      1825,
+    )
+    const cm = buildTrendPoints(historyKey, stats, 1825)
+    return rb.length >= cm.length ? rb : cm
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rarebox, liveCardmarket, stats])
   const artSrc = activeVariant?.imageUrl || card.imageLarge || card.imageSmall
   const artFallback = activeVariant?.fallbackUrl || card.imageFallback || card.imageSmall
 
@@ -432,6 +447,15 @@ export function CardDetailSheet({
               >
                 Gradation
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'invest'}
+                className={tab === 'invest' ? 'is-active' : ''}
+                onClick={() => setTab('invest')}
+              >
+                Investir
+              </button>
               {owned ? (
                 <button
                   type="button"
@@ -535,6 +559,19 @@ export function CardDetailSheet({
                   />
                 </AdvicePrices>
                 <LanguageCompare hunt={hunt} cardId={card.id} frPrices={frPrices} />
+              </div>
+            ) : null}
+
+            {tab === 'invest' ? (
+              <div role="tabpanel" className="sheet-tab-panel">
+                <InvestPanel
+                  card={card}
+                  history={longPoints}
+                  setCards={setCards}
+                  psa10Pop={primaryPrinting(population ?? undefined)?.psa10 ?? null}
+                  askEur={frListingFor(fr, 'NM')?.low ?? null}
+                  soldEur={fr?.ebayFr?.median ?? null}
+                />
               </div>
             ) : null}
 

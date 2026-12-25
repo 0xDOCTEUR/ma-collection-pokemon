@@ -15519,3 +15519,60 @@ a.price-chip:hover {
   object-fit: contain;
   transform: none;
 }
+
+/* Onglet Investir : moment du marché et potentiel de la carte. */
+.invest-panel {
+  display: grid;
+  gap: 0.75rem;
+}
+.invest-block {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(12, 16, 24, 0.96);
+  border-radius: 14px;
+  padding: 0.8rem 0.9rem;
+}
+.invest-block header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.invest-block header span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.invest-block header b {
+  color: #f4f1ec;
+  font-size: 1.05rem;
+}
+.invest-block.is-buy header b,
+.invest-block.is-strong header b {
+  color: #3ddc84;
+}
+.invest-block.is-sell header b,
+.invest-block.is-weak header b {
+  color: #ff6b6b;
+}
+.invest-block.is-wait header b,
+.invest-block.is-medium header b {
+  color: #f0c24b;
+}
+.invest-block ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  color: #f4f1ec;
+  font-size: 0.86rem;
+  display: grid;
+  gap: 0.2rem;
+}
+.invest-block p {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.invest-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}

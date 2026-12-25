@@ -2207,6 +2207,7 @@ export default function App() {
                     hunt={hunt}
                     frPrices={frPrices}
                     card={detailCard}
+                    setCards={allCardsBySet[detailCard.setId] ?? null}
                     onClose={() => {
                       setDetailCard(null)
                       setDetailGrade(null)
