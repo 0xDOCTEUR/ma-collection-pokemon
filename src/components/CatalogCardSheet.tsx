@@ -1,3 +1,4 @@
+import { useBackClose } from '../utils/overlayHistory'
 import type { FrPriceLookup } from '../utils/frPrices'
 import type { PsaHuntData } from '../utils/psaHunt'
 import { LanguageCompare } from './LanguageCompare'
@@ -89,6 +90,7 @@ export function CatalogCardSheet({
   const loose = rawEur != null && rawEur > 0 ? loosePrices(rawEur) : []
   const [frInfo, setFrInfo] = useState<TcgdexFrenchCardInfo | null>(null)
 
+  useBackClose(onClose)
   useEffect(() => {
     if (card.set.language === 'ja') {
       setFrInfo(null)

@@ -1,0 +1,549 @@
+/*
+ * Téléphone uniquement (≤ 720 px). Chargé après App.css : l'ordinateur n'est jamais touché.
+ */
+@media (max-width: 720px) {
+  /* ---------- Barre du haut : logo, musique, synchro ---------- */
+  .site-top {
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.5rem;
+  }
+  .cloud-sync-btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    justify-content: center;
+  }
+  /* La musique quitte le bas de l'écran, où elle recouvrait les prix et les boutons. */
+  .app .bg-music {
+    position: absolute !important;
+    top: 1.95rem;
+    right: 4.4rem;
+    bottom: auto;
+    z-index: 60;
+    flex-direction: column-reverse;
+  }
+  .app .bg-music-bubble {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none;
+    color: var(--muted);
+  }
+  .app .bg-music-bubble.is-playing {
+    color: var(--gold);
+  }
+  .app .bg-music-panel {
+    margin-right: -3.2rem;
+    background: #0c1018;
+  }
+  .app .bg-music-btn {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .app .scroll-top-btn {
+    right: 0.75rem;
+    bottom: calc(4.7rem + env(safe-area-inset-bottom));
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .app .scroll-top-btn::before {
+    content: '↑';
+    font-size: 1.2rem;
+  }
+  /* Pages sans recherche : le retour monte dans la barre du haut au lieu d'occuper une ligne vide. */
+  .page-topbar:has(.page-search-slot:empty) {
+    position: absolute;
+    top: -3.95rem;
+    left: 3.4rem;
+    margin: 0;
+    padding: 0;
+  }
+  .page-topbar:has(.page-search-slot:empty) .back-btn {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  /* Le texte se lit mieux si les bulles du fond sont plus discrètes. */
+  .market-bubble-backdrop {
+    opacity: 0.45;
+  }
+  .opp-proof,
+  .page-panel > .state-msg,
+  .pepites-page > .state-msg {
+    padding: 0.6rem 0.8rem;
+    border-radius: 12px;
+    background: rgba(12, 16, 24, 0.96);
+  }
+  .pepites-page .bubbles-controls .bubbles-select {
+    flex: 1 1 100%;
+  }
+  .pepites-page .bubbles-controls .bubbles-select select {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
+  }
+  /* Le nom de la vue est déjà dans le menu juste en dessous. */
+  .bubbles-head {
+    display: none;
+  }
+
+  /* ---------- Barre du bas ---------- */
+  .tabs .tab,
+  .nav-dropdown > .tab {
+    min-height: 3.1rem;
+    font-size: clamp(0.62rem, 2.8vw, 0.7rem);
+  }
+
+  /* ---------- Cibles assez grandes pour le doigt ---------- */
+  .bubbles-seg button,
+  .series-blocs button,
+  .price-chart-range .chip {
+    min-height: 2.35rem;
+  }
+  .pepites-page .bubbles-controls .bubbles-seg {
+    height: auto;
+  }
+  .pepites-page .bubbles-controls .bubbles-seg button {
+    height: 2.35rem;
+  }
+
+  /* ---------- Accueil : les deux boutons visibles sans défiler ---------- */
+  .home-hero-arts {
+    padding-top: 0.6rem;
+    padding-bottom: 0.2rem;
+  }
+  .home-hero-slot {
+    height: min(24vh, 170px);
+  }
+
+  /* ---------- Recherche : le nom, puis la série dessous ---------- */
+  .page-search-slot .search-suggest-list {
+    left: -3.4rem;
+  }
+  .search-suggest-list li:not(.search-suggest-head):not(.search-suggest-all) button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: center;
+  }
+  .search-suggest-list li:not(.search-suggest-head):not(.search-suggest-all) .search-suggest-img {
+    grid-row: 1 / span 2;
+    width: 56px;
+  }
+  .search-suggest-list li:not(.search-suggest-head):not(.search-suggest-all) .search-suggest-name {
+    align-self: end;
+  }
+  .search-suggest-list li:not(.search-suggest-head):not(.search-suggest-all) small {
+    grid-column: 2;
+    align-self: start;
+    margin: 0;
+    text-align: left;
+  }
+  .search-suggest-list li.search-suggest-head {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .search-suggest-list li.search-suggest-head button {
+    flex: none;
+    min-height: 2.35rem;
+  }
+
+  /* ---------- Séries : langue et « Mes séries » sur une ligne ---------- */
+  .series-page .series-toolbar:has(> .bubbles-seg):not(:has(> .series-poke-row)) {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    padding: 0.2rem 0;
+  }
+  .series-page .series-toolbar > .bubbles-seg {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .series-page .series-toolbar > .bubbles-seg button {
+    flex: 1 1 auto;
+    padding: 0 0.4rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  /* ---------- Séries : deux tuiles entières, flèches sur la ligne du titre ---------- */
+  .scroll-row.has-arrows {
+    display: block;
+    position: relative;
+    overflow: visible;
+  }
+  .scroll-row.has-arrows > .scroll-row-arrow {
+    position: absolute;
+    top: -2.95rem;
+    margin: 0;
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+  .scroll-row.has-arrows > .scroll-row-arrow.is-left {
+    left: auto;
+    right: 2.8rem;
+  }
+  .scroll-row.has-arrows > .scroll-row-arrow.is-right {
+    right: 0;
+  }
+  .scroll-row.has-arrows > .scroll-row-arrow.is-off {
+    visibility: visible;
+    opacity: 0.3;
+  }
+  .scroll-row > .series-grid.is-row {
+    gap: 0.6rem;
+  }
+  .scroll-row > .series-grid.is-row > .series-tile {
+    flex-basis: calc((100% - 0.6rem) / 2) !important;
+  }
+  .series-bloc > h3 {
+    padding-right: 6rem;
+    min-height: 2.6rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  /* ---------- Page d'une série : moins de hauteur avant la première carte ---------- */
+  .hero.hero-compact .price-chart-ticker-date,
+  .hero.hero-compact .price-chart-head h3 {
+    display: none;
+  }
+  .hero.hero-compact .price-chart-head {
+    margin: 0;
+  }
+  .hero.hero-compact .series-trend {
+    margin-top: 0.3rem;
+  }
+  .hero.hero-compact .series-trend-summary {
+    min-height: 0;
+    padding: 0.3rem 0.1rem;
+    border: 0;
+    background: none;
+  }
+  .hero.hero-compact .series-trend.is-open .price-chart {
+    margin: 0;
+    padding: 0.2rem 0 0;
+    border: 0;
+    background: none;
+  }
+  .result-count {
+    padding: 0.45rem 0.7rem;
+    border-radius: 10px;
+    background: rgba(12, 16, 24, 0.96);
+    font-size: 0.86rem;
+  }
+  .controls-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
+  }
+  .controls-row > .search-block {
+    grid-column: 1 / -1;
+  }
+  .controls-row > .density-toggle {
+    grid-column: auto !important;
+    flex-wrap: nowrap;
+    width: 100%;
+    min-width: 0;
+  }
+  .controls-row > .density-toggle button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 0.15rem !important;
+    font-size: 0.76rem;
+  }
+  .controls-row select {
+    width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+  .status-pills .status-pill {
+    min-height: 2.5rem;
+  }
+
+  /* ---------- Petites cartes : trois par ligne, juste de quoi reconnaître et cocher ---------- */
+  .grid.grid-compact:not(.grid-list) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+  .grid.grid-compact .tile-media {
+    padding: 4px 4px 0;
+  }
+  .grid.grid-compact:not(.grid-list) .tile-body {
+    padding: 0.35rem 0.4rem 0.45rem;
+    gap: 0.3rem;
+  }
+  .grid.grid-compact:not(.grid-list) .tile-name {
+    display: block;
+    min-height: 0;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .grid.grid-compact .tile-name-num {
+    display: block;
+    font-size: 0.7rem;
+  }
+  .grid.grid-compact .tile-price {
+    font-size: 0.82rem;
+  }
+  /* Hauteurs réalistes pour les cartes hors écran : la barre de défilement ne saute plus. */
+  .grid.grid-compact .tile {
+    contain-intrinsic-size: auto 262px;
+  }
+  .grid.grid-list .tile {
+    contain-intrinsic-size: auto 76px;
+  }
+  .grid.grid-compact .tile-own-slot:not(.is-reverse) .tile-own:not(.is-stepper) span {
+    display: inline;
+  }
+  .grid.grid-compact .tile-own-row:has(.is-reverse) .tile-own:not(.is-stepper) span {
+    display: none;
+  }
+  .grid.grid-compact .tile-own-row > .tile-own-slot,
+  .grid.grid-compact .tile-own-slot > .tile-own {
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+  .grid.grid-compact .tile-meta-row,
+  .grid.grid-compact .variant-title,
+  .grid.grid-compact .tile-actions.is-v2 .tile-extra-row {
+    display: none;
+  }
+  .grid.grid-compact .tile-actions.is-v2 .tile-own-row,
+  .grid.grid-compact .tile-own-slot,
+  .grid.grid-compact .tile-own-slot > .tile-own,
+  .grid.grid-compact .tile-own-slot > .tile-own.is-stepper {
+    height: 2.35rem;
+    min-height: 2.35rem;
+    max-height: 2.35rem;
+  }
+  .grid.grid-compact .tile-own.is-stepper button {
+    width: 1.55rem;
+    height: 2.1rem;
+  }
+  /* Normale et reverse possédées : le compteur se règle dans la fiche, ici on voit le nombre. */
+  .grid.grid-compact .tile-own-row:has(.is-reverse) .tile-own.is-stepper button:last-child {
+    display: none;
+  }
+
+  /* ---------- Liste : une ligne par carte ---------- */
+  .grid.grid-list {
+    gap: 0.4rem;
+  }
+  .grid.grid-list .tile {
+    min-height: 0;
+    align-items: center;
+    overflow: hidden;
+  }
+  .grid.grid-list .tile-media {
+    flex: 0 0 48px;
+    width: 48px;
+    align-self: center;
+    margin-left: 0.4rem;
+    border-radius: 6px;
+  }
+  .grid.grid-list .tile-media img,
+  .grid.grid-list .tile-media-fallback {
+    width: 48px;
+    height: 67px;
+    min-height: 0;
+    font-size: 0;
+  }
+  .grid.grid-list .tile-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.4rem 0.5rem 0.4rem 0.6rem;
+  }
+  .grid.grid-list .tile-copy {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+  }
+  .grid.grid-list .tile-top,
+  .grid.grid-list .tile-meta-row,
+  .grid.grid-list .tile-extra-row {
+    display: none !important;
+  }
+  .grid.grid-list .tile-name {
+    min-height: 0;
+    font-size: 0.86rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .grid.grid-list .tile-price-stack {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex !important;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 0.6rem;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    align-self: start;
+  }
+  .grid.grid-list .tile-price-stack .tile-price {
+    font-size: 0.9rem;
+  }
+  .grid.grid-list .variant-block {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex: none;
+    width: auto;
+    max-width: none;
+  }
+  .grid.grid-list .tile-own-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+  .grid.grid-list .tile-own-slot {
+    flex: none;
+    width: 4.6rem;
+  }
+  .grid.grid-list .tile-own-slot .tile-own {
+    width: 100%;
+    min-width: 0;
+    height: 2.5rem;
+    padding: 0 0.3rem;
+    font-size: 0.74rem;
+  }
+  .grid.grid-list .tile-own:not(.is-stepper) .tile-icon {
+    display: none;
+  }
+  .grid.grid-list .tile-own.is-stepper button {
+    width: 1.5rem;
+  }
+
+  /* ---------- Collection ---------- */
+  .estimate-sets.is-band > h3 {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    min-height: 2.8rem;
+    padding-right: 6rem;
+  }
+  .estimate-sets.is-band .scroll-row > ul {
+    gap: 0.6rem;
+  }
+  .estimate-sets.is-band .scroll-row > ul > li {
+    flex-basis: calc((100% - 0.6rem) / 2) !important;
+  }
+  .binder-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .binder-filters > .binder-fullscreen-btn {
+    grid-column: 1 / -1;
+  }
+  .duplicates-empty {
+    padding: 1.1rem;
+  }
+
+  /* ---------- Scanner : l'image et le bouton « Prendre la photo » tiennent sur l'écran ---------- */
+  .scan-camera {
+    height: min(100vw, calc(100svh - 19rem));
+    aspect-ratio: auto;
+  }
+  .scan-frame {
+    inset: 5% auto;
+    left: 50%;
+    height: 90%;
+    aspect-ratio: 63 / 88;
+    transform: translateX(-50%);
+  }
+  .scan-actions .btn {
+    flex: 1 1 auto;
+    min-height: 2.9rem;
+  }
+
+  /* ---------- Fiche d'une carte ---------- */
+  .sheet-tabs button {
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+  .card-sheet-backdrop {
+    overscroll-behavior: contain;
+  }
+
+  /* ---------- Rappel de sauvegarde ---------- */
+  .save-reminder {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(4.9rem + env(safe-area-inset-bottom));
+    z-index: 68;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.4rem 0.6rem 0.9rem;
+    border: 1px solid rgba(240, 194, 75, 0.45);
+    border-radius: 14px;
+    background: #0c1018;
+    color: #f4f1ec;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  }
+  .save-reminder p {
+    flex: 1;
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.35;
+  }
+  .save-reminder button {
+    flex: none;
+    min-height: 2.6rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.86rem;
+    cursor: pointer;
+  }
+  .save-reminder .save-reminder-go {
+    padding: 0 0.8rem;
+    background: #f0c24b;
+    color: #14110a;
+    font-weight: 700;
+  }
+  .save-reminder .save-reminder-close {
+    width: 2.6rem;
+  }
+  /* Le bouton « Haut » laisse sa place tant que le rappel est affiché. */
+  body:has(.save-reminder) .scroll-top-btn {
+    display: none;
+  }
+}
+
+/* Très petits écrans (iPhone SE) : les six onglets restent lisibles en entier. */
+@media (max-width: 350px) {
+  .tabs .tab,
+  .nav-dropdown > .tab {
+    font-size: 0.55rem;
+  }
+  .tabs .tab .tab-label {
+    font-size: 0.55rem;
+    letter-spacing: -0.01em;
+    overflow: visible;
+  }
+  .controls-row > .density-toggle button {
+    padding: 0 !important;
+    font-size: 0.68rem;
+  }
+}

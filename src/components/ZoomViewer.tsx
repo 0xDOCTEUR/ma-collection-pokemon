@@ -7,6 +7,7 @@ import {
   type WheelEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackClose } from '../utils/overlayHistory'
 
 interface Props {
   src: string
@@ -29,6 +30,7 @@ function clamp(v: number, lo: number, hi: number) {
  * carte sur une photo ou à comparer une proposition de scan.
  */
 export function ZoomViewer({ src, fallbackSrc, title, onClose }: Props) {
+  useBackClose(onClose)
   const [view, setView] = useState({ k: 1, x: 0, y: 0 })
   const [imgSrc, setImgSrc] = useState(src)
   const stageRef = useRef<HTMLDivElement>(null)

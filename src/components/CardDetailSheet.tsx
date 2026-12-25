@@ -1,3 +1,4 @@
+import { useBackClose } from '../utils/overlayHistory'
 import { PurchaseEditor } from './PurchaseEditor'
 import type { FrPriceLookup } from '../utils/frPrices'
 import type { PsaHuntData } from '../utils/psaHunt'
@@ -149,6 +150,7 @@ export function CardDetailSheet({
   const owned = normalStatus === 'owned' || reverseStatus === 'owned'
   // Onglets de la fiche : Marché (prix), Gradation (PSA), Ma carte (prix d'achat, si possédée).
   const [tab, setTab] = useState<'market' | 'grading' | 'invest' | 'mine'>('market')
+  useBackClose(onClose)
   useEffect(() => {
     if (tab === 'mine' && !owned) setTab('market')
   }, [tab, owned])

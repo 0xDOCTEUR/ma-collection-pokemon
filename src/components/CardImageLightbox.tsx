@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackClose } from '../utils/overlayHistory'
 
 interface Props {
   src: string
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function CardImageLightbox({ src, alt, fallbackSrc = null, onClose }: Props) {
+  useBackClose(onClose)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {

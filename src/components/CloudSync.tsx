@@ -10,10 +10,13 @@ import {
   type SyncStatus,
 } from '../utils/cloudSync'
 import { NavIcon } from './NavIcon'
+import { SaveReminder } from './SaveReminder'
 
 /** Bouton « Synchro » : connexion par e-mail et synchronisation PC ↔ téléphone. */
-export function CloudSync() {
+export function CloudSync({ owned = 0 }: { owned?: number }) {
   const [session, setSession] = useState<Session | null>(null)
+  /** Tant qu'on ne sait pas si un compte est ouvert, on n'affiche pas de rappel. */
+  const [sessionKnown, setSessionKnown] = useState(false)
   const [status, setStatus] = useState<SyncStatus>({ state: 'off' })
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
@@ -23,7 +26,10 @@ export function CloudSync() {
 
   useEffect(() => {
     const sb = supabase()
-    sb.auth.getSession().then(({ data }) => setSession(data.session))
+    sb.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setSessionKnown(true)
+    })
     const { data } = sb.auth.onAuthStateChange((_event, s) => setSession(s))
     return () => data.subscription.unsubscribe()
   }, [])
@@ -85,6 +91,15 @@ export function CloudSync() {
         <NavIcon name="cloud" />
         <span className="tab-label">{label}</span>
       </button>
+      {sessionKnown && !session && !open ? (
+        <SaveReminder
+          owned={owned}
+          onConnect={() => {
+            window.scrollTo({ top: 0 })
+            setOpen(true)
+          }}
+        />
+      ) : null}
       {open ? (
         <div className="cloud-sync-panel" role="dialog" aria-label="Synchronisation">
           <button

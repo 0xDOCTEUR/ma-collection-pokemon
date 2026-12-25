@@ -2,6 +2,7 @@ import { SearchSlotContext, TopSearch } from './components/TopSearch'
 import { japaneseSetFrenchEquivalent } from './utils/psaHunt'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { euroValue, fetchPopulation, fetchSetCards, masterSetValue, setTotals } from './api/pokemon'
+import { handleOverlayPop, pushPage } from './utils/overlayHistory'
 import { CardDetailSheet } from './components/CardDetailSheet'
 import { SeriesBrowser } from './components/SeriesBrowser'
 import { SeriesProgressRing } from './components/SeriesProgressRing'
@@ -76,6 +77,7 @@ import {
   frenchPsaAlias,
 } from './utils/psaHunt'
 import './App.css'
+import './mobile.css'
 
 function money(n: number) {
   return new Intl.NumberFormat('fr-FR', {
@@ -133,6 +135,9 @@ function sameCardNumber(a: string, b: string): boolean {
 const LAST_TAB_KEY = 'pokedoc-last-tab'
 const LAST_SET_KEY = 'pokedoc-last-set'
 const COLLECTION_DENSITY_KEY = 'pokedoc-collection-density'
+/** Réglage à part sur téléphone : de grandes cartes y font défiler des dizaines d'écrans. */
+const PHONE_DENSITY_KEY = 'pokedoc-collection-density-phone'
+const isPhone = () => window.matchMedia('(max-width: 720px)').matches
 
 function readInitialTab(): AppTab {
   try {
@@ -182,12 +187,12 @@ type CollectionDensity = 'normal' | 'compact' | 'list'
 
 function readDensity(): CollectionDensity {
   try {
-    const saved = localStorage.getItem(COLLECTION_DENSITY_KEY)
+    const saved = localStorage.getItem(isPhone() ? PHONE_DENSITY_KEY : COLLECTION_DENSITY_KEY)
     if (saved === 'compact' || saved === 'list' || saved === 'normal') return saved
   } catch {
     /* ignore */
   }
-  return 'normal'
+  return isPhone() ? 'compact' : 'normal'
 }
 
 /** Cartes avec prix Cardmarket du jour, par série (voir allCardsBySet). */
@@ -270,7 +275,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(COLLECTION_DENSITY_KEY, density)
+      localStorage.setItem(isPhone() ? PHONE_DENSITY_KEY : COLLECTION_DENSITY_KEY, density)
     } catch {
       /* ignore */
     }
@@ -997,6 +1002,16 @@ export default function App() {
     }
   }, [enriched])
 
+  /** Nombre de cartes cochées, toutes séries confondues. */
+  const ownedTotal = useMemo(
+    () =>
+      Object.values(collections).reduce(
+        (sum, set) => sum + Object.values(set ?? {}).filter((v) => cardCount(v) > 0).length,
+        0,
+      ),
+    [collections],
+  )
+
   const globalOwnedValue = useMemo(() => {
     let total = 0
     for (const set of trackedSets) {
@@ -1240,7 +1255,7 @@ export default function App() {
       if (navStack.current.length > 50) navStack.current.shift()
       setNavDepth(navStack.current.length)
       try {
-        window.history.pushState({ pokedoc: navStack.current.length }, '')
+        pushPage({ pokedoc: navStack.current.length })
       } catch {
         /* historique indisponible */
       }
@@ -1275,7 +1290,9 @@ export default function App() {
   }
 
   useEffect(() => {
-    const onPop = () => goBackRef.current()
+    const onPop = () => {
+      if (!handleOverlayPop()) goBackRef.current()
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
@@ -1288,7 +1305,7 @@ export default function App() {
       navStack.current.push({ ...navCurrent.current, scroll: window.scrollY })
       setNavDepth(navStack.current.length)
       try {
-        window.history.pushState({ pokedoc: navStack.current.length }, '')
+        pushPage({ pokedoc: navStack.current.length })
       } catch {
         /* historique indisponible */
       }
@@ -1562,7 +1579,7 @@ export default function App() {
                 </button>
               </nav>
               <div className="nav-foot">
-                <CloudSync />
+                <CloudSync owned={ownedTotal} />
               </div>
               <button
                 type="button"
@@ -2387,9 +2404,19 @@ export default function App() {
                   setScannedCondition(null)
                   // Ouverte depuis Pépites : on y revient en fermant la fiche.
                   if (returnTab) {
+                    const from = navStack.current.at(-1)
+                    if (from?.tab === returnTab) {
+                      // L'aller n'était qu'un détour : on l'efface au lieu de l'empiler.
+                      navStack.current.pop()
+                      setNavDepth(navStack.current.length)
+                      navRestoring.current = true
+                      setSelectedSetId(from.setId)
+                      setQuery(from.query)
+                    }
                     setTab(returnTab)
                     setReturnTab(null)
-                    window.scrollTo({ top: returnScroll.current })
+                    const top = returnScroll.current
+                    window.setTimeout(() => window.scrollTo({ top }), 60)
                   }
                 },
                 detailGrade,

@@ -246,7 +246,7 @@ export function PriceTrendChart({
   // Téléphone : un repère plus étroit, pour que les dates et le prix restent lisibles.
   const narrow = useNarrow(600)
   const width = narrow ? 400 : 720
-  const height = narrow ? 250 : compact ? 228 : 248
+  const height = narrow ? (compact ? 190 : 250) : compact ? 228 : 248
   const pad = narrow
     ? { top: 12, right: 92, bottom: 40, left: 66 }
     : { top: 12, right: 72, bottom: 42, left: 58 }
