@@ -15508,3 +15508,14 @@ a.price-chip:hover {
   line-height: 1.5;
   opacity: 0.75;
 }
+
+/* Suggestion d'une série : logo entier, sans rognage. */
+.search-suggest-img.is-logo {
+  aspect-ratio: auto;
+  height: 48px;
+  background: transparent;
+}
+.search-suggest-img.is-logo img {
+  object-fit: contain;
+  transform: none;
+}

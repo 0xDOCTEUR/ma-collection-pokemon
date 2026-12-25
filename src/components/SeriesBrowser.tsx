@@ -77,6 +77,19 @@ function codeNumber(set: CollectionSetInfo): number | null {
  * (« Zénith Suprême — Galerie de Galar ») suit sa série mère ; le reste (promos, coffrets)
  * vient ensuite, de la plus récente à la plus ancienne.
  */
+/**
+ * Un numéro seul (« 169 », « SWSH052 ») cherche des cartes, pas des séries de 169 cartes ;
+ * on garde seulement les séries dont le nom contient ce nombre (« 30ᵉ Anniversaire »).
+ */
+function setMatchesQuery(set: CollectionSetInfo, q: string): boolean {
+  if (/^[a-z]{0,6}\s?\d+$/i.test(q)) {
+    if (!/^\d+$/.test(q)) return false
+    const name = `${set.name} ${set.shortName}`.replace(/ᵉ/g, 'e')
+    return new RegExp(`(^|\\D)${q}(e|\\b|\\D)`).test(name)
+  }
+  return matchesSearchText(set.searchText, q)
+}
+
 function sortBlocByCode(items: CollectionSetInfo[]): CollectionSetInfo[] {
   const keyOf = (set: CollectionSetInfo): number | null => {
     const own = codeNumber(set)
@@ -172,7 +185,7 @@ export function SeriesBrowser({
     const filtered = sets.filter((set) => {
       if (!showSpecialProducts && isSpecialProductSet(set)) return false
       // Un numéro de carte (« 169 ») cherche des cartes, pas des séries de 169 cartes.
-      if (q) return !/^[a-z]{0,6}\s?\d+$/i.test(q) && matchesSearchText(set.searchText, q)
+      if (q) return setMatchesQuery(set, q)
       if (mineOnly && !(set.featured || (ownedCountBySet[set.id] ?? 0) > 0)) return false
       if (lang === 'all') return true
       if (lang === 'fr') return set.language === 'fr' || Boolean(FRENCH_SETS[set.id])
@@ -259,6 +272,19 @@ export function SeriesBrowser({
   }, [q, huntSearchIndex])
   // Suggestions sous la recherche : noms complets avec leur type (GX, VMAX, Méga, ex…),
   // ceux qui commencent par le texte tapé d'abord ; un numéro donne les cartes de ce numéro.
+  const setSuggestions = useMemo(() => {
+    if (q.length < 2) return [] as CollectionSetInfo[]
+    return sets
+      .filter((set) => !isSpecialProductSet(set) && setMatchesQuery(set, q))
+      .filter((set) =>
+        suggestLang === 'all'
+          ? true
+          : suggestLang === 'fr'
+            ? set.language === 'fr' || Boolean(FRENCH_SETS[set.id])
+            : set.language === suggestLang,
+      )
+      .slice(0, 3)
+  }, [q, sets, suggestLang])
   const suggestions = useMemo(() => {
     if (q.length < 2 || !huntSearchIndex)
       return [] as { label: string; sub?: string; search: string; image?: string }[]
@@ -403,8 +429,32 @@ export function SeriesBrowser({
                       {label}
                     </button>
                   ))}
-                  {suggestions.length === 0 ? <small>Aucune carte</small> : null}
+                  {suggestions.length === 0 && setSuggestions.length === 0 ? (
+                    <small>Aucun résultat</small>
+                  ) : null}
                 </li>
+                {setSuggestions.map((set) => (
+                  <li key={'set-' + set.id}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      className="is-set"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setSuggestOpen(false)
+                        lastView.pickedId = set.id
+                        onPick(set.id)
+                      }}
+                    >
+                      <span className="search-suggest-img is-logo">
+                        {set.logo ? <img src={set.logo} alt="" loading="lazy" /> : null}
+                      </span>
+                      <span className="search-suggest-name">{set.name}</span>
+                      <small>Série →</small>
+                    </button>
+                  </li>
+                ))}
                 {suggestions.map((sug) => (
                   <li key={sug.label + (sug.sub ?? '')}>
                     <button

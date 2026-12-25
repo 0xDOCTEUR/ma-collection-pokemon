@@ -57,6 +57,12 @@ const FEATURED_SERIES: Record<string, string> = {
   me03: 'Mega Evolution',
 }
 
+/** Autres façons de chercher une série (« 30 ans » pour « 30ᵉ Anniversaire »). */
+const SET_SEARCH_ALIASES: Record<string, string> = {
+  me55: '30 ans 30e 30eme 30ème anniversaire 30th celebration',
+  me55c: '30 ans 30e 30eme 30ème anniversaire 30th celebration classique',
+}
+
 const SKIPPED_HUNT_SET_IDS = new Set(Object.values(FEATURED_HUNT_ALIAS))
 
 function toFeaturedMeta(set: SetInfo, chaseImage?: string): CollectionSetInfo {
@@ -188,7 +194,7 @@ function buildAllCollectionSetsUncached(hunt: PsaHuntData | null): CollectionSet
       featured: false,
       huntSetId: set.id,
       frEquivalent: japaneseSetFrenchEquivalent(set),
-      searchText: `${catalogSetSearch(set)} ${seriesLabel(set.series)} ${set.id}`,
+      searchText: `${catalogSetSearch(set)} ${seriesLabel(set.series)} ${set.id} ${SET_SEARCH_ALIASES[set.id] ?? ''}`,
     })
   }
 
