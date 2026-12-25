@@ -17,6 +17,11 @@ export interface SetValue {
   value: number
   /** Variation sur 30 jours en %, ou null si pas assez de données. */
   change30: number | null
+  /** Full set : un exemplaire de chaque carte. */
+  fullCount?: number
+  fullValue?: number
+  /** Master set : full set + toutes les reverse. */
+  masterCount?: number
 }
 
 export type FrPriceRow = Row

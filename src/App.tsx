@@ -1,7 +1,7 @@
 import { SearchSlotContext, TopSearch } from './components/TopSearch'
 import { japaneseSetFrenchEquivalent } from './utils/psaHunt'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { euroValue, fetchPopulation, fetchSetCards, masterSetValue } from './api/pokemon'
+import { euroValue, fetchPopulation, fetchSetCards, masterSetValue, setTotals } from './api/pokemon'
 import { CardDetailSheet } from './components/CardDetailSheet'
 import { SeriesBrowser } from './components/SeriesBrowser'
 import { SeriesProgressRing } from './components/SeriesProgressRing'
@@ -745,7 +745,7 @@ export default function App() {
         const frChange = frPrices.setValues.get(FRENCH_SETS[set.id]?.tcgdexId || set.id)?.change30
         if (frChange != null) change30 = frChange
       }
-      out[set.id] = { value, change30 }
+      out[set.id] = { value, change30, ...setTotals(list) }
     }
     return out
   }, [

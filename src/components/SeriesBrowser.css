@@ -75,3 +75,34 @@
 .series-page .series-progress.is-empty {
   background: transparent;
 }
+
+/* Full set et master set : nombre de cartes et coût, une ligne chacun. */
+.series-page .series-tile .series-value {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.15rem;
+  min-height: calc(1.2em * 3 + 0.3rem);
+}
+.series-page .series-tile .series-value > .series-set-line {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  font-size: 0.78rem;
+  align-items: baseline;
+  column-gap: 0.4rem;
+}
+.series-set-line > span {
+  color: var(--muted);
+}
+.series-set-line > small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.series-set-line > small {
+  font-variant-numeric: tabular-nums;
+}
+.series-set-line > b {
+  color: var(--text);
+  text-align: right;
+  white-space: nowrap;
+}

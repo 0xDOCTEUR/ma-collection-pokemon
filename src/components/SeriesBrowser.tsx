@@ -672,7 +672,7 @@ export function SeriesBrowser({
                           ? `${Math.min(owned, set.cardCount)} / ${set.cardCount}`
                           : `${owned} possédée${owned > 1 ? 's' : ''}`}
                       </b>
-                    ) : set.cardCount ? (
+                    ) : set.cardCount && !seriesValues[set.id]?.fullCount ? (
                       <span>
                         {set.cardCount} carte{set.cardCount > 1 ? 's' : ''}
                       </span>
@@ -687,8 +687,20 @@ export function SeriesBrowser({
                           : 'Coût du master set : normales et reverse, marché américain converti en euros'
                       }
                     >
-                      <span>Master set</span>
-                      <b>{formatSeriesEuro(seriesValues[set.id]!.value)}</b>
+                      {seriesValues[set.id]!.fullValue ? (
+                        <span className="series-set-line">
+                          <span>Full set</span>
+                          <small title="cartes">{seriesValues[set.id]!.fullCount} c.</small>
+                          <b>{formatSeriesEuro(seriesValues[set.id]!.fullValue!)}</b>
+                        </span>
+                      ) : null}
+                      <span className="series-set-line">
+                        <span>Master set</span>
+                        {seriesValues[set.id]!.masterCount ? (
+                          <small title="cartes">{seriesValues[set.id]!.masterCount} c.</small>
+                        ) : null}
+                        <b>{formatSeriesEuro(seriesValues[set.id]!.value)}</b>
+                      </span>
                       {seriesValues[set.id]!.change30 != null ? (
                         <em
                           className={seriesValues[set.id]!.change30! >= 0 ? 'is-up' : 'is-down'}
