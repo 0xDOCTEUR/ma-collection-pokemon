@@ -91,6 +91,10 @@ function sortBlocByCode(items: CollectionSetInfo[]): CollectionSetInfo[] {
     return parent ? (codeNumber(parent) as number) - 0.001 : null
   }
   return [...items].sort((a, b) => {
+    // Date de sortie d’abord : une série sans code (30ᵉ Anniversaire) se range à sa place.
+    const ra = releaseOf(a)
+    const rb = releaseOf(b)
+    if (ra && rb && ra.length >= 10 && rb.length >= 10 && ra !== rb) return rb.localeCompare(ra)
     const ka = keyOf(a)
     const kb = keyOf(b)
     if (ka != null && kb != null && ka !== kb) return kb - ka
