@@ -27,9 +27,8 @@ jobs:
       - run: |
           node -e '
           const h=require("./public/data/psa-hunt.json");
-          console.log("HUNT fetchedAt", h.fetchedAt, "sets", h.sets.length, "cards", h.cards.length);
-          h.sets.forEach((s,i)=>{ if(/30th|anniv|celebr/i.test(s.name)||/^me5/.test(s.id)) console.log("SET",i,JSON.stringify(s), "cards", h.cards.filter(c=>c[0]===i).length) });
-          const mew=h.cards.filter(c=>/mew/i.test(c[2])&&/30th/.test(c[9]||"")).slice(0,12); console.log("MEW", JSON.stringify(mew));
-          const f=require("./public/data/fr-prices.json");
-          console.log("FR sets", f.sets.filter(s=>/30|me5/.test(s.id)).map(s=>JSON.stringify(s)).join(" "));
+          console.log("HUNT", h.fetchedAt, h.source, h.sourceName);
+          h.sets.forEach((s,i)=>{ if(/mega|^me/i.test(s.series+" "+s.id)) console.log("SET",i,JSON.stringify(s),"cards",h.cards.filter(c=>c[0]===i).length) });
           '
+          git log --oneline -3 -- public/data/psa-hunt.json
+          node -e 'const h=require("./public/data/psa-hunt.json"); console.log("REPO", h.fetchedAt, h.sets.length)' || true
