@@ -50,7 +50,7 @@ export const SETS: SetInfo[] = [
     populationUrl: `${base}data/population/30th.json`,
     logo: 'https://images.scrydex.com/pokemon/me55-logo/logo',
     logoFallback: 'https://images.pokemontcg.io/me55/logo.png',
-    chaseImage: 'https://assets.tcgdex.net/fr/me/30th/B/high.webp',
+    chaseImage: 'https://images.scrydex.com/pokemon/me55-B/large',
   },
   {
     id: '30th-c',
@@ -61,7 +61,7 @@ export const SETS: SetInfo[] = [
     populationUrl: `${base}data/population/30th-c.json`,
     logo: 'https://images.scrydex.com/pokemon/me55c-logo/logo',
     logoFallback: 'https://images.pokemontcg.io/me55c/logo.png',
-    chaseImage: 'https://assets.tcgdex.net/fr/me/30th-c/001/high.webp',
+    chaseImage: 'https://images.scrydex.com/pokemon/me55c-4/large',
   },
   {
     id: 'me05',

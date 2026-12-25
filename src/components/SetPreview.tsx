@@ -38,6 +38,7 @@ function loadLocalTop(setId: string, count: number): Promise<PreviewCard[]> {
             name: string
             number: string
             imageSmall?: string
+            imageFallback?: string
             prices?: { eur: number | null } | null
             cardmarketPrices?: { eur: number | null } | null
           }[],
@@ -47,6 +48,7 @@ function loadLocalTop(setId: string, count: number): Promise<PreviewCard[]> {
               name: c.name,
               number: c.number,
               image: c.imageSmall,
+              fallback: c.imageFallback,
               eur: Math.max(c.cardmarketPrices?.eur ?? 0, c.prices?.eur ?? 0) || null,
             }))
             .sort((a, b) => (b.eur ?? 0) - (a.eur ?? 0)),
