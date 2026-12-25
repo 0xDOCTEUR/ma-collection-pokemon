@@ -1,3 +1,4 @@
+import { DATA_VERSION } from '../api/pokemon'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SETS } from '../sets'
@@ -30,7 +31,7 @@ function loadLocalTop(setId: string, count: number): Promise<PreviewCard[]> {
   if (!set) return Promise.resolve([])
   let req = localCache.get(setId)
   if (!req) {
-    req = fetch(set.dataUrl)
+    req = fetch(`${set.dataUrl}${set.dataUrl.includes('?') ? '&' : '?'}v=${DATA_VERSION}`)
       .then((r) => (r.ok ? r.json() : []))
       .then(
         (

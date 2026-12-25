@@ -4,7 +4,8 @@ import type { SetInfo } from '../sets'
 import type { PopulationFile } from '../utils/population'
 
 /** Change ce numéro quand les fichiers de côtes sont mis à jour, pour éviter un vieux cache. */
-const DATA_VERSION = '2026-11-23-fr'
+/** À changer quand un fichier public/data/sets/*.json est modifié (sinon le navigateur garde l'ancien). */
+export const DATA_VERSION = '2026-12-25-30th'
 
 const TCGDEX_CARD_URL = 'https://api.tcgdex.net/v2/fr/cards'
 const TCGDEX_JA_CARD_URL = 'https://api.tcgdex.net/v2/ja/cards'
