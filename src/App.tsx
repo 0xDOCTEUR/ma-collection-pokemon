@@ -35,6 +35,7 @@ import { QuickAdd } from './components/QuickAdd'
 import type { LooseConditionId } from './utils/cardScan'
 import { cardCount } from './types'
 import {
+  setReleaseYear,
   buildAllCollectionSets,
   buildCatalogSetCards,
   buildCatalogSetPopulation,
@@ -1365,6 +1366,7 @@ export default function App() {
         setCards={allCardsBySet[sheetCard.setId] ?? null}
         setName={allCollectionSets.find((s) => s.id === sheetCard.setId)?.name ?? null}
         setLanguage={allCollectionSets.find((s) => s.id === sheetCard.setId)?.language ?? null}
+        setYear={setReleaseYear(allCollectionSets.find((s) => s.id === sheetCard.setId))}
         onClose={onClose}
         normalStatus={getStatus(sheetCard.setId, sheetCard.id, 'normal')}
         reverseStatus={

@@ -226,7 +226,12 @@ export function SeriesBrowser({
   const openPreview = (set: CollectionSetInfo, el: HTMLElement, delay: number) => {
     if (previewTimer.current) window.clearTimeout(previewTimer.current)
     previewTimer.current = window.setTimeout(
-      () => setPreview({ id: set.id, name: set.name, rect: el.getBoundingClientRect() }),
+      () =>
+        setPreview({
+          id: set.id,
+          name: [set.name, releaseOf(set)?.slice(0, 4)].filter(Boolean).join(' · '),
+          rect: el.getBoundingClientRect(),
+        }),
       delay,
     )
   }

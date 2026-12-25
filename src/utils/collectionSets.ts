@@ -1,3 +1,4 @@
+import RELEASE_DATES_JSON from '../data/setReleaseDates.json'
 import { SETS, type SetInfo } from '../sets'
 import type { PokemonCard } from '../types'
 import { normalizeCardNum, resolveSetLogo, type TcgdexFrenchCardInfo } from './frenchSets'
@@ -38,6 +39,16 @@ export interface CollectionSetInfo {
   /** Identifiant correspondant dans `psa-hunt.json` pour les données PSA / prix. */
   huntSetId?: string
   searchText: string
+}
+
+/** Année de sortie d'une série (date connue, sinon année écrite dans son nom). */
+const RELEASE_DATES_BY_SET = RELEASE_DATES_JSON as Record<string, string>
+
+export function setReleaseYear(set: CollectionSetInfo | undefined | null): string | null {
+  if (!set) return null
+  const date =
+    (set.huntSetId && RELEASE_DATES_BY_SET[set.huntSetId]) || RELEASE_DATES_BY_SET[set.id] || null
+  return date?.slice(0, 4) ?? set.name.match(/\b(19|20)\d\d\b/)?.[0] ?? null
 }
 
 export function isOfficialLogoUrl(url: string | undefined): boolean {

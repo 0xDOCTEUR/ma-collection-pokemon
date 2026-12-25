@@ -83,6 +83,8 @@ interface Props {
   /** Nom et langue de la série, affichés sous le titre. */
   setName?: string | null
   setLanguage?: string | null
+  /** Année de sortie de la série. */
+  setYear?: string | null
 }
 
 export function CardDetailSheet({
@@ -105,6 +107,7 @@ export function CardDetailSheet({
   setCards = null,
   setName = null,
   setLanguage = null,
+  setYear = null,
 }: Props) {
   const titleId = useId()
   const gradedMap = useGraded()
@@ -270,6 +273,7 @@ export function CardDetailSheet({
                   </SeriesLink>
                 </>
               ) : null}
+              {setYear ? ` · ${setYear}` : null}
             </p>
             <h2 id={titleId}>
               <PokemonLink
