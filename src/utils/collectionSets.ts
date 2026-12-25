@@ -320,6 +320,7 @@ export function buildCatalogSetCards(
       tcgdexId: frInfo?.id ?? jaInfo?.id,
       name:
         (frInfo?.name || frenchCardName(primary.name)) + (variantLabel ? ` (${variantLabel})` : ''),
+      searchAlias: `${primary.name}${/^[RGB]$/i.test(primary.number) ? ' RGB' : ''}`,
       number: primary.number,
       rarity: primary.rarity || 'Autre',
       artist: '',

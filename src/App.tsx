@@ -892,7 +892,7 @@ export default function App() {
         for (const card of allCardsBySet[set.id] ?? []) {
           if (
             !matchesSearchText(
-              `${card.name} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity} ${set.name}`,
+              `${card.name} ${card.searchAlias ?? ''} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity} ${set.name}`,
               globalSearch.query,
             )
           ) {
@@ -1012,7 +1012,7 @@ export default function App() {
         if (cardKind !== 'all' && cardTypeOf(card.name) !== cardKind) return false
         if (!q) return true
         return matchesSearchText(
-          `${card.name} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity}`,
+          `${card.name} ${card.searchAlias ?? ''} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity}`,
           searchText,
         )
       })
@@ -1911,8 +1911,6 @@ export default function App() {
                           <option value="pop-desc">PSA 10 : plus courantes d’abord</option>
                         </select>
                       </label>
-
-
 
                       <div
                         className="density-toggle bubbles-seg"

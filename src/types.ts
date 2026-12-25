@@ -35,6 +35,8 @@ export interface PokemonCard {
   id: string
   setId: string
   name: string
+  /** Autres noms pour la recherche (nom anglais d'origine, « RGB »…). */
+  searchAlias?: string
   number: string
   localId?: string
   /** Identifiant TCGdex (ex. sv03.5-199) pour les côtes live Cardmarket. */

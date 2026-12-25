@@ -39,7 +39,7 @@ export function buildHuntSearchIndex(
     seen.add(dedupe)
     const name = frenchCardName(row.name)
     const setName = catalogSetName(row.set)
-    const hay = `${name} ${row.name} ${row.number} ${setName} ${row.set.id}`
+    const hay = `${name} ${row.name} ${row.number} ${setName} ${row.set.id}${/^[RGB]$/i.test(row.number) ? ' RGB' : ''}`
     const entry: HuntSearchEntry = {
       collectionSetId: huntToCollection[row.set.id] ?? row.set.id,
       huntSetId: row.set.id,
