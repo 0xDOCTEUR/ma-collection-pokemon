@@ -12,9 +12,10 @@ const NOW = Date.parse('2026-12-25')
 const DAY = 86_400_000
 /** Un point par semaine, du plus ancien au plus récent, valeurs données semaine par semaine. */
 function series(values: number[]) {
+  // Léger bruit (±1 %) : un vrai marché bouge un peu à chaque vente.
   return values.map((value, i) => ({
     date: new Date(NOW - (values.length - 1 - i) * 7 * DAY).toISOString().slice(0, 10),
-    value,
+    value: value * (1 + 0.01 * Math.sin(i * 1.7)),
     recorded: true,
   }))
 }
@@ -35,7 +36,7 @@ describe('timingSignal', () => {
   })
 
   it('loin du record et stable depuis des mois : zone d’achat', () => {
-    const s = series([...Array(30).fill(200), ...Array(20).fill(100)])
+    const s = series([...Array(30).fill(200), ...Array(30).fill(100)])
     const r = timingSignal(s, { now: NOW, releaseDate: '2024-01-01' })
     expect(r.verdict).toBe('buy')
     expect(r.label).toBe('Acheter')
@@ -89,6 +90,29 @@ describe('timingSignal', () => {
     expect(timingSignal(series(vals), { now: NOW, releaseDate: '2023-01-01' }).verdict).not.toBe(
       'sell',
     )
+  })
+
+  it('prix figé (aucune vente) : pas de signal d’achat', () => {
+    const flat = [...Array(30).fill(200), ...Array(20).fill(100)].map((value, i, a) => ({
+      date: new Date(NOW - (a.length - 1 - i) * 7 * DAY).toISOString().slice(0, 10),
+      value,
+      recorded: true,
+    }))
+    const r = timingSignal(flat, { now: NOW, releaseDate: '2024-01-01' })
+    expect(r.verdict).toBe('wait')
+    expect(r.reasons.join(' ')).toMatch(/peu de ventes/)
+  })
+
+  it('baisse longue sur un an sans 6 mois de calme : attendre', () => {
+    const s = series([
+      ...Array(40).fill(200),
+      ...Array(20)
+        .fill(0)
+        .map((_, i) => 200 - i * 5),
+      ...Array(14).fill(100),
+    ])
+    const r = timingSignal(s, { now: NOW, releaseDate: '2020-01-01' })
+    expect(r.verdict).toBe('wait')
   })
 
   it('fiabilité bonne avec un an de relevés hebdomadaires récents', () => {

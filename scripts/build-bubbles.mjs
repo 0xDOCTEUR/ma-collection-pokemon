@@ -21,7 +21,7 @@ const USD_TO_EUR = 0.92
 const MIN_EUR = 1
 const PERIODS = [1, 7, 30]
 /** Opportunités : seuils pour ne garder que des signaux solides. */
-const OPP_MIN_EUR = 10
+const OPP_MIN_EUR = 20
 const OPP_MIN_DAYS = 180
 const OPP_MAX = 200
 
@@ -254,7 +254,7 @@ async function main() {
         namesByKey.set(key, set)
       }
       const usedKeys = new Set()
-      for (const { cardId, name, number, printing, rawUsd, setId, psa10, rarity } of rows) {
+      for (const { cardId, name, number, printing, rawUsd, setId, total, psa10, rarity } of rows) {
         const cardKey = rareboxCardKey(number)
         if ((namesByKey.get(cardKey)?.size ?? 0) > 1) continue
         if (usedKeys.has(cardKey)) continue
@@ -299,6 +299,7 @@ async function main() {
               releaseDate,
               sameRarityCount: rarityCount.get(`${setId}|${rarity}`),
               psa10Pop: psa10 ?? null,
+              psaTotal: total ?? null,
               now: nowMs,
             })
             const pot = potential.verdict === 'strong' ? 2 : potential.verdict === 'medium' ? 1 : 0

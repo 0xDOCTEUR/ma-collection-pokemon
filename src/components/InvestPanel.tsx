@@ -34,6 +34,8 @@ interface Props {
   rawEur?: number | null
   /** Population PSA : total noté et nombre de 10. */
   psaTotal?: number | null
+  /** Carte du catalogue : mêmes données que le calcul des opportunités du marché. */
+  catalogRef?: { setId: string; name: string; rarity: string; sameRarityCount: number } | null
 }
 
 /** Onglet « Investir » : moment du marché et potentiel de la carte. */
@@ -46,6 +48,7 @@ export function InvestPanel({
   soldEur,
   rawEur,
   psaTotal,
+  catalogRef = null,
 }: Props) {
   const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
   useEffect(() => {
@@ -70,22 +73,35 @@ export function InvestPanel({
       psa10Pop,
     })
   }, [quote, rawEur, psaTotal, psa10Pop])
-  const releaseDate = releaseDateOf(card.setId)
+  const releaseDate = releaseDateOf(catalogRef?.setId ?? card.setId) ?? releaseDateOf(card.setId)
   const timing = useMemo(
     () => timingSignal(history, { releaseDate, askEur, soldEur }),
     [history, releaseDate, askEur, soldEur],
   )
   const potential = useMemo(
     () =>
-      potentialSignal({
-        name: card.name,
-        rarity: card.rarity,
-        setId: card.setId,
-        releaseDate,
-        sameRarityCount: setCards?.filter((c) => c.rarity === card.rarity).length,
-        psa10Pop,
-      }),
-    [card, releaseDate, setCards, psa10Pop],
+      potentialSignal(
+        catalogRef
+          ? {
+              name: catalogRef.name,
+              rarity: catalogRef.rarity || card.rarity,
+              setId: catalogRef.setId,
+              releaseDate,
+              sameRarityCount: catalogRef.sameRarityCount,
+              psa10Pop,
+              psaTotal,
+            }
+          : {
+              name: card.name,
+              rarity: card.rarity,
+              setId: card.setId,
+              releaseDate,
+              sameRarityCount: setCards?.filter((c) => c.rarity === card.rarity).length,
+              psa10Pop,
+              psaTotal,
+            },
+      ),
+    [card, catalogRef, releaseDate, setCards, psa10Pop, psaTotal],
   )
 
   return (

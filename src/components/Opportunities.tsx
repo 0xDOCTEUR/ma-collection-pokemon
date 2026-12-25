@@ -240,8 +240,8 @@ export function Opportunities({
       {file ? (
         <p className="bubbles-sub pepites-foot">
           Calcul du {new Date(`${file.updated}T12:00:00`).toLocaleDateString('fr-FR')} · mêmes
-          indicateurs que l’onglet Investir · fiabilité bonne, 10 € minimum, 6 mois d’historique ·
-          {` ${file.source}`}, converti en euros. Ce n’est pas un conseil financier.
+          indicateurs que l’onglet Investir · fiabilité bonne, assez de ventes, 20 € minimum, 6 mois
+          d’historique ·{` ${file.source}`}, converti en euros. Ce n’est pas un conseil financier.
         </p>
       ) : null}
     </>

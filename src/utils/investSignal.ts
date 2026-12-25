@@ -124,6 +124,18 @@ export function timingSignal(
   const gap =
     opts.askEur && opts.soldEur && opts.soldEur > 0 ? opts.askEur / opts.soldEur - 1 : null
 
+  // Liquidité : un prix qui ne bouge jamais peut vouloir dire « personne n'achète ».
+  // Peu de prix différents sur 2 mois = peu de ventes : le calme n'y prouve pas un plancher.
+  const distinct2m = new Set(windowValues(points, 60, 0, now).map((v) => Math.round(v * 100))).size
+  const illiquid = distinct2m < 4
+  // Baisse longue : sur un an, il faut 6 mois de calme (pas 3) avant de parler de plancher.
+  const y1v = windowValues(points, 395, 335, now)
+  const ch12 = y1v.length ? p0 / median(y1v) - 1 : null
+  const last6 = windowValues(points, 180, 0, now)
+  const spread6 = last6.length ? mean(last6.map((v) => Math.abs(v / p0 - 1))) : 1
+  const longDecline = ch12 != null && ch12 <= -0.2
+  const calmEnough = !longDecline || (last6.length >= 8 && spread6 < 0.1)
+
   const falling = (ch1 != null && ch1 <= -0.05) || (ch3 != null && ch3 <= -0.12)
   const rising = (ch1 != null && ch1 >= 0.05) || (ch3 != null && ch3 >= 0.12)
 
@@ -183,6 +195,14 @@ export function timingSignal(
     )
   } else if (sell >= 2 && sell > buy) {
     verdict = 'sell'
+  } else if (buy >= 2.5 && illiquid) {
+    verdict = 'wait'
+    reasons.push('Très peu de ventes : un prix calme n’y prouve pas un plancher')
+  } else if (buy >= 2.5 && !calmEnough) {
+    verdict = 'wait'
+    reasons.push(
+      `Baisse longue (${pct(ch12!)} sur 1 an) : attendre 6 mois de calme avant d’acheter`,
+    )
   } else if (buy >= 2.5 && vsUsual != null && vsUsual > -0.1) {
     // Bas par rapport au record mais pas moins cher que d'habitude : pas une affaire.
     verdict = 'wait'
@@ -210,12 +230,14 @@ export function timingSignal(
   if (staleDays <= 14) score += 1
   if (perMonth >= 0.9) score += 1
   if (spread >= 0.2) score -= 1
+  if (illiquid) score -= 2
   const confidence: Confidence = score >= 4 ? 'high' : score >= 2 ? 'medium' : 'low'
   const notes = [
     `${Math.round(spanDays / 30)} mois de prix`,
     staleDays > 14 ? `dernier relevé il y a ${Math.round(staleDays)} jours` : null,
     perMonth < 0.9 ? 'peu de relevés' : null,
     spread >= 0.2 ? 'prix très agité' : null,
+    illiquid ? 'très peu de ventes' : null,
   ].filter(Boolean)
 
   return {
@@ -337,6 +359,8 @@ export function potentialSignal(input: {
   /** Nombre de cartes de cette rareté dans la série. */
   sameRarityCount?: number
   psa10Pop?: number | null
+  /** Nombre total de cartes notées : « peu de PSA 10 » ne compte que si la carte est beaucoup gradée. */
+  psaTotal?: number | null
   now?: number
 }): PotentialSignal {
   const now = input.now ?? Date.now()
@@ -362,8 +386,9 @@ export function potentialSignal(input: {
       scored.push([-1, 'Série encore imprimée : de nouveaux exemplaires arrivent'])
     else if (ageMonths >= 24) scored.push([1, 'Série qui n’est plus imprimée'])
   }
+  const gradedEnough = input.psaTotal == null || input.psaTotal >= 300
   if (input.psa10Pop != null) {
-    if (input.psa10Pop < 300)
+    if (input.psa10Pop < 300 && gradedEnough)
       scored.push([1, `Peu de PSA 10 (${input.psa10Pop.toLocaleString('fr-FR')})`])
     else if (input.psa10Pop > 5000)
       scored.push([-1, `Beaucoup de PSA 10 (${input.psa10Pop.toLocaleString('fr-FR')})`])
@@ -380,7 +405,12 @@ export function potentialSignal(input: {
   const score = scored.reduce((sum, [s]) => sum + s, 0)
   // « Bon potentiel » exige une vraie demande : Pokémon star ou PSA 10 rares, et une rareté connue.
   // Une rareté haute sur un objet ou un Pokémon secondaire ne suffit pas.
-  const demand = STAR_POKEMON.test(input.name) || (input.psa10Pop != null && input.psa10Pop < 300)
+  const demand =
+    STAR_POKEMON.test(input.name) ||
+    (input.psa10Pop != null &&
+      input.psa10Pop < 300 &&
+      input.psaTotal != null &&
+      input.psaTotal >= 300)
   const verdict: PotentialVerdict =
     score >= 3 && tier != null && demand ? 'strong' : score >= 1 ? 'medium' : 'weak'
   const reasons = scored

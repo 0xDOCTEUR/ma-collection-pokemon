@@ -1354,7 +1354,35 @@ export default function App() {
     sheetCard: PokemonCard,
     onClose: () => void,
     grade: 'normal' | 'reverse' | null,
+    huntRef?: PsaHuntCard | null,
   ) => {
+    // Carte du catalogue (même source que les opportunités du marché) : identifiant, rareté,
+    // population et historique viennent d'elle, pour que la fiche et la liste soient d'accord.
+    const ref =
+      huntRef ??
+      hunt?.cards.find((c) => c.cardId === sheetCard.id && !/reverse/i.test(c.printing)) ??
+      null
+    const catalogRef = ref
+      ? {
+          setId: ref.set.id,
+          language: ref.set.language,
+          name: ref.name,
+          number: ref.number,
+          rarity: ref.rarity,
+          total: ref.total,
+          psa10: ref.psa10,
+          sameRarityCount: new Set(
+            (hunt?.cards ?? [])
+              .filter(
+                (c) =>
+                  c.set.id === ref.set.id &&
+                  c.rarity === ref.rarity &&
+                  !/reverse/i.test(c.printing),
+              )
+              .map((c) => c.cardId),
+          ).size,
+        }
+      : null
     const detailPop =
       populationBySet[sheetCard.setId] ??
       (sheetCard.setId === activeSet?.id ? populationFile : null)
@@ -1367,12 +1395,7 @@ export default function App() {
         setName={allCollectionSets.find((s) => s.id === sheetCard.setId)?.name ?? null}
         setLanguage={allCollectionSets.find((s) => s.id === sheetCard.setId)?.language ?? null}
         setYear={setReleaseYear(allCollectionSets.find((s) => s.id === sheetCard.setId))}
-        catalogPsa={(() => {
-          const row = hunt?.cards.find(
-            (c) => c.cardId === sheetCard.id && !/reverse/i.test(c.printing),
-          )
-          return row ? { total: row.total, psa10: row.psa10 } : null
-        })()}
+        catalogRef={catalogRef}
         onClose={onClose}
         normalStatus={getStatus(sheetCard.setId, sheetCard.id, 'normal')}
         reverseStatus={
@@ -2309,6 +2332,7 @@ export default function App() {
                       setScannedCondition(null)
                     },
                     catalogGrade,
+                    catalogCard,
                   )
                 }
                 return (

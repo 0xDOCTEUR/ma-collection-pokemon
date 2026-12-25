@@ -85,8 +85,17 @@ interface Props {
   setLanguage?: string | null
   /** Année de sortie de la série. */
   setYear?: string | null
-  /** Population PSA du catalogue (même source que les opportunités du marché). */
-  catalogPsa?: { total: number; psa10: number } | null
+  /** Carte du catalogue (même source que les opportunités du marché) pour l'onglet Investir. */
+  catalogRef?: {
+    setId: string
+    language?: string
+    name: string
+    number: string
+    rarity: string
+    total: number
+    psa10: number
+    sameRarityCount: number
+  } | null
 }
 
 export function CardDetailSheet({
@@ -110,7 +119,7 @@ export function CardDetailSheet({
   setName = null,
   setLanguage = null,
   setYear = null,
-  catalogPsa = null,
+  catalogRef = null,
 }: Props) {
   const titleId = useId()
   const gradedMap = useGraded()
@@ -246,15 +255,17 @@ export function CardDetailSheet({
   useEffect(() => {
     let cancelled = false
     setRareboxRaw([])
-    const slotId = `${card.setId}:${card.id}:raw`
+    const refSet = catalogRef?.setId ?? card.setId
+    const slotId = `${refSet}:${card.id}:raw`
     loadRareboxSeriesForSlots([
       {
         id: slotId,
-        setId: card.setId,
-        number: card.number,
+        setId: refSet,
+        number: catalogRef?.number ?? card.number,
         variant: 'normal',
         currentEur: 0,
-        language: setLanguage === 'ja' || card.setId.startsWith('jp-') ? 'ja' : 'en',
+        language:
+          (catalogRef?.language ?? setLanguage) === 'ja' || refSet.startsWith('jp-') ? 'ja' : 'en',
         raw: true,
       },
     ])
@@ -265,7 +276,7 @@ export function CardDetailSheet({
     return () => {
       cancelled = true
     }
-  }, [card.setId, card.id, card.number, setLanguage])
+  }, [card.setId, card.id, card.number, setLanguage, catalogRef?.setId, catalogRef?.number])
 
   // Historique long, indépendant de la période choisie sur le graphique : pour l'onglet Investir.
   const longPoints = useMemo(() => {
@@ -626,13 +637,14 @@ export function CardDetailSheet({
               <div role="tabpanel" className="sheet-tab-panel">
                 <InvestPanel
                   card={card}
+                  catalogRef={catalogRef}
                   history={longPoints}
                   setCards={setCards}
                   psa10Pop={
-                    catalogPsa?.psa10 ?? primaryPrinting(population ?? undefined)?.psa10 ?? null
+                    catalogRef?.psa10 ?? primaryPrinting(population ?? undefined)?.psa10 ?? null
                   }
                   psaTotal={
-                    catalogPsa?.total ?? primaryPrinting(population ?? undefined)?.total ?? null
+                    catalogRef?.total ?? primaryPrinting(population ?? undefined)?.total ?? null
                   }
                   rawEur={liveCardmarket ?? (euroValue(card, 'normal') || null)}
                   askEur={frListingFor(fr, 'NM')?.low ?? null}
