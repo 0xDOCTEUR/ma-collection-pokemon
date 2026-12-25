@@ -5,7 +5,7 @@
  * Les règles ont été retenues parce qu'elles tiennent sur l'historique, pas à l'intuition :
  * avant de changer un seuil, relancer le test et comparer.
  */
-export const MODEL_VERSION = '2026-12-25'
+export const MODEL_VERSION = '2026-12-25b'
 
 export const RULES = {
   /** En dessous, les frais (envoi, commission) mangent tout. */
@@ -18,6 +18,8 @@ export const RULES = {
   /** Hausse saine sur 3 mois. */
   riseMin: 0.05,
   riseMax: 0.25,
+  /** Au-delà en 6 mois, le gros de la hausse est déjà passé. */
+  maxRise6: 0.5,
   maxFromRecord: -0.15,
   maxSpread: 0.12,
   /** Surchauffe. */
@@ -33,7 +35,7 @@ export const RULES = {
 /** Frais supposés pour un particulier, modifiables ici. */
 export const COSTS = { saleFee: 0.08, shippingEur: 4 } as const
 
-export type Regime = 'nodata' | 'quiet' | 'heat' | 'healthy' | 'fall' | 'flat' | 'other'
+export type Regime = 'nodata' | 'quiet' | 'heat' | 'healthy' | 'late' | 'fall' | 'flat' | 'other'
 export type OppVerdict = 'buy' | 'watch' | 'wait' | 'avoid' | 'none'
 
 export interface Metrics {
@@ -43,6 +45,7 @@ export interface Metrics {
   historyDays: number
   ch1: number | null
   ch3: number | null
+  ch6: number | null
   fromRecord: number
   spread: number
   activity: number
@@ -102,6 +105,7 @@ export function computeMetrics(points: Array<[number, number]>, today: number): 
   if (price == null) return null
   const p1 = median(span(5, 8))
   const p3 = median(span(11, 15))
+  const p6 = median(span(24, 28))
   const historyDays = today - points[0][0]
   let record = price
   for (let k = 5; k * 7 < historyDays; k += 4) {
@@ -115,6 +119,7 @@ export function computeMetrics(points: Array<[number, number]>, today: number): 
     historyDays,
     ch1: p1 ? price / p1 - 1 : null,
     ch3: p3 ? price / p3 - 1 : null,
+    ch6: p6 ? price / p6 - 1 : null,
     fromRecord: price / record - 1,
     spread: quarter.reduce((sum, v) => sum + Math.abs(v / price - 1), 0) / quarter.length,
     activity: new Set(span(0, 8).map((v) => Math.round(v * 100))).size,
@@ -132,7 +137,8 @@ export function regimeOf(m: Metrics): Regime {
     m.fromRecord > RULES.maxFromRecord &&
     m.spread < RULES.maxSpread
   )
-    return 'healthy'
+    // Hausse encore en cours et pas déjà faite : sinon, ces cartes ne battent plus le marché.
+    return m.ch1 >= 0 && m.ch6 != null && m.ch6 < RULES.maxRise6 ? 'healthy' : 'late'
   if (m.ch3 <= -0.1 && m.ch1 < 0) return 'fall'
   if (Math.abs(m.ch3) < RULES.riseMin && m.spread < 0.05) return 'flat'
   return 'other'
@@ -251,7 +257,7 @@ const pct = (v: number) =>
 
 export function reasonsFor(
   regime: Regime,
-  m: Pick<Metrics, 'ch1' | 'ch3' | 'fromRecord' | 'spread'>,
+  m: Pick<Metrics, 'ch1' | 'ch3' | 'ch6' | 'fromRecord' | 'spread'>,
   c: Context,
 ): string[] {
   const out: string[] = []
@@ -270,6 +276,12 @@ export function reasonsFor(
     else if (c.ageYears == null || c.ageYears < RULES.minAgeYears)
       out.push('Série de moins de 3 ans : signal non prouvé')
     return out
+  }
+  if (regime === 'late') {
+    if (m.ch6 != null && m.ch6 >= RULES.maxRise6)
+      out.push(`Déjà ${pct(m.ch6)} en 6 mois : le gros de la hausse est passé`)
+    if (m.ch1 != null && m.ch1 < 0) out.push(`Redescend : ${pct(m.ch1)} sur 1 mois`)
+    return out.length ? out : ['Pas de signal net']
   }
   if (regime === 'quiet') return ['Prix presque figé : trop peu d’activité pour juger']
   if (regime === 'fall') return [`Baisse en cours : ${pct(m.ch3!)} en 3 mois`]

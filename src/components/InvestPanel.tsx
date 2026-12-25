@@ -148,6 +148,7 @@ export function InvestPanel({
         {opp ? (
           <p className="invest-confidence">
             Prix : {GRADE_TEXT[opp.grade]}
+            {opp.eu?.source === 'cardmarket' ? ` lissée, ${euro(opp.eu.value)}` : ''}
             {opp.eu?.sales ? ` (${opp.eu.sales} en ${opp.eu.days} jours)` : ''}
           </p>
         ) : null}

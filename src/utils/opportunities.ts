@@ -28,6 +28,7 @@ export type OppRow = [
   japanese: 0 | 1,
   /** Ventes conclues : [médiane €, nombre, jours]. */
   sales: [number, number, number] | null,
+  ch6: number | null,
 ]
 
 export interface OppFile {
@@ -83,7 +84,7 @@ export function evaluate(row: OppRow, cardmarket: number | null): Opportunity {
   const eu = final.conflict ? null : quote
   const reasons = reasonsFor(
     regime,
-    { ch1, ch3, fromRecord, spread },
+    { ch1, ch3, ch6: row[13], fromRecord, spread },
     {
       speciesRise: row[8],
       speciesCards: row[9],

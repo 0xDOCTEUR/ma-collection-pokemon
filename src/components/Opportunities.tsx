@@ -92,8 +92,8 @@ function Method({ updated }: { updated: string }) {
       <summary>Comment c’est calculé</summary>
       <ul>
         <li>
-          <b>Acheter :</b> hausse régulière de 5 à 25 % en 3 mois, carte active, et les autres
-          cartes du même Pokémon montent aussi.
+          <b>Acheter :</b> hausse régulière de 5 à 25 % en 3 mois, toujours en cours, moins de 50 %
+          en 6 mois, carte active, et les autres cartes du même Pokémon montent aussi.
         </li>
         <li>
           <b>Éviter / Vente possible :</b> prix qui flambe ou très agité.

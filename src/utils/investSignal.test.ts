@@ -52,6 +52,10 @@ describe('formatAdvice', () => {
   it('carte à 19 € : brute plutôt que PSA 9', () => {
     expect(formatAdvice({ rawEur: 19, psa10Eur: 124, psa9Eur: 33 }).verdict).toBe('raw')
   })
+  it('petite carte dont même le 9 vaut cher : la faire grader peut valoir le coup', () => {
+    const r = formatAdvice({ rawEur: 35, psa10Eur: 1000, psa9Eur: 200, gemRate: 0.3 })
+    expect(r.verdict).toBe('grade')
+  })
   it('petite carte : brute', () => {
     expect(formatAdvice({ rawEur: 8, psa10Eur: 30 }).verdict).toBe('raw')
   })

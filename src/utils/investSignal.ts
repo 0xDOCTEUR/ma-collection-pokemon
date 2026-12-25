@@ -254,29 +254,6 @@ export function formatAdvice(input: {
       ],
     }
   }
-  // Carte bon marché : une version gradée prend rarement de la valeur, sauf PSA 10 presque au prix brut.
-  if (raw < 50 && premium > 2) {
-    return {
-      verdict: 'raw',
-      label: 'Brute',
-      reasons: [
-        `Sous 50 €, une carte gradée prend rarement de la valeur`,
-        `Le PSA 10 coûte ${times(premium)} la brute (${euro(p10)}) : la note se paie sans plus-value`,
-        'Faire grader sert surtout à revendre une carte chère',
-      ],
-    }
-  }
-  if (premium <= 2.5 && !crowded) {
-    return {
-      verdict: 'psa10',
-      label: 'Gradée PSA 10',
-      reasons: [
-        `Le PSA 10 ne coûte que ${times(premium)} la brute (${euro(p10)})`,
-        'Note garantie et carte protégée : plus facile à revendre',
-        gemText,
-      ].filter(Boolean) as string[],
-    }
-  }
   // Faire grader soi-même : gain moyen net face à la vente brute, et perte si la note est 9.
   // Sans prix PSA 9, impossible de connaître le mauvais scénario : on ne le conseille pas.
   const realGem = gem != null ? gem * GEM_HAIRCUT : null
@@ -299,6 +276,29 @@ export function formatAdvice(input: {
           : 'Même en 9, les frais sont couverts',
         'À choisir parfaitement centrée, sans blanchiment ni rayure',
       ],
+    }
+  }
+  // Carte bon marché : une version gradée prend rarement de la valeur, sauf PSA 10 presque au prix brut.
+  if (raw < 50 && premium > 2) {
+    return {
+      verdict: 'raw',
+      label: 'Brute',
+      reasons: [
+        `Sous 50 €, une carte gradée prend rarement de la valeur`,
+        `Le PSA 10 coûte ${times(premium)} la brute (${euro(p10)}) : trop cher à acheter déjà gradée`,
+        p9 ? 'La faire grader : gain trop faible ou trop risqué après frais' : null,
+      ].filter(Boolean) as string[],
+    }
+  }
+  if (premium <= 2.5 && !crowded) {
+    return {
+      verdict: 'psa10',
+      label: 'Gradée PSA 10',
+      reasons: [
+        `Le PSA 10 ne coûte que ${times(premium)} la brute (${euro(p10)})`,
+        'Note garantie et carte protégée : plus facile à revendre',
+        gemText,
+      ].filter(Boolean) as string[],
     }
   }
   if (p9 && p9 > 0 && p10 / p9 >= 2.5 && p9 / raw <= 1.8) {

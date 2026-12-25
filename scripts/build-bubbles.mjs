@@ -196,6 +196,7 @@ async function writeOpportunities({
       ageYears == null ? null : Math.round(ageYears * 10) / 10,
       ctx.japanese ? 1 : 0,
       sales.get(`${r.c.setId}|${r.c.key}`) ?? null,
+      r3(r.m.ch6),
     ]
   })
   if (cards.length < 500)

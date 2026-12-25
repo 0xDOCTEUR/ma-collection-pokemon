@@ -42,6 +42,13 @@ describe('verdict', () => {
     expect(verdict(weekly((k) => (k > 30 ? 200 : 100))).verdict).toBe('wait')
   })
 
+  it('déjà +50 % en 6 mois, ou en baisse sur un mois : trop tard pour acheter', () => {
+    const jumped = weekly((k) => (k > 18 ? 60 : 100 + Math.max(0, 14 - k) * 0.8))
+    expect(verdict(jumped)).toEqual({ verdict: 'wait', regime: 'late' })
+    const fading = weekly((k) => (k > 10 ? 100 : k > 4 ? 115 : 110))
+    expect(verdict(fading)).toEqual({ verdict: 'wait', regime: 'late' })
+  })
+
   it('flambée : éviter', () => {
     expect(verdict(weekly((k) => (k > 8 ? 50 : 100))).verdict).toBe('avoid')
   })
