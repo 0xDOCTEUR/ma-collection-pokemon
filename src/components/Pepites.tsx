@@ -7,6 +7,7 @@ import { GemRate } from './GemRate'
 import { frenchCardName } from '../utils/generations'
 import { DemandPicks } from './DemandPicks'
 import { MarketRankings } from './MarketRankings'
+import { Opportunities } from './Opportunities'
 import {
   catalogSetName,
   huntFallbackImageUrl,
@@ -31,10 +32,14 @@ interface Props {
   frPrices?: FrPriceLookup | null
   onOpenCard: (card: PsaHuntCard) => void
   onOpenFrenchCard?: (tcgdexCardId: string, localId: string) => void
+  /** Cartes possédées (identifiants), pour les opportunités de vente. */
+  ownedCardIds?: Set<string>
 }
 
-type PepiteMode = 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
+type PepiteMode =
+  'opportunities' | 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
 const MODES: Array<{ id: PepiteMode; label: string }> = [
+  { id: 'opportunities', label: 'Opportunités (acheter / vendre)' },
   { id: 'bubbles', label: 'Bulles (variations de prix)' },
   { id: 'rise', label: 'Hausses qui tiennent' },
   { id: 'demand', label: 'Cartes à faire grader' },
@@ -75,7 +80,13 @@ function formatDay(iso: string): string {
  * Pépites : cartes dont la hausse TIENT (plusieurs semaines, assez de ventes),
  * repérées dans l'historique des prix. Un mouvement repéré, pas une prédiction.
  */
-export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }: Props) {
+export function Pepites({
+  hunt,
+  frPrices = null,
+  onOpenCard,
+  onOpenFrenchCard,
+  ownedCardIds,
+}: Props) {
   const [file, setFile] = useState<BubbleFile | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [band, setBand] = useState<Band>('all')
@@ -177,7 +188,14 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
   return (
     <section className="pepites-page">
       <header className="pepites-head"></header>
-      {mode === 'bubbles' ? (
+      {mode === 'opportunities' ? (
+        <Opportunities
+          hunt={hunt}
+          onOpenCard={onOpenCard}
+          viewControl={viewControl}
+          ownedCardIds={ownedCardIds}
+        />
+      ) : mode === 'bubbles' ? (
         <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} viewControl={viewControl} />
       ) : mode === 'demand' ? (
         <DemandPicks
@@ -267,8 +285,7 @@ export function Pepites({ hunt, frPrices = null, onOpenCard, onOpenFrenchCard }:
                       />
                     ) : null}
                     <span className="pepite-rise">
-                      +{Math.round(rise)} %
-                      <span className="price-period">2 à 4 mois</span>
+                      +{Math.round(rise)} %<span className="price-period">2 à 4 mois</span>
                     </span>
                   </div>
                   <div className="pepite-body">

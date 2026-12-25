@@ -15641,3 +15641,31 @@ a.price-chip:hover {
 .invest-block.is-format-grade header b {
   color: #f0c24b;
 }
+
+/* Opportunités du marché : badge acheter / vendre et raisons courtes. */
+.opp-badge {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: rgba(12, 16, 24, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.opp-badge.is-buy {
+  color: #3ddc84;
+}
+.opp-badge.is-sell {
+  color: #ff6b6b;
+}
+.opp-reasons {
+  margin: 0.35rem 0 0;
+  padding-left: 1rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+  text-align: left;
+  display: grid;
+  gap: 0.1rem;
+}

@@ -509,6 +509,17 @@ export default function App() {
       cancelled = true
     }
   }, [])
+  // Toutes les cartes possédées (identifiants), toutes séries confondues.
+  const ownedCardIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const map of Object.values(collections)) {
+      for (const [key, status] of Object.entries(map)) {
+        if (cardCount(status) > 0) ids.add(key.replace(/:reverse$/, ''))
+      }
+    }
+    return ids
+  }, [collections])
+
   // Master set : chaque version possédée compte (normale et reverse séparément).
   const ownedMasterBySet = useMemo(() => {
     const counts: Record<string, number> = {}
@@ -1638,6 +1649,7 @@ export default function App() {
                     setCatalogCard(card)
                   }}
                   onOpenFrenchCard={openFrenchCard}
+                  ownedCardIds={ownedCardIds}
                 />
               ) : tab === 'pregrade' ? (
                 <PreGradePartner />

@@ -20,6 +20,10 @@ const LOCAL = process.env.RAREBOX_DIR
 const USD_TO_EUR = 0.92
 const MIN_EUR = 1
 const PERIODS = [1, 7, 30]
+/** Opportunités : seuils pour ne garder que des signaux solides. */
+const OPP_MIN_EUR = 10
+const OPP_MIN_DAYS = 180
+const OPP_MAX = 200
 
 /** Même correspondance que src/utils/rareboxHistory.ts. */
 const SET_KEY_ALIAS = { 'sv03.5': 'sv3pt5', me06: 'me6' }
@@ -166,6 +170,25 @@ function pct(now, then) {
 
 async function main() {
   const hunt = JSON.parse(await readFile(HUNT_FILE, 'utf8'))
+  // Mêmes indicateurs que l'onglet « Investir » de la fiche (même fichier source).
+  const invest = await import('../src/utils/investSignal.ts')
+  const releaseDates = JSON.parse(
+    await readFile(path.join(ROOT, 'src/data/setReleaseDates.json'), 'utf8'),
+  )
+  // Nombre de cartes par rareté dans chaque série (taux de tirage d'une carte précise).
+  const rarityCount = new Map()
+  for (const row of hunt.cards) {
+    if (
+      String(row[4] || '')
+        .toLowerCase()
+        .includes('reverse')
+    )
+      continue
+    const key = `${hunt.sets[row[0]]?.id}|${row[10] ?? ''}`
+    rarityCount.set(key, (rarityCount.get(key) ?? 0) + 1)
+  }
+  const opportunities = []
+  const nowMs = Date.now()
   const groups = await readJson('maps/groups.json')
 
   // Une ligne par carte (version principale, hors reverse), regroupées par
@@ -196,7 +219,17 @@ async function main() {
     if (!loc) continue
     const source = `${loc.game}/${loc.key}`
     const entry = bySource.get(source) ?? { loc, rows: [] }
-    entry.rows.push({ cardId, name, number, printing, rawUsd: row[8] })
+    entry.rows.push({
+      cardId,
+      name,
+      number,
+      printing,
+      rawUsd: row[8],
+      setId: set.id,
+      total: row[5],
+      psa10: row[6],
+      rarity: typeof row[10] === 'string' ? row[10] : '',
+    })
     bySource.set(source, entry)
   }
 
@@ -221,7 +254,7 @@ async function main() {
         namesByKey.set(key, set)
       }
       const usedKeys = new Set()
-      for (const { cardId, number, printing, rawUsd } of rows) {
+      for (const { cardId, name, number, printing, rawUsd, setId, psa10, rarity } of rows) {
         const cardKey = rareboxCardKey(number)
         if ((namesByKey.get(cardKey)?.size ?? 0) > 1) continue
         if (usedKeys.has(cardKey)) continue
@@ -243,6 +276,42 @@ async function main() {
         const activity = sorted.filter(([d]) => d > day - 30).length
         const pepite = pepiteSignal(sorted, day, usd, activity)
         out.push({ cardId, day, eur: Math.round(eur * 100) / 100, changes, activity, pepite })
+        // Opportunité d'achat ou de vente : historique long, carte assez chère, fiabilité bonne.
+        if (eur >= OPP_MIN_EUR && day - sorted[0][0] >= OPP_MIN_DAYS) {
+          const points = sorted.map(([d, v]) => ({
+            date: new Date(d * 86400000).toISOString().slice(0, 10),
+            value: v * USD_TO_EUR,
+            recorded: true,
+          }))
+          const releaseDate = releaseDates[setId] ?? null
+          const timing = invest.timingSignal(points, {
+            now: nowMs,
+            releaseDate: releaseDate && releaseDate.length >= 10 ? releaseDate : null,
+          })
+          if (
+            timing.confidence === 'high' &&
+            (timing.verdict === 'buy' || timing.verdict === 'sell')
+          ) {
+            const potential = invest.potentialSignal({
+              name,
+              rarity,
+              setId,
+              releaseDate,
+              sameRarityCount: rarityCount.get(`${setId}|${rarity}`),
+              psa10Pop: psa10 ?? null,
+              now: nowMs,
+            })
+            const pot = potential.verdict === 'strong' ? 2 : potential.verdict === 'medium' ? 1 : 0
+            opportunities.push({
+              cardId,
+              eur: Math.round(eur * 100) / 100,
+              verdict: timing.verdict === 'buy' ? 'b' : 's',
+              strength: timing.strength,
+              pot,
+              reasons: timing.reasons.slice(0, 2),
+            })
+          }
+        }
       }
     }
   })
@@ -280,6 +349,30 @@ async function main() {
     ]),
   }
   await writeFile(OUT_FILE, JSON.stringify(payload))
+
+  // Classement : force du signal, puis potentiel, puis prix (une carte chère bouge moins par hasard).
+  const rank = (a, b) => b.strength - a.strength || b.pot - a.pot || b.eur - a.eur
+  // Achat : un signal fort sur une carte sans potentiel (rareté courante, réimprimée) ne suffit pas.
+  const rankBuy = (a, b) => b.strength + b.pot - (a.strength + a.pot) || b.eur - a.eur
+  const buys = opportunities
+    .filter((o) => o.verdict === 'b' && o.pot >= 1)
+    .sort(rankBuy)
+    .slice(0, OPP_MAX)
+  const sells = opportunities
+    .filter((o) => o.verdict === 's')
+    .sort(rank)
+    .slice(0, OPP_MAX)
+  await writeFile(
+    path.join(ROOT, 'public/data/opportunities.json'),
+    JSON.stringify({
+      updated,
+      source: 'TCGplayer (historique Rarebox / tcgcsv.com)',
+      // [cardId, prix €, force du signal, potentiel 0-2, raisons]
+      buy: buys.map((o) => [o.cardId, o.eur, o.strength, o.pot, o.reasons]),
+      sell: sells.map((o) => [o.cardId, o.eur, o.strength, o.pot, o.reasons]),
+    }),
+  )
+  console.log(`opportunities.json : ${buys.length} à acheter, ${sells.length} à vendre`)
   console.log(
     `bubbles.json : ${fresh.length} cartes, ${pepites.length} pépites, ${setsRead} séries, prix du ${updated}`,
   )

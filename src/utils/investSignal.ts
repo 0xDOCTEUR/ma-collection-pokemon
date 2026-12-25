@@ -16,6 +16,8 @@ export interface TimingSignal {
   confidence: Confidence
   /** Pourquoi la fiabilité est ce qu'elle est. */
   confidenceNote: string
+  /** Force du signal (points pour acheter ou pour vendre), pour classer les opportunités. */
+  strength: number
 }
 
 export interface PotentialSignal {
@@ -83,6 +85,7 @@ export function timingSignal(
       reasons: ['Il faut au moins 3 mois de prix pour juger'],
       confidence: 'low',
       confidenceNote: `${points.length} relevé${points.length > 1 ? 's' : ''} seulement`,
+      strength: 0,
     }
   }
 
@@ -205,6 +208,7 @@ export function timingSignal(
     reasons,
     confidence,
     confidenceNote: notes.join(' · '),
+    strength: verdict === 'buy' ? buy : verdict === 'sell' ? sell : 0,
   }
 }
 
