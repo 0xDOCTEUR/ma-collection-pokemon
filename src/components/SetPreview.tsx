@@ -145,24 +145,47 @@ export function SetPreviewPopover({
   cards: PreviewCard[] | null
 }) {
   const width = Math.min(520, window.innerWidth - 24)
-  const left = Math.max(
-    12,
-    Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 12),
-  )
   const ref = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(400)
   useLayoutEffect(() => {
-    if (ref.current) setHeight(ref.current.offsetHeight)
+    // Hauteur naturelle (même si l'aperçu est réduit avec défilement).
+    if (ref.current) setHeight(ref.current.scrollHeight)
   }, [cards])
-  // Sous la tuile s'il y a la place, sinon au-dessus, sinon le plus haut possible à l'écran.
+  // Jamais par-dessus la tuile survolée : dessous, sinon dessus, sinon à côté,
+  // sinon du côté le plus grand en hauteur réduite (on fait défiler l'aperçu).
+  const vw = window.innerWidth
   const vh = window.innerHeight
-  const top =
-    rect.bottom + 8 + height <= vh - 8
-      ? rect.bottom + 8
-      : rect.top - 8 - height >= 8
-        ? rect.top - 8 - height
-        : Math.max(8, vh - height - 8)
-  const style = { left, width, top }
+  const gap = 8
+  const centeredLeft = Math.max(
+    12,
+    Math.min(rect.left + rect.width / 2 - width / 2, vw - width - 12),
+  )
+  const spaceBelow = vh - rect.bottom - gap * 2
+  const spaceAbove = rect.top - gap * 2
+  let left = centeredLeft
+  let top: number
+  let maxHeight: number | undefined
+  if (height <= spaceBelow) top = rect.bottom + gap
+  else if (height <= spaceAbove) top = rect.top - gap - height
+  else if (rect.right + gap + width <= vw - 12 || rect.left - gap - width >= 12) {
+    left = rect.right + gap + width <= vw - 12 ? rect.right + gap : rect.left - gap - width
+    const h = Math.min(height, vh - gap * 2)
+    top = Math.max(gap, Math.min(rect.top + rect.height / 2 - h / 2, vh - h - gap))
+    maxHeight = vh - gap * 2
+  } else if (spaceBelow >= spaceAbove) {
+    top = rect.bottom + gap
+    maxHeight = Math.max(120, spaceBelow)
+  } else {
+    maxHeight = Math.max(120, spaceAbove)
+    top = rect.top - gap - maxHeight
+  }
+  const style = {
+    left,
+    width,
+    top,
+    maxHeight,
+    overflowY: maxHeight ? ('auto' as const) : undefined,
+  }
   return createPortal(
     <div ref={ref} className="set-preview" style={style} role="tooltip">
       <strong className="set-preview-title">Cartes phares · {title}</strong>
