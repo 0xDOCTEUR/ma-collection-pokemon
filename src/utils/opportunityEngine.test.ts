@@ -8,6 +8,9 @@ import {
   speciesContext,
   verdictOf,
   type Context,
+  isSellSignal,
+  lastPeak,
+  regimeOf,
 } from './opportunityEngine'
 
 const TODAY = 20000
@@ -51,6 +54,21 @@ describe('verdict', () => {
 
   it('flambée : éviter', () => {
     expect(verdict(weekly((k) => (k > 8 ? 50 : 100))).verdict).toBe('avoid')
+  })
+
+  it('vente possible : seulement si la flambée dépasse l’ancien sommet', () => {
+    // Creux à 50, sommet, repli à 60, puis flambée récente à 110.
+    const run = (summit: number) =>
+      weekly((k) => (k > 70 ? 50 : k > 45 ? summit : k > 8 ? 60 : 110), 100)
+    const sell = (points: Array<[number, number]>) => {
+      const m = computeMetrics(points, TODAY)!
+      return isSellSignal(m, regimeOf(m))
+    }
+    expect(sell(run(90))).toBe(true)
+    expect(sell(run(200))).toBe(false)
+    expect(lastPeak(run(90), TODAY)!.peak).toBeCloseTo(90, -1)
+    // Aucun sommet confirmé avant la flambée : pas de signal de vente.
+    expect(sell(weekly((k) => (k > 8 ? 50 : 100)))).toBe(false)
   })
 
   it('prix figé : trop peu d’activité', () => {

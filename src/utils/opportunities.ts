@@ -3,6 +3,7 @@ import { cardmarketEurFor, loadFrPrices, type FrPriceLookup } from './frPrices'
 import {
   breakEvenPrice,
   finalVerdict,
+  isSellSignal,
   pickEuQuote,
   reasonsFor,
   riseNeeded,
@@ -29,6 +30,7 @@ export type OppRow = [
   /** Ventes conclues : [médiane €, nombre, jours]. */
   sales: [number, number, number] | null,
   ch6: number | null,
+  pastPeak: 0 | 1,
 ]
 
 export interface OppFile {
@@ -50,8 +52,8 @@ export interface Opportunity {
   goodPrice: number | null
   /** Hausse nécessaire en achetant à la cote. */
   riseNeeded: number | null
-  /** La carte a flambé : c'est le moment où un possesseur peut vouloir vendre. */
-  hot: boolean
+  /** Flambée au-dessus de l'ancien sommet : le seul signal de vente qui tient dans le test. */
+  sell: boolean
   speciesRise: number | null
 }
 
@@ -74,6 +76,7 @@ export function loadOpportunities(): Promise<OppFile | null> {
 /** La liste et la fiche passent toutes les deux par ici : elles ne peuvent pas se contredire. */
 export function evaluate(row: OppRow, cardmarket: number | null): Opportunity {
   const [cardId, usEur, base, regime, ch1, ch3, fromRecord, spread] = row
+  const metrics = { ch1, ch3, ch6: row[13], fromRecord, spread, pastPeak: row[14] === 1 }
   const sales = row[12]
   const quote = pickEuQuote(
     cardmarket,
@@ -82,16 +85,12 @@ export function evaluate(row: OppRow, cardmarket: number | null): Opportunity {
   const final = finalVerdict(base, usEur, quote)
   // Prix européen contredit par le prix américain : on ne l'affiche pas comme s'il était sûr.
   const eu = final.conflict ? null : quote
-  const reasons = reasonsFor(
-    regime,
-    { ch1, ch3, ch6: row[13], fromRecord, spread },
-    {
-      speciesRise: row[8],
-      speciesCards: row[9],
-      ageYears: row[10],
-      japanese: row[11] === 1,
-    },
-  )
+  const reasons = reasonsFor(regime, metrics, {
+    speciesRise: row[8],
+    speciesCards: row[9],
+    ageYears: row[10],
+    japanese: row[11] === 1,
+  })
   const reliable = eu != null && (final.verdict === 'buy' || final.verdict === 'watch')
   return {
     cardId,
@@ -104,7 +103,7 @@ export function evaluate(row: OppRow, cardmarket: number | null): Opportunity {
     eu,
     goodPrice: reliable ? breakEvenPrice(eu.value) : null,
     riseNeeded: reliable ? riseNeeded(eu.value) : null,
-    hot: regime === 'heat' && ch3 != null && ch3 >= 0.2,
+    sell: isSellSignal(metrics, regime),
     speciesRise: row[8],
   }
 }
@@ -145,7 +144,7 @@ export const VERDICT_LABEL: Record<OppVerdict, string> = {
 
 /** Pour une carte qu'on possède déjà. */
 export function ownedLabel(o: Opportunity): string {
-  if (o.hot) return 'Vente possible'
+  if (o.sell) return 'Vente possible'
   if (o.verdict === 'avoid') return 'Prix instable'
   if (o.verdict === 'none') return 'Pas d’avis'
   return 'Garder'

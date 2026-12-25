@@ -44,7 +44,6 @@ function money(value: number): string {
     maximumFractionDigits: value < 100 ? 2 : 0,
   })
 }
-const pct = (v: number) => `${(Math.round(Math.abs(v) * 1000) / 10).toLocaleString('fr-FR')} %`
 const pct0 = (v: number) => `${Math.round(v * 100)} %`
 
 interface Props {
@@ -59,21 +58,26 @@ type Item = Opportunity & { card: PsaHuntCard; price: number }
 
 function badge(side: Side, o: Opportunity): { text: string; tone: string } {
   if (side === 'mine') {
-    return { text: ownedLabel(o), tone: o.hot ? 'is-sell' : 'is-neutral' }
+    return { text: ownedLabel(o), tone: o.sell ? 'is-sell' : 'is-neutral' }
   }
   return { text: VERDICT_LABEL[o.verdict], tone: side === 'buy' ? 'is-buy' : 'is-sell' }
 }
 
 /** Résultat du test historique, bon ou mauvais, juste au-dessus des cartes concernées. */
 function Proof({ side }: { side: Side }) {
-  const { buy, avoid, all, months } = BACKTEST
+  const { buy, sell, avoid, all, months } = BACKTEST
   return (
     <p className="opp-proof">
       {side === 'buy' ? (
         <>
-          Testé sur {months} mois : <b>{pct(buy.m6.vsMarket)} de mieux</b> à 6 mois que des cartes
-          comparables, et {pct0(buy.m6.paysFees)} ont couvert leurs frais (contre{' '}
-          {pct0(all.m6.paysFees)} en temps normal).
+          Testé sur {months} mois : <b>{pct0(buy.m3.loses10)} seulement</b> ont perdu plus de 10 %
+          en 3 mois (contre {pct0(all.m3.loses10)} en temps normal), et {pct0(buy.m6.paysFees)} ont
+          couvert leurs frais à 6 mois (contre {pct0(all.m6.paysFees)}).
+        </>
+      ) : side === 'mine' ? (
+        <>
+          Testé sur {months} mois : <b>{pct0(sell.m3.loses10)} des cartes</b> en « Vente possible »
+          ont perdu plus de 10 % dans les 3 mois, contre {pct0(all.m3.loses10)} en temps normal.
         </>
       ) : (
         <>
@@ -96,7 +100,10 @@ function Method({ updated }: { updated: string }) {
           en 6 mois, carte active, et les autres cartes du même Pokémon montent aussi.
         </li>
         <li>
-          <b>Éviter / Vente possible :</b> prix qui flambe ou très agité.
+          <b>Éviter :</b> prix qui flambe ou très agité.
+        </li>
+        <li>
+          <b>Vente possible :</b> + 50 % en 3 mois et prix au-dessus de son ancien sommet.
         </li>
         <li>
           <b>Bon prix :</b> tu rentres dans tes frais même si la cote ne bouge plus (
@@ -167,12 +174,12 @@ export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: P
         : o.verdict === side && matchesLangPref(lang, o.card.set, (id) => Boolean(FRENCH_SETS[id])),
     )
     if (side === 'mine') {
-      list.sort((a, b) => Number(b.hot) - Number(a.hot) || b.price - a.price)
+      list.sort((a, b) => Number(b.sell) - Number(a.sell) || b.price - a.price)
     } else if (side === 'buy') {
       // Même preuve pour toutes : les plus chères d'abord, ce sont celles où les frais pèsent le moins.
       list.sort((a, b) => b.price - a.price)
     } else {
-      list.sort((a, b) => Number(b.hot) - Number(a.hot) || b.price - a.price)
+      list.sort((a, b) => Number(b.sell) - Number(a.sell) || b.price - a.price)
     }
     return list
   }, [all, side, lang, ownedCardIds])

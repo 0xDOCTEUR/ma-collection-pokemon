@@ -107,6 +107,7 @@ for (const t of dates) {
       id: r.c.id,
       fees: engine.riseNeeded(entry),
       ...v,
+      sell: engine.isSellSignal(r.m, v.regime),
       quiet: r.m.activity < engine.RULES.minActivity,
       g: `${r.c.ja}|${ageBand(ageYears)}|${band(r.m.last)}`,
     }
@@ -165,19 +166,21 @@ const result = {
   wait: stats((o) => o.verdict === 'wait' && !o.quiet),
   flat: stats((o) => o.regime === 'flat'),
   avoid: stats((o) => o.verdict === 'avoid'),
+  sell: stats((o) => o.sell),
+  heatOnly: stats((o) => o.verdict === 'avoid' && !o.sell),
 }
 await writeFile(
   path.join(ROOT, 'src/data/opportunityBacktest.json'),
   `${JSON.stringify(result, null, 2)}\n`,
 )
-for (const k of ['all', 'buy', 'watch', 'wait', 'flat', 'avoid']) {
+for (const k of ['all', 'buy', 'watch', 'wait', 'flat', 'avoid', 'sell', 'heatOnly']) {
   console.log(k.padEnd(6), result[k].signals, 'signaux', result[k].cards, 'cartes')
   for (const h of Object.keys(HORIZONS))
     if (result[k][h]) console.log('   ', h, JSON.stringify(result[k][h]))
 }
 const y = (o) => iso(o.t).slice(0, 4)
 for (const yr of ['2025', '2026'])
-  for (const k of ['buy', 'avoid']) {
-    const s = stats((o) => o.verdict === k && y(o) === yr)
+  for (const k of ['buy', 'avoid', 'sell']) {
+    const s = stats((o) => (k === 'sell' ? o.sell : o.verdict === k) && y(o) === yr)
     console.log(yr, k, 'm3', JSON.stringify(s.m3), 'm6', JSON.stringify(s.m6))
   }

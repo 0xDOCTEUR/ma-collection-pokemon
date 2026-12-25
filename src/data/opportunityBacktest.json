@@ -1,5 +1,5 @@
 {
-  "model": "2026-12-25b",
+  "model": "2026-12-25c",
   "from": "2025-03-01",
   "to": "2026-09-01",
   "months": 19,
@@ -186,6 +186,68 @@
       "paysFees": 0.583,
       "loses10": 0.161,
       "monthsWon": 1,
+      "months": 10
+    }
+  },
+  "sell": {
+    "signals": 413,
+    "cards": 201,
+    "m3": {
+      "n": 390,
+      "median": -0.106,
+      "vsMarket": -0.078,
+      "paysFees": 0.059,
+      "loses10": 0.518,
+      "monthsWon": 1,
+      "months": 18
+    },
+    "m6": {
+      "n": 319,
+      "median": -0.155,
+      "vsMarket": -0.087,
+      "paysFees": 0.179,
+      "loses10": 0.564,
+      "monthsWon": 3,
+      "months": 16
+    },
+    "m12": {
+      "n": 131,
+      "median": 0.121,
+      "vsMarket": -0.098,
+      "paysFees": 0.443,
+      "loses10": 0.252,
+      "monthsWon": 3,
+      "months": 10
+    }
+  },
+  "heatOnly": {
+    "signals": 2019,
+    "cards": 1029,
+    "m3": {
+      "n": 1736,
+      "median": 0.056,
+      "vsMarket": -0.005,
+      "paysFees": 0.312,
+      "loses10": 0.229,
+      "monthsWon": 10,
+      "months": 19
+    },
+    "m6": {
+      "n": 1433,
+      "median": 0.161,
+      "vsMarket": -0.023,
+      "paysFees": 0.472,
+      "loses10": 0.213,
+      "monthsWon": 3,
+      "months": 16
+    },
+    "m12": {
+      "n": 891,
+      "median": 0.312,
+      "vsMarket": -0.053,
+      "paysFees": 0.604,
+      "loses10": 0.148,
+      "monthsWon": 2,
       "months": 10
     }
   }

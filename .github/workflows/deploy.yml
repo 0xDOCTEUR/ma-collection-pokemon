@@ -107,7 +107,7 @@ jobs:
           fi
           if [ -f public/data/fr-prices.json ]; then node scripts/update-fr-history.mjs data-branch || true; fi
           node scripts/update-pop-history.mjs data-branch || true
-          node scripts/update-signal-log.mjs data-branch || true
+          node --experimental-strip-types scripts/update-signal-log.mjs data-branch || true
           cd data-branch
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

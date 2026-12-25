@@ -5,7 +5,7 @@
  * Les règles ont été retenues parce qu'elles tiennent sur l'historique, pas à l'intuition :
  * avant de changer un seuil, relancer le test et comparer.
  */
-export const MODEL_VERSION = '2026-12-25b'
+export const MODEL_VERSION = '2026-12-25c'
 
 export const RULES = {
   /** En dessous, les frais (envoi, commission) mangent tout. */
@@ -25,6 +25,9 @@ export const RULES = {
   /** Surchauffe. */
   heatRise: 0.5,
   heatSpread: 0.2,
+  /** Un sommet ou un creux ne compte que si le prix s'est retourné de 25 %, 4 semaines de suite. */
+  swing: 0.25,
+  swingHoldDays: 28,
   /** Le Pokémon monte aussi sur ses autres cartes. */
   speciesRise: 0.05,
   speciesMinCards: 4,
@@ -49,6 +52,8 @@ export interface Metrics {
   fromRecord: number
   spread: number
   activity: number
+  /** Le prix dépasse son dernier sommet confirmé. */
+  pastPeak: boolean
 }
 
 export interface Context {
@@ -123,7 +128,84 @@ export function computeMetrics(points: Array<[number, number]>, today: number): 
     fromRecord: price / record - 1,
     spread: quarter.reduce((sum, v) => sum + Math.abs(v / price - 1), 0) / quarter.length,
     activity: new Set(span(0, 8).map((v) => Math.round(v * 100))).size,
+    pastPeak: isPastPeak(points, today),
   }
+}
+
+type Point = [day: number, price: number]
+
+/**
+ * Dernier sommet confirmé, précédé d'un vrai creux. Prix lissés sur 4 semaines, écarts en
+ * logarithme : +33 % et −25 % sont le même mouvement.
+ */
+export function lastPeak(points: Point[], today: number): { peak: number; now: number } | null {
+  if (!points.length) return null
+  const weeks: Point[] = []
+  for (let d = points[0][0] + 21; d <= today; d += 7) {
+    const v = [0, 7, 14, 21].map((k) => priceAt(points, d - k)).filter((x) => x != null)
+    if (v.length >= 3) weeks.push([d, median(v)!])
+  }
+  if (weeks.length < 20 || today - weeks.at(-1)![0] > 10) return null
+  const turn = -Math.log(1 - RULES.swing)
+  const gap = (a: number, b: number) => Math.log(a / b)
+  let up: boolean | null = null
+  let low = weeks[0]
+  let high = weeks[0]
+  /** Point le plus haut (ou le plus bas) du mouvement en cours. */
+  let extreme = weeks[0]
+  let turnedAt: number | null = null
+  let sawLow = false
+  let peak: number | null = null
+  for (const w of weeks) {
+    if (up == null) {
+      if (w[1] < low[1]) low = w
+      if (w[1] > high[1]) high = w
+      if (gap(w[1], low[1]) >= turn && w[0] - low[0] >= 30) {
+        up = true
+        sawLow = true
+        extreme = w
+      } else if (gap(high[1], w[1]) >= turn && w[0] - high[0] >= 30) {
+        up = false
+        extreme = w
+      }
+      continue
+    }
+    const further = up ? w[1] >= extreme[1] : w[1] <= extreme[1]
+    const reversal = up ? gap(extreme[1], w[1]) : gap(w[1], extreme[1])
+    if (further) extreme = w
+    if (further || reversal < turn) {
+      turnedAt = null
+      continue
+    }
+    turnedAt ??= w[0]
+    if (w[0] - turnedAt < RULES.swingHoldDays) continue
+    // Retournement confirmé : l'extrême devient un sommet ou un creux.
+    const from = extreme[0]
+    if (up) {
+      if (sawLow) peak = extreme[1]
+    } else sawLow = true
+    up = !up
+    extreme = w
+    for (const y of weeks) {
+      if (y[0] <= from || y[0] > w[0]) continue
+      if (up ? y[1] > extreme[1] : y[1] < extreme[1]) extreme = y
+    }
+    turnedAt = null
+  }
+  return peak == null ? null : { peak, now: weeks.at(-1)![1] }
+}
+
+function isPastPeak(points: Point[], today: number): boolean {
+  const p = lastPeak(points, today)
+  return p != null && p.now > p.peak
+}
+
+/**
+ * Moment de vendre : la carte a flambé ET dépasse son ancien sommet. La flambée seule ne
+ * suffit pas : dans le test, ces cartes suivent à peu près le marché.
+ */
+export function isSellSignal(m: Pick<Metrics, 'ch3' | 'pastPeak'>, regime: Regime): boolean {
+  return regime === 'heat' && m.ch3 != null && m.ch3 >= RULES.heatRise && m.pastPeak
 }
 
 export function regimeOf(m: Metrics): Regime {
@@ -257,13 +339,14 @@ const pct = (v: number) =>
 
 export function reasonsFor(
   regime: Regime,
-  m: Pick<Metrics, 'ch1' | 'ch3' | 'ch6' | 'fromRecord' | 'spread'>,
+  m: Pick<Metrics, 'ch1' | 'ch3' | 'ch6' | 'fromRecord' | 'spread' | 'pastPeak'>,
   c: Context,
 ): string[] {
   const out: string[] = []
   if (regime === 'heat') {
     if (m.ch3 != null && m.ch3 >= RULES.heatRise) out.push(`Surchauffe : ${pct(m.ch3)} en 3 mois`)
     else out.push('Prix très agité ces 3 derniers mois')
+    if (isSellSignal(m, regime)) out.push('Au-dessus de son ancien sommet')
     if (m.ch1 != null && m.ch1 < 0) out.push(`Commence à redescendre : ${pct(m.ch1)} sur 1 mois`)
     return out
   }
