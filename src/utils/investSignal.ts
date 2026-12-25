@@ -109,6 +109,11 @@ export function timingSignal(
   const yMin = Math.min(...yearV)
   const yMax = Math.max(...yearV)
   const pos = yMax > yMin ? (p0 - yMin) / (yMax - yMin) : 0.5
+  // Prix habituel : médiane des 2 dernières années. Un record peut n'être qu'un pic passager :
+  // on n'achète que sous ce prix habituel, pas seulement sous le record.
+  const usualV = spanDays >= 365 ? windowValues(points, 730, 0, now) : []
+  const usual = usualV.length >= 8 ? median(usualV) : null
+  const vsUsual = usual ? p0 / usual - 1 : null
   // Stabilité : écart moyen au prix actuel sur les 3 derniers mois.
   const last3 = windowValues(points, 90, 0, now)
   const spread = last3.length ? mean(last3.map((v) => Math.abs(v / p0 - 1))) : 1
@@ -126,6 +131,10 @@ export function timingSignal(
   let buy = 0
   let sell = 0
   const why: Array<[number, string]> = []
+  if (vsUsual != null && vsUsual <= -0.1) {
+    buy += 1
+    why.push([1.2, `${pct(vsUsual)} sous son prix habituel (2 ans)`])
+  }
   if (fromRecord <= -0.3) {
     buy += 1
     why.push([1, `${pct(fromRecord)} sous son record`])
@@ -174,6 +183,13 @@ export function timingSignal(
     )
   } else if (sell >= 2 && sell > buy) {
     verdict = 'sell'
+  } else if (buy >= 2.5 && vsUsual != null && vsUsual > -0.1) {
+    // Bas par rapport au record mais pas moins cher que d'habitude : pas une affaire.
+    verdict = 'wait'
+    reasons.push(
+      `Au niveau de son prix habituel sur 2 ans (${pct(vsUsual)}) : pas une affaire`,
+      fromRecord <= -0.25 ? 'Son record était un pic passager' : 'Pas d’avantage net à acheter',
+    )
   } else if (buy >= 2.5) {
     verdict = 'buy'
   } else {
@@ -313,6 +329,9 @@ export function potentialSignal(input: {
   else if (LOW_RARITY.test(rarity)) scored.push([-2, 'Rareté courante : beaucoup d’exemplaires'])
   else if (MID_RARITY.test(rarity)) scored.push([0, `Rareté moyenne (${rarity})`])
 
+  // Promos (coffrets, boîtes) : tirées en très grand nombre.
+  const promo = /^[a-z]+p$/i.test(input.setId) || /promo/i.test(rarity)
+  if (promo) scored.push([-1, 'Promo : souvent tirée en très grand nombre (coffrets)'])
   if (REPRINTED_SETS.has(input.setId)) {
     scored.push([-1, 'Série spéciale souvent réimprimée : l’offre reste abondante'])
   }
@@ -339,7 +358,10 @@ export function potentialSignal(input: {
       : null
 
   const score = scored.reduce((sum, [s]) => sum + s, 0)
-  const verdict: PotentialVerdict = score >= 3 ? 'strong' : score >= 1 ? 'medium' : 'weak'
+  // Rareté inconnue : on ne peut pas affirmer un bon potentiel.
+  const rarityKnown = TOP_RARITY.test(rarity) || LOW_RARITY.test(rarity) || MID_RARITY.test(rarity)
+  const verdict: PotentialVerdict =
+    score >= 3 && rarityKnown ? 'strong' : score >= 1 ? 'medium' : 'weak'
   const reasons = scored
     .filter(([s]) => s !== 0 || scored.length === 1)
     .sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]))
@@ -407,6 +429,18 @@ export function formatAdvice(input: {
       reasons: [
         `Carte à ${euro(raw)} : la gradation (~${GRADING_COST_EUR} €) coûte plus qu’elle ne rapporte`,
         'Petites cartes : faible potentiel de placement, gradées ou non',
+      ],
+    }
+  }
+  // Carte bon marché : une version gradée prend rarement de la valeur, sauf PSA 10 presque au prix brut.
+  if (raw < 50 && premium > 2) {
+    return {
+      verdict: 'raw',
+      label: 'Brute',
+      reasons: [
+        `Sous 50 €, une carte gradée prend rarement de la valeur`,
+        `Le PSA 10 coûte ${times(premium)} la brute (${euro(p10)}) : la note se paie sans plus-value`,
+        'Faire grader sert surtout à revendre une carte chère',
       ],
     }
   }

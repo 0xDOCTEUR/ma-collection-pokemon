@@ -35,6 +35,21 @@ describe('timingSignal', () => {
     expect(r.reasons.join(' ')).toMatch(/stable depuis/)
   })
 
+  it('baisse depuis un pic mais au prix habituel : attendre', () => {
+    // 2 ans autour de 20, pic à 28, retour à 20 et stable.
+    const s = series([
+      ...Array(60).fill(20),
+      ...Array(10)
+        .fill(0)
+        .map((_, i) => 20 + i),
+      ...Array(8).fill(28),
+      ...Array(16).fill(20),
+    ])
+    const r = timingSignal(s, { now: NOW, releaseDate: '2020-01-01' })
+    expect(r.verdict).toBe('wait')
+    expect(r.reasons.join(' ')).toMatch(/prix habituel/)
+  })
+
   it('série toute récente : on attend même si le prix est stable', () => {
     const s = series([...Array(30).fill(200), ...Array(20).fill(100)])
     expect(timingSignal(s, { now: NOW, releaseDate: '2026-10-01' }).verdict).toBe('wait')
@@ -75,6 +90,17 @@ describe('timingSignal', () => {
 })
 
 describe('potentialSignal', () => {
+  it('promo de coffret sans rareté connue : pas de bon potentiel', () => {
+    const r = potentialSignal({
+      name: 'Florizarre VMAX',
+      rarity: '',
+      setId: 'swshp',
+      releaseDate: '2019-11-15',
+      now: NOW,
+    })
+    expect(r.verdict).not.toBe('strong')
+  })
+
   it('illustration spéciale d’un Pokémon star dans une série ancienne : bon potentiel', () => {
     const r = potentialSignal({
       name: 'Dracaufeu ex',
@@ -109,6 +135,9 @@ describe('potentialSignal', () => {
 })
 
 describe('formatAdvice', () => {
+  it('carte à 19 € : brute plutôt que PSA 9', () => {
+    expect(formatAdvice({ rawEur: 19, psa10Eur: 124, psa9Eur: 33 }).verdict).toBe('raw')
+  })
   it('petite carte : brute', () => {
     expect(formatAdvice({ rawEur: 8, psa10Eur: 30 }).verdict).toBe('raw')
   })
