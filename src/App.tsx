@@ -1070,6 +1070,27 @@ export default function App() {
   ])
   const visible = visibleResult.list
 
+  // Valeur des cartes affichées, selon le filtre choisi (manquantes = ce qu'il reste à payer…).
+  const shownValue = useMemo(() => {
+    let owned = 0
+    let missing = 0
+    let reverseOwned = 0
+    let reverseMissing = 0
+    for (const { card, normalStatus, reverseStatus } of visible) {
+      if (card.hasNormal !== false) {
+        const v = euroValue(card, 'normal')
+        if (normalStatus === 'owned') owned += v
+        else missing += v
+      }
+      if (card.hasReverse) {
+        const v = euroValue(card, 'reverse')
+        if (reverseStatus === 'owned') reverseOwned += v
+        else reverseMissing += v
+      }
+    }
+    return { owned, missing, reverseOwned, reverseMissing }
+  }, [visible])
+
   useEffect(() => {
     setFilter('all')
     setRarity('all')
@@ -2103,10 +2124,43 @@ export default function App() {
                         <p className="result-count">
                           {visible.length} carte{visible.length > 1 ? 's' : ''} affichée
                           {visible.length > 1 ? 's' : ''}
-                          {!isAllSets && (
+                          {' · '}
+                          {filter === 'missing' ? (
                             <>
-                              {' '}
-                              · valeur de ta collection dans cette série : {money(stats.ownedValue)}
+                              il te manque pour{' '}
+                              <b>{money(shownValue.missing + shownValue.reverseMissing)}</b>
+                            </>
+                          ) : filter === 'owned' ? (
+                            <>
+                              valeur de tes cartes :{' '}
+                              <b>{money(shownValue.owned + shownValue.reverseOwned)}</b>
+                            </>
+                          ) : filter === 'reverse-missing' ? (
+                            <>
+                              reverse manquantes : <b>{money(shownValue.reverseMissing)}</b>
+                            </>
+                          ) : filter === 'reverse-owned' ? (
+                            <>
+                              valeur de tes reverse : <b>{money(shownValue.reverseOwned)}</b>
+                            </>
+                          ) : (
+                            <>
+                              valeur :{' '}
+                              <b>
+                                {money(
+                                  shownValue.owned +
+                                    shownValue.missing +
+                                    shownValue.reverseOwned +
+                                    shownValue.reverseMissing,
+                                )}
+                              </b>
+                              {shownValue.owned + shownValue.reverseOwned > 0 ? (
+                                <>
+                                  {' '}
+                                  · ta collection :{' '}
+                                  <b>{money(shownValue.owned + shownValue.reverseOwned)}</b>
+                                </>
+                              ) : null}
                             </>
                           )}
                         </p>
