@@ -191,6 +191,7 @@ export function Pepites({
       {mode === 'opportunities' ? (
         <Opportunities
           hunt={hunt}
+          frPrices={frPrices}
           onOpenCard={onOpenCard}
           viewControl={viewControl}
           ownedCardIds={ownedCardIds}

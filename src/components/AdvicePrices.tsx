@@ -1,14 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import { formatEuro } from '../api/pokemon'
-import { cardmarketEuroValue } from '../api/pokemon'
+import { cardmarketEuroValue, tcgEuroValue } from '../api/pokemon'
 import type { CardmarketLiveStats, PokemonCard } from '../types'
 import { type FrMarketPrices, frListingFor, frShortDate } from './FrenchMarket'
 import { fetchPsaPrices, gradeAdvice, loosePrices, type PsaPriceQuote } from '../utils/advicePrice'
 
 function nearMintEuro(card: PokemonCard, stats: CardmarketLiveStats | null): number | null {
   const live = stats?.trend ?? stats?.avg7 ?? stats?.avg30 ?? null
-  if (live != null && live > 0) return live
+  // Même contrôle que la cote affichée en haut de la fiche : une cote Cardmarket 4× plus haute
+  // ou plus basse que TCGplayer vient d'une autre version de la carte, on l'écarte.
+  const tcg = tcgEuroValue(card, 'normal')
+  const liveOk = live != null && live > 0 && !(tcg >= 2 && (live < tcg / 4 || live > tcg * 4))
+  if (liveOk) return live
   const stored = cardmarketEuroValue(card, 'normal')
   if (stored > 0) return stored
   const reverse = cardmarketEuroValue(card, 'reverse')
@@ -418,6 +422,7 @@ export function AdvicePrices({
   fr = null,
   cardmarketUrl,
   children,
+  nmEur = null,
 }: {
   card: PokemonCard
   stats: CardmarketLiveStats | null
@@ -429,10 +434,12 @@ export function AdvicePrices({
   highlightedCondition?: string | null
   /** Population PSA, affichée dans le même bloc que les prix PSA. */
   children?: ReactNode
+  /** Cote Near Mint affichée en haut de la fiche : le tableau part de la même valeur. */
+  nmEur?: number | null
 }) {
   const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading')
-  const base = nearMintEuro(card, stats)
+  const base = nmEur && nmEur > 0 ? nmEur : nearMintEuro(card, stats)
   const loose = base == null ? [] : loosePrices(base)
   const found = useFoundPrices(card.id)
   // Un prix PSA trouvé (souvent français) remplace la cote américaine de ce grade.

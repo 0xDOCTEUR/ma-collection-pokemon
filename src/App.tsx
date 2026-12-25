@@ -1367,6 +1367,12 @@ export default function App() {
         setName={allCollectionSets.find((s) => s.id === sheetCard.setId)?.name ?? null}
         setLanguage={allCollectionSets.find((s) => s.id === sheetCard.setId)?.language ?? null}
         setYear={setReleaseYear(allCollectionSets.find((s) => s.id === sheetCard.setId))}
+        catalogPsa={(() => {
+          const row = hunt?.cards.find(
+            (c) => c.cardId === sheetCard.id && !/reverse/i.test(c.printing),
+          )
+          return row ? { total: row.total, psa10: row.psa10 } : null
+        })()}
         onClose={onClose}
         normalStatus={getStatus(sheetCard.setId, sheetCard.id, 'normal')}
         reverseStatus={

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
+import { cardmarketEurFor, type FrPriceLookup } from '../utils/frPrices'
 import { frenchCardName } from '../utils/generations'
 import {
   catalogSetName,
@@ -45,13 +46,21 @@ interface Props {
   viewControl: ReactNode
   /** Identifiants des cartes possédées : en tête de la liste « À vendre ». */
   ownedCardIds?: Set<string>
+  /** Prix Cardmarket : affiché à la place du prix américain quand il existe (comme la fiche). */
+  frPrices?: FrPriceLookup | null
 }
 
 /**
  * Opportunités : cartes en zone d'achat ou de vente selon les mêmes indicateurs que
  * l'onglet « Investir » de la fiche. Calculées chaque nuit, fiabilité bonne uniquement.
  */
-export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: Props) {
+export function Opportunities({
+  hunt,
+  onOpenCard,
+  viewControl,
+  ownedCardIds,
+  frPrices = null,
+}: Props) {
   const [file, setFile] = useState<OppFile | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [side, setSide] = useState<Side>('buy')
@@ -88,17 +97,22 @@ export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: P
   const rows = useMemo(() => {
     const list = (side === 'buy' ? file?.buy : file?.sell) ?? []
     return list
-      .map(([cardId, eur, strength, pot, reasons]) => ({
-        card: cardById.get(cardId),
-        eur,
-        strength,
-        pot,
-        reasons,
-        owned: Boolean(ownedCardIds?.has(cardId)),
-      }))
+      .map(([cardId, usEur, strength, pot, reasons]) => {
+        const card = cardById.get(cardId)
+        const cm = card ? cardmarketEurFor(frPrices, card.set.id, card.number) : null
+        return {
+          card,
+          eur: cm && cm > 0 ? cm : usEur,
+          fromCardmarket: Boolean(cm && cm > 0),
+          strength,
+          pot,
+          reasons,
+          owned: Boolean(ownedCardIds?.has(cardId)),
+        }
+      })
       .filter((r): r is typeof r & { card: PsaHuntCard } => Boolean(r.card))
       .filter((r) => matchesLangPref(lang, r.card.set, (id) => Boolean(FRENCH_SETS[id])))
-  }, [file, side, cardById, lang, ownedCardIds])
+  }, [file, side, cardById, lang, ownedCardIds, frPrices])
 
   const setOptions = useMemo(() => {
     const seen = new Map<string, string>()
@@ -176,7 +190,7 @@ export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: P
       ) : null}
 
       <div className="pepites-grid">
-        {items.map(({ card, eur, pot, reasons, owned }) => {
+        {items.map(({ card, eur, pot, reasons, owned, fromCardmarket }) => {
           const img = huntImageUrl(card, 'low')
           return (
             <button
@@ -204,8 +218,13 @@ export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: P
                 </strong>
                 <small>{catalogSetName(card.set)}</small>
                 <div className="pepite-price">
-                  <b>{money(eur)}</b>
-                  <span>{POT_LABEL[pot] ?? ''}</span>
+                  <b title={fromCardmarket ? 'Cardmarket' : 'Prix américain converti'}>
+                    {money(eur)}
+                  </b>
+                  <span>
+                    {fromCardmarket ? '' : 'prix US · '}
+                    {POT_LABEL[pot] ?? ''}
+                  </span>
                 </div>
                 <ul className="opp-reasons">
                   {reasons.map((r) => (

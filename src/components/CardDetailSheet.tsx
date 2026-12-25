@@ -85,6 +85,8 @@ interface Props {
   setLanguage?: string | null
   /** Année de sortie de la série. */
   setYear?: string | null
+  /** Population PSA du catalogue (même source que les opportunités du marché). */
+  catalogPsa?: { total: number; psa10: number } | null
 }
 
 export function CardDetailSheet({
@@ -108,6 +110,7 @@ export function CardDetailSheet({
   setName = null,
   setLanguage = null,
   setYear = null,
+  catalogPsa = null,
 }: Props) {
   const titleId = useId()
   const gradedMap = useGraded()
@@ -212,7 +215,7 @@ export function CardDetailSheet({
         number: card.number,
         variant: 'normal',
         currentEur,
-        language: card.setId.startsWith('jp-') ? 'ja' : 'en',
+        language: setLanguage === 'ja' || card.setId.startsWith('jp-') ? 'ja' : 'en',
       },
     ])
       .then((res) => {
@@ -223,7 +226,7 @@ export function CardDetailSheet({
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [card.setId, card.id])
+  }, [card.setId, card.id, setLanguage])
 
   const cmPoints = buildTrendPoints(historyKey, stats, range)
   const rareboxPoints = useMemo(
@@ -238,6 +241,32 @@ export function CardDetailSheet({
     [rarebox, range, liveCardmarket],
   )
   const points = rareboxPoints.length >= cmPoints.length ? rareboxPoints : cmPoints
+  // Onglet Investir : courbe brute (sans recalage), exactement celle des opportunités du marché.
+  const [rareboxRaw, setRareboxRaw] = useState<PriceHistoryPoint[]>([])
+  useEffect(() => {
+    let cancelled = false
+    setRareboxRaw([])
+    const slotId = `${card.setId}:${card.id}:raw`
+    loadRareboxSeriesForSlots([
+      {
+        id: slotId,
+        setId: card.setId,
+        number: card.number,
+        variant: 'normal',
+        currentEur: 0,
+        language: setLanguage === 'ja' || card.setId.startsWith('jp-') ? 'ja' : 'en',
+        raw: true,
+      },
+    ])
+      .then((res) => {
+        if (!cancelled) setRareboxRaw(res[slotId] ?? [])
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [card.setId, card.id, card.number, setLanguage])
+
   // Historique long, indépendant de la période choisie sur le graphique : pour l'onglet Investir.
   const longPoints = useMemo(() => {
     const rb = buildCollectionTrendFromRarebox(
@@ -246,9 +275,10 @@ export function CardDetailSheet({
       1825,
     )
     const cm = buildTrendPoints(historyKey, stats, 1825)
+    if (rareboxRaw.length >= 6) return rareboxRaw
     return rb.length >= cm.length ? rb : cm
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rarebox, liveCardmarket, stats])
+  }, [rarebox, rareboxRaw, liveCardmarket, stats])
   const artSrc = activeVariant?.imageUrl || card.imageLarge || card.imageSmall
   const artFallback = activeVariant?.fallbackUrl || card.imageFallback || card.imageSmall
 
@@ -498,6 +528,7 @@ export function CardDetailSheet({
                 <AdvicePrices
                   card={card}
                   stats={stats}
+                  nmEur={liveCardmarket ?? (euroValue(card, 'normal') || null)}
                   highlightedCondition={scannedCondition}
                   part="market"
                   fr={fr}
@@ -573,7 +604,12 @@ export function CardDetailSheet({
 
             {tab === 'grading' ? (
               <div role="tabpanel" className="sheet-tab-panel">
-                <AdvicePrices card={card} stats={stats} part="grading">
+                <AdvicePrices
+                  card={card}
+                  stats={stats}
+                  nmEur={liveCardmarket ?? (euroValue(card, 'normal') || null)}
+                  part="grading"
+                >
                   <PopulationBlock
                     cardName={card.name}
                     cardNumber={card.localId ?? ''}
@@ -592,8 +628,12 @@ export function CardDetailSheet({
                   card={card}
                   history={longPoints}
                   setCards={setCards}
-                  psa10Pop={primaryPrinting(population ?? undefined)?.psa10 ?? null}
-                  psaTotal={primaryPrinting(population ?? undefined)?.total ?? null}
+                  psa10Pop={
+                    catalogPsa?.psa10 ?? primaryPrinting(population ?? undefined)?.psa10 ?? null
+                  }
+                  psaTotal={
+                    catalogPsa?.total ?? primaryPrinting(population ?? undefined)?.total ?? null
+                  }
                   rawEur={liveCardmarket ?? (euroValue(card, 'normal') || null)}
                   askEur={frListingFor(fr, 'NM')?.low ?? null}
                   soldEur={fr?.ebayFr?.median ?? null}

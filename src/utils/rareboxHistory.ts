@@ -14,6 +14,32 @@ const SET_KEY_ALIAS: Record<string, string> = {
 type VariantSeries = Record<string, Array<[number, number]>>
 type SetFile = { schema?: number; cards: Record<string, VariantSeries> }
 
+/** Séries au nom TCGplayer (jp-123, en-456) → nom du fichier d'historique (maps/groups.json). */
+const GROUPS_URL =
+  'https://raw.githubusercontent.com/novaoc/rarebox-price-history/main/maps/groups.json'
+let groupsPromise: Promise<Record<string, Record<string, string>> | null> | null = null
+function loadGroups() {
+  groupsPromise ??= fetch(GROUPS_URL, { cache: 'force-cache' })
+    .then((r) => (r.ok ? (r.json() as Promise<Record<string, Record<string, string>>>) : null))
+    .catch(() => null)
+  return groupsPromise
+}
+
+/** Même règle que le calcul de nuit (scripts/build-bubbles.mjs). */
+async function resolveSetLocation(
+  setId: string,
+  language?: string,
+): Promise<{ game: string; setKey: string } | null> {
+  const game = rareboxGamePath(setId, language)
+  const tcg = setId.match(/^(en|jp)-(\d+)$/i)
+  if (tcg) {
+    const groups = await loadGroups()
+    const key = groups?.[tcg[1].toLowerCase() === 'jp' ? '85' : '3']?.[tcg[2]]
+    return key ? { game, setKey: key } : null
+  }
+  return { game, setKey: rareboxSetKey(setId) }
+}
+
 const setCache = new Map<string, SetFile | null>()
 const inflight = new Map<string, Promise<SetFile | null>>()
 
@@ -108,10 +134,9 @@ async function fetchSetFile(game: string, setKey: string): Promise<SetFile | nul
 
 /** Télécharge à l'avance l'historique d'une série (survol de sa tuile) : la courbe s'affiche aussitôt. */
 export function prefetchRareboxSet(setId: string, language?: string): void {
-  const game = rareboxGamePath(setId, language)
-  const setKey =
-    game === 'pokemon-ja' ? setId.toLowerCase().replace(/^jp-/, '') : rareboxSetKey(setId)
-  void fetchSetFile(game, setKey)
+  void resolveSetLocation(setId, language).then((loc) => {
+    if (loc) void fetchSetFile(loc.game, loc.setKey)
+  })
 }
 
 export type RareboxSlotRef = {
@@ -122,6 +147,8 @@ export type RareboxSlotRef = {
   /** Côte actuelle affichée (€) — sert au recalage, pas à inventer le passé. */
   currentEur: number
   language?: string
+  /** Courbe brute (prix américain converti, sans recalage) : celle du calcul de nuit. */
+  raw?: boolean
 }
 
 /**
@@ -133,12 +160,10 @@ export async function loadRareboxSeriesForSlots(
 ): Promise<Record<string, PriceHistoryPoint[]>> {
   const bySet = new Map<string, { game: string; setKey: string; slots: RareboxSlotRef[] }>()
   for (const slot of slots) {
-    if (!slot.currentEur || slot.currentEur <= 0) continue
-    const game = rareboxGamePath(slot.setId, slot.language)
-    const setKey =
-      game === 'pokemon-ja'
-        ? slot.setId.toLowerCase().replace(/^jp-/, '')
-        : rareboxSetKey(slot.setId)
+    if (!slot.raw && (!slot.currentEur || slot.currentEur <= 0)) continue
+    const loc = await resolveSetLocation(slot.setId, slot.language)
+    if (!loc) continue
+    const { game, setKey } = loc
     const groupKey = `${game}:${setKey}`
     const group = bySet.get(groupKey) ?? { game, setKey, slots: [] }
     group.slots.push(slot)
@@ -155,7 +180,16 @@ export async function loadRareboxSeriesForSlots(
         const cardKey = rareboxCardKey(slot.number)
         const raw = pickVariant(file.cards[cardKey], slot.variant === 'reverse')
         if (!raw || raw.length < 2) continue
-        const series = expandAndScale(raw, slot.currentEur)
+        const series = slot.raw
+          ? raw
+              .filter((p) => p[1] > 0)
+              .sort((a, b) => a[0] - b[0])
+              .map(([day, usd]) => ({
+                date: epochDayToIso(day),
+                value: usd * USD_TO_EUR,
+                recorded: true,
+              }))
+          : expandAndScale(raw, slot.currentEur)
         if (series.length >= 2) out[slot.id] = series
       }
     }),

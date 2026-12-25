@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatAdvice, packsPerRarity, potentialSignal, timingSignal } from './investSignal'
+import { RARITY_FR } from './rarity'
+import {
+  rarityTier,
+  formatAdvice,
+  packsPerRarity,
+  potentialSignal,
+  timingSignal,
+} from './investSignal'
 
 const NOW = Date.parse('2026-12-25')
 const DAY = 86_400_000
@@ -156,5 +163,25 @@ describe('formatAdvice', () => {
   })
   it('sans cote PSA : inconnu', () => {
     expect(formatAdvice({ rawEur: 100, psa10Eur: null }).verdict).toBe('unknown')
+  })
+})
+
+describe('même verdict dans la liste (anglais) et la fiche (français)', () => {
+  it('chaque rareté a le même niveau en anglais et en français', () => {
+    const diff = Object.entries(RARITY_FR)
+      .filter(([en, fr]) => rarityTier(en) !== rarityTier(fr))
+      .map(([en, fr]) => `${en} → ${fr}`)
+    expect(diff).toEqual([])
+  })
+  it('noms traduits : Ho Oh-EX reste un Pokémon star', () => {
+    const r = potentialSignal({
+      name: 'Ho Oh-EX',
+      rarity: 'Ultra Rare',
+      setId: 'bw6',
+      releaseDate: '2012-08-15',
+      psa10Pop: 21,
+      now: NOW,
+    })
+    expect(r.verdict).toBe('strong')
   })
 })

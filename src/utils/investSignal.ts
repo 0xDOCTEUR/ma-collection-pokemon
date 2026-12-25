@@ -278,14 +278,33 @@ export function packsPerRarity(rarity: string, setId?: string): number | null {
   return null
 }
 
-const TOP_RARITY =
-  /sp[ée]ciale|special|hyper|gold|rgb|futuristic|secret|shiny|brillant|alternate|alt art/i
-const LOW_RARITY = /^(commune?|peu commune|common|uncommon|rare|holo rare|rare holo)$/i
-const MID_RARITY = /illustration rare|ultra rare|full art|double rare|ex|gx|v(max|star)?$/i
+/**
+ * Niveau de rareté, que le libellé soit anglais (calcul de nuit) ou français (fiche).
+ * Même résultat des deux côtés : la liste et la fiche donnent le même potentiel.
+ */
+export function rarityTier(label: string): 'top' | 'mid' | 'low' | null {
+  const r = label.trim().toLowerCase()
+  if (!r || r === 'autre' || r === 'none') return null
+  if (
+    /sp[ée]cial|hyper|gold|secr[eèé]t|rainbow|arc-en-ciel|shiny|brillant|rgb|futuris|super rare|amazing|magnifique|prism|prisme|[ée]toile|star\b|crystal|cristal|shining|legend|l[ée]gende|black white/.test(
+      r,
+    )
+  )
+    return 'top'
+  if (
+    /illustration rare|art rare|ultra|full art|double rare|triple rare|radiant|radieuse|character|personnage|gallery|galerie|holo (v|vmax|vstar|ex|gx)|rare (v|vmax|vstar|ex|gx|break|ace)|ace (spec|rare)|lv\.?x|niv\.?x/.test(
+      r,
+    )
+  )
+    return 'mid'
+  if (/^(commune?|common|peu commune|uncommon|rare|rare holo|holo rare|promo)$/.test(r))
+    return 'low'
+  return null
+}
 
 /** Têtes d'affiche : la demande ne faiblit pas d'une génération à l'autre. */
 const STAR_POKEMON =
-  /\b(dracaufeu|charizard|pikachu|mew|mewtwo|lugia|ho-oh|rayquaza|ectoplasma|gengar|[ée]voli|eevee|noctali|umbreon|mentali|espeon|pyroli|aquali|voltali|phyllali|givrali|nymphali|sylveon|leafeon|glaceon|vaporeon|jolteon|flareon|tortank|blastoise|florizarre|venusaur|lucario|dracolosse|dragonite|tyranocif|tyranitar|gardevoir|carchacrok|garchomp|ronflex|snorlax|evoli)\b/i
+  /\b(dracaufeu|charizard|pikachu|mew|mewtwo|lugia|ho[- ]?oh|rayquaza|ectoplasma|gengar|[ée]voli|eevee|noctali|umbreon|mentali|espeon|pyroli|aquali|voltali|phyllali|givrali|nymphali|sylveon|leafeon|glaceon|vaporeon|jolteon|flareon|tortank|blastoise|florizarre|venusaur|lucario|dracolosse|dragonite|tyranocif|tyranitar|gardevoir|carchacrok|garchomp|ronflex|snorlax|evoli)\b/i
 
 /** Séries spéciales souvent réimprimées ou vendues en nombreux coffrets. */
 const REPRINTED_SETS = new Set([
@@ -325,9 +344,10 @@ export function potentialSignal(input: {
   const rarity = input.rarity.trim()
 
   if (STAR_POKEMON.test(input.name)) scored.push([2, 'Pokémon très demandé'])
-  if (TOP_RARITY.test(rarity)) scored.push([2, `Rareté haute (${rarity})`])
-  else if (LOW_RARITY.test(rarity)) scored.push([-2, 'Rareté courante : beaucoup d’exemplaires'])
-  else if (MID_RARITY.test(rarity)) scored.push([0, `Rareté moyenne (${rarity})`])
+  const tier = rarityTier(rarity)
+  if (tier === 'top') scored.push([2, `Rareté haute (${rarity})`])
+  else if (tier === 'low') scored.push([-2, 'Rareté courante : beaucoup d’exemplaires'])
+  else if (tier === 'mid') scored.push([0, `Rareté moyenne (${rarity})`])
 
   // Promos (coffrets, boîtes) : tirées en très grand nombre.
   const promo = /^[a-z]+p$/i.test(input.setId) || /promo/i.test(rarity)
@@ -358,10 +378,11 @@ export function potentialSignal(input: {
       : null
 
   const score = scored.reduce((sum, [s]) => sum + s, 0)
-  // Rareté inconnue : on ne peut pas affirmer un bon potentiel.
-  const rarityKnown = TOP_RARITY.test(rarity) || LOW_RARITY.test(rarity) || MID_RARITY.test(rarity)
+  // « Bon potentiel » exige une vraie demande : Pokémon star ou PSA 10 rares, et une rareté connue.
+  // Une rareté haute sur un objet ou un Pokémon secondaire ne suffit pas.
+  const demand = STAR_POKEMON.test(input.name) || (input.psa10Pop != null && input.psa10Pop < 300)
   const verdict: PotentialVerdict =
-    score >= 3 && rarityKnown ? 'strong' : score >= 1 ? 'medium' : 'weak'
+    score >= 3 && tier != null && demand ? 'strong' : score >= 1 ? 'medium' : 'weak'
   const reasons = scored
     .filter(([s]) => s !== 0 || scored.length === 1)
     .sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]))

@@ -1,5 +1,5 @@
 /** Nom anglais de la source → nom affiché. */
-const RARITY_FR: Record<string, string> = {
+export const RARITY_FR: Record<string, string> = {
   common: 'Commune',
   uncommon: 'Peu Commune',
   rare: 'Rare',
