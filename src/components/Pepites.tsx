@@ -8,6 +8,7 @@ import { frenchCardName } from '../utils/generations'
 import { DemandPicks } from './DemandPicks'
 import { MarketRankings } from './MarketRankings'
 import { Opportunities } from './Opportunities'
+import { SeriesCompare } from './SeriesCompare'
 import {
   catalogSetName,
   huntFallbackImageUrl,
@@ -37,9 +38,10 @@ interface Props {
 }
 
 type PepiteMode =
-  'opportunities' | 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
+  'opportunities' | 'compare' | 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
 const MODES: Array<{ id: PepiteMode; label: string }> = [
   { id: 'opportunities', label: 'Opportunités' },
+  { id: 'compare', label: 'Comparer séries et blocs' },
   { id: 'bubbles', label: 'Bulles (variations de prix)' },
   { id: 'rise', label: 'Hausses qui tiennent' },
   { id: 'demand', label: 'Cartes à faire grader' },
@@ -195,6 +197,8 @@ export function Pepites({
           viewControl={viewControl}
           ownedCardIds={ownedCardIds}
         />
+      ) : mode === 'compare' ? (
+        <SeriesCompare hunt={hunt} viewControl={viewControl} />
       ) : mode === 'bubbles' ? (
         <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} viewControl={viewControl} />
       ) : mode === 'demand' ? (

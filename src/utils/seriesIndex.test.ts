@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import {
+  blocReturns,
+  buildCurve,
+  capWeights,
+  fillGaps,
+  seriesReturns,
+  toIndex,
+} from './seriesIndex'
+
+const END = 20000
+const weekly = (f: (weeksAgo: number) => number, weeks = 40): Array<[number, number]> =>
+  Array.from({ length: weeks + 1 }, (_, i) => [END - 7 * (weeks - i), f(weeks - i)])
+
+describe('indice de série', () => {
+  it('une carte qui entre dans l’historique ne compte pas comme une hausse', () => {
+    const cards = Array.from({ length: 20 }, () => weekly(() => 10))
+    cards.push(weekly(() => 500, 10))
+    expect(toIndex(seriesReturns(cards, END, 30)).at(-1)).toBe(1000)
+  })
+  it('une annonce à 99 999 $ ne fait pas bouger la série', () => {
+    const cards = Array.from({ length: 20 }, () => weekly(() => 10))
+    cards.push(weekly((k) => (k > 10 && k < 20 ? 99999 : 300)))
+    expect(toIndex(seriesReturns(cards, END, 30)).at(-1)).toBe(1000)
+  })
+  it('une série qui double donne un indice qui double', () => {
+    const cards = Array.from({ length: 20 }, () => weekly((k) => 10 * 2 ** ((40 - k) / 20)))
+    const idx = toIndex(seriesReturns(cards, END, 21))
+    expect(idx.at(-1)! / idx[0]).toBeCloseTo(2, 1)
+  })
+  it('aucune carte ne pèse plus d’un dixième', () => {
+    const w = capWeights([1000, 500, ...Array.from({ length: 30 }, () => 10)])
+    expect(Math.max(...w) / w.reduce((a, b) => a + b, 0)).toBeCloseTo(0.1, 5)
+  })
+  it('un trou de quelques semaines est relié, un long trou reste vide', () => {
+    expect(
+      fillGaps([
+        [0, 10],
+        [42, 20],
+      ]).length,
+    ).toBe(7)
+    expect(
+      fillGaps([
+        [0, 10],
+        [120, 20],
+      ]).length,
+    ).toBe(2)
+  })
+  it('bloc : chaque série compte autant', () => {
+    expect(
+      blocReturns([
+        [null, 2],
+        [null, 0.5],
+      ]),
+    ).toEqual([null, 1])
+  })
+})
+
+describe('courbes comparées', () => {
+  it('part de zéro au début de la période', () => {
+    const c = buildCurve('a', [1000, 1100, 2200, 3300], END, { weeks: 2 })!
+    expect(c.points.map((p) => p[1])).toEqual([0, 1, 2])
+    expect(c.partial).toBe(false)
+  })
+  it('alignée sur la sortie : refusée si les premiers prix arrivent trop tard', () => {
+    const day = (d: number) => new Date(d * 86400000).toISOString().slice(0, 10)
+    expect(buildCurve('a', [1000, 900], END, { release: day(END - 20) })).not.toBeNull()
+    expect(buildCurve('a', [1000, 900], END, { release: day(END - 300) })).toBeNull()
+  })
+})

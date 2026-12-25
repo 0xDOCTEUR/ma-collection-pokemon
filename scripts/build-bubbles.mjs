@@ -22,6 +22,8 @@ const LOCAL = process.env.RAREBOX_DIR
 /** Taux du jour (scripts/fetch-fx.mjs), le même que celui du site. */
 const USD_TO_EUR = JSON.parse(await readFile(path.join(ROOT, 'src/data/fx.json'), 'utf8')).usdToEur
 const MIN_EUR = 1
+/** Premier jour de l'historique Rarebox (8 février 2024). */
+const FIRST_DAY = 19761
 const PERIODS = [1, 7, 30]
 
 async function readJson(rel) {
@@ -209,6 +211,69 @@ async function writeOpportunities({
   console.log(`opportunities.json : ${cards.length} cartes, ${JSON.stringify(count)}`)
 }
 
+/** Cartes normales et reverse d'une série, comme le master set du site. */
+function masterSetSeries(cards) {
+  const clean = (s) => s.filter(([, v]) => v > 0).sort((a, b) => a[0] - b[0])
+  return Object.values(cards).flatMap((variants) => {
+    const normal = pickSeries(variants, '')
+    const reverse = Object.entries(variants).find(([k]) => /reverse/i.test(k))?.[1]
+    return [normal, reverse].filter((s) => s?.length > 1).map(clean)
+  })
+}
+
+/** Blocs sans courbe propre : promos et produits divers, sans cohérence entre eux. */
+const NO_BLOC = new Set(['Other', 'POP', 'NP', 'Special Promos', 'Japanese'])
+
+/** Comparateur de séries : un indice hebdomadaire par série et par bloc. */
+async function writeSeriesIndex({ hunt, releaseDates, seriesInput, updated }) {
+  const { blocReturns, seriesReturns, toIndex } = await import('../src/utils/seriesIndex.ts')
+  const end = Math.floor(Date.now() / 86400000)
+  const weeks = Math.ceil((end - FIRST_DAY) / 7) + 1
+  const setById = new Map(hunt.sets.map((s) => [s.id, s]))
+  // Séries récentes du site encore absentes du catalogue du jour.
+  const done = new Set(seriesInput.map((s) => s.key))
+  for (const id of ['me03', 'me04', 'me05', 'me06', '30th', '30th-c']) {
+    const { game, key } = setLocation({ id, language: 'fr' }, null)
+    const file = done.has(`${game}/${key}`) ? null : await readJson(`data/${game}/${key}.json`)
+    if (!file?.cards) continue
+    setById.set(id, { id, series: 'Mega Evolution', language: 'fr' })
+    seriesInput.push({ setId: id, key: `${game}/${key}`, cards: masterSetSeries(file.cards) })
+  }
+  const byBloc = new Map()
+  const sets = []
+  for (const { setId, cards } of seriesInput) {
+    if (cards.length < 15) continue
+    const set = setById.get(setId)
+    const returns = seriesReturns(cards, end, weeks)
+    const points = toIndex(returns)
+    if (points.length < 4) continue
+    const release = releaseDates[setId]
+    sets.push({
+      id: setId,
+      bloc: set.series,
+      language: set.language,
+      release: release?.length >= 10 ? release : null,
+      points,
+    })
+    if (NO_BLOC.has(set.series)) continue
+    // Les prix s'effondrent dans les semaines qui suivent une sortie : une série n'entre dans son
+    // bloc que 3 mois après, sinon chaque nouveauté ferait plonger la courbe du bloc.
+    const from = release?.length >= 10 ? Date.parse(release) / 86400000 + 91 : 0
+    const settled = returns.map((r, i) => (end - 7 * (weeks - 1 - i) >= from ? r : null))
+    byBloc.set(set.series, [...(byBloc.get(set.series) ?? []), settled])
+  }
+  if (sets.length < 100) throw new Error(`Seulement ${sets.length} séries : comparateur non écrit.`)
+  const blocs = [...byBloc]
+    .filter(([, list]) => list.length >= 2)
+    .map(([id, list]) => ({ id, sets: list.length, points: toIndex(blocReturns(list)) }))
+    .filter((b) => b.points.length >= 4)
+  await writeFile(
+    path.join(ROOT, 'public/data/series-index.json'),
+    JSON.stringify({ v: 1, updated, end, sets, blocs }),
+  )
+  console.log(`series-index.json : ${sets.length} séries, ${blocs.length} blocs`)
+}
+
 async function main() {
   const hunt = JSON.parse(await readFile(HUNT_FILE, 'utf8'))
   // Moteur des opportunités : le même fichier que le site et que le test historique.
@@ -261,6 +326,7 @@ async function main() {
   }
 
   const out = []
+  const seriesInput = []
   let lastDay = 0
   let setsRead = 0
   const queue = [...bySource.values()]
@@ -270,6 +336,11 @@ async function main() {
       const file = await readJson(`data/${loc.game}/${loc.key}.json`)
       if (!file?.cards) continue
       setsRead += 1
+      seriesInput.push({
+        setId: rows[0].setId,
+        key: `${loc.game}/${loc.key}`,
+        cards: masterSetSeries(file.cards),
+      })
       // Deux cartes différentes avec le même numéro dans une série : l'historique
       // ne dit pas laquelle est laquelle, on les écarte plutôt que d'afficher un
       // prix faux. Les doublons d'une même carte ne gardent qu'une bulle.
@@ -351,6 +422,7 @@ async function main() {
   }
   await writeFile(OUT_FILE, JSON.stringify(payload))
 
+  await writeSeriesIndex({ hunt, releaseDates, seriesInput, updated })
   await writeOpportunities({ engine, mainSpecies, releaseDates, tracked, lastDay, updated })
   console.log(
     `bubbles.json : ${fresh.length} cartes, ${pepites.length} pépites, ${setsRead} séries, prix du ${updated}`,

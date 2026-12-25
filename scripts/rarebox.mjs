@@ -1,5 +1,13 @@
 /** Correspondance entre le catalogue et les fichiers d'historique Rarebox. */
-const SET_KEY_ALIAS = { 'sv03.5': 'sv3pt5', me06: 'me6' }
+const SET_KEY_ALIAS = {
+  'sv03.5': 'sv3pt5',
+  me03: 'me3',
+  me04: 'me4',
+  me05: 'me5',
+  me06: 'me6',
+  '30th': 'me55',
+  '30th-c': 'me55c',
+}
 /** Catégories TCGplayer : 3 = Pokémon, 85 = Pokémon Japon. */
 const CATEGORY = { en: '3', jp: '85' }
 

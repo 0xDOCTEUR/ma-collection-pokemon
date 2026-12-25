@@ -7,7 +7,11 @@ const RAW = 'https://raw.githubusercontent.com/novaoc/rarebox-price-history/main
 /** Correspondance id collection / hunt → clé rarebox (pokemontcg.io). */
 const SET_KEY_ALIAS: Record<string, string> = {
   'sv03.5': 'sv3pt5',
+  me03: 'me3',
+  me04: 'me4',
+  me05: 'me5',
   me06: 'me6',
+  '30th': 'me55',
   sv3pt5: 'sv3pt5',
 }
 
