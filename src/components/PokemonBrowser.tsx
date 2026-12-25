@@ -42,13 +42,21 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
             : p,
       )
     const seen = new Set<string>()
-    return base.filter((p) => {
+    const unique = base.filter((p) => {
       const key = p.label.toLowerCase()
       if (seen.has(key)) return false
       seen.add(key)
-      if (!q) return true
-      return matchesSearchText(`${p.label} ${p.phrase}`, q)
+      return true
     })
+    if (!q) return unique
+    // « Mew rgb » : si rien ne colle, on retire les derniers mots jusqu'à trouver le Pokémon.
+    const words = q.split(/\s+/)
+    for (let n = words.length; n >= 1; n--) {
+      const part = words.slice(0, n).join(' ')
+      const hits = unique.filter((p) => matchesSearchText(`${p.label} ${p.phrase}`, part))
+      if (hits.length > 0) return hits
+    }
+    return []
   }, [generation, q])
 
   return (
