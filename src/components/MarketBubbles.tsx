@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS, resolveSetLogo } from '../utils/frenchSets'
-import { PokemonLink, SeriesLink } from './NavLinks'
+import { SeriesLink } from './NavLinks'
 import { frenchCardName } from '../utils/generations'
 import {
   catalogSetName,
@@ -402,7 +402,11 @@ export function MarketBubbles({ hunt, onOpenCard, viewControl }: Props) {
         shown.length === 0 ? (
           <p className="state-msg">Aucune carte ne correspond à ces filtres.</p>
         ) : (
-          <BubbleCanvas items={shown} onOpenItem={openItem} periodLabel={marketPeriodLabel(period)} />
+          <BubbleCanvas
+            items={shown}
+            onOpenItem={openItem}
+            periodLabel={marketPeriodLabel(period)}
+          />
         )
       ) : null}
 
@@ -459,11 +463,7 @@ function MoverList({
             <li key={itemKey(item)}>
               <button type="button" onClick={() => onOpenItem(item)}>
                 <span className="bubbles-list-name">
-                  {item.series ? (
-                    itemName(item)
-                  ) : (
-                    <PokemonLink name={itemName(item)}>{itemName(item)}</PokemonLink>
-                  )}
+                  {itemName(item)}
                   <small>
                     {item.series ? (
                       itemSub(item)
@@ -758,12 +758,7 @@ function BubbleCanvas({
   )
 }
 
-function drawBubble(
-  ctx: CanvasRenderingContext2D,
-  b: Body,
-  hovered: boolean,
-  periodLabel: string,
-) {
+function drawBubble(ctx: CanvasRenderingContext2D, b: Body, hovered: boolean, periodLabel: string) {
   const up = b.item.change >= 0
   const strength = Math.min(1, Math.abs(b.item.change) / 40)
   const base = up ? [34, 197, 94] : [239, 68, 68]

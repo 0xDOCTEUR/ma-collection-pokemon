@@ -106,3 +106,7 @@
   text-align: right;
   white-space: nowrap;
 }
+.series-set-line > small.is-owned {
+  color: #3ddc84;
+  font-weight: 700;
+}

@@ -509,6 +509,17 @@ export default function App() {
       cancelled = true
     }
   }, [])
+  // Master set : chaque version possédée compte (normale et reverse séparément).
+  const ownedMasterBySet = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const [setId, map] of Object.entries(collections)) {
+      let n = 0
+      for (const status of Object.values(map)) if (cardCount(status) > 0) n++
+      if (n > 0) counts[setId] = n
+    }
+    return counts
+  }, [collections])
+
   const ownedCountBySet = useMemo(() => {
     const counts: Record<string, number> = {}
     for (const [setId, map] of Object.entries(collections)) {
@@ -1305,6 +1316,65 @@ export default function App() {
     [collectionSetIndex],
   )
 
+  /** Même fiche partout (séries, collection, marché, recherche…). */
+  const renderCardSheet = (
+    sheetCard: PokemonCard,
+    onClose: () => void,
+    grade: 'normal' | 'reverse' | null,
+  ) => {
+    const detailPop =
+      populationBySet[sheetCard.setId] ??
+      (sheetCard.setId === activeSet?.id ? populationFile : null)
+    return (
+      <CardDetailSheet
+        hunt={hunt}
+        frPrices={frPrices}
+        card={sheetCard}
+        setCards={allCardsBySet[sheetCard.setId] ?? null}
+        setName={allCollectionSets.find((s) => s.id === sheetCard.setId)?.name ?? null}
+        setLanguage={allCollectionSets.find((s) => s.id === sheetCard.setId)?.language ?? null}
+        onClose={onClose}
+        normalStatus={getStatus(sheetCard.setId, sheetCard.id, 'normal')}
+        reverseStatus={
+          sheetCard.hasReverse ? getStatus(sheetCard.setId, sheetCard.id, 'reverse') : 'missing'
+        }
+        normalCount={getCount(sheetCard.setId, sheetCard.id, 'normal')}
+        reverseCount={sheetCard.hasReverse ? getCount(sheetCard.setId, sheetCard.id, 'reverse') : 0}
+        onSetStatus={(variant, next) => setStatus(sheetCard.setId, sheetCard.id, next, variant)}
+        onAdjustCount={(variant, delta) =>
+          adjustCount(sheetCard.setId, sheetCard.id, delta, variant)
+        }
+        population={detailPop?.cards[sheetCard.id]?.printings ?? null}
+        rank={
+          sheetCard.setId === activeSet?.id
+            ? (populationRank.rankById.get(sheetCard.id) ?? null)
+            : null
+        }
+        comparableCount={sheetCard.setId === activeSet?.id ? populationRank.comparable : 0}
+        sourceUrl={detailPop?.source ?? null}
+        sourceName={detailPop?.sourceName ?? 'CardPrice'}
+        censusDate={latestCensusDate(detailPop)}
+        frenchSourceUrl={detailPop?.frenchSource ?? null}
+        frenchSourceName={detailPop?.frenchSourceName ?? null}
+        frenchCensusDate={detailPop?.frenchFetchedAt ?? null}
+        potential={potentialByCardId.get(sheetCard.id) ?? null}
+        scannedCondition={scannedCondition}
+        initialGradeVariant={grade}
+        listActions={
+          <AddToListMenu
+            compact
+            lists={customLists.lists}
+            setId={sheetCard.setId}
+            cardId={sheetCard.id}
+            createList={customLists.createList}
+            addCard={customLists.addCard}
+            removeCard={customLists.removeCard}
+          />
+        }
+      />
+    )
+  }
+
   return (
     <LangProvider value="all">
       <NavLinksProvider value={navLinks}>
@@ -1508,6 +1578,7 @@ export default function App() {
                 <SeriesBrowser
                   sets={allCollectionSets}
                   ownedCountBySet={ownedCountBySet}
+                  ownedMasterBySet={ownedMasterBySet}
                   seriesValues={seriesValues}
                   catalogReady={huntReady}
                   activeSetId={activeSet?.id ?? null}
@@ -2155,6 +2226,17 @@ export default function App() {
                   setCards.find((c) => sameCardNumber(c.number, catalogCard.number))
                 const mappedCardId = mappedCard?.id ?? catalogCard.cardId
                 const hasReverse = Boolean(mappedCard?.hasReverse)
+                if (mappedCard) {
+                  return renderCardSheet(
+                    { ...mappedCard, setId: mappedSetId },
+                    () => {
+                      setCatalogCard(null)
+                      setCatalogGrade(null)
+                      setScannedCondition(null)
+                    },
+                    catalogGrade,
+                  )
+                }
                 return (
                   <CatalogCardSheet
                     hunt={hunt}
@@ -2198,77 +2280,21 @@ export default function App() {
               })()}
 
             {detailCard &&
-              (() => {
-                const detailPop =
-                  populationBySet[detailCard.setId] ??
-                  (detailCard.setId === activeSet?.id ? populationFile : null)
-                return (
-                  <CardDetailSheet
-                    hunt={hunt}
-                    frPrices={frPrices}
-                    card={detailCard}
-                    setCards={allCardsBySet[detailCard.setId] ?? null}
-                    onClose={() => {
-                      setDetailCard(null)
-                      setDetailGrade(null)
-                      setScannedCondition(null)
-                      // Ouverte depuis Pépites : on y revient en fermant la fiche.
-                      if (returnTab) {
-                        setTab(returnTab)
-                        setReturnTab(null)
-                        window.scrollTo({ top: returnScroll.current })
-                      }
-                    }}
-                    normalStatus={getStatus(detailCard.setId, detailCard.id, 'normal')}
-                    reverseStatus={
-                      detailCard.hasReverse
-                        ? getStatus(detailCard.setId, detailCard.id, 'reverse')
-                        : 'missing'
-                    }
-                    normalCount={getCount(detailCard.setId, detailCard.id, 'normal')}
-                    reverseCount={
-                      detailCard.hasReverse
-                        ? getCount(detailCard.setId, detailCard.id, 'reverse')
-                        : 0
-                    }
-                    onSetStatus={(variant, next) =>
-                      setStatus(detailCard.setId, detailCard.id, next, variant)
-                    }
-                    onAdjustCount={(variant, delta) =>
-                      adjustCount(detailCard.setId, detailCard.id, delta, variant)
-                    }
-                    population={detailPop?.cards[detailCard.id]?.printings ?? null}
-                    rank={
-                      detailCard.setId === activeSet?.id
-                        ? (populationRank.rankById.get(detailCard.id) ?? null)
-                        : null
-                    }
-                    comparableCount={
-                      detailCard.setId === activeSet?.id ? populationRank.comparable : 0
-                    }
-                    sourceUrl={detailPop?.source ?? null}
-                    sourceName={detailPop?.sourceName ?? 'CardPrice'}
-                    censusDate={latestCensusDate(detailPop)}
-                    frenchSourceUrl={detailPop?.frenchSource ?? null}
-                    frenchSourceName={detailPop?.frenchSourceName ?? null}
-                    frenchCensusDate={detailPop?.frenchFetchedAt ?? null}
-                    potential={potentialByCardId.get(detailCard.id) ?? null}
-                    scannedCondition={scannedCondition}
-                    initialGradeVariant={detailGrade}
-                    listActions={
-                      <AddToListMenu
-                        compact
-                        lists={customLists.lists}
-                        setId={detailCard.setId}
-                        cardId={detailCard.id}
-                        createList={customLists.createList}
-                        addCard={customLists.addCard}
-                        removeCard={customLists.removeCard}
-                      />
-                    }
-                  />
-                )
-              })()}
+              renderCardSheet(
+                detailCard,
+                () => {
+                  setDetailCard(null)
+                  setDetailGrade(null)
+                  setScannedCondition(null)
+                  // Ouverte depuis Pépites : on y revient en fermant la fiche.
+                  if (returnTab) {
+                    setTab(returnTab)
+                    setReturnTab(null)
+                    window.scrollTo({ top: returnScroll.current })
+                  }
+                },
+                detailGrade,
+              )}
 
             {showScrollTop && (
               <button

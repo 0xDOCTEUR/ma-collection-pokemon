@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PokemonLink, SeriesLink } from './NavLinks'
+import { SeriesLink } from './NavLinks'
 import {
   fetchCardmarketLive,
   cardmarketEuroValue,
@@ -486,8 +486,7 @@ export function CustomLists({
                       </button>
                       <div className="lists-cart-copy">
                         <strong>
-                          {entry.card.number} —{' '}
-                          <PokemonLink name={entry.card.name}>{entry.card.name}</PokemonLink>
+                          {entry.card.number} — {entry.card.name}
                           {entry.variant === 'reverse' ? ' (reverse)' : ''}
                           {(() => {
                             if (entry.variant !== 'normal' || entry.status === 'owned') return null

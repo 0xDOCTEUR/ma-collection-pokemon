@@ -15576,3 +15576,11 @@ a.price-chip:hover {
   font-size: 0.75rem;
   line-height: 1.4;
 }
+
+/* Suggestions : accès direct à la page de tous les résultats. */
+.search-suggest-all button {
+  justify-content: center;
+  color: #f0c24b;
+  font-weight: 700;
+  min-height: 2.6rem;
+}

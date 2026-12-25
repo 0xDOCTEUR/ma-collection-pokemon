@@ -26,6 +26,8 @@ import { isSpecialProductSet } from '../utils/specialProducts'
 interface Props {
   sets: CollectionSetInfo[]
   ownedCountBySet: Record<string, number>
+  /** Versions possédées par série (normales + reverse), pour le master set. */
+  ownedMasterBySet?: Record<string, number>
   /** Coût du master set et variation sur 30 jours, par série. */
   seriesValues?: Record<string, SetValue>
   activeSetId: string | null
@@ -150,6 +152,7 @@ const lastView: {
 export function SeriesBrowser({
   sets,
   ownedCountBySet,
+  ownedMasterBySet = {},
   seriesValues = {},
   activeSetId,
   onPick,
@@ -392,9 +395,6 @@ export function SeriesBrowser({
   return (
     <section className="series-page">
       <div className="series-toolbar">
-        <button type="button" className="btn ghost series-all-btn" onClick={() => onPick('all')}>
-          Chercher dans toutes les séries
-        </button>
         <TopSearch>
           <div
             className="search-suggest"
@@ -406,6 +406,14 @@ export function SeriesBrowser({
               onChange={setQuery}
               placeholder="Série ou Pokémon…"
               aria-label="Chercher une série"
+              onKeyDown={(e) => {
+                // Entrée : tous les résultats (cartes de toutes les séries).
+                const value = (e.target as HTMLInputElement).value.trim()
+                if (e.key === 'Enter' && value.length >= 2) {
+                  setSuggestOpen(false)
+                  onSearchPokemon(value)
+                }
+              }}
             />
             {suggestOpen && q.length >= 2 ? (
               <ul className="search-suggest-list" role="listbox" aria-label="Pokémon suggérés">
@@ -455,6 +463,20 @@ export function SeriesBrowser({
                     </button>
                   </li>
                 ))}
+                {q.length >= 2 ? (
+                  <li className="search-suggest-all">
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setSuggestOpen(false)
+                        onSearchPokemon(q)
+                      }}
+                    >
+                      Voir tous les résultats pour « {q} » →
+                    </button>
+                  </li>
+                ) : null}
                 {suggestions.map((sug) => (
                   <li key={sug.label + (sug.sub ?? '')}>
                     <button
@@ -666,7 +688,7 @@ export function SeriesBrowser({
                     {set.frEquivalent ? `≈ ${set.frEquivalent}` : '\u00a0'}
                   </span>
                   <span className="series-meta">
-                    {owned > 0 ? (
+                    {owned > 0 && !seriesValues[set.id]?.fullCount ? (
                       <b>
                         {set.cardCount
                           ? `${Math.min(owned, set.cardCount)} / ${set.cardCount}`
@@ -690,14 +712,23 @@ export function SeriesBrowser({
                       {seriesValues[set.id]!.fullValue ? (
                         <span className="series-set-line">
                           <span>Full set</span>
-                          <small title="cartes">{seriesValues[set.id]!.fullCount} c.</small>
+                          <small className={owned > 0 ? 'is-owned' : ''}>
+                            {Math.min(owned, seriesValues[set.id]!.fullCount ?? 0)}/
+                            {seriesValues[set.id]!.fullCount}
+                          </small>
                           <b>{formatSeriesEuro(seriesValues[set.id]!.fullValue!)}</b>
                         </span>
                       ) : null}
                       <span className="series-set-line">
                         <span>Master set</span>
                         {seriesValues[set.id]!.masterCount ? (
-                          <small title="cartes">{seriesValues[set.id]!.masterCount} c.</small>
+                          <small className={(ownedMasterBySet[set.id] ?? 0) > 0 ? 'is-owned' : ''}>
+                            {Math.min(
+                              ownedMasterBySet[set.id] ?? 0,
+                              seriesValues[set.id]!.masterCount!,
+                            )}
+                            /{seriesValues[set.id]!.masterCount}
+                          </small>
                         ) : null}
                         <b>{formatSeriesEuro(seriesValues[set.id]!.value)}</b>
                       </span>

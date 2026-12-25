@@ -6,7 +6,7 @@ import { betterPopUrl, ebaySoldUrl, englishCardName } from '../utils/generations
 import { GradedEditor } from './GradedEditor'
 import { gradedKey, useGraded } from '../utils/graded'
 import { buildCollectionTrendFromRarebox, loadRareboxSeriesForSlots } from '../utils/rareboxHistory'
-import { PokemonLink } from './NavLinks'
+import { PokemonLink, SeriesLink } from './NavLinks'
 import { CheckIcon, GradeBadgeButton } from './PokemonCardTile'
 import { CopyStepper } from './CopyStepper'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
@@ -80,6 +80,9 @@ interface Props {
   initialGradeVariant?: 'normal' | 'reverse' | null
   /** Cartes de la même série (rareté comparée, taux de tirage). */
   setCards?: PokemonCard[] | null
+  /** Nom et langue de la série, affichés sous le titre. */
+  setName?: string | null
+  setLanguage?: string | null
 }
 
 export function CardDetailSheet({
@@ -100,6 +103,8 @@ export function CardDetailSheet({
   listActions = null,
   initialGradeVariant = null,
   setCards = null,
+  setName = null,
+  setLanguage = null,
 }: Props) {
   const titleId = useId()
   const gradedMap = useGraded()
@@ -256,7 +261,15 @@ export function CardDetailSheet({
         <header className="card-sheet-head">
           <div>
             <p className="card-sheet-num">
-              {card.number}/{card.printedTotal}
+              {card.printedTotal ? `${card.number}/${card.printedTotal}` : `#${card.number}`}
+              {setName ? (
+                <>
+                  {' · '}
+                  <SeriesLink setId={card.setId} name={setName}>
+                    {setName}
+                  </SeriesLink>
+                </>
+              ) : null}
             </p>
             <h2 id={titleId}>
               <PokemonLink
@@ -266,7 +279,14 @@ export function CardDetailSheet({
                 {card.name}
               </PokemonLink>
             </h2>
-            <p className="muted">{card.rarity}</p>
+            <p className="muted">
+              {[
+                card.rarity && card.rarity !== 'Autre' ? card.rarity : null,
+                setLanguage === 'ja' ? 'Japonais' : setLanguage === 'en' ? 'Anglais' : null,
+              ]
+                .filter(Boolean)
+                .join(' · ') || 'Rareté inconnue'}
+            </p>
           </div>
           <button type="button" className="btn ghost" onClick={onClose}>
             Fermer
