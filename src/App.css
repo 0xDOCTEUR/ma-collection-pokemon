@@ -15636,3 +15636,8 @@ a.price-chip:hover {
 .invest-confidence.is-low b {
   color: #ff6b6b;
 }
+.invest-block.is-format-psa10 header b,
+.invest-block.is-format-psa9 header b,
+.invest-block.is-format-grade header b {
+  color: #f0c24b;
+}

@@ -354,3 +354,112 @@ export function potentialSignal(input: {
     packsMeasured,
   }
 }
+
+export type FormatVerdict = 'raw' | 'psa10' | 'psa9' | 'grade' | 'unknown'
+
+export interface FormatAdvice {
+  verdict: FormatVerdict
+  label: string
+  reasons: string[]
+}
+
+/** Coût d'une gradation PSA, envoi compris (offre de base, PSA Europe). */
+export const GRADING_COST_EUR = 35
+
+const euro = (v: number) => `${Math.round(v).toLocaleString('fr-FR')} €`
+const times = (v: number) => `×${(Math.round(v * 10) / 10).toLocaleString('fr-FR')}`
+
+/**
+ * Pour investir : la carte brute, gradée (PSA 10 ou 9), ou brute puis à faire grader soi-même.
+ * Compare le surcoût des notes au prix brut, le taux de PSA 10 et le coût de gradation.
+ */
+export function formatAdvice(input: {
+  rawEur: number | null
+  psa10Eur?: number | null
+  psa9Eur?: number | null
+  /** Part des cartes notées qui obtiennent 10 (0 à 1). */
+  gemRate?: number | null
+  psa10Pop?: number | null
+}): FormatAdvice {
+  const { rawEur: raw, psa10Eur: p10, psa9Eur: p9, gemRate: gem, psa10Pop: pop10 } = input
+  if (!raw || raw <= 0 || !p10 || p10 <= 0) {
+    return {
+      verdict: 'unknown',
+      label: 'Pas assez de prix',
+      reasons: ['Il manque la cote brute ou la cote PSA 10 pour comparer'],
+    }
+  }
+  const premium = p10 / raw
+  const gemText = gem != null ? `${Math.round(gem * 100)} % de PSA 10` : null
+  const crowded = pop10 != null && pop10 > 10000
+  const crowdedReason = crowded
+    ? `Beaucoup de PSA 10 en circulation (${pop10!.toLocaleString('fr-FR')})`
+    : null
+
+  if (raw < 20 && p10 - raw - GRADING_COST_EUR < 30) {
+    return {
+      verdict: 'raw',
+      label: 'Brute',
+      reasons: [
+        `Carte à ${euro(raw)} : la gradation (~${GRADING_COST_EUR} €) coûte plus qu’elle ne rapporte`,
+        'Petites cartes : faible potentiel de placement, gradées ou non',
+      ],
+    }
+  }
+  if (premium <= 2.5 && !crowded) {
+    return {
+      verdict: 'psa10',
+      label: 'Gradée PSA 10',
+      reasons: [
+        `Le PSA 10 ne coûte que ${times(premium)} la brute (${euro(p10)})`,
+        'Note garantie et carte protégée : plus facile à revendre',
+        gemText,
+      ].filter(Boolean) as string[],
+    }
+  }
+  // Prudent : hors 10, une carte sur deux finit en 9, l'autre ne vaut pas plus que brute.
+  const ev =
+    gem != null ? gem * p10 + (1 - gem) * (0.5 * (p9 ?? raw) + 0.5 * raw) - GRADING_COST_EUR : null
+  // Faire grader soi-même n'est un bon pari que si le 10 sort assez souvent.
+  if (ev != null && gem != null && gem >= 0.3 && raw >= 20 && ev >= raw * 1.15) {
+    return {
+      verdict: 'grade',
+      label: 'Brute, puis la faire grader',
+      reasons: [
+        `Avec ${gemText}, une brute parfaite gradée vaut en moyenne ${euro(ev)} (gradation déduite)`,
+        `Soit ${euro(ev - raw)} de plus que son prix brut`,
+        'À choisir parfaitement centrée, sans blanchiment ni rayure',
+      ],
+    }
+  }
+  if (p9 && p9 > 0 && p10 / p9 >= 2.5 && p9 / raw <= 1.8) {
+    return {
+      verdict: 'psa9',
+      label: 'Gradée PSA 9',
+      reasons: [
+        `Le PSA 9 coûte ${times(p9 / raw)} la brute, le PSA 10 ${times(p10 / p9)} le 9`,
+        'Le 9 protège la carte sans payer la prime du 10',
+        crowdedReason,
+      ].filter(Boolean) as string[],
+    }
+  }
+  if (premium >= 6 && gem != null && gem < 0.25 && raw >= 50 && !crowded) {
+    return {
+      verdict: 'psa10',
+      label: 'Gradée PSA 10',
+      reasons: [
+        `PSA 10 rare (${gemText}) : c’est la version qui prend le plus de valeur sur une grosse carte`,
+        `Mais chère : ${times(premium)} la brute`,
+      ],
+    }
+  }
+  return {
+    verdict: 'raw',
+    label: 'Brute',
+    reasons: [
+      `Le PSA 10 coûte ${times(premium)} la brute (${euro(p10)}) : prime trop élevée`,
+      ev != null ? `Faire grader ne rapporte pas assez en moyenne (${gemText})` : null,
+      crowdedReason,
+    ].filter(Boolean) as string[],
+  }
+}

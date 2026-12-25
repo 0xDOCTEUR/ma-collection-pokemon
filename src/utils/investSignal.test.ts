@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { packsPerRarity, potentialSignal, timingSignal } from './investSignal'
+import { formatAdvice, packsPerRarity, potentialSignal, timingSignal } from './investSignal'
 
 const NOW = Date.parse('2026-12-25')
 const DAY = 86_400_000
@@ -105,5 +105,27 @@ describe('potentialSignal', () => {
     expect(packsPerRarity('Commune')).toBeNull()
     // 151 : taux relevés par TCGplayer, pas la moyenne générale.
     expect(packsPerRarity('Illustration spéciale rare', 'sv03.5')).toBe(32)
+  })
+})
+
+describe('formatAdvice', () => {
+  it('petite carte : brute', () => {
+    expect(formatAdvice({ rawEur: 8, psa10Eur: 30 }).verdict).toBe('raw')
+  })
+  it('PSA 10 à peine plus cher que la brute : gradée PSA 10', () => {
+    expect(formatAdvice({ rawEur: 100, psa10Eur: 200, gemRate: 0.7 }).verdict).toBe('psa10')
+  })
+  it('gros écart et bon taux de 10 : acheter brute et faire grader', () => {
+    expect(formatAdvice({ rawEur: 60, psa10Eur: 400, psa9Eur: 120, gemRate: 0.5 }).verdict).toBe(
+      'grade',
+    )
+  })
+  it('10 très cher par rapport au 9 : gradée PSA 9', () => {
+    expect(formatAdvice({ rawEur: 100, psa10Eur: 900, psa9Eur: 150, gemRate: 0.05 }).verdict).toBe(
+      'psa9',
+    )
+  })
+  it('sans cote PSA : inconnu', () => {
+    expect(formatAdvice({ rawEur: 100, psa10Eur: null }).verdict).toBe('unknown')
   })
 })

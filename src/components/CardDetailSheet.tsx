@@ -589,6 +589,8 @@ export function CardDetailSheet({
                   history={longPoints}
                   setCards={setCards}
                   psa10Pop={primaryPrinting(population ?? undefined)?.psa10 ?? null}
+                  psaTotal={primaryPrinting(population ?? undefined)?.total ?? null}
+                  rawEur={liveCardmarket ?? (euroValue(card, 'normal') || null)}
                   askEur={frListingFor(fr, 'NM')?.low ?? null}
                   soldEur={fr?.ebayFr?.median ?? null}
                 />

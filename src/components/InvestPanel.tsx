@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { PokemonCard, PriceHistoryPoint } from '../types'
-import { potentialSignal, timingSignal } from '../utils/investSignal'
+import { formatAdvice, potentialSignal, timingSignal } from '../utils/investSignal'
+import { fetchPsaPrices, type PsaPriceQuote } from '../utils/advicePrice'
 import RELEASE_DATES from '../data/setReleaseDates.json'
 
 const releaseDates = RELEASE_DATES as Record<string, string>
@@ -29,10 +30,46 @@ interface Props {
   psa10Pop?: number | null
   askEur?: number | null
   soldEur?: number | null
+  /** Prix brut affiché (Near Mint). */
+  rawEur?: number | null
+  /** Population PSA : total noté et nombre de 10. */
+  psaTotal?: number | null
 }
 
 /** Onglet « Investir » : moment du marché et potentiel de la carte. */
-export function InvestPanel({ card, history, setCards, psa10Pop, askEur, soldEur }: Props) {
+export function InvestPanel({
+  card,
+  history,
+  setCards,
+  psa10Pop,
+  askEur,
+  soldEur,
+  rawEur,
+  psaTotal,
+}: Props) {
+  const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    setQuote(null)
+    fetchPsaPrices(card.id)
+      .then((q) => {
+        if (!cancelled) setQuote(q)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [card.id])
+  const format = useMemo(() => {
+    const row = (label: string) => quote?.rows.find((r) => r.label === label)?.eur ?? null
+    return formatAdvice({
+      rawEur: rawEur ?? null,
+      psa10Eur: row('PSA 10'),
+      psa9Eur: row('PSA 9'),
+      gemRate: psaTotal && psa10Pop != null && psaTotal >= 30 ? psa10Pop / psaTotal : null,
+      psa10Pop,
+    })
+  }, [quote, rawEur, psaTotal, psa10Pop])
   const releaseDate = releaseDateOf(card.setId)
   const timing = useMemo(
     () => timingSignal(history, { releaseDate, askEur, soldEur }),
@@ -91,6 +128,18 @@ export function InvestPanel({ card, history, setCards, psa10Pop, askEur, soldEur
               {potential.packsMeasured ? ' (relevé TCGplayer)' : ' (moyenne des séries récentes)'}
             </li>
           ) : null}
+        </ul>
+      </section>
+
+      <section className={`invest-block is-format-${format.verdict}`}>
+        <header>
+          <span>Pour investir</span>
+          <b>{format.label}</b>
+        </header>
+        <ul>
+          {format.reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
         </ul>
       </section>
 
