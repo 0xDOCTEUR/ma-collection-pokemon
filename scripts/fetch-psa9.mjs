@@ -6,11 +6,14 @@
  * Sortie : public/data/psa9.json
  *   { updated, cards: { "<cardId>": [psa9Usd, psa8Usd] } }
  */
+import { readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 
 const HUNT = 'public/data/psa-hunt.json'
 const OUT = 'public/data/psa9.json'
-const USD_TO_EUR = 0.92
+const USD_TO_EUR = JSON.parse(
+  readFileSync(new URL('../src/data/fx.json', import.meta.url), 'utf8'),
+).usdToEur
 const CONCURRENCY = 8
 
 // Candidats un peu plus larges que les filtres de l'onglet, pour que les réglages restent libres.

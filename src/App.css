@@ -15669,3 +15669,50 @@ a.price-chip:hover {
   display: grid;
   gap: 0.1rem;
 }
+
+/* Opportunités : preuve du test, prix visé, méthode. */
+.opp-badge.is-neutral {
+  color: #f4f1ec;
+}
+.opp-proof {
+  margin: 0.2rem 0 0.9rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.opp-proof b {
+  color: #f4f1ec;
+}
+.opp-target {
+  display: block;
+  margin-top: 0.2rem;
+  color: #f0c24b;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.opp-method {
+  margin-top: 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  background: rgba(12, 16, 24, 0.96);
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.opp-method summary {
+  cursor: pointer;
+  color: #f4f1ec;
+  font-weight: 700;
+}
+.opp-method ul {
+  margin: 0.6rem 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+.opp-method b {
+  color: #f4f1ec;
+}
+.opp-method p {
+  margin: 0;
+}

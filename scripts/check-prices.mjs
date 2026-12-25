@@ -5,15 +5,21 @@
  * (psa-hunt.json, converti en euros). Affiche, par série, la médiane du
  * rapport FR/US et les cartes aux écarts suspects (×4 ou plus).
  */
+import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const USD_TO_EUR = 0.92
+const USD_TO_EUR = JSON.parse(
+  readFileSync(new URL('../src/data/fx.json', import.meta.url), 'utf8'),
+).usdToEur
 
 function numKey(n) {
-  return String(n).trim().replace(/^0+(?=\d)/, '').toLowerCase()
+  return String(n)
+    .trim()
+    .replace(/^0+(?=\d)/, '')
+    .toLowerCase()
 }
 
 function median(values) {
@@ -64,18 +70,24 @@ async function main() {
   const lines = []
   for (const [name, list] of bySet) {
     const ratios = list.filter((c) => c.us >= 2).map((c) => c.ratio)
-    const outliers = list.filter((c) => (c.fr >= 5 || c.us >= 5) && (c.ratio >= 4 || c.ratio <= 0.25))
+    const outliers = list.filter(
+      (c) => (c.fr >= 5 || c.us >= 5) && (c.ratio >= 4 || c.ratio <= 0.25),
+    )
     totalCards += list.length
     totalOutliers += outliers.length
     lines.push({ name, n: list.length, med: median(ratios), outliers })
   }
   lines.sort((a, b) => b.outliers.length - a.outliers.length)
-  console.log(`Contrôle des prix : ${totalCards} cartes comparées, ${totalOutliers} écarts ×4 ou plus`)
+  console.log(
+    `Contrôle des prix : ${totalCards} cartes comparées, ${totalOutliers} écarts ×4 ou plus`,
+  )
   for (const l of lines) {
     console.log(
       `  ${l.name} : ${l.n} cartes, rapport FR/US médian ${l.med ? l.med.toFixed(2) : '—'}, ${l.outliers.length} écart(s)`,
     )
-    for (const o of l.outliers.sort((a, b) => Math.max(b.ratio, 1 / b.ratio) - Math.max(a.ratio, 1 / a.ratio)).slice(0, 4)) {
+    for (const o of l.outliers
+      .sort((a, b) => Math.max(b.ratio, 1 / b.ratio) - Math.max(a.ratio, 1 / a.ratio))
+      .slice(0, 4)) {
       console.log(`      ${o.name} #${o.number} : FR ${o.fr} € / US ${o.us.toFixed(2)} €`)
     }
   }

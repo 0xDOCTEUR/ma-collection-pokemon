@@ -1,8 +1,19 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
+import BACKTEST from '../data/opportunityBacktest.json'
 import { FRENCH_SETS } from '../utils/frenchSets'
-import { cardmarketEurFor, type FrPriceLookup } from '../utils/frPrices'
+import { cardmarketEurFor, loadFrPrices, type FrPriceLookup } from '../utils/frPrices'
 import { frenchCardName } from '../utils/generations'
+import {
+  evaluate,
+  GRADE_TEXT,
+  loadOpportunities,
+  ownedLabel,
+  VERDICT_LABEL,
+  type OppFile,
+  type Opportunity,
+} from '../utils/opportunities'
+import { COSTS } from '../utils/opportunityEngine'
 import {
   catalogSetName,
   huntFallbackImageUrl,
@@ -12,25 +23,19 @@ import {
   type PsaHuntData,
 } from '../utils/psaHunt'
 
-/** [cardId, prix €, force du signal, potentiel 0-2, raisons] */
-type Row = [string, number, number, number, string[]]
-interface OppFile {
-  updated: string
-  source: string
-  buy: Row[]
-  sell: Row[]
-}
-
-type Side = 'buy' | 'sell'
+type Side = 'buy' | 'mine' | 'avoid'
 type Band = 'all' | 'low' | 'mid' | 'high'
+const SIDES: Array<{ id: Side; label: string }> = [
+  { id: 'buy', label: 'À acheter' },
+  { id: 'mine', label: 'Mes cartes' },
+  { id: 'avoid', label: 'À éviter' },
+]
 const BANDS: Array<{ id: Band; label: string; test: (eur: number) => boolean }> = [
   { id: 'all', label: 'Tous les prix', test: () => true },
-  { id: 'low', label: '< 20 €', test: (e) => e < 20 },
-  { id: 'mid', label: '20 – 100 €', test: (e) => e >= 20 && e <= 100 },
-  { id: 'high', label: '> 100 €', test: (e) => e > 100 },
+  { id: 'low', label: '< 50 €', test: (e) => e < 50 },
+  { id: 'mid', label: '50 – 150 €', test: (e) => e >= 50 && e <= 150 },
+  { id: 'high', label: '> 150 €', test: (e) => e > 150 },
 ]
-
-const POT_LABEL = ['Potentiel faible', 'Potentiel moyen', 'Bon potentiel']
 
 function money(value: number): string {
   return value.toLocaleString('fr-FR', {
@@ -39,29 +44,83 @@ function money(value: number): string {
     maximumFractionDigits: value < 100 ? 2 : 0,
   })
 }
+const pct = (v: number) => `${(Math.round(Math.abs(v) * 1000) / 10).toLocaleString('fr-FR')} %`
+const pct0 = (v: number) => `${Math.round(v * 100)} %`
 
 interface Props {
   hunt: PsaHuntData | null
   onOpenCard: (card: PsaHuntCard) => void
   viewControl: ReactNode
-  /** Identifiants des cartes possédées : en tête de la liste « À vendre ». */
+  /** Identifiants des cartes possédées, pour « Mes cartes ». */
   ownedCardIds?: Set<string>
-  /** Prix Cardmarket : affiché à la place du prix américain quand il existe (comme la fiche). */
-  frPrices?: FrPriceLookup | null
 }
 
-/**
- * Opportunités : cartes en zone d'achat ou de vente selon les mêmes indicateurs que
- * l'onglet « Investir » de la fiche. Calculées chaque nuit, fiabilité bonne uniquement.
- */
-export function Opportunities({
-  hunt,
-  onOpenCard,
-  viewControl,
-  ownedCardIds,
-  frPrices = null,
-}: Props) {
+type Item = Opportunity & { card: PsaHuntCard; price: number }
+
+function badge(side: Side, o: Opportunity): { text: string; tone: string } {
+  if (side === 'mine') {
+    return { text: ownedLabel(o), tone: o.hot ? 'is-sell' : 'is-neutral' }
+  }
+  return { text: VERDICT_LABEL[o.verdict], tone: side === 'buy' ? 'is-buy' : 'is-sell' }
+}
+
+/** Résultat du test historique, bon ou mauvais, juste au-dessus des cartes concernées. */
+function Proof({ side }: { side: Side }) {
+  const { buy, avoid, all, months } = BACKTEST
+  return (
+    <p className="opp-proof">
+      {side === 'buy' ? (
+        <>
+          Testé sur {months} mois : <b>{pct(buy.m6.vsMarket)} de mieux</b> à 6 mois que des cartes
+          comparables, et {pct0(buy.m6.paysFees)} ont couvert leurs frais (contre{' '}
+          {pct0(all.m6.paysFees)} en temps normal).
+        </>
+      ) : (
+        <>
+          Testé sur {months} mois : quand un prix flambe ou s’agite,{' '}
+          <b>{pct0(avoid.m3.loses10)} des cartes</b> perdent plus de 10 % en 3 mois, contre{' '}
+          {pct0(all.m3.loses10)} en temps normal.
+        </>
+      )}
+    </p>
+  )
+}
+
+function Method({ updated }: { updated: string }) {
+  return (
+    <details className="opp-method">
+      <summary>Comment c’est calculé</summary>
+      <ul>
+        <li>
+          <b>Acheter :</b> hausse régulière de 5 à 25 % en 3 mois, carte active, et les autres
+          cartes du même Pokémon montent aussi.
+        </li>
+        <li>
+          <b>Éviter / Vente possible :</b> prix qui flambe ou très agité.
+        </li>
+        <li>
+          <b>Bon prix :</b> tu rentres dans tes frais même si la cote ne bouge plus (
+          {pct0(COSTS.saleFee)} de commission et {COSTS.shippingEur} € d’envoi).
+        </li>
+        <li>
+          <b>Limites :</b> le marché a surtout monté pendant le test, une vraie chute n’est donc pas
+          testée. La tendance vient des prix américains. Cartes japonaises et séries de moins de 3
+          ans : jamais en « Acheter », faute de preuve.
+        </li>
+      </ul>
+      <p>
+        Prix du {new Date(`${updated}T12:00:00`).toLocaleDateString('fr-FR')} · TCGplayer
+        (historique Rarebox / TCGCSV) et Cardmarket · 20 € minimum · Ce n’est pas un conseil
+        financier.
+      </p>
+    </details>
+  )
+}
+
+/** Opportunités : quoi acheter, quoi éviter, et où en sont les cartes qu'on possède. */
+export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: Props) {
   const [file, setFile] = useState<OppFile | null>(null)
+  const [frPrices, setFrPrices] = useState<FrPriceLookup | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [side, setSide] = useState<Side>('buy')
   const [band, setBand] = useState<Band>('all')
@@ -70,17 +129,13 @@ export function Opportunities({
 
   useEffect(() => {
     let cancelled = false
-    fetch(`${import.meta.env.BASE_URL}data/opportunities.json`, { cache: 'no-cache' })
-      .then((res) => {
-        if (!res.ok) throw new Error('missing')
-        return res.json() as Promise<OppFile>
-      })
-      .then((data) => {
-        if (!cancelled) setFile(data)
-      })
-      .catch(() => {
-        if (!cancelled) setError('Les opportunités ne sont pas encore calculées.')
-      })
+    // Les deux ensemble : sans prix européen, aucune carte n'est conseillée à l'achat.
+    Promise.all([loadOpportunities(), loadFrPrices().catch(() => null)]).then(([data, prices]) => {
+      if (cancelled) return
+      setFrPrices(prices)
+      if (data) setFile(data)
+      else setError('Les opportunités ne sont pas encore calculées.')
+    })
     return () => {
       cancelled = true
     }
@@ -94,25 +149,33 @@ export function Opportunities({
     return map
   }, [hunt])
 
+  const all = useMemo(() => {
+    const out: Item[] = []
+    for (const row of file?.cards ?? []) {
+      const card = cardById.get(row[0])
+      if (!card) continue
+      const o = evaluate(row, cardmarketEurFor(frPrices, card.set.id, card.number))
+      out.push({ ...o, card, price: o.eu?.value ?? o.usEur })
+    }
+    return out
+  }, [file, cardById, frPrices])
+
   const rows = useMemo(() => {
-    const list = (side === 'buy' ? file?.buy : file?.sell) ?? []
+    const list = all.filter((o) =>
+      side === 'mine'
+        ? ownedCardIds?.has(o.cardId)
+        : o.verdict === side && matchesLangPref(lang, o.card.set, (id) => Boolean(FRENCH_SETS[id])),
+    )
+    if (side === 'mine') {
+      list.sort((a, b) => Number(b.hot) - Number(a.hot) || b.price - a.price)
+    } else if (side === 'buy') {
+      // Même preuve pour toutes : les plus chères d'abord, ce sont celles où les frais pèsent le moins.
+      list.sort((a, b) => b.price - a.price)
+    } else {
+      list.sort((a, b) => Number(b.hot) - Number(a.hot) || b.price - a.price)
+    }
     return list
-      .map(([cardId, usEur, strength, pot, reasons]) => {
-        const card = cardById.get(cardId)
-        const cm = card ? cardmarketEurFor(frPrices, card.set.id, card.number) : null
-        return {
-          card,
-          eur: cm && cm > 0 ? cm : usEur,
-          fromCardmarket: Boolean(cm && cm > 0),
-          strength,
-          pot,
-          reasons,
-          owned: Boolean(ownedCardIds?.has(cardId)),
-        }
-      })
-      .filter((r): r is typeof r & { card: PsaHuntCard } => Boolean(r.card))
-      .filter((r) => matchesLangPref(lang, r.card.set, (id) => Boolean(FRENCH_SETS[id])))
-  }, [file, side, cardById, lang, ownedCardIds, frPrices])
+  }, [all, side, lang, ownedCardIds])
 
   const setOptions = useMemo(() => {
     const seen = new Map<string, string>()
@@ -130,33 +193,28 @@ export function Opportunities({
 
   const items = useMemo(() => {
     const test = BANDS.find((b) => b.id === band)!.test
-    const out = rows
-      .filter((r) => test(r.eur))
-      .filter((r) => !setFilter || r.card.set.id === setFilter)
-    // À vendre : tes cartes d'abord (l'ordre du calcul reste ensuite).
-    if (side === 'sell') out.sort((a, b) => Number(b.owned) - Number(a.owned))
-    return out
-  }, [rows, band, setFilter, side])
+    return rows.filter((r) => test(r.price) && (!setFilter || r.card.set.id === setFilter))
+  }, [rows, band, setFilter])
 
   return (
     <>
       <div className="bubbles-controls">
         {viewControl}
-        <div className="bubbles-seg" role="group" aria-label="Acheter ou vendre">
-          <button
-            type="button"
-            className={side === 'buy' ? 'is-on' : undefined}
-            onClick={() => setSide('buy')}
-          >
-            À acheter
-          </button>
-          <button
-            type="button"
-            className={side === 'sell' ? 'is-on' : undefined}
-            onClick={() => setSide('sell')}
-          >
-            À vendre
-          </button>
+        <div className="bubbles-seg" role="group" aria-label="Type d’opportunité">
+          {SIDES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={side === s.id ? 'is-on' : undefined}
+              aria-pressed={side === s.id}
+              onClick={() => {
+                setSide(s.id)
+                setSetFilter('')
+              }}
+            >
+              {s.label}
+            </button>
+          ))}
         </div>
         <div className="bubbles-seg" role="group" aria-label="Prix">
           {BANDS.map((b) => (
@@ -164,6 +222,7 @@ export function Opportunities({
               key={b.id}
               type="button"
               className={band === b.id ? 'is-on' : undefined}
+              aria-pressed={band === b.id}
               onClick={() => setBand(b.id)}
             >
               {b.label}
@@ -184,20 +243,26 @@ export function Opportunities({
       </div>
 
       {error ? <p className="state-msg">{error}</p> : null}
-      {!file && !error ? <p className="state-msg">Chargement…</p> : null}
+      {!error && (!file || !hunt) ? <p className="state-msg">Chargement…</p> : null}
+      {file && hunt ? <Proof side={side} /> : null}
       {file && hunt && items.length === 0 ? (
-        <p className="state-msg">Aucune opportunité solide dans cette sélection aujourd’hui.</p>
+        <p className="state-msg">
+          {side === 'mine'
+            ? 'Aucune de tes cartes n’est suivie ici : il faut au moins 20 € et un historique de prix.'
+            : 'Aucune carte dans cette sélection aujourd’hui.'}
+        </p>
       ) : null}
 
       <div className="pepites-grid">
-        {items.map(({ card, eur, pot, reasons, owned, fromCardmarket }) => {
-          const img = huntImageUrl(card, 'low')
+        {items.map((o) => {
+          const img = huntImageUrl(o.card, 'low')
+          const b = badge(side, o)
           return (
             <button
-              key={card.cardId}
+              key={o.cardId}
               type="button"
               className="pepite opp-card"
-              onClick={() => onOpenCard(card)}
+              onClick={() => onOpenCard(o.card)}
             >
               <div className="pepite-img">
                 {img ? (
@@ -205,29 +270,25 @@ export function Opportunities({
                     src={img}
                     alt=""
                     loading="lazy"
-                    onError={(e) => onCardImageError(e.currentTarget, huntFallbackImageUrl(card))}
+                    onError={(e) => onCardImageError(e.currentTarget, huntFallbackImageUrl(o.card))}
                   />
                 ) : null}
-                <span className={side === 'buy' ? 'opp-badge is-buy' : 'opp-badge is-sell'}>
-                  {side === 'buy' ? 'Acheter' : owned ? 'Vendre · à toi' : 'Vendre'}
-                </span>
+                <span className={`opp-badge ${b.tone}`}>{b.text}</span>
               </div>
               <div className="pepite-body">
                 <strong>
-                  {frenchCardName(card.name)} <em>#{card.number}</em>
+                  {frenchCardName(o.card.name)} <em>#{o.card.number}</em>
                 </strong>
-                <small>{catalogSetName(card.set)}</small>
+                <small>{catalogSetName(o.card.set)}</small>
                 <div className="pepite-price">
-                  <b title={fromCardmarket ? 'Cardmarket' : 'Prix américain converti'}>
-                    {money(eur)}
-                  </b>
-                  <span>
-                    {fromCardmarket ? '' : 'prix US · '}
-                    {POT_LABEL[pot] ?? ''}
-                  </span>
+                  <b>{money(o.price)}</b>
+                  <span>{GRADE_TEXT[o.grade]}</span>
                 </div>
+                {side === 'buy' && o.goodPrice != null ? (
+                  <span className="opp-target">Bon prix : {money(o.goodPrice)} ou moins</span>
+                ) : null}
                 <ul className="opp-reasons">
-                  {reasons.map((r) => (
+                  {o.reasons.slice(0, 2).map((r) => (
                     <li key={r}>{r}</li>
                   ))}
                 </ul>
@@ -237,13 +298,7 @@ export function Opportunities({
         })}
       </div>
 
-      {file ? (
-        <p className="bubbles-sub pepites-foot">
-          Calcul du {new Date(`${file.updated}T12:00:00`).toLocaleDateString('fr-FR')} · mêmes
-          indicateurs que l’onglet Investir · fiabilité bonne, assez de ventes, 20 € minimum, 6 mois
-          d’historique ·{` ${file.source}`}, converti en euros. Ce n’est pas un conseil financier.
-        </p>
-      ) : null}
+      {file ? <Method updated={file.updated} /> : null}
     </>
   )
 }

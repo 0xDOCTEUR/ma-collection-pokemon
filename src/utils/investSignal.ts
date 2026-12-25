@@ -1,25 +1,10 @@
 /**
- * Aide à l'achat et à la vente : moment du marché (historique de prix) et potentiel
- * de la carte (rareté, taux de drop estimé, réimpressions, popularité, population PSA).
- * Ce sont des indices, pas des prédictions.
+ * Avis sur la carte elle-même : potentiel (rareté, tirage estimé, réimpressions, popularité,
+ * population PSA) et format à privilégier (brute ou gradée). Ce sont des avis, pas des mesures :
+ * le moment d'acheter ou de vendre est calculé par opportunityEngine.ts.
  */
-import type { PriceHistoryPoint } from '../types'
 
-export type TimingVerdict = 'buy' | 'wait' | 'sell' | 'unknown'
 export type PotentialVerdict = 'strong' | 'medium' | 'weak'
-export type Confidence = 'high' | 'medium' | 'low'
-
-export interface TimingSignal {
-  verdict: TimingVerdict
-  label: string
-  reasons: string[]
-  confidence: Confidence
-  /** Pourquoi la fiabilité est ce qu'elle est. */
-  confidenceNote: string
-  /** Force du signal (points pour acheter ou pour vendre), pour classer les opportunités. */
-  strength: number
-}
-
 export interface PotentialSignal {
   verdict: PotentialVerdict
   label: string
@@ -31,224 +16,6 @@ export interface PotentialSignal {
 }
 
 const DAY = 86_400_000
-
-const pct = (v: number) =>
-  `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v * 100)).toLocaleString('fr-FR')} %`
-
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b)
-  const m = Math.floor(s.length / 2)
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
-}
-
-/** Prix sur une fenêtre de jours (médiane : un relevé aberrant ne fausse pas le signal). */
-function windowValues(
-  points: PriceHistoryPoint[],
-  fromDaysAgo: number,
-  toDaysAgo: number,
-  now: number,
-) {
-  return points
-    .filter((p) => {
-      const t = Date.parse(p.date)
-      return t > now - fromDaysAgo * DAY && t <= now - toDaysAgo * DAY
-    })
-    .map((p) => p.value)
-}
-
-/**
- * Moment du marché : toujours Acheter, Attendre ou Vendre, avec une fiabilité.
- * Les prix sont lissés (médianes par mois) pour ne pas réagir à une seule vente.
- */
-export function timingSignal(
-  rawPoints: PriceHistoryPoint[],
-  opts: {
-    now?: number
-    releaseDate?: string | null
-    /** Annonce la moins chère et prix réellement vendu (même état), si connus. */
-    askEur?: number | null
-    soldEur?: number | null
-  } = {},
-): TimingSignal {
-  const now = opts.now ?? Date.now()
-  const points = rawPoints
-    .filter((p) => Number.isFinite(p.value) && p.value > 0)
-    .sort((a, b) => a.date.localeCompare(b.date))
-  const first = points.length ? Date.parse(points[0].date) : now
-  const last = points.length ? Date.parse(points[points.length - 1].date) : 0
-  const spanDays = (last - first) / DAY
-  if (points.length < 6 || spanDays < 80) {
-    return {
-      verdict: 'unknown',
-      label: 'Pas assez d’historique',
-      reasons: ['Il faut au moins 3 mois de prix pour juger'],
-      confidence: 'low',
-      confidenceNote: `${points.length} relevé${points.length > 1 ? 's' : ''} seulement`,
-      strength: 0,
-    }
-  }
-
-  // Médianes : dernier mois, mois précédent, il y a 3 mois, et sur l'année.
-  const m0v = windowValues(points, 30, 0, now)
-  const m1v = windowValues(points, 60, 30, now)
-  const m3v = windowValues(points, 120, 75, now)
-  const yearV = windowValues(points, 365, 0, now)
-  const p0 = m0v.length ? median(m0v) : points[points.length - 1].value
-  const p1 = m1v.length ? median(m1v) : null
-  const p3 = m3v.length ? median(m3v) : null
-  const ch1 = p1 ? p0 / p1 - 1 : null
-  const ch3 = p3 ? p0 / p3 - 1 : null
-  // Record lissé (médiane mensuelle la plus haute), pas un pic d'une vente.
-  let record = p0
-  for (let m = 0; m * 30 < spanDays; m++) {
-    const v = windowValues(points, (m + 1) * 30, m * 30, now)
-    if (v.length) record = Math.max(record, median(v))
-  }
-  const fromRecord = p0 / record - 1
-  const yMin = Math.min(...yearV)
-  const yMax = Math.max(...yearV)
-  const pos = yMax > yMin ? (p0 - yMin) / (yMax - yMin) : 0.5
-  // Prix habituel : médiane des 2 dernières années. Un record peut n'être qu'un pic passager :
-  // on n'achète que sous ce prix habituel, pas seulement sous le record.
-  const usualV = spanDays >= 365 ? windowValues(points, 730, 0, now) : []
-  const usual = usualV.length >= 8 ? median(usualV) : null
-  const vsUsual = usual ? p0 / usual - 1 : null
-  // Stabilité : écart moyen au prix actuel sur les 3 derniers mois.
-  const last3 = windowValues(points, 90, 0, now)
-  const spread = last3.length ? mean(last3.map((v) => Math.abs(v / p0 - 1))) : 1
-  const stable = last3.length >= 4 && spread < 0.08 && (ch3 == null || Math.abs(ch3) < 0.12)
-
-  const ageMonths = opts.releaseDate ? (now - Date.parse(opts.releaseDate)) / (30 * DAY) : null
-  const young = ageMonths != null && ageMonths >= 0 && ageMonths < 6
-  const gap =
-    opts.askEur && opts.soldEur && opts.soldEur > 0 ? opts.askEur / opts.soldEur - 1 : null
-
-  // Liquidité : un prix qui ne bouge jamais peut vouloir dire « personne n'achète ».
-  // Peu de prix différents sur 2 mois = peu de ventes : le calme n'y prouve pas un plancher.
-  const distinct2m = new Set(windowValues(points, 60, 0, now).map((v) => Math.round(v * 100))).size
-  const illiquid = distinct2m < 4
-  // Baisse longue : sur un an, il faut 6 mois de calme (pas 3) avant de parler de plancher.
-  const y1v = windowValues(points, 395, 335, now)
-  const ch12 = y1v.length ? p0 / median(y1v) - 1 : null
-  const last6 = windowValues(points, 180, 0, now)
-  const spread6 = last6.length ? mean(last6.map((v) => Math.abs(v / p0 - 1))) : 1
-  const longDecline = ch12 != null && ch12 <= -0.2
-  const calmEnough = !longDecline || (last6.length >= 8 && spread6 < 0.1)
-
-  const falling = (ch1 != null && ch1 <= -0.05) || (ch3 != null && ch3 <= -0.12)
-  const rising = (ch1 != null && ch1 >= 0.05) || (ch3 != null && ch3 >= 0.12)
-
-  // Points pour acheter / pour vendre ; une baisse en cours bloque l'achat.
-  let buy = 0
-  let sell = 0
-  const why: Array<[number, string]> = []
-  if (vsUsual != null && vsUsual <= -0.1) {
-    buy += 1
-    why.push([1.2, `${pct(vsUsual)} sous son prix habituel (2 ans)`])
-  }
-  if (fromRecord <= -0.3) {
-    buy += 1
-    why.push([1, `${pct(fromRecord)} sous son record`])
-  }
-  if (pos <= 0.3) {
-    buy += 1
-    why.push([1, 'Dans le bas de sa fourchette de l’année'])
-  }
-  if (stable) {
-    buy += 1.5
-    why.push([1.5, 'Prix stable depuis 3 mois : plancher probable'])
-  }
-  if (!falling && rising && fromRecord <= -0.25) {
-    buy += 1
-    why.push([1, `Repart à la hausse : ${pct((ch1 ?? ch3)!)}`])
-  }
-  if (fromRecord >= -0.08 && rising) {
-    sell += 2
-    why.push([2, 'Au niveau de son record après une hausse'])
-  }
-  if (pos >= 0.85 && ch3 != null && ch3 >= 0.2) {
-    sell += 1.5
-    why.push([1.5, `${pct(ch3)} en 3 mois, haut de sa fourchette`])
-  }
-  if (gap != null && gap >= 0.3) {
-    buy -= 0.5
-    why.push([0.5, `Annonces ${pct(gap)} au-dessus des ventes réelles`])
-  } else if (gap != null && gap <= 0.1) {
-    why.push([0.3, 'Annonces proches des ventes réelles'])
-  }
-
-  let verdict: TimingVerdict
-  const reasons: string[] = []
-  if (falling) {
-    verdict = 'wait'
-    reasons.push(
-      ch1 != null && ch1 <= -0.05
-        ? `Baisse en cours : ${pct(ch1)} sur 1 mois`
-        : `Baisse en cours : ${pct(ch3!)} sur 3 mois`,
-      'Attendre qu’elle se stabilise (plancher)',
-    )
-  } else if (young && sell < 2) {
-    verdict = 'wait'
-    reasons.push(
-      `Série sortie il y a ${Math.max(1, Math.round(ageMonths!))} mois : la baisse après la sortie dure souvent 6 à 12 mois`,
-    )
-  } else if (sell >= 2 && sell > buy) {
-    verdict = 'sell'
-  } else if (buy >= 2.5 && illiquid) {
-    verdict = 'wait'
-    reasons.push('Très peu de ventes : un prix calme n’y prouve pas un plancher')
-  } else if (buy >= 2.5 && !calmEnough) {
-    verdict = 'wait'
-    reasons.push(
-      `Baisse longue (${pct(ch12!)} sur 1 an) : attendre 6 mois de calme avant d’acheter`,
-    )
-  } else if (buy >= 2.5 && vsUsual != null && vsUsual > -0.1) {
-    // Bas par rapport au record mais pas moins cher que d'habitude : pas une affaire.
-    verdict = 'wait'
-    reasons.push(
-      `Au niveau de son prix habituel sur 2 ans (${pct(vsUsual)}) : pas une affaire`,
-      fromRecord <= -0.25 ? 'Son record était un pic passager' : 'Pas d’avantage net à acheter',
-    )
-  } else if (buy >= 2.5) {
-    verdict = 'buy'
-  } else {
-    verdict = 'wait'
-    reasons.push('Pas d’avantage net à acheter maintenant')
-  }
-  for (const [, r] of why.sort((a, b) => b[0] - a[0])) {
-    if (reasons.length >= 3) break
-    if (!reasons.includes(r)) reasons.push(r)
-  }
-
-  // Fiabilité : profondeur de l'historique, fraîcheur, densité des relevés, agitation du prix.
-  const staleDays = (now - last) / DAY
-  const perMonth = points.length / Math.max(1, spanDays / 30)
-  let score = 0
-  if (spanDays >= 365) score += 2
-  else if (spanDays >= 180) score += 1
-  if (staleDays <= 14) score += 1
-  if (perMonth >= 0.9) score += 1
-  if (spread >= 0.2) score -= 1
-  if (illiquid) score -= 2
-  const confidence: Confidence = score >= 4 ? 'high' : score >= 2 ? 'medium' : 'low'
-  const notes = [
-    `${Math.round(spanDays / 30)} mois de prix`,
-    staleDays > 14 ? `dernier relevé il y a ${Math.round(staleDays)} jours` : null,
-    perMonth < 0.9 ? 'peu de relevés' : null,
-    spread >= 0.2 ? 'prix très agité' : null,
-    illiquid ? 'très peu de ventes' : null,
-  ].filter(Boolean)
-
-  return {
-    verdict,
-    label: verdict === 'buy' ? 'Acheter' : verdict === 'sell' ? 'Vendre' : 'Attendre',
-    reasons,
-    confidence,
-    confidenceNote: notes.join(' · '),
-    strength: verdict === 'buy' ? buy : verdict === 'sell' ? sell : 0,
-  }
-}
 
 /**
  * Taux de tirage par booster (une carte de cette rareté, n'importe laquelle), estimations
@@ -440,8 +207,12 @@ export interface FormatAdvice {
   reasons: string[]
 }
 
-/** Coût d'une gradation PSA, envoi compris (offre de base, PSA Europe). */
-export const GRADING_COST_EUR = 35
+/** Coût supposé d'une gradation PSA, envois aller-retour et assurance compris. */
+export const GRADING_COST_EUR = 55
+/** Commission de vente supposée. */
+const SALE_FEE = 0.08
+/** Les gens envoient surtout leurs plus belles cartes : le taux de 10 affiché est trop optimiste. */
+const GEM_HAIRCUT = 0.6
 
 const euro = (v: number) => `${Math.round(v).toLocaleString('fr-FR')} €`
 const times = (v: number) => `×${(Math.round(v * 10) / 10).toLocaleString('fr-FR')}`
@@ -506,17 +277,26 @@ export function formatAdvice(input: {
       ].filter(Boolean) as string[],
     }
   }
-  // Prudent : hors 10, une carte sur deux finit en 9, l'autre ne vaut pas plus que brute.
-  const ev =
-    gem != null ? gem * p10 + (1 - gem) * (0.5 * (p9 ?? raw) + 0.5 * raw) - GRADING_COST_EUR : null
-  // Faire grader soi-même n'est un bon pari que si le 10 sort assez souvent.
-  if (ev != null && gem != null && gem >= 0.3 && raw >= 20 && ev >= raw * 1.15) {
+  // Faire grader soi-même : gain moyen net face à la vente brute, et perte si la note est 9.
+  // Sans prix PSA 9, impossible de connaître le mauvais scénario : on ne le conseille pas.
+  const realGem = gem != null ? gem * GEM_HAIRCUT : null
+  const sold = (v: number) => v * (1 - SALE_FEE)
+  const gain =
+    realGem != null && p9
+      ? sold(realGem * p10 + (1 - realGem) * (0.7 * p9 + 0.3 * raw * 0.75)) -
+        GRADING_COST_EUR -
+        sold(raw)
+      : null
+  const lossIf9 = p9 ? sold(p9) - GRADING_COST_EUR - sold(raw) : null
+  if (gain != null && lossIf9 != null && gain >= raw * 0.2 && lossIf9 >= -raw * 0.15) {
     return {
       verdict: 'grade',
       label: 'Brute, puis la faire grader',
       reasons: [
-        `Avec ${gemText}, une brute parfaite gradée vaut en moyenne ${euro(ev)} (gradation déduite)`,
-        `Soit ${euro(ev - raw)} de plus que son prix brut`,
+        `Gain moyen estimé : ${euro(gain)}, tous frais déduits (${GRADING_COST_EUR} € de gradation)`,
+        lossIf9 < 0
+          ? `Si elle revient en 9 : perte d’environ ${euro(-lossIf9)}`
+          : 'Même en 9, les frais sont couverts',
         'À choisir parfaitement centrée, sans blanchiment ni rayure',
       ],
     }
@@ -547,7 +327,7 @@ export function formatAdvice(input: {
     label: 'Brute',
     reasons: [
       `Le PSA 10 coûte ${times(premium)} la brute (${euro(p10)}) : prime trop élevée`,
-      ev != null ? `Faire grader ne rapporte pas assez en moyenne (${gemText})` : null,
+      gain != null ? 'Faire grader soi-même : gain trop faible ou trop risqué après frais' : null,
       crowdedReason,
     ].filter(Boolean) as string[],
   }

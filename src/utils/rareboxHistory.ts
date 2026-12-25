@@ -147,8 +147,6 @@ export type RareboxSlotRef = {
   /** Côte actuelle affichée (€) — sert au recalage, pas à inventer le passé. */
   currentEur: number
   language?: string
-  /** Courbe brute (prix américain converti, sans recalage) : celle du calcul de nuit. */
-  raw?: boolean
 }
 
 /**
@@ -160,7 +158,7 @@ export async function loadRareboxSeriesForSlots(
 ): Promise<Record<string, PriceHistoryPoint[]>> {
   const bySet = new Map<string, { game: string; setKey: string; slots: RareboxSlotRef[] }>()
   for (const slot of slots) {
-    if (!slot.raw && (!slot.currentEur || slot.currentEur <= 0)) continue
+    if (!slot.currentEur || slot.currentEur <= 0) continue
     const loc = await resolveSetLocation(slot.setId, slot.language)
     if (!loc) continue
     const { game, setKey } = loc
@@ -180,16 +178,7 @@ export async function loadRareboxSeriesForSlots(
         const cardKey = rareboxCardKey(slot.number)
         const raw = pickVariant(file.cards[cardKey], slot.variant === 'reverse')
         if (!raw || raw.length < 2) continue
-        const series = slot.raw
-          ? raw
-              .filter((p) => p[1] > 0)
-              .sort((a, b) => a[0] - b[0])
-              .map(([day, usd]) => ({
-                date: epochDayToIso(day),
-                value: usd * USD_TO_EUR,
-                recorded: true,
-              }))
-          : expandAndScale(raw, slot.currentEur)
+        const series = expandAndScale(raw, slot.currentEur)
         if (series.length >= 2) out[slot.id] = series
       }
     }),

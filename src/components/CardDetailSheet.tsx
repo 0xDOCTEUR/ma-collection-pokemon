@@ -87,6 +87,7 @@ interface Props {
   setYear?: string | null
   /** Carte du catalogue (même source que les opportunités du marché) pour l'onglet Investir. */
   catalogRef?: {
+    cardId: string
     setId: string
     language?: string
     name: string
@@ -250,46 +251,6 @@ export function CardDetailSheet({
     [rarebox, range, liveCardmarket],
   )
   const points = rareboxPoints.length >= cmPoints.length ? rareboxPoints : cmPoints
-  // Onglet Investir : courbe brute (sans recalage), exactement celle des opportunités du marché.
-  const [rareboxRaw, setRareboxRaw] = useState<PriceHistoryPoint[]>([])
-  useEffect(() => {
-    let cancelled = false
-    setRareboxRaw([])
-    const refSet = catalogRef?.setId ?? card.setId
-    const slotId = `${refSet}:${card.id}:raw`
-    loadRareboxSeriesForSlots([
-      {
-        id: slotId,
-        setId: refSet,
-        number: catalogRef?.number ?? card.number,
-        variant: 'normal',
-        currentEur: 0,
-        language:
-          (catalogRef?.language ?? setLanguage) === 'ja' || refSet.startsWith('jp-') ? 'ja' : 'en',
-        raw: true,
-      },
-    ])
-      .then((res) => {
-        if (!cancelled) setRareboxRaw(res[slotId] ?? [])
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [card.setId, card.id, card.number, setLanguage, catalogRef?.setId, catalogRef?.number])
-
-  // Historique long, indépendant de la période choisie sur le graphique : pour l'onglet Investir.
-  const longPoints = useMemo(() => {
-    const rb = buildCollectionTrendFromRarebox(
-      { card: rarebox },
-      liveCardmarket ?? euroValue(card, 'normal'),
-      1825,
-    )
-    const cm = buildTrendPoints(historyKey, stats, 1825)
-    if (rareboxRaw.length >= 6) return rareboxRaw
-    return rb.length >= cm.length ? rb : cm
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rarebox, rareboxRaw, liveCardmarket, stats])
   const artSrc = activeVariant?.imageUrl || card.imageLarge || card.imageSmall
   const artFallback = activeVariant?.fallbackUrl || card.imageFallback || card.imageSmall
 
@@ -638,7 +599,7 @@ export function CardDetailSheet({
                 <InvestPanel
                   card={card}
                   catalogRef={catalogRef}
-                  history={longPoints}
+                  owned={owned}
                   setCards={setCards}
                   psa10Pop={
                     catalogRef?.psa10 ?? primaryPrinting(population ?? undefined)?.psa10 ?? null
@@ -647,8 +608,6 @@ export function CardDetailSheet({
                     catalogRef?.total ?? primaryPrinting(population ?? undefined)?.total ?? null
                   }
                   rawEur={liveCardmarket ?? (euroValue(card, 'normal') || null)}
-                  askEur={frListingFor(fr, 'NM')?.low ?? null}
-                  soldEur={fr?.ebayFr?.median ?? null}
                 />
               </div>
             ) : null}

@@ -7,28 +7,22 @@
  * Lancé chaque jour par la mise en ligne du site (GitHub Actions).
  * En local : RAREBOX_DIR=/chemin/vers/rarebox-price-history node scripts/build-bubbles.mjs
  */
-import { readFile, writeFile } from 'node:fs/promises'
+import './ts-resolve.mjs'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { cardKey as rareboxCardKey, pickSeries, setLocation } from './rarebox.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const HUNT_FILE = path.join(ROOT, 'public/data/psa-hunt.json')
 const OUT_FILE = path.join(ROOT, 'public/data/bubbles.json')
 const RAW = 'https://raw.githubusercontent.com/novaoc/rarebox-price-history/main'
 const LOCAL = process.env.RAREBOX_DIR
-const USD_TO_EUR = 0.92
+/** Taux du jour (scripts/fetch-fx.mjs), le même que celui du site. */
+const USD_TO_EUR = JSON.parse(await readFile(path.join(ROOT, 'src/data/fx.json'), 'utf8')).usdToEur
 const MIN_EUR = 1
 const PERIODS = [1, 7, 30]
-/** Opportunités : seuils pour ne garder que des signaux solides. */
-const OPP_MIN_EUR = 20
-const OPP_MIN_DAYS = 180
-const OPP_MAX = 200
-
-/** Même correspondance que src/utils/rareboxHistory.ts. */
-const SET_KEY_ALIAS = { 'sv03.5': 'sv3pt5', me06: 'me6' }
-/** Catégories TCGplayer : 3 = Pokémon, 85 = Pokémon Japon. */
-const CATEGORY = { en: '3', jp: '85' }
 
 async function readJson(rel) {
   if (LOCAL) {
@@ -45,42 +39,6 @@ async function readJson(rel) {
       /* nouvel essai */
     }
     await new Promise((r) => setTimeout(r, 800 * (attempt + 1)))
-  }
-  return null
-}
-
-function rareboxCardKey(number) {
-  let raw = String(number).trim().toLowerCase().split('/')[0] ?? ''
-  raw = raw.replace(/\s+/g, '')
-  const promo = raw.match(/^([a-z]+)0*(\d+)$/i)
-  if (promo) return `${promo[1]}${Number.parseInt(promo[2], 10)}`
-  if (/^\d+$/.test(raw)) return String(Number.parseInt(raw, 10))
-  return raw
-}
-
-function setLocation(set, groups) {
-  const game = set.language === 'ja' ? 'pokemon-ja' : 'pokemon'
-  const tcg = String(set.id).match(/^(en|jp)-(\d+)$/)
-  if (tcg) {
-    const key = groups?.[CATEGORY[tcg[1]]]?.[tcg[2]]
-    return key ? { game, key } : null
-  }
-  return { game, key: (SET_KEY_ALIAS[set.id] ?? set.id).toLowerCase() }
-}
-
-function pickSeries(variants, printing) {
-  if (!variants) return null
-  const lower = Object.fromEntries(Object.keys(variants).map((k) => [k.toLowerCase(), k]))
-  const p = String(printing || '').toLowerCase()
-  const order = p.includes('1st')
-    ? ['1st edition holofoil', '1st edition normal', '1st edition']
-    : ['holofoil', 'normal', 'unlimited holofoil', 'unlimited']
-  for (const name of order) {
-    const real = lower[name]
-    if (real && variants[real]?.length) return variants[real]
-  }
-  for (const [name, series] of Object.entries(variants)) {
-    if (!name.toLowerCase().includes('reverse') && series?.length) return series
   }
   return null
 }
@@ -168,27 +126,96 @@ function pct(now, then) {
   return Math.round(((now - then) / then) * 1000) / 10
 }
 
+/**
+ * Ventes conclues en France relevées par ValoTCG, si des fichiers existent
+ * (public/data/valotcg/<série>.json). Rien à changer ici quand d'autres séries arrivent.
+ */
+async function loadSales() {
+  const dir = path.join(ROOT, 'public/data/valotcg')
+  const huntId = { 'sv03.5': 'sv3pt5' }
+  const sales = new Map()
+  if (!existsSync(dir)) return sales
+  for (const file of await readdir(dir)) {
+    if (!file.endsWith('.json')) continue
+    const setId = file.replace(/\.json$/, '')
+    const data = JSON.parse(await readFile(path.join(dir, file), 'utf8'))
+    for (const [number, card] of Object.entries(data.cards ?? {})) {
+      const s = card.variants?.default?.ebayFr
+      if (s?.median > 0 && s.sales > 0)
+        sales.set(`${huntId[setId] ?? setId}|${rareboxCardKey(number)}`, [
+          s.median,
+          s.sales,
+          s.days,
+        ])
+    }
+  }
+  return sales
+}
+
+async function writeOpportunities({
+  engine,
+  mainSpecies,
+  releaseDates,
+  tracked,
+  lastDay,
+  updated,
+}) {
+  const sales = await loadSales()
+  const rows = tracked.flatMap((c) => {
+    const m = engine.computeMetrics(c.points, lastDay)
+    return m ? [{ c, m, species: mainSpecies(c.name), ch3: m.ch3 }] : []
+  })
+  // Comme dans le test : seules les cartes avec un an d'historique servent de comparaison.
+  const known = rows.filter((r) => r.m.historyDays >= engine.RULES.minHistoryDays)
+  const context = new Map(engine.speciesContext(known).map((x, i) => [known[i], x]))
+  const r3 = (v) => (v == null ? null : Math.round(v * 1000) / 1000)
+  const count = {}
+  const cards = rows.map((r) => {
+    const release = releaseDates[r.c.setId]
+    const ageYears = release?.length >= 10 ? (lastDay - Date.parse(release) / 86400000) / 365 : null
+    const sp = context.get(r)
+    const ctx = {
+      speciesRise: sp?.rise ?? null,
+      speciesCards: sp?.cards ?? 0,
+      ageYears,
+      japanese: r.c.language === 'ja',
+    }
+    const { verdict, regime } = engine.verdictOf(r.m, ctx)
+    count[verdict] = (count[verdict] ?? 0) + 1
+    return [
+      r.c.cardId,
+      Math.round(r.m.last * 100) / 100,
+      verdict,
+      regime,
+      r3(r.m.ch1),
+      r3(r.m.ch3),
+      r3(r.m.fromRecord),
+      r3(r.m.spread),
+      r3(ctx.speciesRise),
+      ctx.speciesCards,
+      ageYears == null ? null : Math.round(ageYears * 10) / 10,
+      ctx.japanese ? 1 : 0,
+      sales.get(`${r.c.setId}|${r.c.key}`) ?? null,
+    ]
+  })
+  if (cards.length < 500)
+    throw new Error(`Seulement ${cards.length} cartes : opportunités non écrites.`)
+  await writeFile(
+    path.join(ROOT, 'public/data/opportunities.json'),
+    JSON.stringify({ v: 2, model: engine.MODEL_VERSION, updated, cards }),
+  )
+  console.log(`opportunities.json : ${cards.length} cartes, ${JSON.stringify(count)}`)
+}
+
 async function main() {
   const hunt = JSON.parse(await readFile(HUNT_FILE, 'utf8'))
-  // Mêmes indicateurs que l'onglet « Investir » de la fiche (même fichier source).
-  const invest = await import('../src/utils/investSignal.ts')
+  // Moteur des opportunités : le même fichier que le site et que le test historique.
+  const engine = await import('../src/utils/opportunityEngine.ts')
+  const { mainSpecies } = await import('../src/utils/generations.ts')
   const releaseDates = JSON.parse(
     await readFile(path.join(ROOT, 'src/data/setReleaseDates.json'), 'utf8'),
   )
-  // Nombre de cartes par rareté dans chaque série (taux de tirage d'une carte précise).
-  const rarityCount = new Map()
-  for (const row of hunt.cards) {
-    if (
-      String(row[4] || '')
-        .toLowerCase()
-        .includes('reverse')
-    )
-      continue
-    const key = `${hunt.sets[row[0]]?.id}|${row[10] ?? ''}`
-    rarityCount.set(key, (rarityCount.get(key) ?? 0) + 1)
-  }
-  const opportunities = []
-  const nowMs = Date.now()
+  const tracked = []
   const groups = await readJson('maps/groups.json')
 
   // Une ligne par carte (version principale, hors reverse), regroupées par
@@ -226,9 +253,7 @@ async function main() {
       printing,
       rawUsd: row[8],
       setId: set.id,
-      total: row[5],
-      psa10: row[6],
-      rarity: typeof row[10] === 'string' ? row[10] : '',
+      language: set.language,
     })
     bySource.set(source, entry)
   }
@@ -254,7 +279,7 @@ async function main() {
         namesByKey.set(key, set)
       }
       const usedKeys = new Set()
-      for (const { cardId, name, number, printing, rawUsd, setId, total, psa10, rarity } of rows) {
+      for (const { cardId, name, number, printing, rawUsd, setId, language } of rows) {
         const cardKey = rareboxCardKey(number)
         if ((namesByKey.get(cardKey)?.size ?? 0) > 1) continue
         if (usedKeys.has(cardKey)) continue
@@ -276,42 +301,15 @@ async function main() {
         const activity = sorted.filter(([d]) => d > day - 30).length
         const pepite = pepiteSignal(sorted, day, usd, activity)
         out.push({ cardId, day, eur: Math.round(eur * 100) / 100, changes, activity, pepite })
-        // Opportunité d'achat ou de vente : historique long, carte assez chère, fiabilité bonne.
-        if (eur >= OPP_MIN_EUR && day - sorted[0][0] >= OPP_MIN_DAYS) {
-          const points = sorted.map(([d, v]) => ({
-            date: new Date(d * 86400000).toISOString().slice(0, 10),
-            value: v * USD_TO_EUR,
-            recorded: true,
-          }))
-          const releaseDate = releaseDates[setId] ?? null
-          const timing = invest.timingSignal(points, {
-            now: nowMs,
-            releaseDate: releaseDate && releaseDate.length >= 10 ? releaseDate : null,
+        if (eur >= engine.RULES.minEur) {
+          tracked.push({
+            cardId,
+            key: cardKey,
+            name,
+            setId,
+            language,
+            points: sorted.map(([d, v]) => [d, v * USD_TO_EUR]),
           })
-          if (
-            timing.confidence === 'high' &&
-            (timing.verdict === 'buy' || timing.verdict === 'sell')
-          ) {
-            const potential = invest.potentialSignal({
-              name,
-              rarity,
-              setId,
-              releaseDate,
-              sameRarityCount: rarityCount.get(`${setId}|${rarity}`),
-              psa10Pop: psa10 ?? null,
-              psaTotal: total ?? null,
-              now: nowMs,
-            })
-            const pot = potential.verdict === 'strong' ? 2 : potential.verdict === 'medium' ? 1 : 0
-            opportunities.push({
-              cardId,
-              eur: Math.round(eur * 100) / 100,
-              verdict: timing.verdict === 'buy' ? 'b' : 's',
-              strength: timing.strength,
-              pot,
-              reasons: timing.reasons.slice(0, 2),
-            })
-          }
         }
       }
     }
@@ -351,29 +349,7 @@ async function main() {
   }
   await writeFile(OUT_FILE, JSON.stringify(payload))
 
-  // Classement : force du signal, puis potentiel, puis prix (une carte chère bouge moins par hasard).
-  const rank = (a, b) => b.strength - a.strength || b.pot - a.pot || b.eur - a.eur
-  // Achat : un signal fort sur une carte sans potentiel (rareté courante, réimprimée) ne suffit pas.
-  const rankBuy = (a, b) => b.strength + b.pot - (a.strength + a.pot) || b.eur - a.eur
-  const buys = opportunities
-    .filter((o) => o.verdict === 'b' && o.pot >= 1)
-    .sort(rankBuy)
-    .slice(0, OPP_MAX)
-  const sells = opportunities
-    .filter((o) => o.verdict === 's')
-    .sort(rank)
-    .slice(0, OPP_MAX)
-  await writeFile(
-    path.join(ROOT, 'public/data/opportunities.json'),
-    JSON.stringify({
-      updated,
-      source: 'TCGplayer (historique Rarebox / tcgcsv.com)',
-      // [cardId, prix €, force du signal, potentiel 0-2, raisons]
-      buy: buys.map((o) => [o.cardId, o.eur, o.strength, o.pot, o.reasons]),
-      sell: sells.map((o) => [o.cardId, o.eur, o.strength, o.pot, o.reasons]),
-    }),
-  )
-  console.log(`opportunities.json : ${buys.length} à acheter, ${sells.length} à vendre`)
+  await writeOpportunities({ engine, mainSpecies, releaseDates, tracked, lastDay, updated })
   console.log(
     `bubbles.json : ${fresh.length} cartes, ${pepites.length} pépites, ${setsRead} séries, prix du ${updated}`,
   )

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { PokemonCard, PriceHistoryPoint } from '../types'
-import { formatAdvice, potentialSignal, timingSignal } from '../utils/investSignal'
+import type { PokemonCard } from '../types'
+import { formatAdvice, potentialSignal } from '../utils/investSignal'
+import { GRADE_TEXT, ownedLabel, useOpportunity, VERDICT_LABEL } from '../utils/opportunities'
 import { fetchPsaPrices, type PsaPriceQuote } from '../utils/advicePrice'
 import RELEASE_DATES from '../data/setReleaseDates.json'
 
@@ -24,31 +25,41 @@ export function releaseDateOf(setId: string): string | null {
 
 interface Props {
   card: PokemonCard
-  /** Historique long (5 ans) en euros. */
-  history: PriceHistoryPoint[]
   setCards?: PokemonCard[] | null
   psa10Pop?: number | null
-  askEur?: number | null
-  soldEur?: number | null
   /** Prix brut affiché (Near Mint). */
   rawEur?: number | null
   /** Population PSA : total noté et nombre de 10. */
   psaTotal?: number | null
   /** Carte du catalogue : mêmes données que le calcul des opportunités du marché. */
-  catalogRef?: { setId: string; name: string; rarity: string; sameRarityCount: number } | null
+  catalogRef?: {
+    cardId: string
+    setId: string
+    number: string
+    name: string
+    rarity: string
+    sameRarityCount: number
+  } | null
+  /** Carte possédée : l'avis devient « garder » ou « vente possible ». */
+  owned?: boolean
 }
+
+const euro = (v: number) =>
+  v.toLocaleString('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: v < 100 ? 2 : 0,
+  })
 
 /** Onglet « Investir » : moment du marché et potentiel de la carte. */
 export function InvestPanel({
   card,
-  history,
   setCards,
   psa10Pop,
-  askEur,
-  soldEur,
   rawEur,
   psaTotal,
   catalogRef = null,
+  owned = false,
 }: Props) {
   const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
   useEffect(() => {
@@ -74,9 +85,10 @@ export function InvestPanel({
     })
   }, [quote, rawEur, psaTotal, psa10Pop])
   const releaseDate = releaseDateOf(catalogRef?.setId ?? card.setId) ?? releaseDateOf(card.setId)
-  const timing = useMemo(
-    () => timingSignal(history, { releaseDate, askEur, soldEur }),
-    [history, releaseDate, askEur, soldEur],
+  const opp = useOpportunity(
+    catalogRef?.cardId ?? card.id,
+    catalogRef?.setId ?? card.setId,
+    catalogRef?.number ?? card.number,
   )
   const potential = useMemo(
     () =>
@@ -106,32 +118,44 @@ export function InvestPanel({
 
   return (
     <div className="invest-panel">
-      <section className={`invest-block is-${timing.verdict}`}>
+      <section
+        className={`invest-block is-${opp?.verdict === 'avoid' ? 'sell' : opp?.verdict === 'watch' ? 'wait' : (opp?.verdict ?? 'none')}`}
+      >
         <header>
           <span>Moment</span>
-          <b>{timing.label}</b>
+          <b>
+            {opp === undefined
+              ? 'Chargement…'
+              : opp === null
+                ? 'Non suivie'
+                : owned && opp.verdict !== 'buy'
+                  ? ownedLabel(opp)
+                  : VERDICT_LABEL[opp.verdict]}
+          </b>
         </header>
         <ul>
-          {timing.reasons.map((r) => (
+          {opp === null ? <li>Moins de 20 €, ou pas assez d’historique de prix</li> : null}
+          {opp?.reasons.map((r) => (
             <li key={r}>{r}</li>
           ))}
+          {opp?.goodPrice != null && opp.riseNeeded != null ? (
+            <li>
+              Bon prix : {euro(opp.goodPrice)} ou moins. À la cote, il faut +
+              {Math.round(opp.riseNeeded * 100)} % pour couvrir les frais
+            </li>
+          ) : null}
         </ul>
-        <p className={`invest-confidence is-${timing.confidence}`}>
-          Fiabilité{' '}
-          <b>
-            {timing.confidence === 'high'
-              ? 'bonne'
-              : timing.confidence === 'medium'
-                ? 'moyenne'
-                : 'faible'}
-          </b>
-          {timing.confidenceNote ? ` · ${timing.confidenceNote}` : ''}
-        </p>
+        {opp ? (
+          <p className="invest-confidence">
+            Prix : {GRADE_TEXT[opp.grade]}
+            {opp.eu?.sales ? ` (${opp.eu.sales} en ${opp.eu.days} jours)` : ''}
+          </p>
+        ) : null}
       </section>
 
       <section className={`invest-block is-${potential.verdict}`}>
         <header>
-          <span>Potentiel</span>
+          <span>Potentiel (avis)</span>
           <b>{potential.label}</b>
         </header>
         <ul>
@@ -149,7 +173,7 @@ export function InvestPanel({
 
       <section className={`invest-block is-format-${format.verdict}`}>
         <header>
-          <span>Pour investir</span>
+          <span>Format (avis)</span>
           <b>{format.label}</b>
         </header>
         <ul>
@@ -160,9 +184,8 @@ export function InvestPanel({
       </section>
 
       <p className="invest-note">
-        Prix lissés par mois (une vente isolée ne change pas le verdict), marché américain TCGplayer
-        ou Cardmarket. Les quantités imprimées ne sont pas publiées ; les taux de tirage sont des
-        estimations. Ce n’est pas un conseil financier.
+        Le moment suit des règles testées sur les prix passés, surtout en marché haussier. Le
+        potentiel et le format sont des avis, non testés. Ce n’est pas un conseil financier.
       </p>
     </div>
   )

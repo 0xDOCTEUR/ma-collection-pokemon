@@ -39,7 +39,7 @@ interface Props {
 type PepiteMode =
   'opportunities' | 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
 const MODES: Array<{ id: PepiteMode; label: string }> = [
-  { id: 'opportunities', label: 'Opportunités (acheter / vendre)' },
+  { id: 'opportunities', label: 'Opportunités' },
   { id: 'bubbles', label: 'Bulles (variations de prix)' },
   { id: 'rise', label: 'Hausses qui tiennent' },
   { id: 'demand', label: 'Cartes à faire grader' },
@@ -191,7 +191,6 @@ export function Pepites({
       {mode === 'opportunities' ? (
         <Opportunities
           hunt={hunt}
-          frPrices={frPrices}
           onOpenCard={onOpenCard}
           viewControl={viewControl}
           ownedCardIds={ownedCardIds}

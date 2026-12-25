@@ -1,3 +1,4 @@
+import FX from '../data/fx.json'
 import type { CardmarketLiveStats, CardPrices, CardVariant, PokemonCard } from '../types'
 import { cardmarketPricesFor, pricesFor } from '../types'
 import type { SetInfo } from '../sets'
@@ -109,7 +110,7 @@ export function formatPrices(prices: CardPrices): string {
 export function tcgEuroValue(card: PokemonCard, variant: CardVariant = 'normal'): number {
   const prices = pricesFor(card, variant)
   if (prices.eur != null) return prices.eur
-  if (prices.usd != null) return prices.usd * 0.92
+  if (prices.usd != null) return prices.usd * FX.usdToEur
   return 0
 }
 

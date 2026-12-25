@@ -1,9 +1,11 @@
+import FX from '../data/fx.json'
 import { FRENCH_SETS, frenchCardImageUrl, frenchSetName } from './frenchSets'
 import { printingLabel } from './population'
 import { rarityFromPrinting, rarityLabel } from './rarity'
 
 /** Même conversion que le reste de l’appli : les prix de la source sont en dollars. */
-export const USD_TO_EUR = 0.92
+/** Taux du jour, relevé à chaque mise en ligne. */
+export const USD_TO_EUR: number = FX.usdToEur
 
 /** À changer quand public/data/psa-hunt.json ou psa-french.json est régénéré. */
 export const PSA_HUNT_VERSION = '2026-11-25b'

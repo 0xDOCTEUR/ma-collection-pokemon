@@ -1364,6 +1364,7 @@ export default function App() {
       null
     const catalogRef = ref
       ? {
+          cardId: ref.cardId,
           setId: ref.set.id,
           language: ref.set.language,
           name: ref.name,
