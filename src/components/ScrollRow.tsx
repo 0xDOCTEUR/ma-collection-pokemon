@@ -42,12 +42,15 @@ export function ScrollRow({ className, as = 'div', children }: Props) {
 
   const Tag = as
   return (
-    <div className="scroll-row">
-      {canLeft ? (
+    <div className={canLeft || canRight ? 'scroll-row has-arrows' : 'scroll-row'}>
+      {/* Les flèches gardent leur place (à côté des tuiles, jamais dessus) : au bout de la
+          bande elles s'effacent, et un clic à cet endroit n'ouvre rien. */}
+      {canLeft || canRight ? (
         <button
           type="button"
-          className="scroll-row-arrow is-left"
+          className={canLeft ? 'scroll-row-arrow is-left' : 'scroll-row-arrow is-left is-off'}
           aria-label="Défiler vers la gauche"
+          disabled={!canLeft}
           onClick={() => step(-1)}
         >
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -65,11 +68,12 @@ export function ScrollRow({ className, as = 'div', children }: Props) {
       <Tag ref={ref} className={className}>
         {children}
       </Tag>
-      {canRight ? (
+      {canLeft || canRight ? (
         <button
           type="button"
-          className="scroll-row-arrow is-right"
+          className={canRight ? 'scroll-row-arrow is-right' : 'scroll-row-arrow is-right is-off'}
           aria-label="Défiler vers la droite"
+          disabled={!canRight}
           onClick={() => step(1)}
         >
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

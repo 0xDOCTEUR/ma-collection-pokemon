@@ -110,3 +110,14 @@
   color: #3ddc84;
   font-weight: 700;
 }
+
+/* Tuiles étroites (téléphone) : lignes full / master set resserrées, prix jamais coupé. */
+@container scrollrow (max-width: 520px) {
+  .series-page .series-tile .series-value > .series-set-line {
+    font-size: 0.7rem;
+    column-gap: 0.25rem;
+  }
+  .series-set-line > small {
+    font-size: 0.68rem;
+  }
+}

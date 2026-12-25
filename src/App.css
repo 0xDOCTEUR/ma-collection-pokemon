@@ -15584,3 +15584,36 @@ a.price-chip:hover {
   font-weight: 700;
   min-height: 2.6rem;
 }
+
+/* Flèches dans leurs propres colonnes, à côté de la bande : elles ne couvrent jamais une tuile. */
+.scroll-row.has-arrows {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  column-gap: 0.4rem;
+}
+.scroll-row.has-arrows > .scroll-row-arrow {
+  position: static;
+  margin: 0;
+}
+.scroll-row.has-arrows > .scroll-row-arrow.is-left {
+  grid-column: 1;
+  grid-row: 1;
+}
+.scroll-row.has-arrows > :not(.scroll-row-arrow) {
+  grid-column: 2;
+  grid-row: 1;
+}
+.scroll-row.has-arrows > .scroll-row-arrow.is-right {
+  grid-column: 3;
+  grid-row: 1;
+}
+.scroll-row-arrow.is-off {
+  visibility: hidden;
+}
+@media (hover: none) {
+  .scroll-row.has-arrows {
+    grid-template-columns: 2.1rem minmax(0, 1fr) 2.1rem;
+    column-gap: 0.25rem;
+  }
+}
