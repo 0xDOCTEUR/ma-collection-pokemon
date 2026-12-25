@@ -887,12 +887,13 @@ export default function App() {
       const setRank = new Map(globalSearchSetIds.map((id, index) => [id, index]))
       const rows: EnrichedCard[] = []
       for (const set of trackedSets) {
-        if (!setRank.has(set.id)) continue
+        // Séries locales (déjà chargées) : cherchées même absentes du catalogue du jour.
+        if (!setRank.has(set.id) && !set.featured) continue
         if (!showSpecialProducts && isSpecialProductSet(set)) continue
         for (const card of allCardsBySet[set.id] ?? []) {
           if (
             !matchesSearchText(
-              `${card.name} ${card.searchAlias ?? ''} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity} ${set.name}`,
+              `${card.name} ${card.searchAlias ?? ''}${/^[RGB]$/i.test(card.number) ? ' RGB' : ''} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity} ${set.name}`,
               globalSearch.query,
             )
           ) {
@@ -1012,7 +1013,7 @@ export default function App() {
         if (cardKind !== 'all' && cardTypeOf(card.name) !== cardKind) return false
         if (!q) return true
         return matchesSearchText(
-          `${card.name} ${card.searchAlias ?? ''} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity}`,
+          `${card.name} ${card.searchAlias ?? ''}${/^[RGB]$/i.test(card.number) ? ' RGB' : ''} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity}`,
           searchText,
         )
       })

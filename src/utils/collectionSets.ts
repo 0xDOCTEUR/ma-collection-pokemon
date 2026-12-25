@@ -47,11 +47,16 @@ export function isOfficialLogoUrl(url: string | undefined): boolean {
 /** Correspondance entre une série locale française (`SETS`) et son équivalent anglais dans `psa-hunt.json`. */
 const FEATURED_HUNT_ALIAS: Record<string, string> = {
   'sv03.5': 'sv3pt5',
+  // Absente du catalogue du jour : données locales TCGdex, l'ancienne entrée PSA est masquée.
+  '30th': 'me55',
+  '30th-c': 'me55c',
 }
 
 const FEATURED_SERIES: Record<string, string> = {
   'sv03.5': 'Scarlet & Violet',
   me06: 'Mega Evolution',
+  '30th': 'Mega Evolution',
+  '30th-c': 'Mega Evolution',
   me05: 'Mega Evolution',
   me04: 'Mega Evolution',
   me03: 'Mega Evolution',
@@ -61,6 +66,8 @@ const FEATURED_SERIES: Record<string, string> = {
 const SET_SEARCH_ALIASES: Record<string, string> = {
   me55: '30 ans 30e 30eme 30ème anniversaire 30th celebration',
   me55c: '30 ans 30e 30eme 30ème anniversaire 30th celebration classique',
+  '30th': '30 ans 30e 30eme 30ème anniversaire 30th celebration',
+  '30th-c': '30 ans 30e 30eme 30ème anniversaire 30th celebration classique',
 }
 
 const SKIPPED_HUNT_SET_IDS = new Set(Object.values(FEATURED_HUNT_ALIAS))
@@ -84,7 +91,7 @@ function toFeaturedMeta(set: SetInfo, chaseImage?: string): CollectionSetInfo {
     featured: true,
     cardCount: set.cardCount,
     huntSetId: FEATURED_HUNT_ALIAS[set.id],
-    searchText: `${set.name} ${set.shortName} ${seriesLabel(series)} ${set.id}`,
+    searchText: `${set.name} ${set.shortName} ${seriesLabel(series)} ${set.id} ${SET_SEARCH_ALIASES[set.id] ?? ''}`,
   }
 }
 

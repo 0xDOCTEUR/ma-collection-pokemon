@@ -80,7 +80,7 @@ async function buildSet(setId) {
         hasNormal: c.variants?.normal !== false || !hasReverse,
         prices: tpNormal?.marketPrice
           ? price(round(tpNormal.marketPrice * usdToEur), round(tpNormal.marketPrice), 'tcgplayer')
-          : null,
+          : { eur: null, usd: null, source: null, updatedAt: today },
         reversePrices: tpReverse?.marketPrice
           ? price(
               round(tpReverse.marketPrice * usdToEur),
