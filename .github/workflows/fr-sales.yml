@@ -1,0 +1,46 @@
+name: Ventes françaises passées (CompSniper)
+
+# Lancé seulement quand le plan change : chaque page lue consomme une requête payée.
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/fr-sales-plan.json']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fr-sales
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Les ventes brutes vont sur une branche à part, pas sur le site.
+      - name: Branche des ventes
+        run: |
+          if git fetch origin fr-sales:fr-sales; then
+            git worktree add out fr-sales
+          else
+            git worktree add --detach out
+            git -C out checkout --orphan fr-sales
+            git -C out rm -rfq .
+          fi
+      - run: node scripts/fetch-fr-sales.mjs out
+        env:
+          COMPSNIPER_API_KEY: ${{ secrets.COMPSNIPER_API_KEY }}
+      - name: Enregistrer
+        if: always()
+        run: |
+          cd out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -qm "Ventes eBay France"
+          git push origin HEAD:fr-sales
