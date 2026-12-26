@@ -15734,3 +15734,75 @@ a.price-chip:hover {
 .recent-set-notice strong {
   color: #f0c24b;
 }
+
+/* Cartes gradées vendues en France : prix par société, courbe par trimestre. */
+.fr-graded-table th:not(:first-child),
+.fr-graded-table td:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+.fr-graded-table th,
+.fr-graded-table td {
+  padding-left: 0.3rem;
+  padding-right: 0.3rem;
+}
+.fr-graded-table td small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+.fr-graded-table td.is-estimate {
+  color: var(--muted);
+  font-weight: 400;
+}
+.fr-graded-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.9rem 0 0.5rem;
+}
+.fr-graded-picks button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(12, 16, 24, 0.96);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.fr-graded-picks button[aria-pressed='true'] {
+  color: #f4f1ec;
+  border-color: rgba(240, 194, 75, 0.6);
+}
+.fr-graded-picks i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.fr-graded-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fr-graded-chart text {
+  fill: var(--muted);
+  font-size: 9.5px;
+}
+.fr-graded-grid {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+.fr-graded-compare {
+  margin-top: 0.8rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.fr-graded-compare summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+  color: #f4f1ec;
+  font-weight: 700;
+}

@@ -33,6 +33,7 @@ import { buildTrendPoints, recordPriceSnapshot } from '../utils/priceHistory'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { printedNumber } from '../utils/cardNumber'
 import { PriceTrendChart } from './PriceTrendChart'
+import { useFrGraded } from '../utils/frGraded'
 import { frenchCardId, useFrSales } from '../utils/frSales'
 import { InvestPanel } from './InvestPanel'
 import { AdvicePrices } from './AdvicePrices'
@@ -45,6 +46,7 @@ import {
   useFrenchMarket,
 } from './FrenchMarket'
 import { PriceSummary } from './PriceSummary'
+import { FrGradedBlock } from './FrGradedBlock'
 import { RecentSetNotice } from './RecentSetNotice'
 import type { CardPotential } from '../utils/psaHunt'
 import {
@@ -257,6 +259,7 @@ export function CardDetailSheet({
     [rarebox, range, liveCardmarket],
   )
   // Vraies ventes françaises d'abord, dès que la période demandée en contient assez.
+  const frGraded = useFrGraded()
   const frSales = useFrSales(setLanguage === 'ja' ? undefined : frenchCardId(card))
   const frFrom = new Date(Date.now() - range * 86400000).toISOString().slice(0, 10)
   const frPoints = frSales?.points.filter((p) => p.date >= frFrom) ?? []
@@ -609,6 +612,9 @@ export function CardDetailSheet({
 
             {tab === 'grading' ? (
               <div role="tabpanel" className="sheet-tab-panel">
+                {setLanguage !== 'ja' ? (
+                  <FrGradedBlock file={frGraded} cardId={frenchCardId(card)} rawEur={frenchBase} />
+                ) : null}
                 <AdvicePrices
                   card={card}
                   stats={stats}

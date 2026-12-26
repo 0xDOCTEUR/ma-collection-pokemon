@@ -136,15 +136,15 @@ export function PsaPriceTable({ quote }: { quote: PsaPriceQuote }) {
 const GRADING_FEE = 25
 
 /**
- * Valeur de revente habituelle d'une note par rapport à la même note chez PSA (ordre de grandeur,
- * le marché varie selon la carte) : PSA reste la référence, les autres se revendent moins cher.
+ * Valeur de revente d'une note par rapport à la même note chez PSA. PCA et CCC : mesuré sur les
+ * mêmes cartes vendues en France (`vsPsa` de fr-graded.json) ; BGS et CGC : ordre de grandeur.
  */
-const COMPANY_VS_PSA: Record<string, { ratio: number; label: string }> = {
-  PSA: { ratio: 1, label: 'PSA' },
-  BGS: { ratio: 0.85, label: 'BGS' },
-  CGC: { ratio: 0.7, label: 'CGC' },
-  PCA: { ratio: 0.55, label: 'PCA' },
-  CCC: { ratio: 0.5, label: 'CCC' },
+const COMPANY_VS_PSA: Record<string, { ten: number; below: number }> = {
+  PSA: { ten: 1, below: 1 },
+  BGS: { ten: 0.85, below: 0.85 },
+  CGC: { ten: 0.7, below: 0.7 },
+  PCA: { ten: 0.71, below: 0.78 },
+  CCC: { ten: 0.63, below: 0.96 },
 }
 
 /** Valeur attendue d'une note gradée trouvée, d'après la cote PSA de la même note. */
@@ -168,10 +168,11 @@ function gradedFairValue(
   const psaLabel = `PSA ${Math.floor(note)}`
   if (company === 'PSA')
     return { value: psaValue, why: `une ${grade} se vend ≈ ${formatEuro(psaValue)}`, psaLabel }
-  const pct = Math.round((1 - rule.ratio) * 100)
+  const ratio = note === 10 ? rule.ten : rule.below
+  const pct = Math.round((1 - ratio) * 100)
   return {
-    value: Math.round(psaValue * rule.ratio * 100) / 100,
-    why: `une ${company} se revend en général ~${pct} % moins cher qu'une PSA (${psaLabel} ≈ ${formatEuro(psaValue)})`,
+    value: Math.round(psaValue * ratio * 100) / 100,
+    why: `une ${company} de même note se revend en général ~${pct} % moins cher qu'une PSA (${psaLabel} ≈ ${formatEuro(psaValue)})`,
     psaLabel,
   }
 }
@@ -503,7 +504,7 @@ export function AdvicePrices({
 
       {part !== 'market' ? (
         <section className="advice-block psa-block">
-          <h3>PSA</h3>
+          <h3>{state === 'ready' ? 'PSA, prix américains' : 'PSA'}</h3>
           {state === 'loading' && <p className="pop-note">Chargement…</p>}
           {state === 'ready' && shown && <PsaPriceTable quote={shown} />}
           {state === 'ready' && shown ? (
