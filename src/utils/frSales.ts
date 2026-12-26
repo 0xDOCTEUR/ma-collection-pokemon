@@ -7,11 +7,15 @@ interface FrSalesFile {
   updated: string
   /** tcgdexId → [mois depuis décembre 2023, centimes, nombre de ventes] */
   cards: Record<string, Array<[month: number, cents: number, sales: number]>>
+  /** Médiane des 90 jours avant le relevé. */
+  recent: Record<string, [cents: number, sales: number]>
 }
 
 export interface FrSales {
   points: PriceHistoryPoint[]
   sales: number
+  /** Dernier prix français : médiane de 3 mois, absente si le relevé date de plus de 2 mois. */
+  recent: { median: number; sales: number } | null
 }
 
 let pending: Promise<FrSalesFile | null> | null = null
@@ -26,12 +30,17 @@ function load() {
 export function toFrSales(file: FrSalesFile, id: string): FrSales | null {
   const rows = file.cards[id]
   if (!rows || rows.length < 3) return null
+  const last = file.recent?.[id]
   return {
     points: rows.map(([month, cents]) => {
       const date = new Date(Date.UTC(2023, 11 + month, 15)).toISOString().slice(0, 10)
       return { date: date < file.updated ? date : file.updated, value: cents / 100, recorded: true }
     }),
     sales: rows.reduce((sum, r) => sum + r[2], 0),
+    recent:
+      last && Date.now() - Date.parse(file.updated) < 60 * 86400000
+        ? { median: last[0] / 100, sales: last[1] }
+        : null,
   }
 }
 

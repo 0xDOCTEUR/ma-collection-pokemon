@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { euroValue, formatPrice } from '../api/pokemon'
+import { printedNumber } from '../utils/cardNumber'
 import type { PokemonCard } from '../types'
 
 interface SetOption {
@@ -77,9 +78,9 @@ export function Duplicates({ sets, cardsBySet, getCount, onOpenCard }: Props) {
   const dupLines = () =>
     rows.map(
       (r) =>
-        `• ${r.card.name} ${r.card.number}/${r.card.printedTotal}${r.variant === 'reverse' ? ' (reverse)' : ''} — ${r.setName} ×${r.copies - 1}`,
+        `• ${r.card.name} ${printedNumber(r.card)}${r.variant === 'reverse' ? ' (reverse)' : ''} — ${r.setName} ×${r.copies - 1}`,
     )
-  const wantLines = () => missing.map((c) => `• ${c.name} ${c.number}/${c.printedTotal}`)
+  const wantLines = () => missing.map((c) => `• ${c.name} ${printedNumber(c)}`)
 
   const copy = async (what: 'dups' | 'want' | 'trade') => {
     const parts: string[] = []
@@ -155,10 +156,7 @@ export function Duplicates({ sets, cardsBySet, getCount, onOpenCard }: Props) {
               <span className="duplicate-badge">×{r.copies - 1}</span>
             </span>
             <span className="duplicate-name">
-              {r.card.name}{' '}
-              <span className="duplicate-num">
-                {r.card.number}/{r.card.printedTotal}
-              </span>
+              {r.card.name} <span className="duplicate-num">{printedNumber(r.card)}</span>
             </span>
             <span className="duplicate-set">
               {r.setName}

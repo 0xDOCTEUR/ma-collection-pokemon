@@ -4,7 +4,8 @@
  * nombre de ventes par mois, cartes non gradées, en français. Aucune annonce n'est publiée.
  *
  * Usage : node scripts/build-fr-sales.mjs <dossier des ventes> <taux.csv: date,Euro,euros pour 1 $>
- * Format : { updated, cards: { tcgdexId: [[mois depuis 2023-12, centimes, ventes], ...] } }
+ * Format : { updated, cards: { tcgdexId: [[mois depuis 2023-12, centimes, ventes], ...] },
+ *            recent: { tcgdexId: [centimes, ventes] } } (90 derniers jours, 3 ventes au moins)
  */
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
@@ -35,6 +36,9 @@ const median = (v) => {
 }
 
 const cards = {}
+const recent = {}
+const today = new Date().toISOString().slice(0, 10)
+const since = new Date(Date.now() - 90 * DAY).toISOString().slice(0, 10)
 let kept = 0
 let read = 0
 for (const f of (await readdir(dir)).filter((n) => n.endsWith('.json.gz')).sort()) {
@@ -42,13 +46,16 @@ for (const f of (await readdir(dir)).filter((n) => n.endsWith('.json.gz')).sort(
   for (const [id, c] of Object.entries(set.cards)) {
     const number = id.slice(id.lastIndexOf('-') + 1)
     const months = new Map()
+    const last = []
     for (const [date, price, currency, title] of c.rows) {
       read += 1
       if (!date || !price || currency !== 'USD' || !isRawFrenchSale(title, number)) continue
       const m = (Number(date.slice(0, 4)) - 2023) * 12 + Number(date.slice(5, 7)) - 12
       months.set(m, [...(months.get(m) ?? []), price * rate(date)])
+      if (date >= since) last.push(price * rate(date))
       kept += 1
     }
+    if (last.length >= 3) recent[id] = [Math.round(median(last) * 100), last.length]
     // Une vente isolée peut être bradée ou abusive : deux au moins pour un point.
     const points = [...months]
       .sort((a, b) => a[0] - b[0])
@@ -64,6 +71,6 @@ for (const f of (await readdir(dir)).filter((n) => n.endsWith('.json.gz')).sort(
 }
 await writeFile(
   new URL('../public/data/fr-sales.json', import.meta.url),
-  JSON.stringify({ updated: new Date().toISOString().slice(0, 10), cards }),
+  JSON.stringify({ updated: today, cards, recent }),
 )
 console.log(`${Object.keys(cards).length} cartes, ${kept} ventes gardées sur ${read}`)

@@ -45,6 +45,7 @@ import {
 import { preloadImages } from './utils/preloadImages'
 import { buildScanTargets } from './utils/scanTargets'
 import { useNarrow } from './hooks/useNarrow'
+import { printedNumber } from './utils/cardNumber'
 import { useCollection } from './hooks/useCollection'
 import { parseListItemKey, useCustomLists } from './hooks/useCustomLists'
 import { SETS, type AppTab } from './sets'
@@ -923,7 +924,7 @@ export default function App() {
         for (const card of allCardsBySet[set.id] ?? []) {
           if (
             !matchesSearchText(
-              `${card.name} ${card.searchAlias ?? ''}${/^[RGB]$/i.test(card.number) ? ' RGB' : ''} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity} ${set.name}`,
+              `${card.name} ${card.searchAlias ?? ''}${/^[RGB]$/i.test(card.number) ? ' RGB' : ''} ${card.number} ${card.number}/${card.printedTotal} ${printedNumber(card)} ${card.rarity} ${set.name}`,
               globalSearch.query,
             )
           ) {
@@ -1053,7 +1054,7 @@ export default function App() {
         if (cardKind !== 'all' && cardTypeOf(card.name) !== cardKind) return false
         if (!q) return true
         return matchesSearchText(
-          `${card.name} ${card.searchAlias ?? ''}${/^[RGB]$/i.test(card.number) ? ' RGB' : ''} ${card.number} ${card.number}/${card.printedTotal} ${card.rarity}`,
+          `${card.name} ${card.searchAlias ?? ''}${/^[RGB]$/i.test(card.number) ? ' RGB' : ''} ${card.number} ${card.number}/${card.printedTotal} ${printedNumber(card)} ${card.rarity}`,
           searchText,
         )
       })

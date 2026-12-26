@@ -39,7 +39,7 @@ export function PriceSummary({
       <div className="price-summary-main">
         <span className="price-summary-label">Cote</span>
         <strong>{cote != null ? formatEuro(cote) : '—'}</strong>
-        <small>Cardmarket, Near Mint</small>
+        <small>Cardmarket, toutes langues</small>
       </div>
       <div className="price-summary-chips">
         {frListing?.low != null ? (

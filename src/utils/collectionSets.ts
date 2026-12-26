@@ -1,7 +1,13 @@
 import RELEASE_DATES_JSON from '../data/setReleaseDates.json'
 import { SETS, type SetInfo } from '../sets'
 import type { PokemonCard } from '../types'
-import { normalizeCardNum, resolveSetLogo, type TcgdexFrenchCardInfo } from './frenchSets'
+import OFFICIAL_COUNTS from '../data/officialCounts.json'
+import {
+  FRENCH_SETS,
+  normalizeCardNum,
+  resolveSetLogo,
+  type TcgdexFrenchCardInfo,
+} from './frenchSets'
 import type { TcgdexJapaneseCardInfo } from './japaneseSets'
 import { frenchCardName } from './generations'
 import type { PopulationFile, PsaPrinting } from './population'
@@ -277,7 +283,10 @@ export function buildCatalogSetCards(
     list.push(cardId)
     productsByNumber.set(num, list)
   }
-  const totalCount = productsByNumber.size
+  // Total imprimé sur les cartes (« 232/091 »), pas le nombre de cartes présentes au catalogue.
+  const officialId = FRENCH_SETS[setId]?.tcgdexId ?? setId
+  const totalCount =
+    (OFFICIAL_COUNTS as Record<string, number>)[officialId] ?? productsByNumber.size
   const cards: PokemonCard[] = []
 
   for (const [cardId, rows] of byCardId.entries()) {

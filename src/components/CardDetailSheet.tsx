@@ -30,6 +30,8 @@ import type {
 import { buildVisualVariants } from '../utils/cardVariants'
 import { buyLinksForCard, cardBuyQuery } from '../utils/marketplace'
 import { buildTrendPoints, recordPriceSnapshot } from '../utils/priceHistory'
+import { FRENCH_SETS } from '../utils/frenchSets'
+import { printedNumber } from '../utils/cardNumber'
 import { PriceTrendChart } from './PriceTrendChart'
 import { frenchCardId, useFrSales } from '../utils/frSales'
 import { InvestPanel } from './InvestPanel'
@@ -275,7 +277,7 @@ export function CardDetailSheet({
         <header className="card-sheet-head">
           <div>
             <p className="card-sheet-num">
-              {card.printedTotal ? `${card.number}/${card.printedTotal}` : `#${card.number}`}
+              {card.printedTotal ? printedNumber(card) : `#${card.number}`}
               {setName ? (
                 <>
                   {' · '}
@@ -287,17 +289,19 @@ export function CardDetailSheet({
               {setYear ? ` · ${setYear}` : null}
             </p>
             <h2 id={titleId}>
-              <PokemonLink
-                name={card.name}
-                number={card.printedTotal ? `${card.number}/${card.printedTotal}` : card.number}
-              >
+              <PokemonLink name={card.name} number={printedNumber(card)}>
                 {card.name}
               </PokemonLink>
             </h2>
             <p className="muted">
               {[
                 card.rarity && card.rarity !== 'Autre' ? card.rarity : null,
-                setLanguage === 'ja' ? 'Japonais' : setLanguage === 'en' ? 'Anglais' : null,
+                // Une série qui existe en français est présentée en français : pas d'étiquette.
+                setLanguage === 'ja'
+                  ? 'Japonais'
+                  : setLanguage === 'en' && !FRENCH_SETS[card.setId]
+                    ? 'Anglais'
+                    : null,
               ]
                 .filter(Boolean)
                 .join(' · ') || 'Rareté inconnue'}
@@ -455,7 +459,7 @@ export function CardDetailSheet({
               cote={liveCardmarket ?? (euroValue(card, 'normal') || null)}
               cardId={card.id}
               frListing={frListingFor(fr, 'NM')}
-              ebayFr={fr?.ebayFr ?? null}
+              ebayFr={fr?.ebayFr ?? frSales?.recent ?? null}
               cardmarketUrl={cardmarketLink(card)}
               ebayUrl={ebaySoldLink(card)}
             />

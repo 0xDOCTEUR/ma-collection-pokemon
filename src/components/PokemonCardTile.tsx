@@ -1,3 +1,4 @@
+import { printedNumber } from '../utils/cardNumber'
 import type { ReactElement, ReactNode } from 'react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { formatPrice } from '../api/pokemon'
@@ -328,14 +329,8 @@ function TileInner({
           <div className="tile-top">
             <span className="tile-price tile-price-inline">{formatPrice(card, 'normal')}</span>
           </div>
-          <h3
-            className="tile-name"
-            title={`${card.name} ${card.number}/${card.printedTotal}`}
-          >
-            {card.name}{' '}
-            <span className="tile-name-num">
-              {card.number}/{card.printedTotal}
-            </span>
+          <h3 className="tile-name" title={`${card.name} ${printedNumber(card)}`}>
+            {card.name} <span className="tile-name-num">{printedNumber(card)}</span>
           </h3>
           {setLabel &&
             (onOpenSet ? (
