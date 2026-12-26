@@ -1,7 +1,6 @@
 .mt-scroll {
   margin-top: 12px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
+  padding: 8px;
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: var(--radius);
   background: #0c1018;
@@ -16,9 +15,8 @@
 }
 .mt-table th,
 .mt-table td {
-  min-width: 3.4rem;
   height: 2.1rem;
-  padding: 0 0.35rem;
+  padding: 0 0.2rem;
   border-radius: 5px;
   text-align: center;
   white-space: nowrap;
@@ -26,53 +24,86 @@
 .mt-table td {
   font-weight: 600;
 }
+/* Les mois restent visibles quand on descend dans la liste. */
 .mt-table thead th {
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-.mt-table thead th > span {
-  display: block;
-  max-width: 11rem;
-  min-width: 4.4rem;
-  margin: 0.35rem auto;
-  line-height: 1.2;
-  white-space: normal;
-  overflow-wrap: break-word;
-}
-.mt-table .mt-year {
-  height: 1.6rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-/* La colonne des mois reste visible quand on fait défiler. */
-.mt-table tr > th:first-child:not(.mt-year) {
   position: sticky;
-  left: 0;
+  top: 0;
   z-index: 1;
   border-radius: 0;
   background: #0c1018;
+  box-shadow: 0 0 0 2px #0c1018;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.mt-table thead th:last-child {
+  color: #f0c24b;
+}
+.mt-table .mt-year {
   color: var(--muted);
   font-weight: 600;
+}
+.mt-table .mt-label {
+  max-width: 12rem;
+  padding: 0 0.6rem;
+  line-height: 1.25;
   text-align: left;
-  padding-left: 0.7rem;
+  white-space: normal;
+}
+.mt-table .mt-label small {
+  display: block;
+  color: var(--muted);
+  font-weight: 500;
+}
+.mt-table tbody + tbody tr:first-child > * {
+  border-top: 8px solid transparent;
+  background-clip: padding-box;
 }
 .mt-table .mt-none {
   color: rgba(255, 255, 255, 0.25);
 }
-.mt-table tfoot th,
-.mt-table tfoot td {
-  height: 2.4rem;
+.mt-table .mt-total {
+  font-weight: 700;
 }
-.mt-table tfoot tr > th:first-child {
-  color: #f0c24b;
+/* Entre le téléphone et l'ordinateur, le tableau peut dépasser. */
+@media (min-width: 721px) and (max-width: 1150px) {
+  .mt-scroll {
+    overflow-x: auto;
+  }
 }
+/* Téléphone : toute l'année tient dans la largeur, sans défiler. */
 @media (max-width: 720px) {
+  .mt-scroll {
+    padding: 6px 4px;
+  }
   .mt-table {
-    font-size: 0.76rem;
+    table-layout: fixed;
+    border-spacing: 1px;
+    font-size: clamp(0.58rem, 3vw, 0.8rem);
   }
   .mt-table th,
   .mt-table td {
-    min-width: 2.9rem;
-    padding: 0 0.2rem;
+    height: 2rem;
+    padding: 0;
+    border-radius: 4px;
+    letter-spacing: -0.02em;
+  }
+  .mt-table thead th {
+    font-size: 0.72rem;
+  }
+  .mt-table thead th:first-child {
+    width: 9%;
+  }
+  .mt-table thead th:last-child {
+    width: 10%;
+  }
+  .mt-table .mt-name th {
+    line-height: 1.2;
+    white-space: normal;
+    height: 1.9rem;
+    padding: 0 0.3rem;
+    font-size: 0.88rem;
+    letter-spacing: 0;
+    text-align: left;
   }
 }

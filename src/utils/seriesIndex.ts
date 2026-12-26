@@ -180,9 +180,14 @@ export function buildCurve(
   }
 }
 
+const SMOOTHING_LAG = 10
+
 /**
  * Variation de chaque mois civil d'une année (janvier → décembre), et de l'année entière sur les
- * mois connus. Un mois commencé n'apparaît qu'après deux semaines.
+ * mois connus. Un mois commencé n'apparaît qu'une fois bien entamé.
+ * Chaque point est la médiane des quatre dernières semaines : il décrit le marché d'une dizaine de
+ * jours plus tôt. On lit donc la courbe avec ce décalage, sinon une hausse de fin février
+ * s'afficherait en mars.
  */
 export function monthlyChanges(
   points: number[],
@@ -197,9 +202,9 @@ export function monthlyChanges(
     return points[i] * (points[i + 1] / points[i]) ** (x - i)
   }
   const months = Array.from({ length: 12 }, (_, m) => {
-    const from = Date.UTC(year, m, 1) / DAY
-    const to = Math.min(Date.UTC(year, m + 1, 1) / DAY, end)
-    if (to - from < 14) return null
+    const from = Date.UTC(year, m, 1) / DAY + SMOOTHING_LAG
+    const to = Math.min(Date.UTC(year, m + 1, 1) / DAY + SMOOTHING_LAG, end)
+    if (to - from < 10) return null
     const a = valueAt(from)
     const b = valueAt(to)
     return a && b ? b / a - 1 : null

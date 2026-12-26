@@ -72,10 +72,10 @@ describe('courbes comparées', () => {
     const end = Date.UTC(2026, 11, 24) / 86400000
     const points = Array.from({ length: 30 }, (_, i) => 1000 * 1.01 ** i)
     const { months, total } = monthlyChanges(points, end, 2026)
-    expect(months.slice(0, 6)).toEqual([null, null, null, null, null, null])
+    expect(months.slice(0, 5)).toEqual([null, null, null, null, null])
     expect(months[7]).toBeCloseTo(1.01 ** (31 / 7) - 1, 6)
-    expect(months[11]).toBeCloseTo(1.01 ** (23 / 7) - 1, 6)
-    expect(total).toBeCloseTo(1.01 ** ((end - Date.UTC(2026, 6, 1) / 86400000) / 7) - 1, 6)
+    expect(months[11]).toBeCloseTo(1.01 ** (13 / 7) - 1, 6)
+    expect(total).toBeCloseTo(1.01 ** ((end - 10 - Date.UTC(2026, 5, 1) / 86400000) / 7) - 1, 6)
     expect(monthlyChanges(points, end, 2025).total).toBeNull()
     expect(monthlyChanges(points, Date.UTC(2026, 11, 10) / 86400000, 2026).months[11]).toBeNull()
   })

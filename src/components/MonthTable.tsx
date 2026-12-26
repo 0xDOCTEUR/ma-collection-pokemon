@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
+import { useNarrow } from '../hooks/useNarrow'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { SERIES_ORDER, seriesLabel, type PsaHuntData } from '../utils/psaHunt'
 import { monthlyChanges, type SeriesIndexFile } from '../utils/seriesIndex'
@@ -23,16 +24,26 @@ const MONTHS = [
 /** Premier mois de l'historique de prix. */
 const FIRST_YEAR = 2024
 
-function Cell({ value, total }: { value: number | null; total?: boolean }) {
+function Cell({
+  value,
+  total,
+  narrow,
+}: {
+  value: number | null
+  total?: boolean
+  narrow: boolean
+}) {
+  const cls = total ? 'mt-total' : undefined
   if (value == null) return <td className="mt-none">·</td>
   const n = Math.round(value * 100)
   // Couleur pleine à 15 % sur un mois, à 60 % sur l'année.
   const strength = n === 0 ? 0 : 0.1 + 0.5 * Math.min(1, Math.abs(value) / (total ? 0.6 : 0.15))
   const rgb = n > 0 ? '61, 220, 132' : '255, 107, 107'
   return (
-    <td style={{ background: `rgba(${rgb}, ${strength.toFixed(2)})` }}>
+    <td className={cls} style={{ background: `rgba(${rgb}, ${strength.toFixed(2)})` }}>
       {n > 0 ? '+' : n < 0 ? '−' : ''}
-      {Math.abs(n).toLocaleString('fr-FR')} %
+      {Math.abs(n).toLocaleString('fr-FR')}
+      {narrow ? '' : ' %'}
     </td>
   )
 }
@@ -42,13 +53,14 @@ interface Props {
   viewControl: ReactNode
 }
 
-/** Hausses et baisses de chaque mois : une colonne par époque, bloc ou série, et par année. */
+/** Hausses et baisses de chaque mois : une ligne par année, pour chaque époque, bloc ou série. */
 export function MonthTable({ hunt, viewControl }: Props) {
   const [file, setFile] = useState<SeriesIndexFile | null | undefined>()
   const [kind, setKind] = useState<Kind>('eras')
   const [year, setYear] = useState<number | 'all'>('all')
   const [bloc, setBloc] = useState('Scarlet & Violet')
   const lang = useLangPref()
+  const narrow = useNarrow()
 
   useEffect(() => {
     let cancelled = false
@@ -85,17 +97,17 @@ export function MonthTable({ hunt, viewControl }: Props) {
   )
   const activeBloc = blocs.includes(bloc) ? bloc : ''
 
-  const columns = useMemo(() => {
+  const groups = useMemo(() => {
     if (!file) return []
     const items =
       kind === 'sets'
         ? sets.filter((s) => !activeBloc || s.bloc === activeBloc)
         : indexItems(file, kind, hunt)
     return items.flatMap((item) => {
-      const cols = (year === 'all' ? years : [year])
+      const rows = (year === 'all' ? years : [year])
         .map((y) => ({ year: y, ...monthlyChanges(item.points, file.end, y) }))
         .filter((c) => c.total != null)
-      return cols.length ? [{ item, cols }] : []
+      return rows.length ? [{ item, rows }] : []
     })
   }, [file, kind, hunt, sets, activeBloc, year, years])
 
@@ -148,10 +160,10 @@ export function MonthTable({ hunt, viewControl }: Props) {
       {file === null ? (
         <p className="state-msg">Les chiffres ne sont pas encore disponibles.</p>
       ) : null}
-      {file && columns.length === 0 ? (
+      {file && groups.length === 0 ? (
         <p className="state-msg">Aucune donnée pour ce choix.</p>
       ) : null}
-      {columns.length ? (
+      {groups.length ? (
         <>
           <div
             className="mt-scroll"
@@ -163,55 +175,44 @@ export function MonthTable({ hunt, viewControl }: Props) {
             <table className="mt-table">
               <thead>
                 <tr>
-                  <th scope="col" rowSpan={year === 'all' ? 2 : 1}>
-                    Mois
-                  </th>
-                  {columns.map(({ item, cols }) => (
-                    <th
-                      key={item.id}
-                      scope="colgroup"
-                      colSpan={cols.length}
-                      className="mt-start"
-                      title={item.sub}
-                    >
-                      <span>{item.name}</span>
+                  {narrow ? null : <th scope="col" aria-label="Nom" />}
+                  <th scope="col">{narrow ? '%' : 'Année'}</th>
+                  {MONTHS.map((m) => (
+                    <th key={m} scope="col" abbr={m}>
+                      {narrow ? m[0] : m}
                     </th>
                   ))}
+                  <th scope="col">Total</th>
                 </tr>
-                {year === 'all' ? (
-                  <tr>
-                    {columns.flatMap(({ item, cols }) =>
-                      cols.map((c, i) => (
-                        <th
-                          key={`${item.id}-${c.year}`}
-                          scope="col"
-                          className={i === 0 ? 'mt-year mt-start' : 'mt-year'}
-                        >
-                          {c.year}
-                        </th>
-                      )),
-                    )}
-                  </tr>
-                ) : null}
               </thead>
-              <tbody>
-                {MONTHS.map((label, m) => (
-                  <tr key={label}>
-                    <th scope="row">{label}</th>
-                    {columns.flatMap(({ item, cols }) =>
-                      cols.map((c) => <Cell key={`${item.id}-${c.year}`} value={c.months[m]} />),
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">Année</th>
-                  {columns.flatMap(({ item, cols }) =>
-                    cols.map((c) => <Cell key={`${item.id}-${c.year}`} value={c.total} total />),
-                  )}
-                </tr>
-              </tfoot>
+              {groups.map(({ item, rows }) => (
+                <tbody key={item.id}>
+                  {narrow ? (
+                    <tr className="mt-name">
+                      <th scope="rowgroup" colSpan={14}>
+                        {item.name}
+                      </th>
+                    </tr>
+                  ) : null}
+                  {rows.map((row, i) => (
+                    <tr key={row.year}>
+                      {!narrow && i === 0 ? (
+                        <th scope="rowgroup" rowSpan={rows.length} className="mt-label">
+                          {item.name}
+                          <small>{item.sub}</small>
+                        </th>
+                      ) : null}
+                      <th scope="row" className="mt-year">
+                        {row.year}
+                      </th>
+                      {MONTHS.map((m, k) => (
+                        <Cell key={m} value={row.months[k]} narrow={narrow} />
+                      ))}
+                      <Cell value={row.total} narrow={narrow} total />
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
             </table>
           </div>
           <p className="bubbles-sub pepites-foot">
