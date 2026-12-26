@@ -210,7 +210,7 @@ export function Pepites({
       ) : mode === 'compare' ? (
         <SeriesCompare hunt={hunt} viewControl={viewControl} />
       ) : mode === 'months' ? (
-        <MonthTable hunt={hunt} viewControl={viewControl} />
+        <MonthTable viewControl={viewControl} />
       ) : mode === 'bubbles' ? (
         <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} viewControl={viewControl} />
       ) : mode === 'demand' ? (

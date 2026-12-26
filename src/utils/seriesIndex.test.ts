@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  averageYear,
   blocReturns,
   buildCurve,
   capWeights,
@@ -78,5 +79,14 @@ describe('courbes comparées', () => {
     expect(total).toBeCloseTo(1.01 ** ((end - 10 - Date.UTC(2026, 5, 1) / 86400000) / 7) - 1, 6)
     expect(monthlyChanges(points, end, 2025).total).toBeNull()
     expect(monthlyChanges(points, Date.UTC(2026, 11, 10) / 86400000, 2026).months[11]).toBeNull()
+  })
+  it('année type : moyenne des années, sans le mois en cours', () => {
+    const end = Date.UTC(2026, 11, 24) / 86400000
+    // Hausse régulière, puis chute la dernière semaine, en décembre 2026 non terminé.
+    const points = Array.from({ length: 150 }, (_, i) => 1000 * 1.01 ** i * (i > 148 ? 0.5 : 1))
+    const { months, total } = averageYear(points, end)
+    expect(months[11]).toBeCloseTo(1.01 ** (31 / 7) - 1, 6)
+    expect(months.every((v) => v > 0.03 && v < 0.05)).toBe(true)
+    expect(total).toBeCloseTo(1.01 ** (365 / 7) - 1, 1)
   })
 })

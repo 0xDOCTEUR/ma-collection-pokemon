@@ -215,3 +215,33 @@ export function monthlyChanges(
     total: known.length ? known.reduce((level, x) => level * (1 + x), 1) - 1 : null,
   }
 }
+
+/** Tout le marché : moyenne de toutes les séries, chacune à partir de 3 mois après sa sortie. */
+export function marketIndex(file: SeriesIndexFile): number[] {
+  const weeks = Math.max(...file.sets.map((s) => s.points.length))
+  const returns = file.sets.map((s) => {
+    const from = s.release ? Date.parse(s.release) / DAY + 91 : 0
+    return Array.from({ length: weeks }, (_, i) => {
+      const k = i - (weeks - s.points.length)
+      return k > 0 && file.end - 7 * (weeks - 1 - i) >= from ? s.points[k] / s.points[k - 1] : null
+    })
+  })
+  return toIndex(blocReturns(returns, 3))
+}
+
+/** Une année type : pour chaque mois, la moyenne des années où il est terminé. */
+export function averageYear(points: number[], end: number): { months: number[]; total: number } {
+  const last = new Date(end * DAY).getUTCFullYear()
+  const first = new Date((end - 7 * points.length) * DAY).getUTCFullYear()
+  const years = Array.from({ length: last - first + 1 }, (_, i) => first + i)
+  const changes = years.map((y) => monthlyChanges(points, end, y).months)
+  const months = Array.from({ length: 12 }, (_, m) => {
+    const known = years.flatMap((y, i) => {
+      const done = Date.UTC(y, m + 1, 1) / DAY + SMOOTHING_LAG <= end
+      const v = changes[i][m]
+      return done && v != null ? [v] : []
+    })
+    return known.length ? known.reduce((sum, v) => sum + v, 0) / known.length : 0
+  })
+  return { months, total: months.reduce((level, v) => level * (1 + v), 1) - 1 }
+}
