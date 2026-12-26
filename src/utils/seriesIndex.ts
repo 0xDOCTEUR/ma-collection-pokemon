@@ -34,7 +34,31 @@ export interface SeriesIndexFile {
     points: number[]
   }>
   blocs: Array<{ id: string; sets: number; points: number[] }>
+  /** Vintage, intermédiaire, moderne ; absent des fichiers d'avant le 26/12/2026. */
+  eras?: Array<{ id: string; sets: number; points: number[] }>
 }
+
+/** Grandes époques, cartes occidentales seulement (les séries japonaises n'ont pas de bloc). */
+export const ERAS: Array<{ id: string; name: string; years: string; blocs: string[] }> = [
+  {
+    id: 'vintage',
+    name: 'Vintage',
+    years: '1999 – 2003',
+    blocs: ['Base', 'Gym', 'Neo', 'E-Card'],
+  },
+  {
+    id: 'middle',
+    name: 'Intermédiaire',
+    years: '2003 – 2016',
+    blocs: ['EX', 'Diamond & Pearl', 'Platinum', 'HeartGold & SoulSilver', 'Black & White', 'XY'],
+  },
+  {
+    id: 'modern',
+    name: 'Moderne',
+    years: 'depuis 2017',
+    blocs: ['Sun & Moon', 'Sword & Shield', 'Scarlet & Violet', 'Mega Evolution'],
+  },
+]
 
 /**
  * Évolution de la valeur d'une série, semaine par semaine. Chaque semaine est comparée à la

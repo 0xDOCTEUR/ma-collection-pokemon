@@ -5,10 +5,15 @@ import { SETS } from '../sets'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { matchesSearchText } from '../utils/frenchNames'
 import { catalogSetName, SERIES_ORDER, seriesLabel, type PsaHuntData } from '../utils/psaHunt'
-import { buildCurve, type Curve, type SeriesIndexFile } from '../utils/seriesIndex'
+import { buildCurve, ERAS, type Curve, type SeriesIndexFile } from '../utils/seriesIndex'
 import './SeriesCompare.css'
 
-type Kind = 'blocs' | 'sets'
+type Kind = 'eras' | 'blocs' | 'sets'
+const KINDS: Array<{ id: Kind; label: string; all: string }> = [
+  { id: 'eras', label: 'Époques', all: 'Toutes les époques' },
+  { id: 'blocs', label: 'Blocs', all: 'Tous les blocs' },
+  { id: 'sets', label: 'Séries', all: 'Toutes les séries' },
+]
 type Period = '13' | '26' | '52' | 'all' | 'release'
 const PERIODS: Array<{ id: Period; label: string }> = [
   { id: '13', label: '3 mois' },
@@ -19,6 +24,7 @@ const PERIODS: Array<{ id: Period; label: string }> = [
 /** Ordre validé pour le daltonisme sur le fond du site ; pas de vert ni de rouge (hausse/baisse). */
 const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#9887ef']
 const DEFAULTS: Record<Kind, string[]> = {
+  eras: ERAS.map((e) => e.id),
   blocs: ['Scarlet & Violet', 'Sword & Shield', 'Sun & Moon', 'XY'],
   sets: ['sv3pt5', 'swsh7', 'sv8pt5'],
 }
@@ -56,13 +62,20 @@ function readStore(): Record<Kind, Slots> {
     const raw = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Record<Kind, Slots> | null
     if (raw && Array.isArray(raw.blocs) && Array.isArray(raw.sets))
       return {
+        eras: Array.isArray(raw.eras)
+          ? COLORS.map((_, i) => raw.eras[i] ?? null)
+          : toSlots(DEFAULTS.eras),
         blocs: COLORS.map((_, i) => raw.blocs[i] ?? null),
         sets: COLORS.map((_, i) => raw.sets[i] ?? null),
       }
   } catch {
     /* stockage indisponible */
   }
-  return { blocs: toSlots(DEFAULTS.blocs), sets: toSlots(DEFAULTS.sets) }
+  return {
+    eras: toSlots(DEFAULTS.eras),
+    blocs: toSlots(DEFAULTS.blocs),
+    sets: toSlots(DEFAULTS.sets),
+  }
 }
 
 const pct = (v: number) =>
@@ -84,7 +97,7 @@ interface Props {
 /** Courbes de plusieurs séries ou blocs, ramenées au même point de départ. */
 export function SeriesCompare({ hunt, viewControl }: Props) {
   const [file, setFile] = useState<SeriesIndexFile | null | undefined>()
-  const [kind, setKind] = useState<Kind>('blocs')
+  const [kind, setKind] = useState<Kind>('eras')
   const [period, setPeriod] = useState<Period>('52')
   const [store, setStore] = useState(readStore)
   const [query, setQuery] = useState('')
@@ -111,6 +124,21 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
 
   const items = useMemo<Item[]>(() => {
     if (!file) return []
+    if (kind === 'eras')
+      return ERAS.flatMap((e) => {
+        const era = file.eras?.find((x) => x.id === e.id)
+        return era
+          ? [
+              {
+                id: e.id,
+                name: e.name,
+                sub: `${e.years} · ${era.sets} séries`,
+                points: era.points,
+                release: null,
+              },
+            ]
+          : []
+      })
     if (kind === 'blocs')
       return [...file.blocs]
         .sort((a, b) => SERIES_ORDER.indexOf(a.id) - SERIES_ORDER.indexOf(b.id))
@@ -135,7 +163,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
     }))
   }, [file, kind, hunt])
 
-  const mode: Period = kind === 'blocs' && period === 'release' ? '52' : period
+  const mode: Period = kind !== 'sets' && period === 'release' ? '52' : period
   const curves = useMemo(() => {
     const map = new Map<string, Curve>()
     for (const it of items) {
@@ -183,7 +211,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
       .filter((it) => {
         if (!curves.has(it.id)) return false
         if (q) return matchesSearchText(`${it.name} ${it.sub} ${it.id}`, q)
-        if (kind === 'blocs') return true
+        if (kind !== 'sets') return true
         const set = { id: it.id, language: language.get(it.id) ?? 'en' }
         return matchesLangPref(lang, set, (id) => Boolean(FRENCH_SETS[id]))
       })
@@ -201,7 +229,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
       <div className="bubbles-controls">
         {viewControl}
         <div className="bubbles-seg" role="group" aria-label="Que comparer">
-          {(['blocs', 'sets'] as const).map((k) => (
+          {KINDS.map(({ id: k, label }) => (
             <button
               key={k}
               type="button"
@@ -213,7 +241,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
                 setFocus(null)
               }}
             >
-              {k === 'blocs' ? 'Blocs' : 'Séries'}
+              {label}
             </button>
           ))}
         </div>
@@ -307,7 +335,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
 
           <section className="cmp-panel">
             <div className="cmp-list-head">
-              <strong>{kind === 'blocs' ? 'Tous les blocs' : 'Toutes les séries'}</strong>
+              <strong>{KINDS.find((k) => k.id === kind)!.all}</strong>
               {kind === 'sets' ? (
                 <input
                   type="search"
@@ -352,8 +380,9 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
           </section>
           <p className="bubbles-sub pepites-foot">
             Prix américains (TCGplayer) depuis février 2024, cartes normales et reverse.
-            {kind === 'blocs'
-              ? ' Dans un bloc, chaque série compte autant et entre 3 mois après sa sortie.'
+            {kind === 'sets' ? '' : ' Chaque série compte autant et entre 3 mois après sa sortie.'}
+            {kind === 'eras'
+              ? ' Cartes occidentales. Ces courbes montrent les prix, pas le nombre de ventes.'
               : ''}
           </p>
         </>

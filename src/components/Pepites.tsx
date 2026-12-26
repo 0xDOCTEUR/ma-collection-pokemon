@@ -41,7 +41,7 @@ type PepiteMode =
   'opportunities' | 'compare' | 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
 const MODES: Array<{ id: PepiteMode; label: string }> = [
   { id: 'opportunities', label: 'Opportunités' },
-  { id: 'compare', label: 'Comparer séries et blocs' },
+  { id: 'compare', label: 'Vintage, blocs et séries' },
   { id: 'bubbles', label: 'Bulles (variations de prix)' },
   { id: 'rise', label: 'Hausses qui tiennent' },
   { id: 'demand', label: 'Cartes à faire grader' },

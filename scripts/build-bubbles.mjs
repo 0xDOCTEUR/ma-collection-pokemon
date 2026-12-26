@@ -226,7 +226,7 @@ const NO_BLOC = new Set(['Other', 'POP', 'NP', 'Special Promos', 'Japanese'])
 
 /** Comparateur de séries : un indice hebdomadaire par série et par bloc. */
 async function writeSeriesIndex({ hunt, releaseDates, seriesInput, updated }) {
-  const { blocReturns, seriesReturns, toIndex } = await import('../src/utils/seriesIndex.ts')
+  const { ERAS, blocReturns, seriesReturns, toIndex } = await import('../src/utils/seriesIndex.ts')
   const end = Math.floor(Date.now() / 86400000)
   const weeks = Math.ceil((end - FIRST_DAY) / 7) + 1
   const setById = new Map(hunt.sets.map((s) => [s.id, s]))
@@ -267,11 +267,17 @@ async function writeSeriesIndex({ hunt, releaseDates, seriesInput, updated }) {
     .filter(([, list]) => list.length >= 2)
     .map(([id, list]) => ({ id, sets: list.length, points: toIndex(blocReturns(list)) }))
     .filter((b) => b.points.length >= 4)
+  const eras = ERAS.map(({ id, blocs: names }) => {
+    const list = names.flatMap((n) => byBloc.get(n) ?? [])
+    return { id, sets: list.length, points: list.length ? toIndex(blocReturns(list, 3)) : [] }
+  }).filter((e) => e.points.length >= 4)
   await writeFile(
     path.join(ROOT, 'public/data/series-index.json'),
-    JSON.stringify({ v: 1, updated, end, sets, blocs }),
+    JSON.stringify({ v: 1, updated, end, sets, blocs, eras }),
   )
-  console.log(`series-index.json : ${sets.length} séries, ${blocs.length} blocs`)
+  console.log(
+    `series-index.json : ${sets.length} séries, ${blocs.length} blocs, ${eras.length} époques`,
+  )
 }
 
 async function main() {
