@@ -4,6 +4,7 @@ import {
   buildCurve,
   capWeights,
   fillGaps,
+  monthlyChanges,
   seriesReturns,
   toIndex,
 } from './seriesIndex'
@@ -66,5 +67,16 @@ describe('courbes comparées', () => {
     const day = (d: number) => new Date(d * 86400000).toISOString().slice(0, 10)
     expect(buildCurve('a', [1000, 900], END, { release: day(END - 20) })).not.toBeNull()
     expect(buildCurve('a', [1000, 900], END, { release: day(END - 300) })).toBeNull()
+  })
+  it('mois par mois : 1 % par semaine, rien avant le début ni après la fin', () => {
+    const end = Date.UTC(2026, 11, 24) / 86400000
+    const points = Array.from({ length: 30 }, (_, i) => 1000 * 1.01 ** i)
+    const { months, total } = monthlyChanges(points, end, 2026)
+    expect(months.slice(0, 6)).toEqual([null, null, null, null, null, null])
+    expect(months[7]).toBeCloseTo(1.01 ** (31 / 7) - 1, 6)
+    expect(months[11]).toBeCloseTo(1.01 ** (23 / 7) - 1, 6)
+    expect(total).toBeCloseTo(1.01 ** ((end - Date.UTC(2026, 6, 1) / 86400000) / 7) - 1, 6)
+    expect(monthlyChanges(points, end, 2025).total).toBeNull()
+    expect(monthlyChanges(points, Date.UTC(2026, 11, 10) / 86400000, 2026).months[11]).toBeNull()
   })
 })

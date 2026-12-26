@@ -179,3 +179,34 @@ export function buildCurve(
     partial: points.length - 1 < opts.weeks,
   }
 }
+
+/**
+ * Variation de chaque mois civil d'une année (janvier → décembre), et de l'année entière sur les
+ * mois connus. Un mois commencé n'apparaît qu'après deux semaines.
+ */
+export function monthlyChanges(
+  points: number[],
+  end: number,
+  year: number,
+): { months: Array<number | null>; total: number | null } {
+  const first = end - 7 * (points.length - 1)
+  const valueAt = (day: number) => {
+    if (points.length < 2 || day < first || day > end) return null
+    const x = (day - first) / 7
+    const i = Math.min(Math.floor(x), points.length - 2)
+    return points[i] * (points[i + 1] / points[i]) ** (x - i)
+  }
+  const months = Array.from({ length: 12 }, (_, m) => {
+    const from = Date.UTC(year, m, 1) / DAY
+    const to = Math.min(Date.UTC(year, m + 1, 1) / DAY, end)
+    if (to - from < 14) return null
+    const a = valueAt(from)
+    const b = valueAt(to)
+    return a && b ? b / a - 1 : null
+  })
+  const known = months.filter((x) => x != null)
+  return {
+    months,
+    total: known.length ? known.reduce((level, x) => level * (1 + x), 1) - 1 : null,
+  }
+}

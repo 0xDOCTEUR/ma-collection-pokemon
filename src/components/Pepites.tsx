@@ -9,6 +9,7 @@ import { DemandPicks } from './DemandPicks'
 import { MarketRankings } from './MarketRankings'
 import { Opportunities } from './Opportunities'
 import { SeriesCompare } from './SeriesCompare'
+import { MonthTable } from './MonthTable'
 import {
   catalogSetName,
   huntFallbackImageUrl,
@@ -38,10 +39,19 @@ interface Props {
 }
 
 type PepiteMode =
-  'opportunities' | 'compare' | 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
+  | 'opportunities'
+  | 'compare'
+  | 'months'
+  | 'bubbles'
+  | 'rise'
+  | 'demand'
+  | 'gemrate'
+  | 'wanted'
+  | 'expensive'
 const MODES: Array<{ id: PepiteMode; label: string }> = [
   { id: 'opportunities', label: 'Opportunités' },
   { id: 'compare', label: 'Vintage, blocs et séries' },
+  { id: 'months', label: 'Mois par mois' },
   { id: 'bubbles', label: 'Bulles (variations de prix)' },
   { id: 'rise', label: 'Hausses qui tiennent' },
   { id: 'demand', label: 'Cartes à faire grader' },
@@ -199,6 +209,8 @@ export function Pepites({
         />
       ) : mode === 'compare' ? (
         <SeriesCompare hunt={hunt} viewControl={viewControl} />
+      ) : mode === 'months' ? (
+        <MonthTable hunt={hunt} viewControl={viewControl} />
       ) : mode === 'bubbles' ? (
         <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} viewControl={viewControl} />
       ) : mode === 'demand' ? (

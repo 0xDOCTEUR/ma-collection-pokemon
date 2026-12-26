@@ -1,19 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { useNarrow } from '../hooks/useNarrow'
-import { SETS } from '../sets'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { matchesSearchText } from '../utils/frenchNames'
-import { catalogSetName, SERIES_ORDER, seriesLabel, type PsaHuntData } from '../utils/psaHunt'
+import type { PsaHuntData } from '../utils/psaHunt'
 import { buildCurve, ERAS, type Curve, type SeriesIndexFile } from '../utils/seriesIndex'
+import { indexItems, KINDS, loadIndex, type Kind } from '../utils/seriesItems'
 import './SeriesCompare.css'
 
-type Kind = 'eras' | 'blocs' | 'sets'
-const KINDS: Array<{ id: Kind; label: string; all: string }> = [
-  { id: 'eras', label: 'Époques', all: 'Toutes les époques' },
-  { id: 'blocs', label: 'Blocs', all: 'Tous les blocs' },
-  { id: 'sets', label: 'Séries', all: 'Toutes les séries' },
-]
 type Period = '13' | '26' | '52' | 'all' | 'release'
 const PERIODS: Array<{ id: Period; label: string }> = [
   { id: '13', label: '3 mois' },
@@ -30,28 +24,8 @@ const DEFAULTS: Record<Kind, string[]> = {
 }
 const STORE = 'pokedoc-compare'
 
-interface Item {
-  id: string
-  name: string
-  sub: string
-  points: number[]
-  release: string | null
-}
-
 /** Emplacement → identifiant : la couleur suit la courbe, même quand on en retire une autre. */
 type Slots = Array<string | null>
-
-let pending: Promise<SeriesIndexFile | null> | null = null
-function loadIndex() {
-  pending ??= fetch(`${import.meta.env.BASE_URL}data/series-index.json`, { cache: 'no-cache' })
-    .then((r) => (r.ok ? (r.json() as Promise<SeriesIndexFile>) : null))
-    .catch(() => null)
-    .then((d) => {
-      if (!d) pending = null
-      return d
-    })
-  return pending
-}
 
 function toSlots(ids: string[]): Slots {
   return COLORS.map((_, i) => ids[i] ?? null)
@@ -122,46 +96,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
     }
   }, [store])
 
-  const items = useMemo<Item[]>(() => {
-    if (!file) return []
-    if (kind === 'eras')
-      return ERAS.flatMap((e) => {
-        const era = file.eras?.find((x) => x.id === e.id)
-        return era
-          ? [
-              {
-                id: e.id,
-                name: e.name,
-                sub: `${e.years} · ${era.sets} séries`,
-                points: era.points,
-                release: null,
-              },
-            ]
-          : []
-      })
-    if (kind === 'blocs')
-      return [...file.blocs]
-        .sort((a, b) => SERIES_ORDER.indexOf(a.id) - SERIES_ORDER.indexOf(b.id))
-        .map((b) => ({
-          id: b.id,
-          name: seriesLabel(b.id),
-          sub: `${b.sets} séries`,
-          points: b.points,
-          release: null,
-        }))
-    const names = new Map((hunt?.sets ?? []).map((s) => [s.id, s.name]))
-    return file.sets.map((s) => ({
-      id: s.id,
-      name:
-        SETS.find((x) => x.id === s.id)?.name ??
-        catalogSetName({ id: s.id, name: names.get(s.id) ?? s.id }),
-      sub: [s.language === 'ja' ? 'Japon' : seriesLabel(s.bloc), s.release?.slice(0, 4)]
-        .filter(Boolean)
-        .join(' · '),
-      points: s.points,
-      release: s.release,
-    }))
-  }, [file, kind, hunt])
+  const items = useMemo(() => indexItems(file, kind, hunt), [file, kind, hunt])
 
   const mode: Period = kind !== 'sets' && period === 'release' ? '52' : period
   const curves = useMemo(() => {
