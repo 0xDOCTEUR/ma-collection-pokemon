@@ -23,6 +23,7 @@ const meta = existsSync(metaPath) ? JSON.parse(await readFile(metaPath, 'utf8'))
 
 const DAY = 86400000
 const PAGE = 50
+const LAUNCH_DAYS = 42
 const iso = (t) => new Date(t).toISOString().slice(0, 10)
 const today = Date.parse(iso(Date.now()))
 // 3 ans au plus, avec un jour de marge.
@@ -80,6 +81,14 @@ const row = (r) => {
   ]
 }
 
+function dedupe(rows) {
+  const seen = new Set()
+  return rows.filter((r) => {
+    const k = `${r[7]}|${r[0]}|${r[1]}`
+    return !seen.has(k) && seen.add(k)
+  })
+}
+
 async function card([id, keyword], release) {
   const from = Math.max(oldest, Date.parse(release) - 7 * DAY)
   const before = spent
@@ -102,24 +111,22 @@ async function card([id, keyword], release) {
       complete = !more
     } else {
       const end = Math.min(...rows.map((r) => Date.parse(r[0])).filter(Number.isFinite))
-      const k = plan.maxPerCard - 1
-      const step = (end - from) / k
-      for (let i = k - 1; i >= 0; i--) {
-        if (step < DAY) break
-        const p = await page(keyword, from + i * step, from + (i + 1) * step - DAY)
-        rows.push(...(p.results ?? []).map(row))
-      }
+      // Une page réservée aux premières semaines, le reste réparti sur la suite.
+      const launchEnd = from + LAUNCH_DAYS * DAY
+      const windows = [[from, launchEnd]]
+      const k = plan.maxPerCard - 2
+      const step = (end - launchEnd) / k
+      for (let i = 0; i < k && step > DAY; i++)
+        windows.push([launchEnd + i * step + DAY, launchEnd + (i + 1) * step])
+      for (const [a, b] of windows)
+        rows.push(...((await page(keyword, a, b)).results ?? []).map(row))
     }
   }
-  const seen = new Set()
-  const unique = rows.filter((r) => {
-    const k = `${r[7]}|${r[0]}|${r[1]}`
-    return !seen.has(k) && seen.add(k)
-  })
+  const unique = dedupe(rows)
   console.log(
     `${id} « ${keyword} » : ${total} vendus, ${unique.length} lus, ${spent - before} requête(s)`,
   )
-  return { keyword, total, complete, rows: unique }
+  return { keyword, total, complete, launch: true, rows: unique }
 }
 
 let stopped = null
@@ -129,7 +136,17 @@ for (const set of plan.sets.filter((s) => plan.run.includes(s.id))) {
     ? JSON.parse(gunzipSync(await readFile(path)).toString())
     : { id: set.id, release: set.release, cards: {} }
   try {
-    for (const c of set.cards) if (!out.cards[c[0]]) out.cards[c[0]] = await card(c, set.release)
+    for (const c of set.cards) {
+      const known = out.cards[c[0]]
+      if (!known) out.cards[c[0]] = await card(c, set.release)
+      else if (!known.complete && !known.launch) {
+        // Lus avant que les premières semaines aient leur page : on la complète.
+        const from = Math.max(oldest, Date.parse(set.release) - 7 * DAY)
+        const p = await page(c[1], from, from + LAUNCH_DAYS * DAY)
+        known.rows = dedupe([...known.rows, ...(p.results ?? []).map(row)])
+        known.launch = true
+      }
+    }
   } catch (e) {
     if (!(e instanceof Stop)) console.log(e)
     stopped = e.message
