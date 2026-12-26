@@ -38,13 +38,13 @@ export interface SeriesIndexFile {
   eras?: Array<{ id: string; sets: number; points: number[] }>
 }
 
-/** Grandes époques, cartes occidentales seulement (les séries japonaises n'ont pas de bloc). */
+/** Grandes époques, de la plus récente à la plus ancienne (ordre d'affichage), cartes occidentales seulement (les séries japonaises n'ont pas de bloc). */
 export const ERAS: Array<{ id: string; name: string; years: string; blocs: string[] }> = [
   {
-    id: 'vintage',
-    name: 'Vintage',
-    years: '1999 – 2003',
-    blocs: ['Base', 'Gym', 'Neo', 'E-Card'],
+    id: 'modern',
+    name: 'Moderne',
+    years: 'depuis 2017',
+    blocs: ['Sun & Moon', 'Sword & Shield', 'Scarlet & Violet', 'Mega Evolution'],
   },
   {
     id: 'middle',
@@ -53,10 +53,10 @@ export const ERAS: Array<{ id: string; name: string; years: string; blocs: strin
     blocs: ['EX', 'Diamond & Pearl', 'Platinum', 'HeartGold & SoulSilver', 'Black & White', 'XY'],
   },
   {
-    id: 'modern',
-    name: 'Moderne',
-    years: 'depuis 2017',
-    blocs: ['Sun & Moon', 'Sword & Shield', 'Scarlet & Violet', 'Mega Evolution'],
+    id: 'vintage',
+    name: 'Vintage',
+    years: '1999 – 2003',
+    blocs: ['Base', 'Gym', 'Neo', 'E-Card'],
   },
 ]
 

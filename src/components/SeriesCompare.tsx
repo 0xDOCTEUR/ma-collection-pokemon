@@ -24,7 +24,7 @@ const PERIODS: Array<{ id: Period; label: string }> = [
 /** Ordre validé pour le daltonisme sur le fond du site ; pas de vert ni de rouge (hausse/baisse). */
 const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#9887ef']
 const DEFAULTS: Record<Kind, string[]> = {
-  eras: ERAS.map((e) => e.id),
+  eras: ['vintage', 'middle', 'modern'],
   blocs: ['Scarlet & Violet', 'Sword & Shield', 'Sun & Moon', 'XY'],
   sets: ['sv3pt5', 'swsh7', 'sv8pt5'],
 }
@@ -186,6 +186,9 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
     const item = id ? byId.get(id) : undefined
     return item ? [{ item, color: COLORS[i], curve: curves.get(item.id) ?? null }] : []
   })
+  // Les époques gardent l'ordre du temps, la plus récente en haut.
+  const eraRank = (id: string) => ERAS.findIndex((e) => e.id === id)
+  if (kind === 'eras') shown.sort((a, b) => eraRank(a.item.id) - eraRank(b.item.id))
   const drawn = shown.flatMap((s) => (s.curve ? [{ ...s, curve: s.curve }] : []))
   const full = slots.every(Boolean)
 
@@ -221,7 +224,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
         const months = Math.round(c.points.at(-1)![0] / 30.44)
         return { it, change: c.points.at(-1)![1], partial: c.partial, months }
       })
-      .sort((a, b) => b.change - a.change)
+      .sort((a, b) => (kind === 'eras' ? 0 : b.change - a.change))
   }, [items, curves, query, kind, lang, file])
 
   return (
@@ -313,6 +316,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
                   points: d.curve.points,
                 }))}
                 aligned={mode === 'release'}
+                keepOrder={kind === 'eras'}
                 focus={focus}
               />
             ) : (
@@ -415,10 +419,13 @@ function valueNear(points: Array<[number, number]>, x: number): number | null {
 function CompareChart({
   series,
   aligned,
+  keepOrder,
   focus,
 }: {
   series: ChartSeries[]
   aligned: boolean
+  /** Garder l'ordre reçu dans la bulle, au lieu de trier par valeur. */
+  keepOrder: boolean
   focus: string | null
 }) {
   const box = useRef<HTMLDivElement>(null)
@@ -488,7 +495,7 @@ function CompareChart({
             const v = valueNear(s.points, hover)
             return v == null ? [] : [{ ...s, v }]
           })
-          .sort((a, b) => b.v - a.v)
+          .sort((a, b) => (keepOrder ? 0 : b.v - a.v))
   const tipLeft = hover != null && X(hover) > width / 2
 
   return (
