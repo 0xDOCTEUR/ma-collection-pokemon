@@ -6,7 +6,8 @@
  * Usage : node scripts/update-fr-history.mjs <dossier de la branche data>
  * Fichier : <dossier>/fr-history.json
  * { days: [jour epoch, ...], cards: { tcgdexId: [prix tendance en centimes | null, ...] } }
- * Une colonne par jour, 120 jours au plus.
+ * Une colonne par jour sur les 120 derniers jours, puis une par semaine, sans limite : il faut
+ * plusieurs années de prix français pour juger une série.
  */
 import { existsSync } from 'node:fs'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
@@ -42,9 +43,13 @@ async function main() {
     history.cards[id][col] = price == null ? null : Math.round(price * 100)
   }
 
-  // Ordre chronologique et fenêtre glissante.
+  // Ordre chronologique ; au-delà de la fenêtre, on garde le dernier relevé de chaque semaine.
   const order = history.days.map((d, i) => [d, i]).sort((a, b) => a[0] - b[0])
-  const keep = order.slice(-KEEP_DAYS)
+  const recent = order.at(-1)[0] - KEEP_DAYS
+  const week = (d) => Math.floor(d / 7)
+  const keep = order.filter(
+    ([d], k) => d > recent || k === order.length - 1 || week(d) !== week(order[k + 1][0]),
+  )
   const days = keep.map(([d]) => d)
   const cards = {}
   for (const [id, values] of Object.entries(history.cards)) {
@@ -54,7 +59,7 @@ async function main() {
 
   await mkdir(dir, { recursive: true })
   await writeFile(historyPath, JSON.stringify({ days, cards }))
-  console.log(`Historique FR : ${days.length} jour(s), ${Object.keys(cards).length} cartes`)
+  console.log(`Historique FR : ${days.length} relevé(s), ${Object.keys(cards).length} cartes`)
 }
 
 main().catch((error) => {
