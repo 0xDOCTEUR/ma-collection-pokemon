@@ -8,7 +8,8 @@
  *   multiples: { société: { note: [multiple du prix non gradé, cartes] } },
  *   vsPsa: { société: { note: [rapport au même grade PSA, cartes en commun] } },
  *   cards: { tcgdexId: { société: { note: [centimes | null, ventes, mois couverts,
- *            [[trimestre depuis 2024, centimes, ventes], ...]] } } } }
+ *            [[trimestre depuis 2024, centimes, ventes], ...],
+ *            [centimes, ventes] des 3 derniers mois, s'il y en a au moins 3 (sinon absent)] } } } }
  */
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
@@ -86,6 +87,8 @@ for (const f of (await readdir(dir)).filter((n) => n.endsWith('.json.gz')).sort(
       const last6 = sales.filter(([d]) => d >= daysAgo(182))
       const last12 = sales.filter(([d]) => d >= daysAgo(365))
       const used = last6.length >= MIN_SALES ? last6 : last12.length >= MIN_SALES ? last12 : null
+      // Le prix américain est celui du jour : il se compare à des ventes toutes récentes.
+      const last3 = sales.filter(([d]) => d >= daysAgo(92))
       const quarters = new Map()
       for (const [date, eur] of sales) {
         const q = quarter(date)
@@ -101,6 +104,9 @@ for (const f of (await readdir(dir)).filter((n) => n.endsWith('.json.gz')).sort(
         used?.length ?? 0,
         used === last6 ? 6 : 12,
         points.length >= 4 ? points : [],
+        ...(last3.length >= MIN_SALES
+          ? [[Math.round(median(last3.map(([, p]) => p)) * 100), last3.length]]
+          : []),
       ]
     }
   }

@@ -2,7 +2,14 @@ import { useEffect, useState } from 'react'
 import type { GradingCompany } from './frGradedTitle'
 
 /** [centimes ou null, ventes, mois couverts, [[trimestre depuis 2024, centimes, ventes], ...]] */
-type Cell = [number | null, number, number, Array<[quarter: number, cents: number, sales: number]>]
+type Cell = [
+  cents: number | null,
+  sales: number,
+  months: number,
+  quarters: Array<[quarter: number, cents: number, sales: number]>,
+  /** Trois derniers mois, à partir de 3 ventes. */
+  recent?: [cents: number, sales: number],
+]
 type ByGrade<T> = Partial<Record<GradingCompany, Record<string, T>>>
 
 /** public/data/fr-graded.json (scripts/build-fr-graded.mjs). */
@@ -51,6 +58,8 @@ export interface FrGraded {
   rows: Array<{ id: GradingCompany; label: string; prices: Array<GradedPrice | null> }>
   series: GradedSeries[]
   estimated: boolean
+  /** PSA vendus en France ces trois derniers mois, par note. */
+  recentPsa: Record<string, { eur: number; sales: number }>
 }
 
 /** Tableau et courbes d'une carte ; null si aucune vente gradée n'est connue. */
@@ -82,20 +91,24 @@ export function toFrGraded(file: FrGradedFile, id: string, rawEur: number | null
         points: cell[3].map(([quarter, cents, sales]) => ({ quarter, eur: cents / 100, sales })),
       })),
   ).sort((a, b) => total(b) - total(a))
+  const recentPsa: FrGraded['recentPsa'] = {}
+  for (const [grade, cell] of Object.entries(card.PSA ?? {}))
+    if (cell[4]) recentPsa[grade] = { eur: cell[4][0] / 100, sales: cell[4][1] }
   return rows.length || series.length
-    ? { updated: file.updated, grades, rows, series, estimated }
+    ? { updated: file.updated, grades, rows, series, estimated, recentPsa }
     : null
 }
 
 /**
- * Écart entre le PSA vendu en France et le même aux États-Unis. Seulement sur de vraies ventes ;
- * au-delà de × 4, les deux prix viennent sans doute de deux versions différentes.
+ * Écart entre le PSA vendu en France et le même aux États-Unis. Seulement sur les ventes des trois
+ * derniers mois : le prix américain est celui du jour, et le marché bouge vite.
+ * Au-delà de × 4, les deux prix viennent sans doute de deux versions différentes.
  */
-export function usGap(data: FrGraded, us: Record<string, number>): string | null {
-  const psa = data.rows.find((r) => r.id === 'PSA')
+export function usGap(data: FrGraded, us: Record<string, number>, now = Date.now()): string | null {
+  if (now - Date.parse(data.updated) > 60 * 86400000) return null
   for (const grade of ['10', '9']) {
-    const fr = psa?.prices[data.grades.indexOf(grade)]
-    if (!fr?.sales || !us[grade]) continue
+    const fr = data.recentPsa[grade]
+    if (!fr || !us[grade]) continue
     const ratio = fr.eur / us[grade]
     if (ratio > 4 || ratio < 0.25) continue
     const pct = Math.round(Math.abs(ratio - 1) * 100)
