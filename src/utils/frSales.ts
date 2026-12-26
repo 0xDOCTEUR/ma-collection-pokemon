@@ -7,14 +7,14 @@ interface FrSalesFile {
   updated: string
   /** tcgdexId → [mois depuis décembre 2023, centimes, nombre de ventes] */
   cards: Record<string, Array<[month: number, cents: number, sales: number]>>
-  /** Médiane des 90 jours avant le relevé. */
+  /** Médiane des 30 jours avant le relevé, ou de 90 si la carte se vend peu. */
   recent: Record<string, [cents: number, sales: number]>
 }
 
 export interface FrSales {
   points: PriceHistoryPoint[]
   sales: number
-  /** Dernier prix français : médiane de 3 mois, absente si le relevé date de plus de 2 mois. */
+  /** Dernier prix français : médiane d'un à trois mois, absente si le relevé date de plus de 2 mois. */
   recent: { median: number; sales: number } | null
 }
 

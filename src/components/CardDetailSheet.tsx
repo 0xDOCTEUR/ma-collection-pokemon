@@ -479,7 +479,7 @@ export function CardDetailSheet({
               title={french ? 'Ventes en France' : undefined}
               note={
                 french
-                  ? `Prix médian par mois · ${frSales!.sales} ventes eBay`
+                  ? `Prix médian par mois, tous états · ${frSales!.sales} ventes eBay`
                   : american
                     ? 'Évolution estimée d’après les prix américains'
                     : undefined
