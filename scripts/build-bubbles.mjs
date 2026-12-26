@@ -129,13 +129,25 @@ function pct(now, then) {
 }
 
 /**
- * Ventes conclues en France relevées par ValoTCG, si des fichiers existent
- * (public/data/valotcg/<série>.json). Rien à changer ici quand d'autres séries arrivent.
+ * Prix des ventes françaises : le relevé eBay France, remplacé par celui de ValoTCG
+ * (public/data/valotcg/<série>.json, mis à jour chaque jour) pour les séries qui en ont un.
  */
-async function loadSales() {
+async function loadSales(trackedSets) {
+  const { FRENCH_SETS } = await import('../src/utils/frenchSets.ts')
   const dir = path.join(ROOT, 'public/data/valotcg')
   const huntId = { 'sv03.5': 'sv3pt5' }
   const sales = new Map()
+  const survey = JSON.parse(await readFile(path.join(ROOT, 'public/data/fr-sales.json'), 'utf8'))
+  // Même limite que la fiche : au-delà de deux mois, le relevé ne donne plus un prix actuel.
+  if (Date.now() - Date.parse(survey.updated) < 60 * 86400000) {
+    const byFrenchSet = new Map(trackedSets.map((id) => [FRENCH_SETS[id]?.tcgdexId ?? id, id]))
+    for (const [id, [cents, count, days]] of Object.entries(survey.recent)) {
+      const cut = id.lastIndexOf('-')
+      const setId = byFrenchSet.get(id.slice(0, cut))
+      if (setId)
+        sales.set(`${setId}|${rareboxCardKey(id.slice(cut + 1))}`, [cents / 100, count, days])
+    }
+  }
   if (!existsSync(dir)) return sales
   for (const file of await readdir(dir)) {
     if (!file.endsWith('.json')) continue
@@ -162,12 +174,14 @@ async function writeOpportunities({
   lastDay,
   updated,
 }) {
-  const sales = await loadSales()
+  const sales = await loadSales([
+    ...new Set(tracked.filter((c) => c.language !== 'ja').map((c) => c.setId)),
+  ])
   const rows = tracked.flatMap((c) => {
     const m = engine.computeMetrics(c.points, lastDay)
     return m ? [{ c, m, species: mainSpecies(c.name), ch3: m.ch3 }] : []
   })
-  // Comme dans le test : seules les cartes avec un an d'historique servent de comparaison.
+  // Comme dans le test : seules les cartes avec assez d'historique servent de comparaison.
   const known = rows.filter((r) => r.m.historyDays >= engine.RULES.minHistoryDays)
   const context = new Map(engine.speciesContext(known).map((x, i) => [known[i], x]))
   const r3 = (v) => (v == null ? null : Math.round(v * 1000) / 1000)

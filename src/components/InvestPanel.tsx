@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { PokemonCard } from '../types'
 import { formatAdvice, potentialSignal } from '../utils/investSignal'
 import { GRADE_TEXT, ownedLabel, useOpportunity, VERDICT_LABEL } from '../utils/opportunities'
+import { RULES } from '../utils/opportunityEngine'
 import { fetchPsaPrices, type PsaPriceQuote } from '../utils/advicePrice'
 import RELEASE_DATES from '../data/setReleaseDates.json'
 
@@ -21,6 +22,13 @@ const RELEASE_ALIAS: Record<string, string> = {
 export function releaseDateOf(setId: string): string | null {
   const d = releaseDates[setId] ?? releaseDates[RELEASE_ALIAS[setId] ?? '']
   return d && d.length >= 10 ? d : null
+}
+
+/** Sortie il y a moins de trois mois : les cartes rares baissent presque toujours ensuite. */
+export function isRecentRelease(release: string | null): boolean {
+  if (!release) return false
+  const age = (Date.now() - Date.parse(release)) / 86400000
+  return age >= 0 && age <= RULES.freshYears * 365
 }
 
 interface Props {
@@ -90,6 +98,8 @@ export function InvestPanel({
     catalogRef?.setId ?? card.setId,
     catalogRef?.number ?? card.number,
   )
+  // Série toute récente, pas encore suivie : la règle vaut quand même.
+  const tooRecent = opp === null && (rawEur ?? 0) >= RULES.minEur && isRecentRelease(releaseDate)
   const potential = useMemo(
     () =>
       potentialSignal(
@@ -119,7 +129,7 @@ export function InvestPanel({
   return (
     <div className="invest-panel">
       <section
-        className={`invest-block is-${opp?.verdict === 'avoid' ? 'sell' : opp?.verdict === 'watch' ? 'wait' : (opp?.verdict ?? 'none')}`}
+        className={`invest-block is-${tooRecent || opp?.verdict === 'avoid' ? 'sell' : opp?.verdict === 'watch' ? 'wait' : (opp?.verdict ?? 'none')}`}
       >
         <header>
           <span>Moment</span>
@@ -127,14 +137,24 @@ export function InvestPanel({
             {opp === undefined
               ? 'Chargement…'
               : opp === null
-                ? 'Non suivie'
+                ? tooRecent
+                  ? owned
+                    ? 'À risque'
+                    : 'Éviter'
+                  : 'Non suivie'
                 : owned && opp.verdict !== 'buy'
                   ? ownedLabel(opp)
                   : VERDICT_LABEL[opp.verdict]}
           </b>
         </header>
         <ul>
-          {opp === null ? <li>Moins de 20 €, ou pas assez d’historique de prix</li> : null}
+          {opp === null ? (
+            <li>
+              {tooRecent
+                ? 'Série sortie il y a moins de 3 mois : la baisse suit souvent'
+                : 'Moins de 20 €, ou pas assez d’historique de prix'}
+            </li>
+          ) : null}
           {opp?.reasons.map((r) => (
             <li key={r}>{r}</li>
           ))}
@@ -185,7 +205,7 @@ export function InvestPanel({
       </section>
 
       <p className="invest-note">
-        Le moment suit des règles testées sur les prix passés, surtout en marché haussier. Le
+        Le moment suit des règles testées sur trois ans de prix, jugées sur les ventes en France. Le
         potentiel et le format sont des avis, non testés. Ce n’est pas un conseil financier.
       </p>
     </div>

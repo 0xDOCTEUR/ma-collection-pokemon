@@ -1,0 +1,341 @@
+{
+  "model": "2026-12-26a",
+  "updated": "2026-12-26",
+  "months": 30,
+  "all": {
+    "signals": 3674,
+    "cards": 317,
+    "m3": {
+      "n": 2483,
+      "cards": 298,
+      "median": -0.008,
+      "vsMarket": 0,
+      "loses10": 0.313,
+      "paysFees": 0.169,
+      "monthsWon": 7,
+      "months": 30
+    },
+    "m6": {
+      "n": 2052,
+      "cards": 275,
+      "median": 0,
+      "vsMarket": 0,
+      "loses10": 0.325,
+      "paysFees": 0.249,
+      "monthsWon": 2,
+      "months": 27
+    }
+  },
+  "good": {
+    "signals": 454,
+    "cards": 216,
+    "m3": {
+      "n": 251,
+      "cards": 140,
+      "median": 0.055,
+      "vsMarket": 0.045,
+      "loses10": 0.247,
+      "paysFees": 0.203,
+      "monthsWon": 18,
+      "months": 23
+    },
+    "m6": {
+      "n": 193,
+      "cards": 123,
+      "median": 0.021,
+      "vsMarket": 0.038,
+      "loses10": 0.269,
+      "paysFees": 0.28,
+      "monthsWon": 13,
+      "months": 20
+    }
+  },
+  "buy": {
+    "signals": 114,
+    "cards": 68,
+    "m3": {
+      "n": 61,
+      "cards": 36,
+      "median": 0.031,
+      "vsMarket": 0.044,
+      "loses10": 0.246,
+      "paysFees": 0.23,
+      "monthsWon": 12,
+      "months": 18
+    },
+    "m6": {
+      "n": 42,
+      "cards": 32,
+      "median": 0.015,
+      "vsMarket": 0.093,
+      "loses10": 0.119,
+      "paysFees": 0.333,
+      "monthsWon": 10,
+      "months": 13
+    }
+  },
+  "watch": {
+    "signals": 340,
+    "cards": 172,
+    "m3": {
+      "n": 190,
+      "cards": 114,
+      "median": 0.057,
+      "vsMarket": 0.045,
+      "loses10": 0.247,
+      "paysFees": 0.195,
+      "monthsWon": 16,
+      "months": 22
+    },
+    "m6": {
+      "n": 151,
+      "cards": 98,
+      "median": 0.021,
+      "vsMarket": 0.017,
+      "loses10": 0.311,
+      "paysFees": 0.265,
+      "monthsWon": 12,
+      "months": 19
+    }
+  },
+  "wait": {
+    "signals": 2298,
+    "cards": 291,
+    "m3": {
+      "n": 1529,
+      "cards": 262,
+      "median": -0.005,
+      "vsMarket": 0.007,
+      "loses10": 0.303,
+      "paysFees": 0.182,
+      "monthsWon": 15,
+      "months": 24
+    },
+    "m6": {
+      "n": 1206,
+      "cards": 228,
+      "median": 0.017,
+      "vsMarket": 0.016,
+      "loses10": 0.302,
+      "paysFees": 0.278,
+      "monthsWon": 14,
+      "months": 21
+    }
+  },
+  "avoid": {
+    "signals": 735,
+    "cards": 264,
+    "m3": {
+      "n": 665,
+      "cards": 254,
+      "median": -0.076,
+      "vsMarket": -0.072,
+      "loses10": 0.456,
+      "paysFees": 0.111,
+      "monthsWon": 4,
+      "months": 30
+    },
+    "m6": {
+      "n": 578,
+      "cards": 248,
+      "median": -0.152,
+      "vsMarket": -0.151,
+      "loses10": 0.599,
+      "paysFees": 0.111,
+      "monthsWon": 1,
+      "months": 27
+    }
+  },
+  "fresh": {
+    "signals": 642,
+    "cards": 228,
+    "m3": {
+      "n": 592,
+      "cards": 223,
+      "median": -0.086,
+      "vsMarket": -0.087,
+      "loses10": 0.471,
+      "paysFees": 0.098,
+      "monthsWon": 6,
+      "months": 27
+    },
+    "m6": {
+      "n": 526,
+      "cards": 221,
+      "median": -0.153,
+      "vsMarket": -0.162,
+      "loses10": 0.605,
+      "paysFees": 0.095,
+      "monthsWon": 2,
+      "months": 27
+    }
+  },
+  "jumpy": {
+    "signals": 93,
+    "cards": 73,
+    "m3": {
+      "n": 69,
+      "cards": 59,
+      "median": -0.011,
+      "vsMarket": 0.004,
+      "loses10": 0.304,
+      "paysFees": 0.13,
+      "monthsWon": 12,
+      "months": 20
+    },
+    "m6": {
+      "n": 63,
+      "cards": 48,
+      "median": -0.017,
+      "vsMarket": -0.072,
+      "loses10": 0.397,
+      "paysFees": 0.143,
+      "monthsWon": 10,
+      "months": 16
+    }
+  },
+  "heat": {
+    "signals": 250,
+    "cards": 108,
+    "m3": {
+      "n": 183,
+      "cards": 80,
+      "median": 0.01,
+      "vsMarket": 0.037,
+      "loses10": 0.301,
+      "paysFees": 0.224,
+      "monthsWon": 10,
+      "months": 17
+    },
+    "m6": {
+      "n": 145,
+      "cards": 75,
+      "median": -0.027,
+      "vsMarket": 0.033,
+      "loses10": 0.4,
+      "paysFees": 0.331,
+      "monthsWon": 11,
+      "months": 14
+    }
+  },
+  "sell": {
+    "signals": 93,
+    "cards": 47,
+    "m3": {
+      "n": 73,
+      "cards": 38,
+      "median": 0.022,
+      "vsMarket": -0.001,
+      "loses10": 0.329,
+      "paysFees": 0.219,
+      "monthsWon": 5,
+      "months": 12
+    },
+    "m6": {
+      "n": 52,
+      "cards": 31,
+      "median": -0.114,
+      "vsMarket": -0.047,
+      "loses10": 0.538,
+      "paysFees": 0.269,
+      "monthsWon": 6,
+      "months": 8
+    }
+  },
+  "fall": {
+    "signals": 600,
+    "cards": 213,
+    "m3": {
+      "n": 444,
+      "cards": 182,
+      "median": -0.013,
+      "vsMarket": -0.002,
+      "loses10": 0.295,
+      "paysFees": 0.158,
+      "monthsWon": 11,
+      "months": 23
+    },
+    "m6": {
+      "n": 352,
+      "cards": 162,
+      "median": -0.012,
+      "vsMarket": -0.018,
+      "loses10": 0.344,
+      "paysFees": 0.219,
+      "monthsWon": 7,
+      "months": 21
+    }
+  },
+  "late": {
+    "signals": 162,
+    "cards": 117,
+    "m3": {
+      "n": 101,
+      "cards": 79,
+      "median": -0.054,
+      "vsMarket": 0.016,
+      "loses10": 0.396,
+      "paysFees": 0.188,
+      "monthsWon": 11,
+      "months": 18
+    },
+    "m6": {
+      "n": 67,
+      "cards": 53,
+      "median": 0.094,
+      "vsMarket": 0.042,
+      "loses10": 0.209,
+      "paysFees": 0.373,
+      "monthsWon": 9,
+      "months": 16
+    }
+  },
+  "flat": {
+    "signals": 406,
+    "cards": 188,
+    "m3": {
+      "n": 243,
+      "cards": 138,
+      "median": 0.001,
+      "vsMarket": 0.007,
+      "loses10": 0.313,
+      "paysFees": 0.214,
+      "monthsWon": 16,
+      "months": 24
+    },
+    "m6": {
+      "n": 174,
+      "cards": 104,
+      "median": 0.009,
+      "vsMarket": 0.013,
+      "loses10": 0.333,
+      "paysFees": 0.305,
+      "monthsWon": 13,
+      "months": 21
+    }
+  },
+  "other": {
+    "signals": 870,
+    "cards": 248,
+    "m3": {
+      "n": 559,
+      "cards": 198,
+      "median": -0.003,
+      "vsMarket": 0.005,
+      "loses10": 0.293,
+      "paysFees": 0.184,
+      "monthsWon": 14,
+      "months": 24
+    },
+    "m6": {
+      "n": 456,
+      "cards": 172,
+      "median": 0.045,
+      "vsMarket": 0.038,
+      "loses10": 0.254,
+      "paysFees": 0.298,
+      "monthsWon": 16,
+      "months": 21
+    }
+  }
+}

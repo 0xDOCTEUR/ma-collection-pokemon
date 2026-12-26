@@ -13,6 +13,7 @@
     "psa": "node scripts/fetch-psa-hunt.mjs",
     "psa-french": "node scripts/fetch-psa-french.mjs",
     "backtest": "node --experimental-strip-types scripts/backtest-opportunities.mjs",
+    "backtest:france": "node --experimental-strip-types scripts/backtest-france.mjs",
     "bubbles": "node --experimental-strip-types scripts/build-bubbles.mjs",
     "bubble-backdrop": "node scripts/build-bubble-backdrop.mjs",
     "fr-prices": "node scripts/fetch-fr-prices.mjs"

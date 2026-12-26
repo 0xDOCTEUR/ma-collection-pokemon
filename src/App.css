@@ -15645,12 +15645,15 @@ a.price-chip:hover {
 /* Opportunités du marché : badge acheter / vendre et raisons courtes. */
 .opp-badge {
   position: absolute;
-  left: 0.5rem;
-  bottom: 0.5rem;
-  padding: 0.15rem 0.5rem;
+  left: 0.25rem;
+  right: 0.25rem;
+  bottom: 0.3rem;
+  padding: 0.15rem 0;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
   background: rgba(12, 16, 24, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.07);
 }

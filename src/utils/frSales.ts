@@ -8,7 +8,7 @@ interface FrSalesFile {
   /** tcgdexId → [mois depuis décembre 2023, centimes, nombre de ventes] */
   cards: Record<string, Array<[month: number, cents: number, sales: number]>>
   /** Médiane des 30 jours avant le relevé, ou de 90 si la carte se vend peu. */
-  recent: Record<string, [cents: number, sales: number]>
+  recent: Record<string, [cents: number, sales: number, days: number]>
 }
 
 export interface FrSales {

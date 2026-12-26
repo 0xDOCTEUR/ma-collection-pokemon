@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { isRecentRelease, releaseDateOf } from './InvestPanel'
 import { matchesLangPref, useLangPref } from './LangPref'
-import BACKTEST from '../data/opportunityBacktest.json'
+import BACKTEST from '../data/opportunityBacktestFr.json'
+import { SETS } from '../sets'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { cardmarketEurFor, loadFrPrices, type FrPriceLookup } from '../utils/frPrices'
 import { frenchCardName } from '../utils/generations'
@@ -26,7 +28,7 @@ import {
 type Side = 'buy' | 'mine' | 'avoid'
 type Band = 'all' | 'low' | 'mid' | 'high'
 const SIDES: Array<{ id: Side; label: string }> = [
-  { id: 'buy', label: 'À acheter' },
+  { id: 'buy', label: 'Bon moment' },
   { id: 'mine', label: 'Mes cartes' },
   { id: 'avoid', label: 'À éviter' },
 ]
@@ -63,30 +65,40 @@ function badge(side: Side, o: Opportunity): { text: string; tone: string } {
   return { text: VERDICT_LABEL[o.verdict], tone: side === 'buy' ? 'is-buy' : 'is-sell' }
 }
 
-/** Résultat du test historique, bon ou mauvais, juste au-dessus des cartes concernées. */
+/** Résultat du test sur les ventes françaises, bon ou mauvais, juste au-dessus des cartes. */
 function Proof({ side }: { side: Side }) {
-  const { buy, sell, avoid, all, months } = BACKTEST
+  const { all, good, fresh, sell } = BACKTEST
+  if (side === 'buy')
+    return (
+      <p className="opp-proof">
+        En France, <b>{pct0(good.m3.loses10)}</b> des cartes en hausse régulière ont perdu plus de
+        10&nbsp;% en 3 mois, contre {pct0(all.m3.loses10)} en moyenne. L’avantage est réel mais
+        petit, et pas encore prouvé pour les séries d’avant 2023.
+      </p>
+    )
+  if (side === 'mine')
+    return (
+      <p className="opp-proof">
+        En France, <b>{pct0(sell.m6.loses10)}</b> des cartes en « Vente possible » ont perdu plus de
+        10&nbsp;% en 6 mois, contre {pct0(all.m6.loses10)} en moyenne ({sell.m6.cards} cartes
+        jugées).
+      </p>
+    )
+  const young = SETS.filter((s) => isRecentRelease(releaseDateOf(s.id))).map((s) => s.name)
   return (
-    <p className="opp-proof">
-      {side === 'buy' ? (
-        <>
-          Testé sur {months} mois : <b>{pct0(buy.m3.loses10)} seulement</b> ont perdu plus de 10 %
-          en 3 mois (contre {pct0(all.m3.loses10)} en temps normal), et {pct0(buy.m6.paysFees)} ont
-          couvert leurs frais à 6 mois (contre {pct0(all.m6.paysFees)}).
-        </>
-      ) : side === 'mine' ? (
-        <>
-          Testé sur {months} mois : <b>{pct0(sell.m3.loses10)} des cartes</b> en « Vente possible »
-          ont perdu plus de 10 % dans les 3 mois, contre {pct0(all.m3.loses10)} en temps normal.
-        </>
-      ) : (
-        <>
-          Testé sur {months} mois : quand un prix flambe ou s’agite,{' '}
-          <b>{pct0(avoid.m3.loses10)} des cartes</b> perdent plus de 10 % en 3 mois, contre{' '}
-          {pct0(all.m3.loses10)} en temps normal.
-        </>
-      )}
-    </p>
+    <>
+      {young.length ? (
+        <p className="opp-proof">
+          <b>Trop récent : {young.join(', ')}.</b> En France, {pct0(fresh.m6.loses10)} des cartes
+          rares achetées moins de 3 mois après la sortie ont perdu plus de 10&nbsp;% en 6 mois,
+          contre {pct0(all.m6.loses10)} en moyenne.
+        </p>
+      ) : null}
+      <p className="opp-proof">
+        Les cartes ci-dessous ont flambé au-dessus de leur ancien sommet :{' '}
+        <b>{pct0(sell.m6.loses10)}</b> ont perdu plus de 10&nbsp;% en 6 mois.
+      </p>
+    </>
   )
 }
 
@@ -96,35 +108,38 @@ function Method({ updated }: { updated: string }) {
       <summary>Comment c’est calculé</summary>
       <ul>
         <li>
-          <b>Acheter :</b> hausse régulière de 5 à 25 % en 3 mois, toujours en cours, moins de 50 %
-          en 6 mois, carte active, et les autres cartes du même Pokémon montent aussi.
+          <b>Bon moment :</b> hausse régulière de 5 à 25 % en 3 mois, toujours en cours, série
+          sortie depuis plus de 6 mois, et les autres cartes du même Pokémon montent aussi.
         </li>
         <li>
-          <b>Éviter :</b> prix qui flambe ou très agité.
-        </li>
-        <li>
-          <b>Vente possible :</b> + 50 % en 3 mois et prix au-dessus de son ancien sommet.
+          <b>Éviter :</b> série de moins de 3 mois, ou carte qui a pris 50 % en 3 mois et dépasse
+          son ancien sommet. Si tu l’as déjà, c’est « Vente possible ».
         </li>
         <li>
           <b>Bon prix :</b> tu rentres dans tes frais même si la cote ne bouge plus (
           {pct0(COSTS.saleFee)} de commission et {COSTS.shippingEur} € d’envoi).
         </li>
         <li>
-          <b>Limites :</b> le marché a surtout monté pendant le test, une vraie chute n’est donc pas
-          testée. La tendance vient des prix américains. Cartes japonaises et séries de moins de 3
-          ans : jamais en « Acheter », faute de preuve.
+          <b>Le test :</b> {BACKTEST.all.cards} cartes rares sorties depuis 2023, sur{' '}
+          {BACKTEST.months} mois. La tendance vient des prix américains, le résultat vient des
+          ventes eBay France.
+        </li>
+        <li>
+          <b>Limites :</b> même au bon moment, {pct0(1 - BACKTEST.good.m6.paysFees)} des cartes
+          n’ont pas couvert les frais de revente en 6 mois. Cartes japonaises : jamais en « Bon
+          moment ».
         </li>
       </ul>
       <p>
         Prix du {new Date(`${updated}T12:00:00`).toLocaleDateString('fr-FR')} · TCGplayer
-        (historique Rarebox / TCGCSV) et Cardmarket · 20 € minimum · Ce n’est pas un conseil
-        financier.
+        (historique Rarebox / TCGCSV), eBay France et Cardmarket · 20 € minimum · Ce n’est pas un
+        conseil financier.
       </p>
     </details>
   )
 }
 
-/** Opportunités : quoi acheter, quoi éviter, et où en sont les cartes qu'on possède. */
+/** Opportunités : quand acheter, quoi éviter, et où en sont les cartes qu'on possède. */
 export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: Props) {
   const [file, setFile] = useState<OppFile | null>(null)
   const [frPrices, setFrPrices] = useState<FrPriceLookup | null>(null)

@@ -5,7 +5,7 @@
  *
  * Usage : node scripts/build-fr-sales.mjs <dossier des ventes> <taux.csv: date,Euro,euros pour 1 $>
  * Format : { updated, cards: { tcgdexId: [[mois depuis 2023-12, centimes, ventes], ...] },
- *            recent: { tcgdexId: [centimes, ventes] } } (30 derniers jours, ou 90 si moins de 5 ventes)
+ *            recent: { tcgdexId: [centimes, ventes, jours] } } (30 derniers jours, ou 90 si moins de 5 ventes)
  */
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
@@ -76,9 +76,10 @@ for (const f of (await readdir(dir)).filter((n) => n.endsWith('.json.gz')).sort(
     // Un prix en chute se lit sur un mois ; sur trois quand la carte se vend peu. Avant 2023, les
     // cartes vendues sont dans des états trop différents pour en tirer un prix.
     const month = last.filter(([d]) => d >= daysAgo(30))
-    const used = (month.length >= 5 ? month : last).map(([, p]) => p)
+    const days = month.length >= 5 ? 30 : 90
+    const used = (days === 30 ? month : last).map(([, p]) => p)
     if (set.release >= '2023' && used.length >= 3)
-      recent[id] = [Math.round(median(used) * 100), used.length]
+      recent[id] = [Math.round(median(used) * 100), used.length, days]
     // Une vente isolée peut être bradée ou abusive : deux au moins pour un point.
     const points = [...months]
       .sort((a, b) => a[0] - b[0])

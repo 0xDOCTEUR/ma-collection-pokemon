@@ -2,15 +2,16 @@
  * Moteur de l'onglet « Opportunités ». Le calcul de nuit, le test historique
  * (scripts/backtest-opportunities.mjs) et la fiche utilisent ce même fichier.
  *
- * Les règles ont été retenues parce qu'elles tiennent sur l'historique, pas à l'intuition :
- * avant de changer un seuil, relancer le test et comparer.
+ * La tendance se lit sur les prix américains (seul historique long et gratuit), mais chaque
+ * règle est jugée sur ce qui s'est passé ensuite dans les ventes eBay France
+ * (scripts/backtest-france.mjs). Avant de changer un seuil, relancer les deux tests et comparer.
  */
-export const MODEL_VERSION = '2026-12-25c'
+export const MODEL_VERSION = '2026-12-26a'
 
 export const RULES = {
   /** En dessous, les frais (envoi, commission) mangent tout. */
   minEur: 20,
-  minHistoryDays: 365,
+  minHistoryDays: 180,
   /** Un prix plus vieux que ça ne compte plus. */
   staleDays: 21,
   /** Activité : prix différents sur les 9 derniers relevés hebdomadaires. */
@@ -20,25 +21,28 @@ export const RULES = {
   riseMax: 0.25,
   /** Au-delà en 6 mois, le gros de la hausse est déjà passé. */
   maxRise6: 0.5,
-  maxFromRecord: -0.15,
   maxSpread: 0.12,
-  /** Surchauffe. */
+  /** Prix très agité sans flambée. */
+  jumpySpread: 0.2,
+  /** Flambée. */
   heatRise: 0.5,
-  heatSpread: 0.2,
   /** Un sommet ou un creux ne compte que si le prix s'est retourné de 25 %, 4 semaines de suite. */
   swing: 0.25,
   swingHoldDays: 28,
   /** Le Pokémon monte aussi sur ses autres cartes. */
   speciesRise: 0.05,
   speciesMinCards: 4,
-  /** Non prouvé sur les séries plus récentes. */
-  minAgeYears: 3,
+  /** Trois mois après la sortie, presque toutes les cartes rares baissent encore. */
+  freshYears: 0.25,
+  /** Pas de « bon moment » avant six mois. */
+  minAgeYears: 0.5,
 } as const
 
 /** Frais supposés pour un particulier, modifiables ici. */
 export const COSTS = { saleFee: 0.08, shippingEur: 4 } as const
 
-export type Regime = 'nodata' | 'quiet' | 'heat' | 'healthy' | 'late' | 'fall' | 'flat' | 'other'
+export type Regime =
+  'nodata' | 'quiet' | 'fresh' | 'jumpy' | 'heat' | 'healthy' | 'late' | 'fall' | 'flat' | 'other'
 export type OppVerdict = 'buy' | 'watch' | 'wait' | 'avoid' | 'none'
 
 export interface Metrics {
@@ -201,8 +205,8 @@ function isPastPeak(points: Point[], today: number): boolean {
 }
 
 /**
- * Moment de vendre : la carte a flambé ET dépasse son ancien sommet. La flambée seule ne
- * suffit pas : dans le test, ces cartes suivent à peu près le marché.
+ * Moment de vendre, et donc de ne pas acheter : la carte a flambé ET dépasse son ancien sommet.
+ * La flambée seule ne suffit pas : dans les deux tests, ces cartes suivent à peu près le marché.
  */
 export function isSellSignal(m: Pick<Metrics, 'ch3' | 'pastPeak'>, regime: Regime): boolean {
   return regime === 'heat' && m.ch3 != null && m.ch3 >= RULES.heatRise && m.pastPeak
@@ -210,17 +214,12 @@ export function isSellSignal(m: Pick<Metrics, 'ch3' | 'pastPeak'>, regime: Regim
 
 export function regimeOf(m: Metrics): Regime {
   if (m.historyDays < RULES.minHistoryDays || m.ch3 == null || m.ch1 == null) return 'nodata'
-  // La surchauffe passe avant tout : c'est là que les pertes sont les plus fréquentes.
-  if (m.ch3 >= RULES.heatRise || m.spread >= RULES.heatSpread) return 'heat'
+  if (m.ch3 >= RULES.heatRise) return 'heat'
+  if (m.spread >= RULES.jumpySpread) return 'jumpy'
   if (m.activity < RULES.minActivity) return 'quiet'
-  if (
-    m.ch3 >= RULES.riseMin &&
-    m.ch3 < RULES.riseMax &&
-    m.fromRecord > RULES.maxFromRecord &&
-    m.spread < RULES.maxSpread
-  )
+  if (m.ch3 >= RULES.riseMin && m.ch3 < RULES.riseMax && m.spread < RULES.maxSpread)
     // Hausse encore en cours et pas déjà faite : sinon, ces cartes ne battent plus le marché.
-    return m.ch1 >= 0 && m.ch6 != null && m.ch6 < RULES.maxRise6 ? 'healthy' : 'late'
+    return m.ch1 >= 0 && (m.ch6 == null || m.ch6 < RULES.maxRise6) ? 'healthy' : 'late'
   if (m.ch3 <= -0.1 && m.ch1 < 0) return 'fall'
   if (Math.abs(m.ch3) < RULES.riseMin && m.spread < 0.05) return 'flat'
   return 'other'
@@ -228,9 +227,14 @@ export function regimeOf(m: Metrics): Regime {
 
 /** Verdict à partir du seul historique de prix. */
 export function verdictOf(m: Metrics, c: Context): { verdict: OppVerdict; regime: Regime } {
+  // Avant tout le reste : une série toute récente n'a pas encore d'historique à juger.
+  if (c.ageYears != null && c.ageYears < RULES.freshYears)
+    return { verdict: m.last < RULES.minEur ? 'none' : 'avoid', regime: 'fresh' }
   const regime = regimeOf(m)
   if (regime === 'nodata' || m.last < RULES.minEur) return { verdict: 'none', regime }
-  if (regime === 'heat') return { verdict: 'avoid', regime }
+  // Une flambée seule ou un prix agité ne suffisent pas : en France, la suite est la même
+  // que pour les autres cartes.
+  if (isSellSignal(m, regime)) return { verdict: 'avoid', regime }
   if (regime !== 'healthy') return { verdict: 'wait', regime }
   const confirmed =
     c.speciesRise != null &&
@@ -266,8 +270,8 @@ export function speciesContext(
 }
 
 /**
- * Prix européen d'une carte. Aujourd'hui : cote Cardmarket. Demain : ventes conclues ValoTCG,
- * qui passent devant dès qu'il y en a assez (rien d'autre à changer dans l'onglet).
+ * Prix européen d'une carte : ventes conclues sur eBay France quand il y en a assez, sinon
+ * cote Cardmarket.
  */
 export interface EuQuote {
   value: number
@@ -343,21 +347,22 @@ export function reasonsFor(
   c: Context,
 ): string[] {
   const out: string[] = []
+  if (regime === 'fresh') return ['Série sortie il y a moins de 3 mois : la baisse suit souvent']
+  if (regime === 'jumpy') return ['Prix très agité ces 3 derniers mois']
   if (regime === 'heat') {
-    if (m.ch3 != null && m.ch3 >= RULES.heatRise) out.push(`Surchauffe : ${pct(m.ch3)} en 3 mois`)
-    else out.push('Prix très agité ces 3 derniers mois')
+    out.push(`Flambée : ${pct(m.ch3!)} en 3 mois (prix US)`)
     if (isSellSignal(m, regime)) out.push('Au-dessus de son ancien sommet')
     if (m.ch1 != null && m.ch1 < 0) out.push(`Commence à redescendre : ${pct(m.ch1)} sur 1 mois`)
     return out
   }
   if (regime === 'healthy') {
-    out.push(`Hausse régulière : ${pct(m.ch3!)} en 3 mois`)
+    out.push(`Hausse régulière : ${pct(m.ch3!)} en 3 mois (prix US)`)
     if (c.speciesRise != null)
       out.push(`Autres cartes de ce Pokémon : ${pct(c.speciesRise)} (${c.speciesCards} cartes)`)
     else out.push('Pas assez d’autres cartes de ce Pokémon pour confirmer')
     if (c.japanese) out.push('Signal non prouvé sur les cartes japonaises')
     else if (c.ageYears == null || c.ageYears < RULES.minAgeYears)
-      out.push('Série de moins de 3 ans : signal non prouvé')
+      out.push('Série de moins de 6 mois : signal non prouvé')
     return out
   }
   if (regime === 'late') {
@@ -367,9 +372,12 @@ export function reasonsFor(
     return out.length ? out : ['Pas de signal net']
   }
   if (regime === 'quiet') return ['Prix presque figé : trop peu d’activité pour juger']
-  if (regime === 'fall') return [`Baisse en cours : ${pct(m.ch3!)} en 3 mois`]
+  if (regime === 'fall') return [`Baisse en cours : ${pct(m.ch3!)} en 3 mois (prix US)`]
   if (regime === 'flat')
     return ['Prix plat : dans le passé, ces cartes ont moins monté que les autres']
-  if (regime === 'nodata') return ['Moins d’un an d’historique']
-  return [m.ch3 != null ? `${pct(m.ch3)} en 3 mois` : 'Pas de tendance claire', 'Pas de signal net']
+  if (regime === 'nodata') return ['Moins de 6 mois d’historique']
+  return [
+    m.ch3 != null ? `${pct(m.ch3)} en 3 mois (prix US)` : 'Pas de tendance claire',
+    'Pas de signal net',
+  ]
 }

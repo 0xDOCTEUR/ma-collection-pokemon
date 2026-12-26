@@ -52,7 +52,7 @@ export interface Opportunity {
   goodPrice: number | null
   /** Hausse nécessaire en achetant à la cote. */
   riseNeeded: number | null
-  /** Flambée au-dessus de l'ancien sommet : le seul signal de vente qui tient dans le test. */
+  /** Flambée au-dessus de l'ancien sommet : le seul signal de vente qui tient en France. */
   sell: boolean
   speciesRise: number | null
 }
@@ -135,7 +135,7 @@ export function useOpportunity(
 }
 
 export const VERDICT_LABEL: Record<OppVerdict, string> = {
-  buy: 'Acheter',
+  buy: 'Bon moment',
   watch: 'À surveiller',
   wait: 'Attendre',
   avoid: 'Éviter',
@@ -145,13 +145,13 @@ export const VERDICT_LABEL: Record<OppVerdict, string> = {
 /** Pour une carte qu'on possède déjà. */
 export function ownedLabel(o: Opportunity): string {
   if (o.sell) return 'Vente possible'
-  if (o.verdict === 'avoid') return 'Prix instable'
+  if (o.verdict === 'avoid') return 'À risque'
   if (o.verdict === 'none') return 'Pas d’avis'
   return 'Garder'
 }
 
 export const GRADE_TEXT: Record<Grade, string> = {
-  A: 'ventes conclues',
+  A: 'ventes eBay France',
   B: 'cote Cardmarket',
   C: 'prix US seulement',
 }

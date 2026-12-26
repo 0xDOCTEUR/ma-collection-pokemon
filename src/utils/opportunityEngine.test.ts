@@ -33,11 +33,12 @@ describe('verdict', () => {
     expect(verdict(healthy)).toEqual({ verdict: 'buy', regime: 'healthy' })
   })
 
-  it('même hausse sans confirmation, japonaise ou trop récente : surveiller', () => {
+  it('même hausse sans confirmation, japonaise ou série de moins de 6 mois : surveiller', () => {
     expect(verdict(healthy, { ...popular, speciesRise: null }).verdict).toBe('watch')
     expect(verdict(healthy, { ...popular, speciesRise: 0.01 }).verdict).toBe('watch')
     expect(verdict(healthy, { ...popular, japanese: true }).verdict).toBe('watch')
-    expect(verdict(healthy, { ...popular, ageYears: 1 }).verdict).toBe('watch')
+    expect(verdict(healthy, { ...popular, ageYears: 0.4 }).verdict).toBe('watch')
+    expect(verdict(healthy, { ...popular, ageYears: 1 }).verdict).toBe('buy')
     expect(verdict(healthy, { ...popular, ageYears: null }).verdict).toBe('watch')
   })
 
@@ -52,8 +53,27 @@ describe('verdict', () => {
     expect(verdict(fading)).toEqual({ verdict: 'wait', regime: 'late' })
   })
 
-  it('flambée : éviter', () => {
-    expect(verdict(weekly((k) => (k > 8 ? 50 : 100))).verdict).toBe('avoid')
+  it('série de moins de 3 mois : éviter, même sans historique', () => {
+    const fresh = { ...popular, ageYears: 0.2 }
+    expect(
+      verdict(
+        weekly(() => 100, 8),
+        fresh,
+      ),
+    ).toEqual({ verdict: 'avoid', regime: 'fresh' })
+    expect(
+      verdict(
+        weekly(() => 5, 8),
+        fresh,
+      ).verdict,
+    ).toBe('none')
+  })
+
+  it('flambée : éviter seulement au-dessus de l’ancien sommet, sinon attendre', () => {
+    const run = (summit: number) =>
+      weekly((k) => (k > 70 ? 50 : k > 45 ? summit : k > 8 ? 60 : 110), 100)
+    expect(verdict(run(90))).toEqual({ verdict: 'avoid', regime: 'heat' })
+    expect(verdict(run(200))).toEqual({ verdict: 'wait', regime: 'heat' })
   })
 
   it('vente possible : seulement si la flambée dépasse l’ancien sommet', () => {
@@ -76,8 +96,8 @@ describe('verdict', () => {
     expect(verdict(frozen)).toEqual({ verdict: 'wait', regime: 'quiet' })
   })
 
-  it('moins d’un an d’historique ou moins de 20 € : pas d’avis', () => {
-    expect(verdict(weekly((k) => 100 + 26 - k, 40)).verdict).toBe('none')
+  it('moins de 6 mois d’historique ou moins de 20 € : pas d’avis', () => {
+    expect(verdict(weekly((k) => 100 + 26 - k, 24)).verdict).toBe('none')
     expect(verdict(healthy.map(([d, v]) => [d, v / 10])).verdict).toBe('none')
   })
 
