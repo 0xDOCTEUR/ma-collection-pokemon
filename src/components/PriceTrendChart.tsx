@@ -12,6 +12,8 @@ interface Props {
   title?: string
   emptyLabel?: string
   compact?: boolean
+  /** Petite ligne sous le graphique : d'où viennent les prix. */
+  note?: string
 }
 
 interface AxisTick {
@@ -242,6 +244,7 @@ export function PriceTrendChart({
   title = 'Cote Cardmarket',
   emptyLabel = 'Pas encore de moyenne Cardmarket pour cette carte.',
   compact = false,
+  note,
 }: Props) {
   // Téléphone : un repère plus étroit, pour que les dates et le prix restent lisibles.
   const narrow = useNarrow(600)
@@ -623,6 +626,7 @@ export function PriceTrendChart({
           </div>
 
           <div className="price-chart-legend">
+            {note ? <span className="muted">{note}</span> : null}
             {hasApprox && !compact && (
               <span className="muted">
                 Secours : moyennes Cardmarket 1 / 7 / 30 j quand l’historique long est absent.

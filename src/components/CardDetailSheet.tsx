@@ -31,6 +31,7 @@ import { buildVisualVariants } from '../utils/cardVariants'
 import { buyLinksForCard, cardBuyQuery } from '../utils/marketplace'
 import { buildTrendPoints, recordPriceSnapshot } from '../utils/priceHistory'
 import { PriceTrendChart } from './PriceTrendChart'
+import { frenchCardId, useFrSales } from '../utils/frSales'
 import { InvestPanel } from './InvestPanel'
 import { AdvicePrices } from './AdvicePrices'
 import { CardImageLightbox } from './CardImageLightbox'
@@ -252,7 +253,13 @@ export function CardDetailSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [rarebox, range, liveCardmarket],
   )
-  const points = rareboxPoints.length >= cmPoints.length ? rareboxPoints : cmPoints
+  // Vraies ventes françaises d'abord, dès que la période demandée en contient assez.
+  const frSales = useFrSales(setLanguage === 'ja' ? undefined : frenchCardId(card))
+  const frFrom = new Date(Date.now() - range * 86400000).toISOString().slice(0, 10)
+  const frPoints = frSales?.points.filter((p) => p.date >= frFrom) ?? []
+  const french = range >= 365 && frPoints.length >= 3
+  const american = !french && rareboxPoints.length >= cmPoints.length && rareboxPoints.length > 0
+  const points = french ? frPoints : american ? rareboxPoints : cmPoints
   const artSrc = activeVariant?.imageUrl || card.imageLarge || card.imageSmall
   const artFallback = activeVariant?.fallbackUrl || card.imageFallback || card.imageSmall
 
@@ -454,7 +461,19 @@ export function CardDetailSheet({
             />
 
             {/* Évolution du prix. */}
-            <PriceTrendChart points={points} range={range} onRangeChange={setRange} />
+            <PriceTrendChart
+              points={points}
+              range={range}
+              onRangeChange={setRange}
+              title={french ? 'Ventes en France' : undefined}
+              note={
+                french
+                  ? `Prix médian par mois · ${frSales!.sales} ventes eBay`
+                  : american
+                    ? 'Évolution estimée d’après les prix américains'
+                    : undefined
+              }
+            />
 
             <div className="sheet-tabs" role="tablist" aria-label="Détails de la carte">
               <button
