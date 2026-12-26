@@ -423,6 +423,7 @@ export function AdvicePrices({
   cardmarketUrl,
   children,
   nmEur = null,
+  baseNote,
 }: {
   card: PokemonCard
   stats: CardmarketLiveStats | null
@@ -436,6 +437,8 @@ export function AdvicePrices({
   children?: ReactNode
   /** Cote Near Mint affichée en haut de la fiche : le tableau part de la même valeur. */
   nmEur?: number | null
+  /** D'où vient ce prix, quand ce n'est pas la cote. */
+  baseNote?: string
 }) {
   const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading')
@@ -484,6 +487,7 @@ export function AdvicePrices({
       {part !== 'grading' ? (
         <section className="advice-block">
           <h3>Prix selon l’état</h3>
+          {baseNote ? <p className="pop-note">{baseNote}</p> : null}
           {loose.length === 0 ? (
             <p className="pop-note">Pas de prix pour cette carte.</p>
           ) : (

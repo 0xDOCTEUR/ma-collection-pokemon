@@ -29,7 +29,7 @@ function load() {
 /** Un point au milieu de chaque mois, sans dépasser la date du relevé. */
 export function toFrSales(file: FrSalesFile, id: string): FrSales | null {
   const rows = file.cards[id]
-  if (!rows || rows.length < 3) return null
+  if (!rows) return null
   const last = file.recent?.[id]
   return {
     points: rows.map(([month, cents]) => {

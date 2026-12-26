@@ -45,6 +45,7 @@ import {
   useFrenchMarket,
 } from './FrenchMarket'
 import { PriceSummary } from './PriceSummary'
+import { RecentSetNotice } from './RecentSetNotice'
 import type { CardPotential } from '../utils/psaHunt'
 import {
   MIN_POPULATION_SAMPLE,
@@ -260,6 +261,10 @@ export function CardDetailSheet({
   const frFrom = new Date(Date.now() - range * 86400000).toISOString().slice(0, 10)
   const frPoints = frSales?.points.filter((p) => p.date >= frFrom) ?? []
   const french = range >= 365 && frPoints.length >= 3
+  // Assez de ventes françaises récentes : les prix par état partent d'elles, pas de la cote.
+  const soldInFrance = fr?.ebayFr?.median != null ? fr.ebayFr : (frSales?.recent ?? null)
+  const frenchBase =
+    soldInFrance?.median != null && (soldInFrance.sales ?? 0) >= 5 ? soldInFrance.median : null
   const american = !french && rareboxPoints.length >= cmPoints.length && rareboxPoints.length > 0
   const points = french ? frPoints : american ? rareboxPoints : cmPoints
   const artSrc = activeVariant?.imageUrl || card.imageLarge || card.imageSmall
@@ -459,10 +464,12 @@ export function CardDetailSheet({
               cote={liveCardmarket ?? (euroValue(card, 'normal') || null)}
               cardId={card.id}
               frListing={frListingFor(fr, 'NM')}
-              ebayFr={fr?.ebayFr ?? frSales?.recent ?? null}
+              ebayFr={soldInFrance}
               cardmarketUrl={cardmarketLink(card)}
               ebayUrl={ebaySoldLink(card)}
             />
+
+            {!owned && setLanguage !== 'ja' ? <RecentSetNotice setId={card.setId} /> : null}
 
             {/* Évolution du prix. */}
             <PriceTrendChart
@@ -525,7 +532,8 @@ export function CardDetailSheet({
                 <AdvicePrices
                   card={card}
                   stats={stats}
-                  nmEur={liveCardmarket ?? (euroValue(card, 'normal') || null)}
+                  nmEur={frenchBase ?? liveCardmarket ?? (euroValue(card, 'normal') || null)}
+                  baseNote={frenchBase != null ? 'À partir des ventes en France.' : undefined}
                   highlightedCondition={scannedCondition}
                   part="market"
                   fr={fr}

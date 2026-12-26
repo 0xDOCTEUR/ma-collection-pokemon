@@ -15716,3 +15716,18 @@ a.price-chip:hover {
 .opp-method p {
   margin: 0;
 }
+
+/* Avertissement « série trop récente » sur la fiche d'une carte. */
+.recent-set-notice {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgba(240, 194, 75, 0.35);
+  border-radius: 12px;
+  background: rgba(240, 194, 75, 0.08);
+  color: #f4f1ec;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.recent-set-notice strong {
+  color: #f0c24b;
+}
