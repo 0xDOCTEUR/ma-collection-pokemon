@@ -613,7 +613,12 @@ export function CardDetailSheet({
             {tab === 'grading' ? (
               <div role="tabpanel" className="sheet-tab-panel">
                 {setLanguage !== 'ja' ? (
-                  <FrGradedBlock file={frGraded} cardId={frenchCardId(card)} rawEur={frenchBase} />
+                  <FrGradedBlock
+                    file={frGraded}
+                    cardId={frenchCardId(card)}
+                    quoteId={card.id}
+                    rawEur={frenchBase}
+                  />
                 ) : null}
                 <AdvicePrices
                   card={card}

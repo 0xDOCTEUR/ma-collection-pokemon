@@ -15806,3 +15806,14 @@ a.price-chip:hover {
   color: #f4f1ec;
   font-weight: 700;
 }
+/* Prix américains : une ligne à part, sous les prix français. */
+.fr-graded-table tr.is-us td {
+  border-top: 1px solid rgba(240, 194, 75, 0.35);
+  color: var(--muted);
+}
+.fr-graded-gap {
+  margin: 0.7rem 0 0.4rem;
+  color: #f0c24b;
+  font-size: 0.88rem;
+  font-weight: 700;
+}

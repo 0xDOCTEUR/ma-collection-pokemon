@@ -87,6 +87,29 @@ export function toFrGraded(file: FrGradedFile, id: string, rawEur: number | null
     : null
 }
 
+/**
+ * Écart entre le PSA vendu en France et le même aux États-Unis. Seulement sur de vraies ventes ;
+ * au-delà de × 4, les deux prix viennent sans doute de deux versions différentes.
+ */
+export function usGap(data: FrGraded, us: Record<string, number>): string | null {
+  const psa = data.rows.find((r) => r.id === 'PSA')
+  for (const grade of ['10', '9']) {
+    const fr = psa?.prices[data.grades.indexOf(grade)]
+    if (!fr?.sales || !us[grade]) continue
+    const ratio = fr.eur / us[grade]
+    if (ratio > 4 || ratio < 0.25) continue
+    const pct = Math.round(Math.abs(ratio - 1) * 100)
+    const text =
+      ratio >= 1.5
+        ? `${(Math.round(ratio * 10) / 10).toLocaleString('fr-FR')} fois le prix américain`
+        : pct < 10
+          ? 'à peu près au prix américain'
+          : `${pct} % ${ratio > 1 ? 'plus' : 'moins'} cher qu’aux États-Unis`
+    return `En France, un PSA ${grade} se vend ${text}${fr.sales < 5 ? ` (${fr.sales} ventes françaises seulement)` : ''}.`
+  }
+  return null
+}
+
 const total = (s: GradedSeries) => s.points.reduce((sum, p) => sum + p.sales, 0)
 
 export const gradeLabel = (grade: string) => grade.replace('.', ',')

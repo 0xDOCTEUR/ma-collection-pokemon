@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { formatEuro } from '../api/pokemon'
+import { fetchPsaPrices } from '../utils/advicePrice'
 import {
   COMPANIES,
   gradeLabel,
   toFrGraded,
+  usGap,
   type FrGradedFile,
   type GradedSeries,
 } from '../utils/frGraded'
@@ -101,10 +103,13 @@ function GradedChart({ series }: { series: GradedSeries[] }) {
 export function FrGradedBlock({
   file,
   cardId,
+  quoteId,
   rawEur,
 }: {
   file: FrGradedFile | null
   cardId: string | undefined
+  /** Identifiant de la carte pour les prix américains. */
+  quoteId: string
   /** Prix français de la carte non gradée, d'après les ventes. */
   rawEur: number | null
 }) {
@@ -112,6 +117,25 @@ export function FrGradedBlock({
     () => (file && cardId ? toFrGraded(file, cardId, rawEur) : null),
     [file, cardId, rawEur],
   )
+  const [us, setUs] = useState<{ id: string; prices: Record<string, number> } | null>(null)
+  const known = data != null
+  useEffect(() => {
+    if (!known) return
+    let alive = true
+    fetchPsaPrices(quoteId)
+      .then((quote) => {
+        const prices: Record<string, number> = {}
+        for (const grade of ['9', '10']) {
+          const row = quote?.rows.find((r) => r.label === `PSA ${grade}`)
+          if (row) prices[grade] = row.eur
+        }
+        if (alive) setUs({ id: quoteId, prices })
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [known, quoteId])
   const [picked, setPicked] = useState<{ id?: string; keys: string[] }>({ keys: [] })
   if (!file || !data) return null
   const keys = picked.id === cardId ? picked.keys : data.series.slice(0, 2).map((s) => s.key)
@@ -120,6 +144,8 @@ export function FrGradedBlock({
     const next = keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]
     if (next.length) setPicked({ id: cardId, keys: next })
   }
+  const usPrices = us?.id === quoteId && Object.keys(us.prices).length ? us.prices : null
+  const gap = usPrices ? usGap(data, usPrices) : null
   const day = new Date(`${data.updated}T12:00:00`).toLocaleDateString('fr-FR')
   return (
     <section className="advice-block fr-graded">
@@ -159,9 +185,18 @@ export function FrGradedBlock({
                 ))}
               </tr>
             ))}
+            {usPrices ? (
+              <tr className="is-us">
+                <td>États-Unis</td>
+                {data.grades.map((g) => (
+                  <td key={g}>{usPrices[g] ? round(usPrices[g]) : '–'}</td>
+                ))}
+              </tr>
+            ) : null}
           </tbody>
         </table>
       ) : null}
+      {gap ? <p className="fr-graded-gap">{gap}</p> : null}
       {data.estimated ? (
         <p className="pop-note">
           ≈ : pas assez de ventes, estimé d’après la carte non gradée ({formatEuro(rawEur!)}). Le
@@ -217,6 +252,7 @@ export function FrGradedBlock({
       </details>
       <p className="pop-note">
         Ventes eBay France jusqu’au {day}, 3 au minimum par prix, sur 6 ou 12 mois.
+        {usPrices ? ' États-Unis : carte anglaise, prix convertis en euros.' : ''}
       </p>
     </section>
   )

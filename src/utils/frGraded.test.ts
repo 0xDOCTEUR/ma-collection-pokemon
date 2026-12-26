@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toFrGraded, type FrGradedFile } from './frGraded'
+import { toFrGraded, usGap, type FrGradedFile } from './frGraded'
 
 const file: FrGradedFile = {
   updated: '2026-12-26',
@@ -23,6 +23,19 @@ describe('prix des cartes gradées en France', () => {
   it('n’estime rien sans prix français, ni pour une carte à moins de 20 €', () => {
     expect(toFrGraded(file, 'a', null)!.estimated).toBe(false)
     expect(toFrGraded(file, 'a', 15)!.rows).toHaveLength(1)
+  })
+  it('compare le PSA français au prix américain, sur de vraies ventes seulement', () => {
+    const psa = (cents: number, sales: number) =>
+      toFrGraded({ ...file, cards: { a: { PSA: { '10': [cents, sales, 6, []] } } } }, 'a', null)!
+    expect(usGap(psa(200000, 3), { '10': 1000 })).toBe(
+      'En France, un PSA 10 se vend 2 fois le prix américain (3 ventes françaises seulement).',
+    )
+    expect(usGap(psa(80000, 9), { '10': 1000 })).toBe(
+      'En France, un PSA 10 se vend 20 % moins cher qu’aux États-Unis.',
+    )
+    expect(usGap(psa(100000, 9), { '10': 100 })).toBeNull()
+    // PSA 10 estimé : pas de comparaison.
+    expect(usGap(toFrGraded(file, 'a', 300)!, { '10': 1000 })).toBeNull()
   })
   it('ajoute la colonne 10+ seulement si elle s’est vendue', () => {
     expect(toFrGraded(file, 'b', null)!.grades).toContain('10+')
