@@ -180,6 +180,15 @@ export function buildCurve(
   }
 }
 
+/** Valeur de l'indice un jour donné, entre deux points hebdomadaires ; null hors historique. */
+function valueAt(points: number[], end: number, day: number): number | null {
+  const first = end - 7 * (points.length - 1)
+  if (points.length < 2 || day < first || day > end) return null
+  const x = (day - first) / 7
+  const i = Math.min(Math.floor(x), points.length - 2)
+  return points[i] * (points[i + 1] / points[i]) ** (x - i)
+}
+
 const SMOOTHING_LAG = 10
 
 /**
@@ -194,19 +203,12 @@ export function monthlyChanges(
   end: number,
   year: number,
 ): { months: Array<number | null>; total: number | null } {
-  const first = end - 7 * (points.length - 1)
-  const valueAt = (day: number) => {
-    if (points.length < 2 || day < first || day > end) return null
-    const x = (day - first) / 7
-    const i = Math.min(Math.floor(x), points.length - 2)
-    return points[i] * (points[i + 1] / points[i]) ** (x - i)
-  }
   const months = Array.from({ length: 12 }, (_, m) => {
     const from = Date.UTC(year, m, 1) / DAY + SMOOTHING_LAG
     const to = Math.min(Date.UTC(year, m + 1, 1) / DAY + SMOOTHING_LAG, end)
     if (to - from < 10) return null
-    const a = valueAt(from)
-    const b = valueAt(to)
+    const a = valueAt(points, end, from)
+    const b = valueAt(points, end, to)
     return a && b ? b / a - 1 : null
   })
   const known = months.filter((x) => x != null)
@@ -263,3 +265,31 @@ export function averageYear(points: number[], end: number): { months: number[]; 
   const months = byMonth.map((v) => v + level)
   return { months, total: months.reduce((l, v) => l * (1 + v), 1) - 1 }
 }
+
+/**
+ * Parcours habituel d'une série après sa sortie : variation médiane de chacun des 12 premiers
+ * mois. Une série plus ancienne que l'historique compte pour les mois qu'on connaît.
+ */
+export function releasePath(
+  file: SeriesIndexFile,
+  japanese: boolean,
+): { months: number[]; sets: number } {
+  const western = new Set(ERAS.flatMap((e) => e.blocs))
+  const sets = file.sets.filter(
+    (s) => s.release && (japanese ? s.language === 'ja' : western.has(s.bloc)),
+  )
+  const samples = Array.from({ length: 12 }, (_, m) =>
+    sets.flatMap((s) => {
+      const from = Date.parse(s.release!) / DAY + SMOOTHING_LAG + m * MONTH
+      const a = valueAt(s.points, file.end, from)
+      const b = valueAt(s.points, file.end, from + MONTH)
+      return a && b ? [b / a - 1] : []
+    }),
+  )
+  // Un mois avec trop peu de séries (souvent le tout premier) ne dit rien : NaN, case vide.
+  return {
+    months: samples.map((v) => (v.length >= 8 ? (median(v) ?? NaN) : NaN)),
+    sets: Math.max(...samples.map((v) => v.length)),
+  }
+}
+const MONTH = 30.44

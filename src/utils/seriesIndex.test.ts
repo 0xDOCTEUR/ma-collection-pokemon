@@ -6,6 +6,7 @@ import {
   capWeights,
   fillGaps,
   monthlyChanges,
+  releasePath,
   seriesReturns,
   toIndex,
 } from './seriesIndex'
@@ -100,5 +101,26 @@ describe('courbes comparées', () => {
     )
     const { months } = averageYear(points, end)
     expect(Math.max(...months) - Math.min(...months)).toBeLessThan(0.006)
+  })
+  it('après la sortie : médiane par âge, case vide sous 8 séries', () => {
+    const end = Date.UTC(2026, 11, 24) / 86400000
+    // Dix séries sorties à des dates différentes : −1 % par semaine jusqu'à 6 mois, puis +1 %.
+    const sets = Array.from({ length: 10 }, (_, i) => {
+      const age = 60 + i
+      const points = Array.from(
+        { length: age },
+        (_, k) => 1000 * 0.99 ** Math.min(k, 26) * 1.01 ** Math.max(0, k - 26),
+      )
+      const release = new Date((end - 7 * (age - 1)) * 86400000).toISOString().slice(0, 10)
+      return { id: `s${i}`, bloc: 'XY', language: 'en', release, points }
+    })
+    const file = { v: 1 as const, updated: '', end, sets, blocs: [] }
+    const west = releasePath(file, false)
+    expect(west.sets).toBe(10)
+    expect(west.months.slice(0, 5).every((v) => v < -0.03)).toBe(true)
+    expect(west.months.slice(7).every((v) => v > 0.03)).toBe(true)
+    expect(releasePath({ ...file, sets: sets.slice(0, 5) }, false).months.every(Number.isNaN)).toBe(
+      true,
+    )
   })
 })
