@@ -42,7 +42,6 @@ async function page(keyword, from, to, n = 1) {
     sort: 'lastSoldDescending',
     limit: String(PAGE),
     page: String(n),
-    localCurrency: 'true',
   })
   for (let attempt = 0; attempt < 6; attempt++) {
     // 20 recherches par minute au plus.

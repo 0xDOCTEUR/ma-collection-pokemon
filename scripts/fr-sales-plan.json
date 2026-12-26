@@ -1,6 +1,7 @@
 {
  "maxTotal": 1900,
  "maxPerCard": 6,
+ "lancement": 2,
  "run": [
   "sv04.5"
  ],
