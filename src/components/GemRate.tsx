@@ -195,7 +195,7 @@ export function GemRate({ hunt, onOpenCard, viewControl }: Props) {
                     {card.psa10.toLocaleString('fr-FR')} PSA 10 sur{' '}
                     {card.total.toLocaleString('fr-FR')} notées
                     {card.psa10Usd != null
-                      ? ` · PSA 10 ≈ ${money(card.psa10Usd * USD_TO_EUR)}`
+                      ? ` · PSA 10 ≈ ${money(card.psa10Usd * USD_TO_EUR)}`
                       : ''}
                   </small>
                 </span>

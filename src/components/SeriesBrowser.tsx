@@ -243,12 +243,16 @@ export function SeriesBrowser({
     if (!preview) return
     // Le tap fait parfois défiler la rangée pour montrer la tuile : on l'ignore juste après l'ouverture.
     const openedAt = Date.now()
-    const close = () => {
-      if (Date.now() - openedAt > 500) setPreview(null)
+    const inside = (t: EventTarget | null) =>
+      t instanceof Element && Boolean(t.closest('.set-preview'))
+    const close = (e: Event) => {
+      // Sur téléphone, on fait glisser les cartes dans l'aperçu : il reste ouvert.
+      if (Date.now() - openedAt > 500 && !inside(e.target)) setPreview(null)
     }
     // Un toucher ailleurs que sur le bouton œil ferme l'aperçu.
     const onDown = (e: PointerEvent) => {
-      if (!(e.target as Element | null)?.closest?.('.series-peek')) setPreview(null)
+      if (!(e.target as Element | null)?.closest?.('.series-peek') && !inside(e.target))
+        setPreview(null)
     }
     window.addEventListener('scroll', close, true)
     window.addEventListener('pointerdown', onDown)

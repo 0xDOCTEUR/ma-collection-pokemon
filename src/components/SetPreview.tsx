@@ -1,5 +1,6 @@
 import { DATA_VERSION } from '../api/pokemon'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useNarrow } from '../hooks/useNarrow'
 import { createPortal } from 'react-dom'
 import { SETS } from '../sets'
 import type { HuntSearchEntry } from '../utils/huntSearchIndex'
@@ -144,7 +145,8 @@ export function SetPreviewPopover({
   title: string
   cards: PreviewCard[] | null
 }) {
-  const width = Math.min(520, window.innerWidth - 24)
+  const narrow = useNarrow()
+  const width = narrow ? window.innerWidth - 16 : Math.min(520, window.innerWidth - 24)
   const ref = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(400)
   useLayoutEffect(() => {
@@ -178,6 +180,17 @@ export function SetPreviewPopover({
   } else {
     maxHeight = Math.max(120, spaceAbove)
     top = rect.top - gap - maxHeight
+  }
+  if (narrow) {
+    // Téléphone : une seule rangée à faire glisser, au-dessus ou au-dessous de la tuile, en
+    // laissant libre la barre d'onglets. Jamais de défilement vertical dans l'aperçu.
+    const bottom = vh - 72
+    left = 8
+    top =
+      rect.bottom + gap + height <= bottom || bottom - rect.bottom > rect.top
+        ? Math.min(rect.bottom + gap, bottom - height)
+        : Math.max(gap, rect.top - gap - height)
+    maxHeight = undefined
   }
   const style = {
     left,

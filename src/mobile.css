@@ -57,7 +57,7 @@
   /* Pages sans recherche : le retour monte dans la barre du haut au lieu d'occuper une ligne vide. */
   .page-topbar:has(.page-search-slot:empty) {
     position: absolute;
-    top: -3.95rem;
+    top: -3.68rem;
     left: 3.4rem;
     margin: 0;
     padding: 0;
@@ -66,6 +66,29 @@
     border-color: transparent;
     background: transparent;
     box-shadow: none;
+  }
+  /* Rien où revenir : pas de flèche grisée, la recherche prend toute la largeur. */
+  .page-topbar .back-btn:disabled {
+    display: none !important;
+  }
+  .page-topbar:not(:has(.back-btn:not(:disabled))) .search-suggest-list {
+    left: 0;
+  }
+  .pepites-page {
+    gap: 0.7rem;
+  }
+  .pepites-page .bubbles-controls {
+    margin-bottom: 0;
+  }
+  .pepites-page .opp-proof {
+    margin: 0;
+  }
+  /* Écrans étroits : chaque bouton prend la largeur de son texte, rien ne dépasse. */
+  .pepites-page .bubbles-controls .bubbles-seg button {
+    flex: 1 1 auto !important;
+    min-width: 0;
+    padding: 0 0.35rem !important;
+    font-size: clamp(0.76rem, 3.5vw, 0.88rem);
   }
   /* Le texte se lit mieux si les bulles du fond sont plus discrètes. */
   .market-bubble-backdrop {
@@ -202,11 +225,73 @@
     flex-basis: calc((100% - 0.6rem) / 2) !important;
   }
   .series-bloc > h3 {
-    padding-right: 6rem;
-    min-height: 2.6rem;
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
+    align-content: center;
+    align-items: baseline;
+    column-gap: 0.4rem;
+    min-height: 3.4rem;
+    margin: 0.6rem 0 0.5rem;
+    padding: 0.3rem 6.2rem 0.3rem 0.8rem;
+    border-radius: 14px;
+    background: rgba(12, 16, 24, 0.96);
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  .series-bloc > h3 small,
+  .series-bloc > h3 .series-bloc-years {
+    margin: 0;
+  }
+  .series-bloc .scroll-row.has-arrows > .scroll-row-arrow {
+    top: -3.4rem;
+  }
+  .series-bloc .scroll-row.has-arrows > .scroll-row-arrow.is-right {
+    right: 0.4rem;
+  }
+  .series-bloc .scroll-row.has-arrows > .scroll-row-arrow.is-left {
+    right: 3.1rem;
+  }
+  /* Tuiles sans vide : les lignes sans texte ne gardent plus leur place. */
+  .series-page .series-equiv.is-empty,
+  .series-page .series-meta:empty {
+    display: none;
+  }
+  .series-page .series-tile .series-value {
+    margin-top: auto;
+    padding-top: 0.6rem;
+  }
+  .series-page .series-name {
+    min-height: 0;
+  }
+
+  /* ---------- Aperçu des cartes phares : une rangée à faire glisser ---------- */
+  .set-preview {
+    pointer-events: auto;
+    background: #0c1018;
+  }
+  .set-preview-grid {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0 -0.75rem;
+    padding: 0 0.75rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .set-preview-grid li {
+    flex: 0 0 27%;
+  }
+  .set-preview-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    min-height: 2.6em;
+    font-size: 0.74rem;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  .set-preview-price {
+    font-size: 0.85rem;
   }
 
   /* ---------- Page d'une série : moins de hauteur avant la première carte ---------- */
@@ -245,19 +330,42 @@
   .controls-row > .search-block {
     grid-column: 1 / -1;
   }
-  .controls-row > .density-toggle {
-    grid-column: auto !important;
-    flex-wrap: nowrap;
-    width: 100%;
-    min-width: 0;
+  /* Taille des images : − et +, comme un zoom. */
+  .size-stepper {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    min-height: 2.6rem;
+    border: 1px solid var(--chip-border);
+    border-radius: 12px;
+    background: rgba(12, 16, 24, 0.96);
+    color: var(--muted);
   }
-  .controls-row > .density-toggle button {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 0 0.15rem !important;
-    font-size: 0.76rem;
+  .size-stepper button {
+    height: 2.6rem;
+    border: 0;
+    background: transparent;
+    color: #f4f1ec;
+    font: inherit;
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .size-stepper button:disabled {
+    opacity: 0.25;
+  }
+  .controls-row .rarity-select-btn {
+    padding-left: 0.65rem !important;
+    padding-right: 0.6rem !important;
+    gap: 0.25rem;
+    font-size: 0.8rem !important;
   }
   .controls-row select {
+    padding-left: 0.65rem !important;
+    padding-right: 1.6rem !important;
+    background-position: right 0.6rem center !important;
+    font-size: 0.8rem !important;
     width: 100%;
     min-width: 0;
     text-overflow: ellipsis;
@@ -471,7 +579,59 @@
     min-height: 2.9rem;
   }
 
+  /* ---------- Cartes à faire grader ---------- */
+  .grade-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grade-row {
+    grid-template-columns:
+      minmax(0, 1.05fr) minmax(0, 0.95fr) minmax(0, 1.05fr) minmax(0, 0.95fr)
+      minmax(0, 1.05fr);
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .grade-num {
+    min-width: 0;
+    font-size: 0.76rem;
+  }
+  .grade-num::before {
+    white-space: normal;
+  }
+  .grade-name strong,
+  .grade-name small {
+    white-space: normal;
+  }
+
+  .rank-row {
+    row-gap: 0.15rem;
+  }
+  .rank-val {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+  }
+  /* ---------- Classements : le prix passe à la ligne au lieu d'être coupé ---------- */
+  .rank-txt small,
+  .rank-txt strong {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
   /* ---------- Fiche d'une carte ---------- */
+  .pop-table td:nth-child(n + 2) {
+    white-space: nowrap;
+  }
+  .lang-compare .pop-table {
+    font-size: 0.8rem;
+  }
+  .lang-compare .pop-table th,
+  .lang-compare .pop-table td {
+    padding: 0.5rem 0.2rem;
+  }
+  .lang-compare .pop-table td small {
+    font-size: 0.72rem;
+  }
   .sheet-tabs button {
     padding-left: 0.4rem;
     padding-right: 0.4rem;
@@ -542,8 +702,13 @@
     letter-spacing: -0.01em;
     overflow: visible;
   }
-  .controls-row > .density-toggle button {
-    padding: 0 !important;
-    font-size: 0.68rem;
+  .series-page .series-tile .series-value > .series-set-line,
+  .series-page .series-set-line > small {
+    font-size: 0.62rem !important;
+    column-gap: 0.15rem;
+  }
+  .price-chart [class*='price-chart-axis-'] {
+    font-size: 0.6rem !important;
+    letter-spacing: -0.01em;
   }
 }

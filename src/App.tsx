@@ -44,6 +44,7 @@ import {
 } from './utils/collectionSets'
 import { preloadImages } from './utils/preloadImages'
 import { buildScanTargets } from './utils/scanTargets'
+import { useNarrow } from './hooks/useNarrow'
 import { useCollection } from './hooks/useCollection'
 import { parseListItemKey, useCustomLists } from './hooks/useCustomLists'
 import { SETS, type AppTab } from './sets'
@@ -238,6 +239,7 @@ export default function App() {
   const [rarity, setRarity] = useState('all')
   const [cardKind, setCardKind] = useState<string>('all')
   const [sort, setSort] = useState<SortKey>('price-desc')
+  const narrowScreen = useNarrow()
   const [density, setDensity] = useState<CollectionDensity>(() => readDensity())
   // Produits spéciaux (cartes Jumbo, decks championnat du monde, divers) : toujours cachés.
   const showSpecialProducts = false
@@ -2066,36 +2068,77 @@ export default function App() {
                         </select>
                       </label>
 
-                      <div
-                        className="density-toggle bubbles-seg"
-                        role="group"
-                        aria-label="Affichage des cartes"
-                      >
-                        <button
-                          type="button"
-                          className={density === 'normal' ? 'is-on' : ''}
-                          aria-pressed={density === 'normal'}
-                          onClick={() => setDensity('normal')}
+                      {narrowScreen ? (
+                        <div className="size-stepper" role="group" aria-label="Taille des images">
+                          <button
+                            type="button"
+                            onClick={() => setDensity(density === 'normal' ? 'compact' : 'list')}
+                            disabled={density === 'list'}
+                            aria-label="Images plus petites"
+                          >
+                            −
+                          </button>
+                          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                            <rect
+                              x="4"
+                              y="3.5"
+                              width="16"
+                              height="17"
+                              rx="2.5"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                            />
+                            <circle cx="9" cy="9" r="1.7" fill="currentColor" />
+                            <path
+                              d="m4.8 17.5 4.7-4.6 3.2 3 2.6-2.4 4 3.8"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                          <button
+                            type="button"
+                            onClick={() => setDensity(density === 'list' ? 'compact' : 'normal')}
+                            disabled={density === 'normal'}
+                            aria-label="Images plus grandes"
+                          >
+                            +
+                          </button>
+                        </div>
+                      ) : (
+                        <div
+                          className="density-toggle bubbles-seg"
+                          role="group"
+                          aria-label="Affichage des cartes"
                         >
-                          Grandes
-                        </button>
-                        <button
-                          type="button"
-                          className={density === 'compact' ? 'is-on' : ''}
-                          aria-pressed={density === 'compact'}
-                          onClick={() => setDensity('compact')}
-                        >
-                          Petites
-                        </button>
-                        <button
-                          type="button"
-                          className={density === 'list' ? 'is-on' : ''}
-                          aria-pressed={density === 'list'}
-                          onClick={() => setDensity('list')}
-                        >
-                          Liste
-                        </button>
-                      </div>
+                          <button
+                            type="button"
+                            className={density === 'normal' ? 'is-on' : ''}
+                            aria-pressed={density === 'normal'}
+                            onClick={() => setDensity('normal')}
+                          >
+                            Grandes
+                          </button>
+                          <button
+                            type="button"
+                            className={density === 'compact' ? 'is-on' : ''}
+                            aria-pressed={density === 'compact'}
+                            onClick={() => setDensity('compact')}
+                          >
+                            Petites
+                          </button>
+                          <button
+                            type="button"
+                            className={density === 'list' ? 'is-on' : ''}
+                            aria-pressed={density === 'list'}
+                            onClick={() => setDensity('list')}
+                          >
+                            Liste
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {hasActiveCollectionFilters && (
