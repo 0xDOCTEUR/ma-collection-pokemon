@@ -7,7 +7,7 @@ type Cell = [
   sales: number,
   months: number,
   quarters: Array<[quarter: number, cents: number, sales: number]>,
-  /** Trois derniers mois, à partir de 3 ventes. */
+  /** 45 derniers jours, à partir de 3 ventes. */
   recent?: [cents: number, sales: number],
 ]
 type ByGrade<T> = Partial<Record<GradingCompany, Record<string, T>>>
@@ -58,7 +58,7 @@ export interface FrGraded {
   rows: Array<{ id: GradingCompany; label: string; prices: Array<GradedPrice | null> }>
   series: GradedSeries[]
   estimated: boolean
-  /** PSA vendus en France ces trois derniers mois, par note. */
+  /** PSA vendus en France ces 45 derniers jours, par note. */
   recentPsa: Record<string, { eur: number; sales: number }>
 }
 
@@ -100,12 +100,12 @@ export function toFrGraded(file: FrGradedFile, id: string, rawEur: number | null
 }
 
 /**
- * Écart entre le PSA vendu en France et le même aux États-Unis. Seulement sur les ventes des trois
- * derniers mois : le prix américain est celui du jour, et le marché bouge vite.
+ * Écart entre le PSA vendu en France et le même aux États-Unis. Seulement sur les ventes des 45
+ * derniers jours : le prix américain est celui du jour, et le marché bouge vite.
  * Au-delà de × 4, les deux prix viennent sans doute de deux versions différentes.
  */
 export function usGap(data: FrGraded, us: Record<string, number>, now = Date.now()): string | null {
-  if (now - Date.parse(data.updated) > 60 * 86400000) return null
+  if (now - Date.parse(data.updated) > 30 * 86400000) return null
   for (const grade of ['10', '9']) {
     const fr = data.recentPsa[grade]
     if (!fr || !us[grade]) continue
