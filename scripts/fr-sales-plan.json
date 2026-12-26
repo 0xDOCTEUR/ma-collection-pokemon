@@ -1,30 +1,49 @@
 {
  "maxTotal": 1900,
  "maxPerCard": 5,
- "lancement": 3,
+ "lancement": 4,
  "run": [
-  "sv04.5",
-  "sv05",
-  "sv06",
-  "sv06.5",
-  "sv07",
-  "sv08",
-  "sv08.5",
-  "sv09",
-  "sv10",
-  "sv10.5w",
-  "sv10.5b",
-  "me01",
-  "me02",
-  "me02.5",
-  "me03",
-  "me04",
-  "me05",
-  "30th",
-  "me06",
-  "sv03.5"
+  "sv03.5",
+  "swsh11tg",
+  "sm9",
+  "swsh7",
+  "swsh11",
+  "xy4",
+  "swsh8",
+  "sm12",
+  "sma",
+  "swsh12",
+  "sv02",
+  "sm115",
+  "sm11",
+  "swsh12tg",
+  "sm5",
+  "swsh6",
+  "swsh3.5",
+  "sm3.5",
+  "sm10",
+  "swsh9",
+  "sm7.5",
+  "sm3",
+  "swsh12.5gg",
+  "sm8",
+  "xy10",
+  "swsh4",
+  "swsh4.5sv",
+  "swsh5",
+  "sm7",
+  "sm6",
+  "xy7",
+  "swsh10",
+  "xy9",
+  "swsh10tg",
+  "sm4",
+  "swsh9tg",
+  "xy11",
+  "xy12",
+  "swsh1"
  ],
- "runBudget": 1800,
+ "runBudget": 740,
  "sets": [
   {
    "id": "sv04.5",
@@ -1733,6 +1752,757 @@
      "Energie 207/165"
     ]
    ]
+  },
+  {
+   "id": "swsh11tg",
+   "release": "2022-09-09",
+   "cards": [
+    [
+     "swsh11tg-TG03",
+     "Dracaufeu TG03/TG30"
+    ],
+    [
+     "swsh11tg-TG16",
+     "Pikachu TG16/TG30"
+    ],
+    [
+     "swsh11tg-TG17",
+     "Pikachu TG17/TG30"
+    ]
+   ]
+  },
+  {
+   "id": "sm9",
+   "release": "2019-01-31",
+   "cards": [
+    [
+     "sm9-170",
+     "Latias 170/181"
+    ],
+    [
+     "sm9-165",
+     "Ectoplasma 165/181"
+    ],
+    [
+     "sm9-161",
+     "Magicarpe 161/181"
+    ],
+    [
+     "sm9-164",
+     "Ectoplasma 164/181"
+    ],
+    [
+     "sm9-53",
+     "Ectoplasma 53/181"
+    ],
+    [
+     "sm9-191",
+     "Evoli 191/181"
+    ],
+    [
+     "sm9-186",
+     "Ectoplasma 186/181"
+    ],
+    [
+     "sm9-160",
+     "Magicarpe 160/181"
+    ],
+    [
+     "sm9-169",
+     "Latias 169/181"
+    ],
+    [
+     "sm9-171",
+     "Evoli 171/181"
+    ],
+    [
+     "sm9-184",
+     "Pikachu 184/181"
+    ],
+    [
+     "sm9-182",
+     "Celebi 182/181"
+    ]
+   ]
+  },
+  {
+   "id": "swsh7",
+   "release": "2021-08-27",
+   "cards": [
+    [
+     "swsh7-215",
+     "Noctali 215/203"
+    ],
+    [
+     "swsh7-218",
+     "Rayquaza 218/203"
+    ],
+    [
+     "swsh7-194",
+     "Rayquaza 194/203"
+    ],
+    [
+     "swsh7-192",
+     "Dracolosse 192/203"
+    ],
+    [
+     "swsh7-205",
+     "Phyllali 205/203"
+    ],
+    [
+     "swsh7-189",
+     "Noctali 189/203"
+    ],
+    [
+     "swsh7-212",
+     "Nymphali 212/203"
+    ],
+    [
+     "swsh7-209",
+     "Givrali 209/203"
+    ],
+    [
+     "swsh7-180",
+     "Mentali 180/203"
+    ],
+    [
+     "swsh7-175",
+     "Givrali 175/203"
+    ],
+    [
+     "swsh7-184",
+     "Nymphali 184/203"
+    ],
+    [
+     "swsh7-167",
+     "Phyllali 167/203"
+    ],
+    [
+     "swsh7-217",
+     "Rayquaza 217/203"
+    ]
+   ]
+  },
+  {
+   "id": "swsh11",
+   "release": "2022-09-09",
+   "cards": [
+    [
+     "swsh11-186",
+     "Giratina 186/196"
+    ],
+    [
+     "swsh11-180",
+     "Ptera 180/196"
+    ]
+   ]
+  },
+  {
+   "id": "xy4",
+   "release": "2014-11-05",
+   "cards": [
+    [
+     "xy4-114",
+     "Ectoplasma 114/119"
+    ],
+    [
+     "xy4-122",
+     "Dialga 122/119"
+    ],
+    [
+     "xy4-121",
+     "Ectoplasma 121/119"
+    ]
+   ]
+  },
+  {
+   "id": "swsh8",
+   "release": "2021-11-12",
+   "cards": [
+    [
+     "swsh8-271",
+     "Ectoplasma 271/264"
+    ],
+    [
+     "swsh8-270",
+     "Mentali 270/264"
+    ],
+    [
+     "swsh8-269",
+     "Mew 269/264"
+    ],
+    [
+     "swsh8-251",
+     "Mew 251/264"
+    ],
+    [
+     "swsh8-245",
+     "Celebi 245/264"
+    ]
+   ]
+  },
+  {
+   "id": "sm12",
+   "release": "2019-11-01",
+   "cards": [
+    [
+     "sm12-221",
+     "Arceus 221/236"
+    ],
+    [
+     "sm12-215",
+     "Tortank 215/236"
+    ],
+    [
+     "sm12-216",
+     "Solgaleo 216/236"
+    ],
+    [
+     "sm12-222",
+     "Reshiram 222/236"
+    ],
+    [
+     "sm12-226",
+     "Lockpin 226/236"
+    ],
+    [
+     "sm12-259",
+     "Reshiram 259/236"
+    ],
+    [
+     "sm12-211",
+     "Rafflesia 211/236"
+    ],
+    [
+     "sm12-234",
+     "Blue 234/236"
+    ],
+    [
+     "sm12-251",
+     "Dracaufeu 251/236"
+    ],
+    [
+     "sm12-228",
+     "Cynthia 228/236"
+    ],
+    [
+     "sm12-66",
+     "Pikachu 66/236"
+    ],
+    [
+     "sm12-241",
+     "Pikachu 241/236"
+    ],
+    [
+     "sm12-254",
+     "Solgaleo 254/236"
+    ],
+    [
+     "sm12-224",
+     "Mandrillon 224/236"
+    ],
+    [
+     "sm12-236",
+     "Echo 236/236"
+    ],
+    [
+     "sm12-258",
+     "Arceus 258/236"
+    ],
+    [
+     "sm12-96",
+     "Mimiqui 96/236"
+    ],
+    [
+     "sm12-245",
+     "Mimiqui 245/236"
+    ],
+    [
+     "sm12-253",
+     "Tortank 253/236"
+    ],
+    [
+     "sm12-38",
+     "Tortank 38/236"
+    ]
+   ]
+  },
+  {
+   "id": "sma",
+   "release": "2019-08-23",
+   "cards": [
+    [
+     "sma-SV49",
+     "Dracaufeu SV49/SV94"
+    ],
+    [
+     "sma-SV69",
+     "Noctali SV69/SV94"
+    ],
+    [
+     "sma-SV76",
+     "Nymphali SV76/SV94"
+    ],
+    [
+     "sma-SV82",
+     "Cynthia SV82/SV94"
+    ],
+    [
+     "sma-SV60",
+     "Mentali SV60/SV94"
+    ]
+   ]
+  },
+  {
+   "id": "swsh12",
+   "release": "2022-11-11",
+   "cards": [
+    [
+     "swsh12-186",
+     "Lugia 186/195"
+    ]
+   ]
+  },
+  {
+   "id": "sv02",
+   "release": "2023-06-09",
+   "cards": [
+    [
+     "sv02-203",
+     "Magicarpe 203/193"
+    ]
+   ]
+  },
+  {
+   "id": "sm115",
+   "release": "2019-08-23",
+   "cards": [
+    [
+     "sm115-9",
+     "Dracaufeu 9/68"
+    ]
+   ]
+  },
+  {
+   "id": "sm11",
+   "release": "2019-08-02",
+   "cards": [
+    [
+     "sm11-222",
+     "Mewtwo 222/236"
+    ],
+    [
+     "sm11-226",
+     "Tenefix 226/236"
+    ],
+    [
+     "sm11-221",
+     "Raichu 221/236"
+    ],
+    [
+     "sm11-217",
+     "Ramoloss 217/236"
+    ],
+    [
+     "sm11-242",
+     "Mewtwo 242/236"
+    ],
+    [
+     "sm11-241",
+     "Raichu 241/236"
+    ]
+   ]
+  },
+  {
+   "id": "swsh12tg",
+   "release": "2022-11-11",
+   "cards": [
+    [
+     "swsh12tg-TG20",
+     "Rayquaza TG20/TG30"
+    ]
+   ]
+  },
+  {
+   "id": "sm5",
+   "release": "2018-02-02",
+   "cards": [
+    [
+     "sm5-148",
+     "Cynthia 148/156"
+    ],
+    [
+     "sm5-173",
+     "Solgaleo 173/156"
+    ],
+    [
+     "sm5-141",
+     "Givrali 141/156"
+    ]
+   ]
+  },
+  {
+   "id": "swsh6",
+   "release": "2021-06-18",
+   "cards": [
+    [
+     "swsh6-201",
+     "Brasegali 201/198"
+    ],
+    [
+     "swsh6-177",
+     "Sulfura 177/198"
+    ],
+    [
+     "swsh6-166",
+     "Zeraora 166/198"
+    ],
+    [
+     "swsh6-179",
+     "Roigada 179/198"
+    ]
+   ]
+  },
+  {
+   "id": "swsh3.5",
+   "release": "2020-09-25",
+   "cards": [
+    [
+     "swsh3.5-79",
+     "Dracaufeu 79/73"
+    ],
+    [
+     "swsh3.5-74",
+     "Dracaufeu 74/73"
+    ]
+   ]
+  },
+  {
+   "id": "sm3.5",
+   "release": "2017-10-06",
+   "cards": [
+    [
+     "sm3.5-40",
+     "Mew 40/73"
+    ],
+    [
+     "sm3.5-56",
+     "Rayquaza 56/73"
+    ],
+    [
+     "sm3.5-76",
+     "Mewtwo 76/73"
+    ]
+   ]
+  },
+  {
+   "id": "sm10",
+   "release": "2019-05-03",
+   "cards": [
+    [
+     "sm10-217",
+     "Reshiram 217/214"
+    ],
+    [
+     "sm10-222",
+     "Amphinobi 222/214"
+    ],
+    [
+     "sm10-225",
+     "Gardevoir 225/214"
+    ],
+    [
+     "sm10-218",
+     "Tortank 218/214"
+    ],
+    [
+     "sm10-221",
+     "Marshadow 221/214"
+    ]
+   ]
+  },
+  {
+   "id": "swsh9",
+   "release": "2022-02-25",
+   "cards": [
+    [
+     "swsh9-154",
+     "Dracaufeu 154/172"
+    ]
+   ]
+  },
+  {
+   "id": "sm7.5",
+   "release": "2018-09-07",
+   "cards": [
+    [
+     "sm7.5-78",
+     "Ultra-Necrozma 78/70"
+    ],
+    [
+     "sm7.5-71",
+     "Reshiram 71/70"
+    ],
+    [
+     "sm7.5-73",
+     "Drattak 73/70"
+    ]
+   ]
+  },
+  {
+   "id": "sm3",
+   "release": "2017-08-04",
+   "cards": [
+    [
+     "sm3-150",
+     "Dracaufeu 150/147"
+    ]
+   ]
+  },
+  {
+   "id": "swsh12.5gg",
+   "release": "2023-01-20",
+   "cards": [
+    [
+     "swsh12.5gg-GG69",
+     "Giratina GG69/GG70"
+    ],
+    [
+     "swsh12.5gg-GG44",
+     "Mewtwo GG44/GG70"
+    ],
+    [
+     "swsh12.5gg-GG70",
+     "Arceus GG70/GG70"
+    ],
+    [
+     "swsh12.5gg-GG67",
+     "Palkia GG67/GG70"
+    ]
+   ]
+  },
+  {
+   "id": "sm8",
+   "release": "2018-11-02",
+   "cards": [
+    [
+     "sm8-227",
+     "Lugia 227/214"
+    ],
+    [
+     "sm8-226",
+     "Mimiqui 226/214"
+    ],
+    [
+     "sm8-207",
+     "Lugia 207/214"
+    ],
+    [
+     "sm8-206",
+     "Mimiqui 206/214"
+    ]
+   ]
+  },
+  {
+   "id": "xy10",
+   "release": "2016-05-02",
+   "cards": [
+    [
+     "xy10-125",
+     "Alakazam 125/124"
+    ],
+    [
+     "xy10-119",
+     "Noctali 119/124"
+    ]
+   ]
+  },
+  {
+   "id": "swsh4",
+   "release": "2020-11-13",
+   "cards": [
+    [
+     "swsh4-188",
+     "Pikachu 188/185"
+    ]
+   ]
+  },
+  {
+   "id": "swsh4.5sv",
+   "release": "2021-02-19",
+   "cards": [
+    [
+     "swsh4.5sv-SV107",
+     "Dracaufeu SV107/SV122"
+    ]
+   ]
+  },
+  {
+   "id": "swsh5",
+   "release": "2021-03-19",
+   "cards": [
+    [
+     "swsh5-155",
+     "Tyranocif 155/163"
+    ]
+   ]
+  },
+  {
+   "id": "sm7",
+   "release": "2018-08-03",
+   "cards": [
+    [
+     "sm7-160",
+     "Rayquaza 160/168"
+    ],
+    [
+     "sm7-164",
+     "Atalante 164/168"
+    ],
+    [
+     "sm7-177",
+     "Rayquaza 177/168"
+    ],
+    [
+     "sm7-153",
+     "Brasegali 153/168"
+    ]
+   ]
+  },
+  {
+   "id": "sm6",
+   "release": "2018-05-04",
+   "cards": [
+    [
+     "sm6-133",
+     "Amphinobi 133/131"
+    ],
+    [
+     "sm6-132",
+     "Palkia 132/131"
+    ]
+   ]
+  },
+  {
+   "id": "xy7",
+   "release": "2015-08-12",
+   "cards": [
+    [
+     "xy7-88",
+     "Pharamp 88/98"
+    ],
+    [
+     "xy7-85",
+     "Jungko 85/98"
+    ]
+   ]
+  },
+  {
+   "id": "swsh10",
+   "release": "2022-05-27",
+   "cards": [
+    [
+     "swsh10-172",
+     "Mackogneur 172/189"
+    ]
+   ]
+  },
+  {
+   "id": "xy9",
+   "release": "2016-02-03",
+   "cards": [
+    [
+     "xy9-123",
+     "Leviator 123/122"
+    ],
+    [
+     "xy9-115",
+     "Leviator 115/122"
+    ]
+   ]
+  },
+  {
+   "id": "swsh10tg",
+   "release": "2022-05-27",
+   "cards": [
+    [
+     "swsh10tg-TG13",
+     "Staross TG13/TG30"
+    ],
+    [
+     "swsh10tg-TG23",
+     "Carchacrok TG23/TG30"
+    ]
+   ]
+  },
+  {
+   "id": "sm4",
+   "release": "2017-11-03",
+   "cards": [
+    [
+     "sm4-112",
+     "Leviator 112/111"
+    ]
+   ]
+  },
+  {
+   "id": "swsh9tg",
+   "release": "2022-02-25",
+   "cards": [
+    [
+     "swsh9tg-TG23",
+     "Noctali TG23/TG30"
+    ]
+   ]
+  },
+  {
+   "id": "xy11",
+   "release": "2016-08-03",
+   "cards": [
+    [
+     "xy11-116",
+     "Gardevoir 116/114"
+    ]
+   ]
+  },
+  {
+   "id": "xy12",
+   "release": "2016-11-02",
+   "cards": [
+    [
+     "xy12-53",
+     "Mew 53/108"
+    ],
+    [
+     "xy12-101",
+     "Dracaufeu 101/108"
+    ],
+    [
+     "xy12-102",
+     "Tortank 102/108"
+    ],
+    [
+     "xy12-100",
+     "Florizarre 100/108"
+    ],
+    [
+     "xy12-11",
+     "Dracaufeu 11/108"
+    ]
+   ]
+  },
+  {
+   "id": "swsh1",
+   "release": "2020-02-07",
+   "cards": [
+    [
+     "swsh1-206",
+     "Ronflex 206/202"
+    ]
+   ]
   }
+ ],
+ "fill": [
+  "sv03.5"
  ]
 }

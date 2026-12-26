@@ -16,4 +16,8 @@ describe('tri des ventes eBay France', () => {
     'Protection illustrée Terracruel 213/091 (Carte Non Incluse)',
     'Miraidon 243/091 FR',
   ])('écarte « %s »', (t) => expect(isRawFrenchSale(t, '213')).toBe(false))
+  it('reconnaît les numéros de galerie', () => {
+    expect(isRawFrenchSale('Rayquaza VMAX TG20/TG30 Tempête Argentée FR', 'TG20')).toBe(true)
+    expect(isRawFrenchSale('Rayquaza VMAX TG29/TG30 Tempête Argentée FR', 'TG20')).toBe(false)
+  })
 })

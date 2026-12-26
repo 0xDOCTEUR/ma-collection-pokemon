@@ -13,5 +13,8 @@ const LOT = /\blots?\b|playset|\bx ?[2-9]\b|\b[2-9] ?x\b|\+|\bau choix\b|unit[e�
 export function isRawFrenchSale(title: string, number: string): boolean {
   if ([GRADED, NOT_THE_CARD, DAMAGED, FOREIGN, LOT].some((r) => r.test(title))) return false
   if (ENGLISH.test(title) && title !== title.toUpperCase()) return false
+  // « TG20 », « GG69 », « SV107 » : préfixe et numéro, parfois séparés d'une espace.
+  const sub = number.match(/^([A-Z]+)0*(\d+)$/)
+  if (sub) return new RegExp(`\\b${sub[1]} ?0*${sub[2]}(?!\\d)`, 'i').test(title)
   return new RegExp(`(?<!\\d)0*${Number(number)}(?!\\d)`).test(title)
 }

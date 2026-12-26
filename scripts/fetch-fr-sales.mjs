@@ -93,7 +93,7 @@ async function card([id, keyword], release) {
   const from = Math.max(oldest, Date.parse(release) - 7 * DAY)
   const before = spent
   const first = await page(keyword, from, today)
-  if (id === plan.sets[0].cards[0][0])
+  if (spent === 1)
     console.log('EXEMPLE', JSON.stringify({ ...first, results: first.results?.slice(0, 2) }))
   const rows = (first.results ?? []).map(row)
   const total = first.totals?.totalSold ?? null
@@ -145,6 +145,19 @@ for (const set of plan.sets.filter((s) => plan.run.includes(s.id))) {
         const p = await page(c[1], from, from + LAUNCH_DAYS * DAY)
         known.rows = dedupe([...known.rows, ...(p.results ?? []).map(row)])
         known.launch = true
+      }
+      // Trimestres sans aucune vente lue : une page chacun.
+      if (known && plan.fill?.includes(set.id) && !known.filled) {
+        for (let b = today; b - 91 * DAY > oldest; b -= 91 * DAY) {
+          const a = b - 91 * DAY
+          const count = known.rows.filter(
+            (w) => Date.parse(w[0]) > a && Date.parse(w[0]) <= b,
+          ).length
+          if (count >= 8) continue
+          const p = await page(c[1], a + DAY, b)
+          known.rows = dedupe([...known.rows, ...(p.results ?? []).map(row)])
+        }
+        known.filled = true
       }
     }
   } catch (e) {
