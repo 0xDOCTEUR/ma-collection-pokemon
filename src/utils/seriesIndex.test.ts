@@ -89,4 +89,16 @@ describe('courbes comparées', () => {
     expect(months.every((v) => v > 0.03 && v < 0.05)).toBe(true)
     expect(total).toBeCloseTo(1.01 ** (365 / 7) - 1, 1)
   })
+  it('année type : un mois absent d’une année calme n’est pas surévalué', () => {
+    const end = Date.UTC(2026, 11, 24) / 86400000
+    const start = end - 7 * 149
+    // 2024 stable, puis hausse constante : aucun mois ne se distingue vraiment.
+    const turn = Date.UTC(2025, 0, 11) / 86400000
+    const points = Array.from(
+      { length: 150 },
+      (_, i) => 1000 * 1.001 ** Math.max(0, start + 7 * i - turn),
+    )
+    const { months } = averageYear(points, end)
+    expect(Math.max(...months) - Math.min(...months)).toBeLessThan(0.006)
+  })
 })
