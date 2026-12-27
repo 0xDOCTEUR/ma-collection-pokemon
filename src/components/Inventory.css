@@ -885,7 +885,7 @@ button.inv-item-open:hover strong {
 .inv-item,
 .inv-list > .inv-item,
 .inv-cols-head {
-  grid-template-columns: minmax(0, 1fr) 104px 104px 88px;
+  grid-template-columns: minmax(0, 1fr) 124px 104px 88px;
 }
 
 .inv-cols-head {
