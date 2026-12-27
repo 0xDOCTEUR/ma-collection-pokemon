@@ -15,6 +15,8 @@ export interface FrPriceLookup {
   reverseBySetNumber?: Map<string, number>
   /** Toutes les cartes françaises, pour la recherche (inventaire). */
   catalog?: FrCatalogEntry[]
+  /** Cartes cherchées seulement si le catalogue ne trouve rien (versions anglaises, promos…). */
+  fallback?: FrCatalogEntry[]
 }
 
 /** Une carte française du fichier de prix, prête pour la recherche. */

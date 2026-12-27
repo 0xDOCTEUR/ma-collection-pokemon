@@ -674,22 +674,27 @@ export function searchCatalog(catalog: FrCatalogEntry[], query: string, limit = 
     .trim()
   if (q.length < 2 && !/^\d$/.test(q)) return []
   const tokens = q.split(/\s+/).filter(Boolean)
-  const nums = tokens.filter((t) => /^\d+$/.test(t)).map(cardNumKey)
-  const words = tokens.filter((t) => !/^\d+$/.test(t))
-  const byName: FrCatalogEntry[] = []
-  const exact: FrCatalogEntry[] = []
+  // Numéro simple (« 144 ») ou de promo / galerie (« SWSH144 », « TG05 », « SV085 »).
+  const isNum = (t: string) => /^\d+$/.test(t) || /^[a-z]{1,5}\d{1,3}[a-z]?$/.test(t)
+  const nums = tokens.filter(isNum).map(cardNumKey)
+  const words = tokens.filter((t) => !isNum(t))
+  // Niveaux, du plus sûr au plus large : on garde le premier qui donne quelque chose.
+  // 0 : numéro + tous les mots · 1 : numéro + au moins un mot (« GOLD STAR » en trop)
+  // 2 : tous les mots, numéro ignoré (« Hypotrempe #64 », 64 = total de la série)
+  const tiers: FrCatalogEntry[][] = [[], [], []]
   for (const c of catalog) {
+    const numOk = !nums.length || nums.includes(cardNumKey(c.num))
+    let hits = 0
     if (words.length) {
       const hay = plainText(`${c.name} ${c.alias ?? ''} ${c.setName}`)
-      if (!words.every((w) => hay.includes(w))) continue
-      byName.push(c)
+      hits = words.filter((w) => hay.includes(w)).length
     }
-    if (nums.length && nums.includes(cardNumKey(c.num))) exact.push(c)
-    else if (!nums.length) exact.push(c)
+    const all = hits === words.length
+    if (numOk && all) tiers[0].push(c)
+    else if (nums.length && numOk && hits > 0) tiers[1].push(c)
+    else if (nums.length && words.length && all) tiers[2].push(c)
   }
-  // « Hypotrempe #64 » où 64 est le total de la série (067/064) : aucune carte n'a ce
-  // numéro, on montre alors toutes les cartes du nom, les plus chères en premier.
-  const out = exact.length || !nums.length ? exact : byName
+  const out = tiers.find((t) => t.length) ?? []
   return out.sort((a, b) => (b.eur ?? 0) - (a.eur ?? 0)).slice(0, limit)
 }
 

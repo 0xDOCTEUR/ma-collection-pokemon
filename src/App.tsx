@@ -64,7 +64,7 @@ import {
   japaneseTcgdexSetId,
   type TcgdexJapaneseCardInfo,
 } from './utils/japaneseSets'
-import { findHuntSetIds, getHuntSearchIndex } from './utils/huntSearchIndex'
+import { findHuntSetIds, getHuntSearchIndex, type HuntSearchEntry } from './utils/huntSearchIndex'
 import { sortRarities } from './utils/rarity'
 import {
   latestCensusDate,
@@ -216,6 +216,27 @@ const BUILT_SETS = new Map<
 >()
 
 const EMPTY_CARDS: PokemonCard[] = []
+
+/** Cartes du catalogue PSA d'une langue, au format de recherche de l'inventaire. */
+function huntCatalog(index: HuntSearchEntry[], language: 'ja' | 'en') {
+  return index
+    .filter((e) => (language === 'en' ? e.language !== 'ja' && e.language !== 'fr' : e.language === 'ja'))
+    .map((e) => {
+      const usd = e.prices?.find((x) => x.printing === '')?.usd ?? e.prices?.[0]?.usd ?? null
+      const tag = language === 'ja' ? 'JP' : 'EN'
+      return {
+        set: e.collectionSetId,
+        setName: new RegExp(`\\b${tag}\\b`).test(e.setName) ? e.setName : `${e.setName} (${tag})`,
+        num: e.number,
+        name: e.name,
+        image: e.image ?? null,
+        eur: toEur(usd),
+        reverseEur: null,
+        cardId: e.cardId,
+        alias: e.englishName,
+      }
+    })
+}
 
 export default function App() {
   const [tab, setTab] = useState<AppTab>(() => readInitialTab())
@@ -770,27 +791,9 @@ export default function App() {
   }, [allCardsBySet])
 
   // Cartes japonaises du site, pour relier un achat dans l'inventaire.
-  const inventoryJaCatalog = useMemo(
-    () =>
-      huntSearchIndex
-        .filter((e) => e.language === 'ja')
-        .map((e) => {
-          const usd = e.prices?.find((x) => x.printing === '')?.usd ?? e.prices?.[0]?.usd ?? null
-          return {
-            set: e.collectionSetId,
-            setName: /\bJP\b/.test(e.setName) ? e.setName : `${e.setName} (JP)`,
-            num: e.number,
-            name: e.name,
-            image: e.image ?? null,
-            eur: toEur(usd),
-            reverseEur: null,
-            cardId: e.cardId,
-            alias: e.englishName,
-          }
-        }),
-    [huntSearchIndex],
-  )
-
+  const inventoryJaCatalog = useMemo(() => huntCatalog(huntSearchIndex, 'ja'), [huntSearchIndex])
+  // Versions anglaises (promos SWSH, Galerie…) : proposées seulement si rien d'autre ne sort.
+  const inventoryEnCatalog = useMemo(() => huntCatalog(huntSearchIndex, 'en'), [huntSearchIndex])
   // Identifiant de la carte dans le site (cotes PSA américaines de la fiche).
   const inventoryCardId = useMemo(() => {
     const map = new Map<string, string>()
@@ -1905,6 +1908,7 @@ export default function App() {
                       cardValue={inventoryCardValue}
                       cardId={inventoryCardId}
                       extraCatalog={inventoryJaCatalog}
+                      fallbackCatalog={inventoryEnCatalog}
                       onPickInSeries={() => {
                         setTab('series')
                         window.scrollTo({ top: 0 })

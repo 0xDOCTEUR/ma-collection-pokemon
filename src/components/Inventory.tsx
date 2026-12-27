@@ -71,6 +71,7 @@ type Filter = 'all' | 'up' | 'down' | 'unvalued' | 'sold'
 export function Inventory({
   frPrices: frOnly,
   extraCatalog,
+  fallbackCatalog,
   onPickInSeries,
   onOpenCard,
   cardValue,
@@ -79,6 +80,8 @@ export function Inventory({
   frPrices: FrPriceLookup | null
   /** Cartes hors fichier FR (japonaises…), ajoutées à la recherche « Relier à une carte ». */
   extraCatalog?: FrCatalogEntry[]
+  /** Cartes proposées seulement quand la recherche ne trouve rien (versions anglaises…). */
+  fallbackCatalog?: FrCatalogEntry[]
   /** Identifiant de la carte dans le site, pour les cotes PSA américaines. */
   cardId?: (set: string, num: string) => string | null
   /** Cote d'une carte selon les séries chargées dans le site (repli du fichier des prix). */
@@ -90,12 +93,17 @@ export function Inventory({
 }) {
   // Catalogue de recherche : cartes françaises + japonaises du site.
   const frPrices = useMemo<FrPriceLookup | null>(() => {
-    if (!extraCatalog?.length) return frOnly
-    const catalog = [...(frOnly?.catalog ?? []), ...extraCatalog]
-    return frOnly
-      ? { ...frOnly, catalog }
-      : { updated: '', bySetNumber: new Map(), logos: new Map(), counts: new Map(), setValues: new Map(), catalog }
-  }, [frOnly, extraCatalog])
+    if (!extraCatalog?.length && !fallbackCatalog?.length) return frOnly
+    const catalog = [...(frOnly?.catalog ?? []), ...(extraCatalog ?? [])]
+    const base = frOnly ?? {
+      updated: '',
+      bySetNumber: new Map(),
+      logos: new Map(),
+      counts: new Map(),
+      setValues: new Map(),
+    }
+    return { ...base, catalog, fallback: fallbackCatalog }
+  }, [frOnly, extraCatalog, fallbackCatalog])
   const [data, save] = useInventory()
   const pick = usePickSession()
   const [view, setView] = useState<View>('achats')
@@ -918,6 +926,12 @@ function gradeInText(text: string | undefined): { grade: string; condition: unde
   return g ? { grade: gradeText(g.company, g.note), condition: undefined } : {}
 }
 
+/** Recherche dans les cartes françaises et japonaises, puis dans les autres si rien ne sort. */
+function searchCatalogWithFallback(lookup: FrPriceLookup | null, query: string, limit: number) {
+  const found = searchCatalog(lookup?.catalog ?? [], query, limit)
+  return found.length || !lookup?.fallback ? found : searchCatalog(lookup.fallback, query, limit)
+}
+
 function ItemEditor({
   item,
   row,
@@ -938,7 +952,7 @@ function ItemEditor({
   // Ligne pas encore reliée : on propose directement les cartes qui collent à sa description.
   const results = useMemo(
     () =>
-      searchCatalog(frPrices?.catalog ?? [], query || (item.ref ? '' : item.label), query ? 12 : 4),
+      searchCatalogWithFallback(frPrices, query || (item.ref ? '' : item.label), query ? 12 : 4),
     [frPrices, query, item.ref, item.label],
   )
   const linked = item.ref

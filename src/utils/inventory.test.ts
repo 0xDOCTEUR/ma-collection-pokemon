@@ -248,3 +248,16 @@ describe('recherche avec le total de la série', () => {
     expect(searchCatalog(cat, '64').map((c) => c.num)).toEqual(['064'])
   })
 })
+
+describe('recherche des promos', () => {
+  it('« Amphinobi SWSH144 » trouve la promo', async () => {
+    const { searchCatalog } = await import('./inventory')
+    const cat = [
+      { set: 'swshp', setName: 'Promos SWSH', num: 'SWSH144', name: 'Amphinobi', image: null, eur: 50, reverseEur: null },
+      { set: 'sv03', setName: 'Flammes', num: '056', name: 'Amphinobi', image: null, eur: 1, reverseEur: null },
+    ]
+    expect(searchCatalog(cat, 'Amphinobi SWSH144').map((c) => c.num)).toEqual(['SWSH144'])
+    expect(searchCatalog(cat, 'swsh144').map((c) => c.num)).toEqual(['SWSH144'])
+    expect(searchCatalog(cat, 'Amphinobi GOLD STAR SWSH144').map((c) => c.num)).toEqual(['SWSH144'])
+  })
+})
