@@ -28,6 +28,8 @@ export interface FrCatalogEntry {
   image: string | null
   eur: number | null
   reverseEur: number | null
+  /** Rareté (Commune, Peu Commune, Rare…), si connue. */
+  rarity?: string | null
 }
 
 export interface SetValue {
@@ -55,6 +57,8 @@ type Row = [
   /** Reverse : tendance et moyenne 30 j (absents des anciens fichiers). */
   (number | null)?,
   (number | null)?,
+  /** Rareté TCGdex (absente des anciens fichiers). */
+  (string | null)?,
 ]
 
 function numKey(number: string): string {
@@ -200,6 +204,7 @@ async function readFrPrices(): Promise<FrPriceLookup | null> {
         image: row[8] ?? null,
         eur,
         reverseEur,
+        rarity: row[11] ?? null,
       })
     }
     const logos = new Map<string, string>()

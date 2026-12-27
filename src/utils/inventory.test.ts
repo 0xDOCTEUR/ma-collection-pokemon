@@ -9,6 +9,7 @@ import {
   parseDate,
   parseCardList,
   parseEuro,
+  rarityGroup,
   summarize,
   type InvItem,
 } from './inventory'
@@ -155,5 +156,20 @@ describe('état des cartes', () => {
     expect(nm.unit).toBeCloseTo(345.7)
     expect(ex.unit).toBeCloseTo(345.7 * 0.8)
     expect(ex.cost).toBeLessThan(nm.cost)
+  })
+})
+
+describe('suffixes R et H', () => {
+  it('lit « 15R » comme reverse et ne prend pas la ligne pour un titre', () => {
+    const r = parseCardList('3, 4, 8, 15, 15R, 16R, 17, 19R, 22, 22R, 90, 90R, 107')
+    expect(r.filter((c) => c.variant === 'reverse').map((c) => c.num)).toEqual(['15', '16', '19', '22', '90'])
+    expect(r.filter((c) => c.variant === 'normal').map((c) => c.num)).toEqual(['3', '4', '8', '15', '17', '22', '90', '107'])
+  })
+
+  it('classe les raretés', () => {
+    expect(rarityGroup('Commune')).toBe('commune')
+    expect(rarityGroup('Peu Commune')).toBe('peu-commune')
+    expect(rarityGroup('Double rare')).toBe('holo')
+    expect(rarityGroup(null)).toBeNull()
   })
 })

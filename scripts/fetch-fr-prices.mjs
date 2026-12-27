@@ -6,7 +6,8 @@
  * {
  *   updated, source,
  *   sets: [{ id, name }],
- *   cards: [[tcgdexId, nom, setIndex, numéro, tendance €, moyenne 30 j €, prix bas €, moyenne 7 j €, image]]
+ *   cards: [[tcgdexId, nom, setIndex, numéro, tendance €, moyenne 30 j €, prix bas €, moyenne 7 j €, image,
+ *            reverse tendance, reverse moyenne 30 j, rareté]]
  * }
  * Lancé chaque matin par le workflow de publication. ~20 000 cartes : une
  * requête par carte, en parallèle limité, avec reprises en cas d'erreur.
@@ -177,6 +178,8 @@ async function main() {
       image,
       revTrend,
       revAvg30,
+      // Rareté (inventaire : distinguer communes, peu communes et holos).
+      card.rarity ?? null,
     ])
   }
   await pool(jobs, priceJob)
@@ -191,7 +194,7 @@ async function main() {
     // API lente et limitée sans clé : on espace les appels et on insiste un peu.
     await new Promise((r) => setTimeout(r, 1500))
     const data = await getJson(
-      `https://api.pokemontcg.io/v2/cards?q=set.id:${ptcgId}&pageSize=250&select=id,name,number,cardmarket,images`,
+      `https://api.pokemontcg.io/v2/cards?q=set.id:${ptcgId}&pageSize=250&select=id,name,number,rarity,cardmarket,images`,
       6,
     ).catch((error) => {
       console.log(`  pokemontcg.io ${ptcgId} : ${error?.message ?? error}`)
@@ -227,6 +230,7 @@ async function main() {
         card.images?.small ?? null,
         num(p.trendPrice) != null ? num(p.reverseHoloTrend) : null,
         num(p.avg30) != null ? num(p.reverseHoloAvg30) : null,
+        card.rarity ?? null,
       ])
       ptcg += 1
     }

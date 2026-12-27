@@ -11,6 +11,7 @@ import {
   mergePurchases,
   nextId,
   parseCardList,
+  rarityGroup,
   PLATFORMS,
   purchaseTotal,
   RESALE_RATIO,
@@ -943,7 +944,9 @@ function BulkAdd({
     for (const c of frPrices?.catalog ?? []) if (!m.has(c.set)) m.set(c.set, c.setName)
     return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], 'fr'))
   }, [frPrices])
-  const [set, setSet] = useState(defaultSet || 'sv03.5')
+  const [chosenSet, setSet] = useState(defaultSet || 'sv03.5')
+  // Série par défaut absente du catalogue : on prend la première proposée (celle affichée).
+  const set = sets.some(([id]) => id === chosenSet) ? chosenSet : (sets[0]?.[0] ?? chosenSet)
   const [variant, setVariant] = useState<'normal' | 'reverse'>('normal')
   const [condition, setCondition] = useState('nm')
   const [text, setText] = useState('')
@@ -963,6 +966,22 @@ function BulkAdd({
     const c = bySetNum.get(l.num)!
     return v + ((l.variant === 'reverse' ? c.reverseEur : c.eur) ?? 0) * l.qty
   }, 0)
+
+  const breakdown = (() => {
+    const n = { commune: 0, 'peu-commune': 0, holo: 0, autre: 0, reverse: 0 }
+    for (const l of found) {
+      if (l.variant === 'reverse') n.reverse += l.qty
+      else n[rarityGroup(bySetNum.get(l.num)?.rarity) ?? 'autre'] += l.qty
+    }
+    const parts = [
+      n.commune ? `${n.commune} commune${n.commune > 1 ? 's' : ''}` : '',
+      n['peu-commune'] ? `${n['peu-commune']} peu commune${n['peu-commune'] > 1 ? 's' : ''}` : '',
+      n.holo ? `${n.holo} holo / rare${n.holo > 1 ? 's' : ''}` : '',
+      n.autre ? `${n.autre} normale${n.autre > 1 ? 's' : ''}` : '',
+      n.reverse ? `${n.reverse} reverse${n.reverse > 1 ? 's' : ''}` : '',
+    ].filter(Boolean)
+    return parts.length > 1 ? parts.join(' · ') : ''
+  })()
 
   const add = () => {
     const items: InvItem[] = found.map((l) => {
@@ -1016,14 +1035,12 @@ function BulkAdd({
         className="inv-paste"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={'Colle les numéros, par exemple :\n2, 5, 8, 17, 18\n1-30\n25x2\n4 — Salamèche (reverse)\nUne ligne « Reverses » fait passer la suite en reverse.'}
+        placeholder={'Colle les numéros, par exemple :\n2, 5, 8, 15R, 17 (R = reverse)\n1-30\n25x2\n4 — Salamèche (reverse)\nUne ligne « Reverses » fait passer la suite en reverse.'}
       />
       {listed.length ? (
         <p className="inv-total">
           <strong>{count}</strong> carte(s) reconnue(s)
-          {found.some((l) => l.variant === 'reverse')
-            ? ` (dont ${found.filter((l) => l.variant === 'reverse').reduce((n, l) => n + l.qty, 0)} reverse)`
-            : ''}
+          {breakdown ? ` : ${breakdown}` : ''}
           {value > 0 ? ` · cote totale ${euro(value)}` : ''}
           {missing.length ? ` · introuvables dans cette série : ${missing.map((m) => m.num).join(', ')}` : ''}
         </p>

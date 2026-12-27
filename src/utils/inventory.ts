@@ -656,7 +656,10 @@ export function parseCardList(text: string, defaultVariant: Variant = 'normal'):
       continue
     }
     // Titre de bloc : « 1. Bloc Normales (63 cartes) », « Reverses : »
-    const letters = line.replace(/\b(reverse|rev|x\d+|×\d+)\b/gi, '').replace(/[^a-zà-ÿ]/gi, '')
+    const letters = line
+      .replace(/\b(reverse|rev|x\d+|×\d+)\b/gi, '')
+      .replace(/\b[a-z]{0,4}\d{1,3}\s*[rh]\b/gi, '')
+      .replace(/[^a-zà-ÿ]/gi, '')
     const numbersAfterColon = /:\s*[\d#]/.test(line)
     if (letters.length > 2 && !numbersAfterColon) {
       if (isRev) current = 'reverse'
@@ -674,9 +677,22 @@ export function parseCardList(text: string, defaultVariant: Variant = 'normal'):
         if (b - a <= 400) for (let i = a; i <= b; i++) add(String(i), variant)
         continue
       }
-      const m = /^([a-z]{0,4}\d{1,3})(?:\/\d{2,3})?(?:[x×*](\d{1,3}))?$/i.exec(t)
-      if (m) add(m[1], variant, m[2] ? Number(m[2]) : 1)
+      // « 15R » = reverse, « 15H » = holo (version normale d'une rare).
+      const m = /^([a-z]{0,4}?\d{1,3})(?:\/\d{2,3})?([rh])?(?:[x×*](\d{1,3}))?$/i.exec(t)
+      if (m) {
+        const v: Variant = m[2] ? (/r/i.test(m[2]) ? 'reverse' : 'normal') : variant
+        add(m[1], v, m[3] ? Number(m[3]) : 1)
+      }
     }
   }
   return [...out.values()]
+}
+
+/** Famille de rareté pour le résumé d'un lot. */
+export function rarityGroup(rarity: string | null | undefined): 'commune' | 'peu-commune' | 'holo' | null {
+  if (!rarity) return null
+  const r = rarity.toLowerCase()
+  if (/peu commune|uncommon/.test(r)) return 'peu-commune'
+  if (/^commune$|^common$/.test(r)) return 'commune'
+  return 'holo'
 }
