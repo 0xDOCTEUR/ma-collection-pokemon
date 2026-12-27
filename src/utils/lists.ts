@@ -1,5 +1,6 @@
 import type { CardStatus, CardVariant, PokemonCard } from '../types'
 import { cardmarketPricesFor, pricesFor } from '../types'
+import { cheapestVariant, missingForFullSet } from './fullSet'
 
 export interface ListEntry {
   card: PokemonCard
@@ -30,6 +31,24 @@ export function buildEntries(
     }
   }
   return sortEntries(entries)
+}
+
+/** Full set : un exemplaire par numéro jamais possédé, dans sa version la moins chère. */
+export function fullSetEntries(
+  cards: PokemonCard[],
+  getStatus: (cardId: string, variant: CardVariant) => CardStatus,
+): ListEntry[] {
+  return sortEntries(
+    cards
+      .filter((card) =>
+        missingForFullSet(
+          card,
+          getStatus(card.id, 'normal'),
+          card.hasReverse ? getStatus(card.id, 'reverse') : 'missing',
+        ),
+      )
+      .map((card) => ({ card, variant: cheapestVariant(card), status: 'missing' as const })),
+  )
 }
 
 export function sortEntries(entries: ListEntry[]): ListEntry[] {

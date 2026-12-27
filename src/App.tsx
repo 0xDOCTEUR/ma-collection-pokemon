@@ -1,6 +1,7 @@
 import { SearchSlotContext, TopSearch } from './components/TopSearch'
 import { japaneseSetFrenchEquivalent } from './utils/psaHunt'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { cheapestValue, missingForFullSet } from './utils/fullSet'
 import { euroValue, fetchPopulation, fetchSetCards, masterSetValue, setTotals } from './api/pokemon'
 import { handleOverlayPop, pushPage } from './utils/overlayHistory'
 import { CardDetailSheet } from './components/CardDetailSheet'
@@ -116,26 +117,6 @@ const FILTER_STATUS_LABEL: Record<FilterStatus, string> = {
   'reverse-missing': 'Reverse manquantes',
   'reverse-owned': 'Reverse possédées',
   'fullset-missing': 'Full set',
-}
-
-/** Prix de la version la moins chère d'une carte (normale ou reverse). */
-function cheapestValue(card: PokemonCard): number {
-  const prices = [
-    ...(card.hasNormal !== false ? [euroValue(card, 'normal')] : []),
-    ...(card.hasReverse ? [euroValue(card, 'reverse')] : []),
-  ].filter((v) => v > 0)
-  return prices.length ? Math.min(...prices) : 0
-}
-
-/** Aucun exemplaire de ce numéro, ni normal ni reverse. */
-function missingForFullSet(
-  card: PokemonCard,
-  normalStatus: CardStatus,
-  reverseStatus: CardStatus,
-): boolean {
-  const hasNormal = card.hasNormal !== false && normalStatus === 'owned'
-  const hasReverse = Boolean(card.hasReverse) && reverseStatus === 'owned'
-  return !hasNormal && !hasReverse
 }
 
 const COLLECTION_HUNT_SET: Record<string, string> = {

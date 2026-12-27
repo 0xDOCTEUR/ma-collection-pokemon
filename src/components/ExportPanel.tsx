@@ -4,6 +4,7 @@ import {
   buildEntries,
   downloadText,
   formatList,
+  fullSetEntries,
   slugify,
   type ListEntry,
   type ListFormat,
@@ -15,7 +16,7 @@ interface Props {
   getStatus: (cardId: string, variant: CardVariant) => CardStatus
 }
 
-type ListKind = 'complete' | 'owned' | 'missing'
+type ListKind = 'complete' | 'owned' | 'missing' | 'fullset'
 /** Versions gardées dans la liste : normales, reverse ou les deux. */
 type Versions = 'both' | 'normal' | 'reverse'
 
@@ -23,6 +24,7 @@ const KIND_LABEL: Record<ListKind, string> = {
   complete: 'Liste complète',
   owned: 'Cartes possédées',
   missing: 'Cartes manquantes',
+  fullset: 'Full set : version la moins chère de chaque carte manquante',
 }
 
 function filterEntries(all: ListEntry[], kind: ListKind, versions: Versions = 'both'): ListEntry[] {
@@ -44,24 +46,30 @@ export function ExportPanel({ setName, cards, getStatus }: Props) {
   const [copied, setCopied] = useState(false)
 
   const allEntries = useMemo(() => buildEntries(cards, getStatus), [cards, getStatus])
+  const fullSet = useMemo(() => fullSetEntries(cards, getStatus), [cards, getStatus])
+  const hasReverse = useMemo(() => cards.some((c) => c.hasReverse), [cards])
+  /** Le full set choisit lui-même la version : le réglage « Versions » ne s'applique pas. */
+  const pick = (target: ListKind) =>
+    target === 'fullset' ? fullSet : filterEntries(allEntries, target, versions)
 
   const counts = useMemo(
     () => ({
       complete: filterEntries(allEntries, 'complete', versions).length,
       owned: filterEntries(allEntries, 'owned', versions).length,
       missing: filterEntries(allEntries, 'missing', versions).length,
+      fullset: fullSet.length,
     }),
-    [allEntries, versions],
+    [allEntries, versions, fullSet],
   )
 
   const entries = useMemo(
-    () => filterEntries(allEntries, kind, versions),
-    [allEntries, kind, versions],
+    () => (kind === 'fullset' ? fullSet : filterEntries(allEntries, kind, versions)),
+    [allEntries, kind, versions, fullSet],
   )
   const text = useMemo(() => formatList(entries, format), [entries, format])
 
   const versionSuffix = versions === 'both' ? '' : versions === 'normal' ? '-normales' : '-reverse'
-  const filenameBase = `${slugify(setName) || 'collection'}-${kind}${versionSuffix}`
+  const filenameBase = `${slugify(setName) || 'collection'}-${kind}${kind === 'fullset' ? '' : versionSuffix}`
   const filename = `${filenameBase}.${format === 'csv' ? 'csv' : 'txt'}`
 
   async function copy() {
@@ -77,15 +85,16 @@ export function ExportPanel({ setName, cards, getStatus }: Props) {
   }
 
   function downloadQuick(target: ListKind) {
-    const list = filterEntries(allEntries, target, versions)
+    const list = pick(target)
     const body = formatList(list, 'numbers-names')
-    downloadText(body, `${slugify(setName)}-${target}${versionSuffix}.txt`)
+    const suffix = target === 'fullset' || versions === 'both' ? '' : versionSuffix
+    downloadText(body, `${slugify(setName)}-${target}${suffix}.txt`)
   }
 
   const emptyMessage =
     kind === 'owned'
       ? 'Aucune carte possédée pour le moment. Coche « J’ai » sur tes cartes.'
-      : kind === 'missing'
+      : kind === 'missing' || kind === 'fullset'
         ? 'Bravo, tu as tout ! Aucune carte manquante.'
         : 'Aucune carte dans cette série.'
 
@@ -110,6 +119,11 @@ export function ExportPanel({ setName, cards, getStatus }: Props) {
         <button type="button" className="btn ghost" onClick={() => downloadQuick('missing')}>
           Télécharger les manquantes
         </button>
+        {hasReverse ? (
+          <button type="button" className="btn ghost" onClick={() => downloadQuick('fullset')}>
+            Télécharger le full set manquant
+          </button>
+        ) : null}
         <button type="button" className="btn ghost" onClick={() => downloadQuick('complete')}>
           Télécharger la liste complète
         </button>
@@ -121,12 +135,20 @@ export function ExportPanel({ setName, cards, getStatus }: Props) {
           <select value={kind} onChange={(e) => setKind(e.target.value as ListKind)}>
             <option value="owned">Possédées ({counts.owned})</option>
             <option value="missing">Manquantes ({counts.missing})</option>
+            {hasReverse ? (
+              <option value="fullset">Full set manquant ({counts.fullset})</option>
+            ) : null}
             <option value="complete">Complète ({counts.complete})</option>
           </select>
         </label>
         <label>
           Versions
-          <select value={versions} onChange={(e) => setVersions(e.target.value as Versions)}>
+          <select
+            value={kind === 'fullset' ? 'cheapest' : versions}
+            disabled={kind === 'fullset'}
+            onChange={(e) => setVersions(e.target.value as Versions)}
+          >
+            {kind === 'fullset' ? <option value="cheapest">La moins chère</option> : null}
             <option value="both">Normales + reverse</option>
             <option value="normal">Normales seulement</option>
             <option value="reverse">Reverse seulement</option>
