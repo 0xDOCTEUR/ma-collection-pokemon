@@ -892,3 +892,36 @@ export function platformFee(platform: string, price: number): { fee: number; rul
       return null
   }
 }
+
+/** Une carte de « Mes cartes » (série TCGdex, numéro, version, quantité). */
+export interface OwnedCard {
+  set: string
+  num: string
+  variant: Variant
+  qty: number
+}
+
+/**
+ * Cartes possédées qui ne figurent dans aucun achat (hors l'achat `exceptId`) :
+ * quantité possédée moins quantité déjà rangée dans un achat.
+ */
+export function unassignedCards(owned: OwnedCard[], purchases: InvPurchase[], exceptId?: string): OwnedCard[] {
+  const key = (set: string, num: string, variant: string) => `${set}|${cardNumKey(num)}|${variant}`
+  const used = new Map<string, number>()
+  for (const p of purchases) {
+    if (p.id === exceptId) continue
+    for (const it of p.items) {
+      if (!it.ref) continue
+      const k = key(it.ref.set, it.ref.num, it.ref.variant)
+      used.set(k, (used.get(k) ?? 0) + it.qty)
+    }
+  }
+  const out: OwnedCard[] = []
+  for (const c of owned) {
+    const k = key(c.set, c.num, c.variant)
+    const left = c.qty - (used.get(k) ?? 0)
+    used.set(k, Math.max(0, (used.get(k) ?? 0) - c.qty))
+    if (left > 0) out.push({ ...c, qty: left })
+  }
+  return out
+}

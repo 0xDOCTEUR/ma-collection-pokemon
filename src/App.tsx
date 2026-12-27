@@ -788,13 +788,51 @@ export default function App() {
         if (card.reversePrices?.eur != null) map.set(key(set, num, 'reverse'), card.reversePrices.eur)
       }
     }
+    // Séries pas encore ouvertes dans le site : prix du catalogue PSA (même carte, autre
+    // langue si besoin), clé par série du site et par série TCGdex française.
+    for (const e of huntSearchIndex) {
+      const sets = [e.collectionSetId, FRENCH_SETS[e.collectionSetId]?.tcgdexId].filter(
+        (x): x is string => !!x,
+      )
+      for (const row of e.prices ?? []) {
+        const variant = /reverse/i.test(row.printing) ? 'reverse' : row.printing === '' ? 'normal' : null
+        const eur = variant ? toEur(row.usd) : null
+        if (!variant || eur == null) continue
+        for (const set of sets) {
+          const k = key(set, e.number, variant)
+          if (!map.has(k)) map.set(k, eur)
+        }
+      }
+    }
     return (set: string, num: string, variant: 'normal' | 'reverse') => map.get(key(set, num, variant)) ?? null
-  }, [allCardsBySet])
+  }, [allCardsBySet, huntSearchIndex])
 
   // Cartes japonaises du site, pour relier un achat dans l'inventaire.
   const inventoryJaCatalog = useMemo(() => huntCatalog(huntSearchIndex, 'ja'), [huntSearchIndex])
   // Versions anglaises (promos SWSH, Galerie…) : proposées seulement si rien d'autre ne sort.
   const inventoryEnCatalog = useMemo(() => huntCatalog(huntSearchIndex, 'en'), [huntSearchIndex])
+  // Toutes les cartes de « Mes cartes » (série TCGdex, numéro, version, quantité) :
+  // l'inventaire retrouve celles qui ne sont dans aucun achat.
+  const inventoryOwnedCards = useMemo(() => {
+    const out: Array<{ set: string; num: string; variant: 'normal' | 'reverse'; qty: number }> = []
+    for (const [setId, map] of Object.entries(collections)) {
+      const cards = allCardsBySet[setId]
+      for (const [key, status] of Object.entries(map)) {
+        const qty = cardCount(status)
+        if (qty <= 0) continue
+        const reverse = key.endsWith(':reverse')
+        const cardId = key.replace(/:reverse$/, '')
+        const card = cards?.find((c) => c.id === cardId)
+        const set = card
+          ? (tcgdexSetOf({ ...card, setId }) ?? setId)
+          : (FRENCH_SETS[setId]?.tcgdexId ?? setId)
+        const num = card ? (card.localId ?? card.number) : cardId.slice(cardId.lastIndexOf('-') + 1)
+        out.push({ set, num, variant: reverse ? 'reverse' : 'normal', qty })
+      }
+    }
+    return out
+  }, [collections, allCardsBySet])
+
   // Cartes de « Mes cartes », pour que l'inventaire les propose en premier.
   const inventoryOwned = useMemo(() => {
     const keys = new Set<string>()
@@ -1935,6 +1973,7 @@ export default function App() {
                       extraCatalog={inventoryJaCatalog}
                       fallbackCatalog={inventoryEnCatalog}
                       isOwned={inventoryOwned}
+                      ownedCards={inventoryOwnedCards}
                       onPickInSeries={() => {
                         setTab('series')
                         window.scrollTo({ top: 0 })

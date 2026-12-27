@@ -839,3 +839,52 @@ button.inv-item-open:hover strong {
   background: rgba(255, 255, 255, 0.1);
   color: #ccd;
 }
+
+.inv-fromcol .inv-lang {
+  align-self: flex-end;
+}
+
+.inv-fromcol-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 6px;
+  max-height: 340px;
+  overflow: auto;
+}
+
+.inv-fromcol-grid button {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  opacity: 0.45;
+}
+
+.inv-fromcol-grid button.is-on {
+  opacity: 1;
+  border-color: var(--gold);
+  color: var(--text, #fff);
+}
+
+.inv-fromcol-grid img,
+.inv-fromcol-grid .inv-result-noimg {
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  height: auto;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.inv-total.is-match {
+  color: #3ddc84;
+}

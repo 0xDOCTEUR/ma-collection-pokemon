@@ -27,6 +27,8 @@ import {
   gradeText,
   parseGrade,
   withSeries,
+  unassignedCards,
+  type OwnedCard,
   platformFee,
   searchCatalog,
   summarize,
@@ -73,6 +75,7 @@ export function Inventory({
   extraCatalog,
   fallbackCatalog,
   isOwned,
+  ownedCards,
   onPickInSeries,
   onOpenCard,
   cardValue,
@@ -85,6 +88,8 @@ export function Inventory({
   fallbackCatalog?: FrCatalogEntry[]
   /** Carte présente dans « Mes cartes ». */
   isOwned?: (c: FrCatalogEntry) => boolean
+  /** Toutes les cartes de « Mes cartes », pour retrouver le contenu d'un lot. */
+  ownedCards?: OwnedCard[]
   /** Identifiant de la carte dans le site, pour les cotes PSA américaines. */
   cardId?: (set: string, num: string) => string | null
   /** Cote d'une carte selon les séries chargées dans le site (repli du fichier des prix). */
@@ -151,7 +156,7 @@ export function Inventory({
     item.ref
       ? (frCardValue(frPrices, item.ref.set, item.ref.num, item.ref.variant) ??
         cardValue?.(item.ref.set, item.ref.num, item.ref.variant) ??
-        (item.ref.variant === 'normal' ? entryOf(item)?.eur : null) ??
+        (item.ref.variant === 'normal' ? entryOf(item)?.eur : entryOf(item)?.reverseEur) ??
         null)
       : null
 
@@ -471,6 +476,8 @@ export function Inventory({
           onSave={savePurchase}
           onDelete={removePurchase}
           onClose={() => setEditing(null)}
+          ownedCards={ownedCards}
+          allPurchases={data.purchases}
           onPickInSeries={
             onPickInSeries
               ? (draft) => {
@@ -697,7 +704,11 @@ function PurchaseDialog({
   onDelete,
   onClose,
   onPickInSeries,
+  ownedCards,
+  allPurchases,
 }: {
+  ownedCards?: OwnedCard[]
+  allPurchases: InvPurchase[]
   onPickInSeries?: (draft: InvPurchase) => void
   purchase: InvPurchase
   isNew: boolean
@@ -715,6 +726,7 @@ function PurchaseDialog({
   const setP = (update: (x: InvPurchase) => InvPurchase) =>
     setRawP((x) => (seriesTyped ? update(x) : withSeries(update(x), true)))
   const [bulk, setBulk] = useState(false)
+  const [fromCollection, setFromCollection] = useState(false)
   const set = <K extends keyof InvPurchase>(k: K, v: InvPurchase[K]) => setP((x) => ({ ...x, [k]: v }))
   const setItem = (id: string, patch: Partial<InvItem>) =>
     setP((x) => ({ ...x, items: x.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }))
@@ -832,7 +844,34 @@ function PurchaseDialog({
           <button type="button" className="inv-btn" onClick={() => setBulk((b) => !b)}>
             + Ajouter une liste de cartes
           </button>
+          {ownedCards?.length ? (
+            <button
+              type="button"
+              className="inv-btn"
+              onClick={() => {
+                setFromCollection((b) => !b)
+                setBulk(false)
+              }}
+            >
+              Retrouver dans ma collection
+            </button>
+          ) : null}
         </div>
+        {fromCollection && ownedCards ? (
+          <FromCollection
+            frPrices={frPrices}
+            purchase={p}
+            unassigned={unassignedCards(ownedCards, allPurchases, purchase.id)}
+            onCancel={() => setFromCollection(false)}
+            onAdd={(items, replaceFree) => {
+              setP((x) => ({
+                ...x,
+                items: [...x.items.filter((it) => it.ref || (!replaceFree && it.label.trim())), ...items],
+              }))
+              setFromCollection(false)
+            }}
+          />
+        ) : null}
         {bulk ? (
           <BulkAdd
             frPrices={frPrices}
@@ -1339,6 +1378,203 @@ function NumberField({
 
 
 /** Ajout en masse : une série + une liste de numéros collée. */
+/**
+ * Retrouver le contenu d'un lot dont on n'a plus le détail : les cartes de « Mes cartes »
+ * qui ne sont dans aucun autre achat, filtrées par série, version et rareté. Tout est coché
+ * au départ ; on décoche ce qui n'en fait pas partie, puis on ajoute.
+ */
+function FromCollection({
+  frPrices,
+  purchase,
+  unassigned,
+  onAdd,
+  onCancel,
+}: {
+  frPrices: FrPriceLookup | null
+  purchase: InvPurchase
+  unassigned: OwnedCard[]
+  onAdd: (items: InvItem[], replaceFree: boolean) => void
+  onCancel: () => void
+}) {
+  const catalog = useMemo(() => {
+    const m = new Map<string, FrCatalogEntry>()
+    for (const c of frPrices?.catalog ?? []) m.set(`${c.set}|${cardNumKey(c.num)}`, c)
+    return m
+  }, [frPrices])
+  const entry = (c: OwnedCard) => catalog.get(`${c.set}|${cardNumKey(c.num)}`) ?? null
+
+  const freeLines = purchase.items.filter((it) => !it.ref && it.label.trim())
+  const hint = `${purchase.series} ${purchase.title ?? ''} ${freeLines.map((l) => l.label).join(' ')}`.toLowerCase()
+  // Nombre de cartes attendu : quantité de la ligne non détaillée, sinon « 90 cartes » dans le texte.
+  const expected =
+    freeLines.reduce((n, l) => n + (l.qty > 1 ? l.qty : 0), 0) ||
+    Number(hint.match(/(\d{2,4})\s*cartes?/)?.[1] ?? 0)
+
+  const sets = useMemo(() => {
+    const m = new Map<string, { name: string; n: number }>()
+    for (const c of unassigned) {
+      const cur = m.get(c.set) ?? { name: entry(c)?.setName ?? c.set, n: 0 }
+      cur.n += c.qty
+      m.set(c.set, cur)
+    }
+    return [...m.entries()].sort((a, b) => b[1].n - a[1].n)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unassigned, catalog])
+  const guessSet =
+    sets.find(([, v]) => hint.includes(plainName(v.name).slice(0, 6)) || (/151/.test(hint) && /151/.test(v.name)))?.[0] ??
+    sets[0]?.[0] ??
+    ''
+  const [set, setSet] = useState(guessSet)
+  const [variant, setVariant] = useState<'normal' | 'reverse' | 'all'>(/reverse/.test(hint) ? 'reverse' : 'normal')
+  // « CO / UNCO » : communes et peu communes ; sinon tout.
+  const coUnco = /\b(co|unco|communes?|peu communes?)\b/.test(hint)
+  const [rarities, setRarities] = useState<Record<string, boolean>>({
+    commune: true,
+    'peu-commune': true,
+    holo: !coUnco,
+    autre: !coUnco,
+  })
+  const [off, setOff] = useState<Set<string>>(new Set())
+  const [replaceFree, setReplaceFree] = useState(freeLines.length === 1)
+
+  const kOf = (c: OwnedCard) => `${c.set}|${c.num}|${c.variant}`
+  const shown = unassigned
+    .filter((c) => c.set === set)
+    .filter((c) => variant === 'all' || c.variant === variant)
+    .filter((c) => rarities[rarityGroup(entry(c)?.rarity) ?? 'autre'])
+    .sort((a, b) => Number.parseInt(a.num, 10) - Number.parseInt(b.num, 10) || a.variant.localeCompare(b.variant))
+  const chosen = shown.filter((c) => !off.has(kOf(c)))
+  const count = chosen.reduce((n, c) => n + c.qty, 0)
+  const toggle = (c: OwnedCard) =>
+    setOff((o) => {
+      const n = new Set(o)
+      if (n.has(kOf(c))) n.delete(kOf(c))
+      else n.add(kOf(c))
+      return n
+    })
+
+  const add = () =>
+    onAdd(
+      chosen.map((c) => {
+        const e = entry(c)
+        const name = e?.name ?? c.num
+        return {
+          id: uid(),
+          label: `${name} ${c.num}${c.variant === 'reverse' ? ' reverse' : ''}`,
+          qty: c.qty,
+          ref: { set: c.set, num: c.num, variant: c.variant, name, setName: e?.setName, image: e?.image ?? null },
+          valueAtPurchase: (c.variant === 'reverse' ? e?.reverseEur : e?.eur) ?? null,
+        }
+      }),
+      replaceFree,
+    )
+
+  const RARITY_LABELS: Array<[string, string]> = [
+    ['commune', 'Communes'],
+    ['peu-commune', 'Peu communes'],
+    ['holo', 'Holo / rares'],
+    ['autre', 'Autres'],
+  ]
+  const total = unassigned.reduce((n, c) => n + c.qty, 0)
+
+  return (
+    <div className="inv-bulk inv-fromcol">
+      <p className="inv-bulk-hint">
+        {total} carte(s) de ta collection ne sont dans aucun autre achat. Choisis les filtres, puis
+        décoche celles qui ne viennent pas de cette commande.
+      </p>
+      <div className="inv-edit-row">
+        <label className="inv-bulk-set">
+          <span>Série</span>
+          <select value={set} onChange={(e) => setSet(e.target.value)}>
+            {sets.map(([id, v]) => (
+              <option key={id} value={id}>
+                {v.name} ({v.n})
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="inv-lang" role="group" aria-label="Version">
+          {(
+            [
+              ['normal', 'Normales'],
+              ['reverse', 'Reverses'],
+              ['all', 'Les deux'],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} type="button" className={variant === id ? 'is-on' : undefined} onClick={() => setVariant(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="inv-lang" role="group" aria-label="Rareté">
+          {RARITY_LABELS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={rarities[id] ? 'is-on' : undefined}
+              onClick={() => setRarities((r) => ({ ...r, [id]: !r[id] }))}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className={`inv-total ${expected && count === expected ? 'is-match' : ''}`}>
+        <strong>{count}</strong> carte(s) cochée(s)
+        {expected ? (count === expected ? ` : pile les ${expected} du lot ✓` : ` · le lot en compte ${expected}`) : ''}
+        {' · '}
+        <button type="button" className="inv-link-btn" onClick={() => setOff(new Set())}>
+          tout cocher
+        </button>{' '}
+        <button type="button" className="inv-link-btn" onClick={() => setOff(new Set(shown.map(kOf)))}>
+          tout décocher
+        </button>
+      </p>
+      {shown.length ? (
+        <ul className="inv-fromcol-grid">
+          {shown.map((c) => {
+            const e = entry(c)
+            const on = !off.has(kOf(c))
+            return (
+              <li key={kOf(c)}>
+                <button type="button" className={on ? "is-on" : undefined} onClick={() => toggle(c)} title={`${e?.name ?? ""} ${c.num}`}>
+                  {imageUrl(e?.image) ? <img src={imageUrl(e?.image)!} alt="" loading="lazy" /> : <span className="inv-result-noimg" />}
+                  <small>
+                    {c.num}
+                    {c.variant === 'reverse' ? ' R' : ''}
+                    {c.qty > 1 ? ` ×${c.qty}` : ''}
+                  </small>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="inv-noresult">Aucune carte avec ces filtres.</p>
+      )}
+      {freeLines.length ? (
+        <label className="inv-check">
+          <input type="checkbox" checked={replaceFree} onChange={(e) => setReplaceFree(e.target.checked)} />
+          <span>
+            {freeLines.length === 1
+              ? `Remplacer la ligne « ${freeLines[0].label} » par ces cartes`
+              : 'Remplacer les lignes non détaillées par ces cartes'}
+          </span>
+        </label>
+      ) : null}
+      <div className="inv-add-row">
+        <button type="button" className="inv-btn" onClick={onCancel}>
+          Annuler
+        </button>
+        <button type="button" className="inv-btn is-main" disabled={!count} onClick={add}>
+          Ajouter {count || ''} carte(s)
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function BulkAdd({
   frPrices,
   defaultSet,

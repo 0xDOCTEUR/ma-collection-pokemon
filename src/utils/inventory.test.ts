@@ -296,3 +296,23 @@ describe('fautes de frappe', () => {
     expect(searchCatalog(cat, 'Salamech').map((c) => c.num)).toEqual(['1'])
   })
 })
+
+describe('cartes hors achats', () => {
+  it('retire de la collection ce qui est déjà dans un autre achat', async () => {
+    const { unassignedCards } = await import('./inventory')
+    const owned = [
+      { set: 'sv03.5', num: '001', variant: 'normal' as const, qty: 2 },
+      { set: 'sv03.5', num: '4', variant: 'normal' as const, qty: 1 },
+      { set: 'sv03.5', num: '4', variant: 'reverse' as const, qty: 1 },
+    ]
+    const ref = (num: string, variant: 'normal' | 'reverse') => ({ set: 'sv03.5', num, variant })
+    const purchases = [
+      { id: 'A1', items: [{ id: 'a', label: '', qty: 1, ref: ref('1', 'normal') }, { id: 'b', label: '', qty: 1, ref: ref('4', 'normal') }] },
+      { id: 'A2', items: [{ id: 'c', label: '', qty: 1, ref: ref('4', 'reverse') }] },
+    ] as never
+    expect(unassignedCards(owned, purchases, 'A2')).toEqual([
+      { set: 'sv03.5', num: '001', variant: 'normal', qty: 1 },
+      { set: 'sv03.5', num: '4', variant: 'reverse', qty: 1 },
+    ])
+  })
+})
