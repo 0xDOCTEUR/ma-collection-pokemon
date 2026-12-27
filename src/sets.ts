@@ -107,6 +107,7 @@ export type AppTab =
   | 'estimation'
   | 'listes'
   | 'doublons'
+  | 'inventaire'
   | 'bulles'
   | 'pepites'
   | 'pregrade'

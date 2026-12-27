@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest'
+import {
+  allocateCosts,
+  buildRows,
+  cleanPurchase,
+  importTable,
+  mergeInventory,
+  nextId,
+  parseDate,
+  parseEuro,
+  summarize,
+  type InvItem,
+} from './inventory'
+
+const lot = cleanPurchase({
+  id: 'A006',
+  date: '2026-11-20',
+  price: 320,
+  shipping: 0,
+  fees: 22.38,
+  items: [
+    { id: 'a', label: 'Dracaufeu', qty: 1, ref: { set: 'sv03.5', num: '199', variant: 'normal' } },
+    { id: 'b', label: 'Salamèche', qty: 1, ref: { set: 'sv03.5', num: '168', variant: 'normal' } },
+  ],
+})
+
+const cote: Record<string, number> = { '199': 345.7, '168': 95.02 }
+const siteValue = (it: InvItem) => (it.ref ? (cote[it.ref.num] ?? null) : null)
+
+describe('inventaire', () => {
+  it('lit les montants et dates au format français', () => {
+    expect(parseEuro('1 234,56 €')).toBeCloseTo(1234.56)
+    expect(parseEuro('22,38 €')).toBeCloseTo(22.38)
+    expect(parseEuro('')).toBe(0)
+    expect(parseDate('09/12/2026')).toBe('2026-12-09')
+  })
+
+  it('répartit un lot au prorata de la cote, frais compris', () => {
+    const [a, b] = allocateCosts(lot, siteValue)
+    expect(a + b).toBeCloseTo(342.38)
+    expect(a / b).toBeCloseTo(345.7 / 95.02)
+  })
+
+  it('répartit au nombre de cartes sans aucune cote', () => {
+    const p = cleanPurchase({
+      price: 30,
+      items: [
+        { id: 'x', label: 'lot', qty: 2 },
+        { id: 'y', label: 'autre', qty: 1 },
+      ],
+    })
+    expect(allocateCosts(p, () => null)).toEqual([20, 10])
+  })
+
+  it('garde une part imposée', () => {
+    const p = cleanPurchase({ ...lot, items: lot.items.map((it, i) => (i === 0 ? { ...it, costOverride: 300 } : it)) })
+    const [a, b] = allocateCosts(p, siteValue)
+    expect(a).toBe(300)
+    expect(b).toBeCloseTo(42.38)
+  })
+
+  it('calcule la plus-value et le résumé', () => {
+    const rows = buildRows([lot], siteValue)
+    const s = summarize(rows)
+    expect(s.invested).toBeCloseTo(342.38)
+    expect(s.value).toBeCloseTo(440.72)
+    expect(s.gain).toBeCloseTo(98.34)
+  })
+
+  it('compte une carte vendue en gain réalisé', () => {
+    const sold = cleanPurchase({
+      ...lot,
+      items: [{ ...lot.items[0], sold: { date: '2026-12-30', price: 400, fees: 5 } }, lot.items[1]],
+    })
+    const s = summarize(buildRows([sold], siteValue))
+    expect(s.soldCount).toBe(1)
+    expect(s.realized).toBeGreaterThan(0)
+    expect(s.cards).toBe(1)
+  })
+
+  it('importe un copier-coller Google Sheets et détaille les cartes 151', () => {
+    const text = [
+      'ID Achat\tDate\tType\tSerie\tDescription\tVendeur / site\tPrix payé (€)\tFrais livraison (€)\tAutres frais (€)\tCoût total (€)\tNb cartes\tCoût moyen / carte (€)\tNotes\tLien\t',
+      'A001\t11/11/2026\tLot\t151\tLot 90 cartes CO / UNCO\tLeboncoin\t20,00 €\t\t4,69 €\t24,69 €\t90\t0,27 €\tDYLAN\t\tTRUE',
+      'A022\t10/12/2026\tLot\t151\tCarabaffe #171 / Bulbizarre #MEW 166 / Psykokwak #175\tVinted\t150,00 €\t\t14,49 €\t164,49 €\t3\t54,83 €\tBourdon\t\tTRUE',
+      'A017\t09/12/2026\tCarte seul\t151\tCarapuce 170/165\tLeboncoin\t90,00 €\t\t8,67 €\t98,67 €\t1\t98,67 €\tSB\t\tFALSE',
+    ].join('\n')
+    const { purchases } = importTable(text)
+    expect(purchases).toHaveLength(3)
+    const [a1, a22, a17] = purchases
+    expect(a1.items).toHaveLength(1)
+    expect(a1.items[0].qty).toBe(90)
+    expect(a1.fees).toBeCloseTo(4.69)
+    expect(a1.platform).toBe('Leboncoin')
+    expect(a1.seller).toBe('DYLAN')
+    expect(a22.items.map((i) => i.ref?.num)).toEqual(['171', '166', '175'])
+    expect(a17.items[0].ref?.num).toBe('170')
+    expect(a17.received).toBe(false)
+  })
+
+  it('donne le prochain identifiant et fusionne la synchro', () => {
+    expect(nextId([lot])).toBe('A007')
+    const merged = mergeInventory({ purchases: [lot] }, { purchases: [{ ...lot, price: 300 }] })
+    expect(merged.purchases).toHaveLength(1)
+    expect(merged.purchases[0].price).toBe(300)
+  })
+
+  it('ne fait pas revenir un achat supprimé sur un autre appareil', () => {
+    const merged = mergeInventory({ purchases: [lot] }, { purchases: [], deleted: ['A006'] })
+    expect(merged.purchases).toHaveLength(0)
+    expect(merged.deleted).toEqual(['A006'])
+  })
+})

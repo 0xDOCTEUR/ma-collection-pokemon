@@ -2,6 +2,9 @@ const KEYS = [
   'pokemon-collection-v2',
   'pokemon-151-collection-v1',
   'pokemon-custom-lists-v1',
+  'pokedoc-graded-v1',
+  'bubbledex-purchases-v1',
+  'bubbledex-inventory-v1',
 ] as const
 
 export interface AppBackup {

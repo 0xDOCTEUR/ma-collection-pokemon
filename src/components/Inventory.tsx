@@ -1,0 +1,875 @@
+import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import './Inventory.css'
+import { frCardValue, type FrCatalogEntry, type FrPriceLookup } from '../utils/frPrices'
+import {
+  buildRows,
+  cleanPurchase,
+  exportCsv,
+  importTable,
+  itemTitle,
+  mergePurchases,
+  nextId,
+  PLATFORMS,
+  purchaseTotal,
+  RESALE_RATIO,
+  cardNumKey,
+  searchCatalog,
+  summarize,
+  uid,
+  useInventory,
+  withoutPurchase,
+  withPurchases,
+  type InvItem,
+  type InvPurchase,
+  type ItemRow,
+} from '../utils/inventory'
+
+const euro = (v: number) =>
+  v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })
+
+const signed = (v: number) => `${v >= 0 ? '+' : '−'}${euro(Math.abs(v))}`
+
+const pctText = (v: number | null) => (v == null ? '' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(0)} %`)
+
+const tone = (v: number | null | undefined) =>
+  v == null ? undefined : v > 0.005 ? 'is-up' : v < -0.005 ? 'is-down' : undefined
+
+function parseNum(v: string): number {
+  const n = Number.parseFloat(v.replace(/\s|€/g, '').replace(',', '.'))
+  return Number.isFinite(n) ? n : 0
+}
+
+const showNum = (n: number | null | undefined) => (n ? String(n).replace('.', ',') : '')
+
+function imageUrl(image: string | null | undefined): string | null {
+  if (!image) return null
+  return /\.(png|jpe?g|webp)$/i.test(image) ? image : `${image}/low.webp`
+}
+
+type View = 'achats' | 'cartes' | 'series'
+type Filter = 'all' | 'up' | 'down' | 'unvalued' | 'sold'
+
+/** Onglet « Mon inventaire » : achats, coût de revient réel et plus-value à la cote du jour. */
+export function Inventory({ frPrices }: { frPrices: FrPriceLookup | null }) {
+  const [data, save] = useInventory()
+  const [view, setView] = useState<View>('achats')
+  const [filter, setFilter] = useState<Filter>('all')
+  const [editing, setEditing] = useState<InvPurchase | null>(null)
+  const [importing, setImporting] = useState(false)
+  const [open, setOpen] = useState<Record<string, boolean>>({})
+
+  const bySetNum = useMemo(() => {
+    const m = new Map<string, FrCatalogEntry>()
+    for (const c of frPrices?.catalog ?? []) m.set(`${c.set}|${cardNumKey(c.num)}`, c)
+    return m
+  }, [frPrices])
+
+  const entryOf = (item: InvItem) =>
+    item.ref ? (bySetNum.get(`${item.ref.set}|${cardNumKey(item.ref.num)}`) ?? null) : null
+
+  const siteValue = (item: InvItem) =>
+    item.ref ? frCardValue(frPrices, item.ref.set, item.ref.num, item.ref.variant) : null
+
+  const rows = useMemo(
+    () => buildRows(data.purchases, siteValue),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, frPrices],
+  )
+  const summary = useMemo(() => summarize(rows), [rows])
+
+  const keep = (r: ItemRow) =>
+    filter === 'all' ||
+    (filter === 'sold' && !!r.item.sold) ||
+    (filter === 'unvalued' && !r.item.sold && r.value == null) ||
+    (filter === 'up' && (r.gain ?? 0) > 0) ||
+    (filter === 'down' && (r.gain ?? 0) < 0)
+
+  const titleOf = (item: InvItem) => {
+    const e = entryOf(item)
+    if (e && !item.ref?.name) {
+      return itemTitle({ ...item, ref: { ...item.ref!, name: e.name } })
+    }
+    return itemTitle(item)
+  }
+
+  const savePurchase = (p: InvPurchase) => {
+    const others = data.purchases.filter((x) => x.id !== p.id && x.id !== editing?.id)
+    save(withPurchases(data, mergePurchases(others, [cleanPurchase(p)])))
+    setEditing(null)
+  }
+
+  const removePurchase = (id: string) => {
+    if (!window.confirm(`Supprimer l’achat ${id} de ton inventaire ?`)) return
+    save(withoutPurchase(data, id))
+    setEditing(null)
+  }
+
+  const downloadCsv = () => {
+    const blob = new Blob(['\ufeff' + exportCsv(rows)], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `inventaire-bubbledex-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const newPurchase = () =>
+    setEditing(
+      cleanPurchase({
+        id: nextId(data.purchases),
+        platform: 'Vinted',
+        items: [{ id: uid(), label: '', qty: 1 }],
+      }),
+    )
+
+  const empty = data.purchases.length === 0
+
+  return (
+    <section className="inventory">
+      <header className="inv-head">
+        <div>
+          <h2>Mon inventaire</h2>
+          <p className="inv-sub">
+            Tes achats avec port et frais de plateforme, comparés à la cote du jour
+            {frPrices?.updated ? ` (${new Date(frPrices.updated).toLocaleDateString('fr-FR')})` : ''}.
+          </p>
+        </div>
+        <div className="inv-actions">
+          <button type="button" className="inv-btn is-main" onClick={newPurchase}>
+            + Nouvel achat
+          </button>
+          <button type="button" className="inv-btn" onClick={() => setImporting(true)}>
+            Importer mon tableau
+          </button>
+          {!empty ? (
+            <button type="button" className="inv-btn" onClick={downloadCsv}>
+              Exporter CSV
+            </button>
+          ) : null}
+        </div>
+      </header>
+
+      {empty ? (
+        <div className="inv-empty">
+          <p>
+            Ajoute tes achats un par un, ou colle directement ton tableau Google Sheets : chaque
+            ligne devient un achat, et les cartes 151 avec un numéro sont reconnues toutes seules.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="inv-tiles">
+            <Tile label="Investi" value={euro(summary.invested)} hint={`${summary.cards} cartes en main`} />
+            <Tile
+              label="Valeur à la cote"
+              value={euro(summary.value)}
+              hint={summary.unvalued ? `${summary.unvalued} carte(s) sans cote` : 'toutes cotées'}
+            />
+            <Tile
+              label="Revente réaliste"
+              value={euro(summary.resale)}
+              hint={`${Math.round(RESALE_RATIO * 100)} % de la cote`}
+            />
+            <Tile
+              label="Plus-value latente"
+              value={signed(summary.gain)}
+              hint={pctText(summary.pct) || '—'}
+              cls={tone(summary.gain)}
+            />
+            {summary.soldCount ? (
+              <Tile
+                label="Gain réalisé"
+                value={signed(summary.realized)}
+                hint={`${summary.soldCount} carte(s) vendue(s)`}
+                cls={tone(summary.realized)}
+              />
+            ) : null}
+          </div>
+
+          <div className="inv-controls">
+            <div className="bubbles-seg" role="group" aria-label="Affichage">
+              {(
+                [
+                  ['achats', 'Par achat'],
+                  ['cartes', 'Par carte'],
+                  ['series', 'Par série'],
+                ] as const
+              ).map(([v, label]) => (
+                <button key={v} type="button" className={view === v ? 'is-on' : undefined} onClick={() => setView(v)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label="Filtrer">
+              <option value="all">Toutes</option>
+              <option value="up">En bénéfice</option>
+              <option value="down">En perte</option>
+              <option value="unvalued">Sans cote</option>
+              <option value="sold">Vendues</option>
+            </select>
+          </div>
+
+          {view === 'series' ? (
+            <SeriesView rows={rows.filter(keep)} />
+          ) : view === 'cartes' ? (
+            <div className="inv-list">
+              {rows
+                .filter(keep)
+                .sort((a, b) => (b.gain ?? -1e9) - (a.gain ?? -1e9))
+                .map((r) => (
+                  <ItemLine
+                    key={r.item.id}
+                    row={r}
+                    title={titleOf(r.item)}
+                    image={imageUrl(entryOf(r.item)?.image ?? r.item.ref?.image)}
+                    sub={`${r.purchase.id} · ${r.purchase.platform}${r.purchase.seller ? ` · ${r.purchase.seller}` : ''}`}
+                    onClick={() => setEditing(r.purchase)}
+                  />
+                ))}
+            </div>
+          ) : (
+            <div className="inv-list">
+              {[...data.purchases]
+                .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+                .map((p) => {
+                  const pr = rows.filter((r) => r.purchase.id === p.id)
+                  if (!pr.some(keep)) return null
+                  const s = summarize(pr)
+                  const isOpen = open[p.id]
+                  return (
+                    <article key={p.id} className="inv-purchase">
+                      <button
+                        type="button"
+                        className="inv-purchase-head"
+                        onClick={() => setOpen((o) => ({ ...o, [p.id]: !o[p.id] }))}
+                        aria-expanded={!!isOpen}
+                      >
+                        <span className="inv-id">{p.id}</span>
+                        <span className="inv-desc">
+                          <strong>{pr.map((r) => titleOf(r.item)).join(' · ') || 'Achat'}</strong>
+                          <small>
+                            {new Date(p.date).toLocaleDateString('fr-FR')} · {p.platform || '—'}
+                            {p.seller ? ` · ${p.seller}` : ''}
+                            {p.received === false ? ' · pas encore reçu' : ''}
+                          </small>
+                        </span>
+                        <span className="inv-num">
+                          <strong>{euro(purchaseTotal(p))}</strong>
+                          <small>
+                            {s.valuedCost > 0 ? `cote ${euro(s.value)}` : s.soldCount ? 'vendu' : 'sans cote'}
+                          </small>
+                        </span>
+                        <span className={`inv-gain ${tone(s.valuedCost > 0 ? s.gain : s.soldCount ? s.realized : null) ?? ''}`}>
+                          {s.valuedCost > 0
+                            ? signed(s.gain)
+                            : s.soldCount
+                              ? signed(s.realized)
+                              : '—'}
+                        </span>
+                      </button>
+                      {isOpen ? (
+                        <div className="inv-purchase-body">
+                          <p className="inv-fees">
+                            Prix {euro(p.price)} · port {euro(p.shipping)} · frais {euro(p.fees)}
+                            {p.price > 0 ? ` (frais = ${(((p.shipping + p.fees) / p.price) * 100).toFixed(0)} % du prix)` : ''}
+                          </p>
+                          {pr.map((r) => (
+                            <ItemLine
+                              key={r.item.id}
+                              row={r}
+                              title={titleOf(r.item)}
+                              image={imageUrl(entryOf(r.item)?.image ?? r.item.ref?.image)}
+                            />
+                          ))}
+                          <div className="inv-row-actions">
+                            <button type="button" className="inv-btn" onClick={() => setEditing(p)}>
+                              Modifier
+                            </button>
+                            {p.link ? (
+                              <a className="inv-btn" href={p.link} target="_blank" rel="noreferrer">
+                                Annonce
+                              </a>
+                            ) : null}
+                          </div>
+                        </div>
+                      ) : null}
+                    </article>
+                  )
+                })}
+            </div>
+          )}
+          <p className="inv-note">
+            Coût d’un lot réparti entre ses cartes au prorata de leur cote. Cartes gradées et
+            japonaises : saisis leur cote à la main dans l’achat.
+          </p>
+        </>
+      )}
+
+      {editing ? (
+        <PurchaseDialog
+          purchase={editing}
+          isNew={!data.purchases.some((p) => p.id === editing.id)}
+          frPrices={frPrices}
+          entryOf={entryOf}
+          siteValue={siteValue}
+          onSave={savePurchase}
+          onDelete={removePurchase}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+      {importing ? (
+        <ImportDialog
+          existing={data.purchases.length}
+          onClose={() => setImporting(false)}
+          onImport={(incoming) => {
+            const withSnapshot = incoming.map((p) => ({
+              ...p,
+              items: p.items.map((it) => ({ ...it, valueAtPurchase: null })),
+            }))
+            save(withPurchases(data, mergePurchases(data.purchases, withSnapshot)))
+            setImporting(false)
+          }}
+        />
+      ) : null}
+    </section>
+  )
+}
+
+function Tile({ label, value, hint, cls }: { label: string; value: string; hint?: string; cls?: string }) {
+  return (
+    <div className={`inv-tile ${cls ?? ''}`}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+      {hint ? <small>{hint}</small> : null}
+    </div>
+  )
+}
+
+function ItemLine({
+  row,
+  title,
+  image,
+  sub,
+  onClick,
+}: {
+  row: ItemRow
+  title: string
+  image: string | null
+  sub?: string
+  onClick?: () => void
+}) {
+  const { item } = row
+  const content = (
+    <>
+      {image ? <img src={image} alt="" loading="lazy" className="inv-thumb" /> : <span className="inv-thumb is-empty" />}
+      <span className="inv-desc">
+        <strong>
+          {item.qty > 1 ? `${item.qty} × ` : ''}
+          {title}
+        </strong>
+        <small>
+          {sub ? `${sub} · ` : ''}
+          coût {euro(row.cost)}
+          {item.qty > 1 ? ` (${euro(row.unitCost)}/carte)` : ''}
+          {row.dealGain != null
+            ? ` · ${row.dealGain >= 0 ? 'payé sous' : 'payé au-dessus de'} la cote d’alors`
+            : ''}
+        </small>
+      </span>
+      <span className="inv-num">
+        {item.sold ? (
+          <>
+            <strong>{euro(item.sold.price)}</strong>
+            <small>vendue {item.sold.date ? new Date(item.sold.date).toLocaleDateString('fr-FR') : ''}</small>
+          </>
+        ) : row.value != null ? (
+          <>
+            <strong>{euro(row.value)}</strong>
+            <small>{item.manualValue ? 'cote saisie' : 'cote du jour'}</small>
+          </>
+        ) : (
+          <>
+            <strong>—</strong>
+            <small>{item.grade ? 'gradée : cote à saisir' : item.ref ? 'pas de cote' : 'carte non reliée'}</small>
+          </>
+        )}
+      </span>
+      <span className={`inv-gain ${tone(item.sold ? row.realized : row.gain) ?? ''}`}>
+        {item.sold && row.realized != null
+          ? signed(row.realized)
+          : row.gain != null
+            ? (
+                <>
+                  {signed(row.gain)}
+                  <small>{pctText(row.pct)}</small>
+                </>
+              )
+            : '—'}
+      </span>
+    </>
+  )
+  return onClick ? (
+    <button type="button" className="inv-item" onClick={onClick}>
+      {content}
+    </button>
+  ) : (
+    <div className="inv-item">{content}</div>
+  )
+}
+
+function SeriesView({ rows }: { rows: ItemRow[] }) {
+  const groups = new Map<string, ItemRow[]>()
+  for (const r of rows) {
+    const k = r.purchase.series || r.item.ref?.setName || 'Sans série'
+    groups.set(k, [...(groups.get(k) ?? []), r])
+  }
+  return (
+    <div className="inv-list">
+      {[...groups.entries()]
+        .map(([name, rs]) => ({ name, s: summarize(rs) }))
+        .sort((a, b) => b.s.invested - a.s.invested)
+        .map(({ name, s }) => (
+          <div key={name} className="inv-item">
+            <span className="inv-desc">
+              <strong>{name}</strong>
+              <small>
+                {s.cards} carte(s) en main{s.soldCount ? ` · ${s.soldCount} vendue(s)` : ''}
+                {s.unvalued ? ` · ${s.unvalued} sans cote` : ''}
+              </small>
+            </span>
+            <span className="inv-num">
+              <strong>{euro(s.invested)}</strong>
+              <small>investi{s.valuedCost > 0 ? ` · cote ${euro(s.value)}` : ''}</small>
+            </span>
+            {s.valuedCost > 0 ? (
+              <span className={`inv-gain ${tone(s.gain) ?? ''}`}>
+                {signed(s.gain)}
+                <small>{pctText(s.pct)}</small>
+              </span>
+            ) : (
+              <span className="inv-gain">—</span>
+            )}
+          </div>
+        ))}
+    </div>
+  )
+}
+
+// ---------- Saisie d'un achat ----------
+
+function PurchaseDialog({
+  purchase,
+  isNew,
+  frPrices,
+  entryOf,
+  siteValue,
+  onSave,
+  onDelete,
+  onClose,
+}: {
+  purchase: InvPurchase
+  isNew: boolean
+  frPrices: FrPriceLookup | null
+  entryOf: (item: InvItem) => FrCatalogEntry | null
+  siteValue: (item: InvItem) => number | null
+  onSave: (p: InvPurchase) => void
+  onDelete: (id: string) => void
+  onClose: () => void
+}) {
+  const [p, setP] = useState<InvPurchase>(purchase)
+  const set = <K extends keyof InvPurchase>(k: K, v: InvPurchase[K]) => setP((x) => ({ ...x, [k]: v }))
+  const setItem = (id: string, patch: Partial<InvItem>) =>
+    setP((x) => ({ ...x, items: x.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }))
+  const preview = buildRows([cleanPurchase(p)], siteValue)
+
+  return createPortal(
+    <div className="inv-dialog-backdrop" onClick={onClose}>
+      <div className="inv-dialog" role="dialog" aria-label="Achat" onClick={(e) => e.stopPropagation()}>
+        <header>
+          <h3>{isNew ? 'Nouvel achat' : `Achat ${purchase.id}`}</h3>
+          <button type="button" className="inv-close" onClick={onClose} aria-label="Fermer">
+            ×
+          </button>
+        </header>
+        <div className="inv-form">
+          <label>
+            <span>N°</span>
+            <input value={p.id} onChange={(e) => set('id', e.target.value.toUpperCase())} />
+          </label>
+          <label>
+            <span>Date</span>
+            <input type="date" value={p.date} onChange={(e) => set('date', e.target.value)} />
+          </label>
+          <label>
+            <span>Série</span>
+            <input value={p.series} placeholder="151, XY…" onChange={(e) => set('series', e.target.value)} />
+          </label>
+          <label>
+            <span>Plateforme</span>
+            <select value={p.platform} onChange={(e) => set('platform', e.target.value)}>
+              {[...new Set([...PLATFORMS, p.platform].filter(Boolean))].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Vendeur</span>
+            <input value={p.seller} onChange={(e) => set('seller', e.target.value)} />
+          </label>
+          <MoneyField label="Prix payé" value={p.price} onChange={(v) => set('price', v)} />
+          <MoneyField label="Frais de port" value={p.shipping} onChange={(v) => set('shipping', v)} />
+          <MoneyField label="Frais plateforme" value={p.fees} onChange={(v) => set('fees', v)} />
+          <label className="is-wide">
+            <span>Lien de l’annonce</span>
+            <input value={p.link ?? ''} onChange={(e) => set('link', e.target.value)} />
+          </label>
+          <label className="inv-check">
+            <input type="checkbox" checked={p.received !== false} onChange={(e) => set('received', e.target.checked)} />
+            <span>Reçu</span>
+          </label>
+        </div>
+        <p className="inv-total">
+          Coût total : <strong>{euro(purchaseTotal(p))}</strong>
+        </p>
+
+        <h4>Cartes de l’achat</h4>
+        {p.items.map((it, i) => (
+          <ItemEditor
+            key={it.id}
+            item={it}
+            row={preview[i]}
+            frPrices={frPrices}
+            entry={entryOf(it)}
+            onChange={(patch) => setItem(it.id, patch)}
+            onRemove={
+              p.items.length > 1 ? () => setP((x) => ({ ...x, items: x.items.filter((y) => y.id !== it.id) })) : undefined
+            }
+          />
+        ))}
+        <button
+          type="button"
+          className="inv-btn"
+          onClick={() => setP((x) => ({ ...x, items: [...x.items, { id: uid(), label: '', qty: 1 }] }))}
+        >
+          + Ajouter une carte
+        </button>
+
+        <footer>
+          {!isNew ? (
+            <button type="button" className="inv-btn is-danger" onClick={() => onDelete(purchase.id)}>
+              Supprimer
+            </button>
+          ) : null}
+          <span className="inv-spacer" />
+          <button type="button" className="inv-btn" onClick={onClose}>
+            Annuler
+          </button>
+          <button type="button" className="inv-btn is-main" onClick={() => onSave(p)}>
+            Enregistrer
+          </button>
+        </footer>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+function MoneyField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const [text, setText] = useState(showNum(value))
+  return (
+    <label>
+      <span>{label}</span>
+      <input
+        inputMode="decimal"
+        placeholder="0,00 €"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          onChange(parseNum(e.target.value))
+        }}
+      />
+    </label>
+  )
+}
+
+function ItemEditor({
+  item,
+  row,
+  frPrices,
+  entry,
+  onChange,
+  onRemove,
+}: {
+  item: InvItem
+  row: ItemRow | undefined
+  frPrices: FrPriceLookup | null
+  entry: FrCatalogEntry | null
+  onChange: (patch: Partial<InvItem>) => void
+  onRemove?: () => void
+}) {
+  const [query, setQuery] = useState('')
+  const [more, setMore] = useState(!!(item.grade || item.manualValue || item.costOverride || item.sold))
+  const results = useMemo(() => searchCatalog(frPrices?.catalog ?? [], query), [frPrices, query])
+  const linked = item.ref
+  const pick = (c: FrCatalogEntry) => {
+    const variant = linked?.variant ?? 'normal'
+    const v = variant === 'reverse' ? c.reverseEur : c.eur
+    onChange({
+      ref: { set: c.set, num: c.num, variant, name: c.name, setName: c.setName, image: c.image },
+      label: item.label || `${c.name} ${c.num}`,
+      valueAtPurchase: item.valueAtPurchase ?? v ?? null,
+    })
+    setQuery('')
+  }
+  const name = linked?.name ?? entry?.name
+
+  return (
+    <div className="inv-edit-item">
+      <div className="inv-edit-top">
+        {imageUrl(entry?.image ?? linked?.image) ? (
+          <img src={imageUrl(entry?.image ?? linked?.image)!} alt="" className="inv-thumb" />
+        ) : (
+          <span className="inv-thumb is-empty" />
+        )}
+        <div className="inv-edit-main">
+          {linked ? (
+            <p className="inv-linked">
+              <strong>
+                {name ?? 'Carte'} {linked.num}
+              </strong>{' '}
+              <small>{linked.setName ?? entry?.setName ?? linked.set}</small>
+              <button type="button" className="inv-link-btn" onClick={() => onChange({ ref: null })}>
+                changer
+              </button>
+            </p>
+          ) : (
+            <>
+              <input
+                value={item.label}
+                placeholder="Description (ex. Lot 90 communes)"
+                onChange={(e) => onChange({ label: e.target.value })}
+              />
+              <input
+                className="inv-search"
+                value={query}
+                placeholder={frPrices?.catalog ? 'Relier à une carte : nom ou numéro (ex. Dracaufeu 199)' : 'Catalogue de prix indisponible'}
+                onChange={(e) => setQuery(e.target.value)}
+                disabled={!frPrices?.catalog}
+              />
+              {results.length ? (
+                <ul className="inv-results">
+                  {results.map((c) => (
+                    <li key={`${c.set}|${c.num}`}>
+                      <button type="button" onClick={() => pick(c)}>
+                        {imageUrl(c.image) ? <img src={imageUrl(c.image)!} alt="" loading="lazy" /> : null}
+                        <span>
+                          <strong>
+                            {c.name} {c.num}
+                          </strong>
+                          <small>{c.setName}</small>
+                        </span>
+                        <em>{c.eur != null ? euro(c.eur) : '—'}</em>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
+          )}
+          <div className="inv-edit-row">
+            {linked ? (
+              <div className="bubbles-seg" role="group" aria-label="Version">
+                {(['normal', 'reverse'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    className={linked.variant === v ? 'is-on' : undefined}
+                    onClick={() => onChange({ ref: { ...linked, variant: v } })}
+                  >
+                    {v === 'normal' ? 'Normale' : 'Reverse'}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <label className="inv-qty">
+              <span>Qté</span>
+              <input
+                type="number"
+                min={1}
+                value={item.qty}
+                onChange={(e) => onChange({ qty: Math.max(1, Number(e.target.value) || 1) })}
+              />
+            </label>
+            <button type="button" className="inv-link-btn" onClick={() => setMore((m) => !m)}>
+              {more ? 'moins d’options' : 'gradée, cote, vente…'}
+            </button>
+            {onRemove ? (
+              <button type="button" className="inv-link-btn is-danger" onClick={onRemove}>
+                retirer
+              </button>
+            ) : null}
+          </div>
+          {more ? (
+            <div className="inv-edit-more">
+              <label>
+                <span>Gradation</span>
+                <input value={item.grade ?? ''} placeholder="PSA 10" onChange={(e) => onChange({ grade: e.target.value || undefined })} />
+              </label>
+              <NumberField
+                label="Cote manuelle (€/carte)"
+                value={item.manualValue}
+                onChange={(v) => onChange({ manualValue: v })}
+              />
+              <NumberField
+                label="Cote à l’achat (€/carte)"
+                value={item.valueAtPurchase}
+                onChange={(v) => onChange({ valueAtPurchase: v })}
+              />
+              <NumberField
+                label="Part du coût imposée (€)"
+                value={item.costOverride}
+                onChange={(v) => onChange({ costOverride: v })}
+              />
+              <label>
+                <span>Vendue le</span>
+                <input
+                  type="date"
+                  value={item.sold?.date ?? ''}
+                  onChange={(e) =>
+                    onChange({
+                      sold: e.target.value
+                        ? { date: e.target.value, price: item.sold?.price ?? 0, fees: item.sold?.fees ?? 0 }
+                        : null,
+                    })
+                  }
+                />
+              </label>
+              {item.sold ? (
+                <>
+                  <NumberField
+                    label="Prix de vente (€)"
+                    value={item.sold.price}
+                    onChange={(v) => onChange({ sold: { ...item.sold!, price: v ?? 0 } })}
+                  />
+                  <NumberField
+                    label="Frais de vente (€)"
+                    value={item.sold.fees}
+                    onChange={(v) => onChange({ sold: { ...item.sold!, fees: v ?? 0 } })}
+                  />
+                </>
+              ) : null}
+            </div>
+          ) : null}
+          {row ? (
+            <p className={`inv-edit-result ${tone(row.gain) ?? ''}`}>
+              Coût réparti {euro(row.cost)}
+              {row.unit != null ? ` · cote ${euro(row.unit)}${item.qty > 1 ? '/carte' : ''}` : ''}
+              {row.gain != null ? ` → ${signed(row.gain)} (${pctText(row.pct)})` : ''}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function NumberField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: number | null | undefined
+  onChange: (v: number | null) => void
+}) {
+  const [text, setText] = useState(showNum(value))
+  return (
+    <label>
+      <span>{label}</span>
+      <input
+        inputMode="decimal"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          const n = parseNum(e.target.value)
+          onChange(e.target.value.trim() === '' ? null : n)
+        }}
+      />
+    </label>
+  )
+}
+
+// ---------- Import ----------
+
+function ImportDialog({
+  existing,
+  onClose,
+  onImport,
+}: {
+  existing: number
+  onClose: () => void
+  onImport: (purchases: InvPurchase[]) => void
+}) {
+  const [text, setText] = useState('')
+  const result = useMemo(() => (text.trim() ? importTable(text) : null), [text])
+  const detailed = result?.purchases.reduce((n, p) => n + p.items.filter((i) => i.ref).length, 0) ?? 0
+
+  return createPortal(
+    <div className="inv-dialog-backdrop" onClick={onClose}>
+      <div className="inv-dialog" role="dialog" aria-label="Importer" onClick={(e) => e.stopPropagation()}>
+        <header>
+          <h3>Importer mon tableau</h3>
+          <button type="button" className="inv-close" onClick={onClose} aria-label="Fermer">
+            ×
+          </button>
+        </header>
+        <p className="inv-sub">
+          Dans Google Sheets, sélectionne ton tableau <strong>avec la ligne d’en-tête</strong>, copie-le
+          et colle-le ici. Un fichier CSV fonctionne aussi. Un achat qui a le même numéro (A001…) est
+          remplacé.
+        </p>
+        <textarea
+          className="inv-paste"
+          value={text}
+          placeholder="Colle ton tableau ici"
+          onChange={(e) => setText(e.target.value)}
+        />
+        <label className="inv-btn inv-file">
+          Choisir un fichier CSV
+          <input
+            type="file"
+            accept=".csv,.tsv,.txt"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) f.text().then(setText)
+            }}
+          />
+        </label>
+        {result ? (
+          <p className="inv-total">
+            {result.purchases.length} achat(s) reconnu(s), dont {detailed} carte(s) reliée(s)
+            automatiquement.
+            {existing ? ' Les achats déjà présents avec le même numéro seront remplacés.' : ''}
+          </p>
+        ) : null}
+        <footer>
+          <span className="inv-spacer" />
+          <button type="button" className="inv-btn" onClick={onClose}>
+            Annuler
+          </button>
+          <button
+            type="button"
+            className="inv-btn is-main"
+            disabled={!result?.purchases.length}
+            onClick={() => result && onImport(result.purchases)}
+          >
+            Importer
+          </button>
+        </footer>
+      </div>
+    </div>,
+    document.body,
+  )
+}

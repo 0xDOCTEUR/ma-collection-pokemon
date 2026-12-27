@@ -11,6 +11,23 @@ export interface FrPriceLookup {
   counts: Map<string, number>
   /** Valeur de chaque série (somme des cartes) et variation sur 30 jours (en %). */
   setValues: Map<string, SetValue>
+  /** Cote des reverses, même clé que bySetNumber. */
+  reverseBySetNumber?: Map<string, number>
+  /** Toutes les cartes françaises, pour la recherche (inventaire). */
+  catalog?: FrCatalogEntry[]
+}
+
+/** Une carte française du fichier de prix, prête pour la recherche. */
+export interface FrCatalogEntry {
+  /** Série TCGdex (ex. sv03.5). */
+  set: string
+  setName: string
+  /** Numéro tel qu'imprimé (ex. 199). */
+  num: string
+  name: string
+  image: string | null
+  eur: number | null
+  reverseEur: number | null
 }
 
 export interface SetValue {
@@ -91,7 +108,7 @@ async function readFrPrices(): Promise<FrPriceLookup | null> {
     if (!res.ok) return null
     const data = (await res.json()) as {
       updated: string
-      sets: Array<{ id: string; logo?: string | null }>
+      sets: Array<{ id: string; name?: string; logo?: string | null }>
       cards: Row[]
       jaLogos?: Record<string, string>
     }
@@ -156,12 +173,49 @@ async function readFrPrices(): Promise<FrPriceLookup | null> {
         change30: sum.ref > 0 && sum.ref >= sum.value * 0.5 ? (sum.now / sum.ref - 1) * 100 : null,
       })
     }
+    // Reverse : moyenne de la tendance et de la moyenne 30 j, si plausible.
+    const reverseBySetNumber = new Map<string, number>()
+    const catalog: FrCatalogEntry[] = []
+    for (const row of data.cards) {
+      const set = data.sets[row[2]]
+      if (!set?.id) continue
+      const key = `${set.id}|${numKey(row[3])}`
+      const eur = bySetNumber.get(key) ?? null
+      const revValues = [row[9], row[10]].filter(
+        (v): v is number => v != null && Number.isFinite(v) && v > 0,
+      )
+      let reverseEur: number | null = null
+      if (revValues.length) {
+        const rev = revValues.reduce((s, v) => s + v, 0) / revValues.length
+        if (eur == null || rev < eur * 20) {
+          reverseEur = Math.round(rev * 100) / 100
+          reverseBySetNumber.set(key, reverseEur)
+        }
+      }
+      catalog.push({
+        set: set.id,
+        setName: set.name ?? set.id,
+        num: String(row[3]),
+        name: String(row[1] ?? ''),
+        image: row[8] ?? null,
+        eur,
+        reverseEur,
+      })
+    }
     const logos = new Map<string, string>()
     for (const set of data.sets) if (set.logo) logos.set(set.id, `${set.logo}.webp`)
     // Séries japonaises : clé « ja:<id TCGdex> ».
     for (const [id, logo] of Object.entries(data.jaLogos ?? {}))
       logos.set(`ja:${id}`, `${logo}.webp`)
-    return { updated: data.updated, bySetNumber, logos, counts, setValues }
+    return {
+      updated: data.updated,
+      bySetNumber,
+      logos,
+      counts,
+      setValues,
+      reverseBySetNumber,
+      catalog,
+    }
   } catch {
     return null
   }
@@ -213,4 +267,17 @@ export function cardmarketEurFor(
     if (eur != null) return eur
   }
   return null
+}
+
+/** Cote d'une carte française par série TCGdex et numéro (normale ou reverse). */
+export function frCardValue(
+  lookup: FrPriceLookup | null,
+  set: string,
+  number: string,
+  variant: 'normal' | 'reverse' = 'normal',
+): number | null {
+  if (!lookup) return null
+  const key = `${set}|${numKey(number)}`
+  if (variant === 'reverse') return lookup.reverseBySetNumber?.get(key) ?? null
+  return lookup.bySetNumber.get(key) ?? null
 }

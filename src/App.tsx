@@ -53,6 +53,7 @@ import { SETS, type AppTab } from './sets'
 import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from './types'
 import { matchesSearchText } from './utils/frenchNames'
 import { correctSearchQuery } from './utils/generations'
+import { Inventory } from './components/Inventory'
 import { type SetValue, loadFrPrices, withFrPrices, type FrPriceLookup } from './utils/frPrices'
 import { FRENCH_SETS } from './utils/frenchSets'
 import { fetchTcgdexFrenchSet, type TcgdexFrenchCardInfo } from './utils/frenchSets'
@@ -155,6 +156,7 @@ function readInitialTab(): AppTab {
       savedTab === 'estimation' ||
       savedTab === 'listes' ||
       savedTab === 'doublons' ||
+      savedTab === 'inventaire' ||
       savedTab === 'bulles' ||
       savedTab === 'pepites' ||
       savedTab === 'pregrade'
@@ -1549,7 +1551,7 @@ export default function App() {
                 <button
                   type="button"
                   className={
-                    tab === 'estimation' || tab === 'listes' || tab === 'doublons'
+                    tab === 'estimation' || tab === 'listes' || tab === 'doublons' || tab === 'inventaire'
                       ? 'tab active tab-binder'
                       : 'tab tab-binder'
                   }
@@ -1756,7 +1758,7 @@ export default function App() {
                     }}
                   />
                 )
-              ) : tab === 'estimation' || tab === 'listes' || tab === 'doublons' ? (
+              ) : tab === 'estimation' || tab === 'listes' || tab === 'doublons' || tab === 'inventaire' ? (
                 <>
                   {/* Les listes d'achat font partie du Classeur : un seul onglet en bas. */}
                   <div className="binder-switch bubbles-seg" role="group" aria-label="Collection">
@@ -1781,8 +1783,17 @@ export default function App() {
                     >
                       Mes doublons
                     </button>
+                    <button
+                      type="button"
+                      className={tab === 'inventaire' ? 'is-on' : undefined}
+                      onClick={() => setTab('inventaire')}
+                    >
+                      Mon inventaire
+                    </button>
                   </div>
-                  {tab === 'doublons' ? (
+                  {tab === 'inventaire' ? (
+                    <Inventory frPrices={frPrices} />
+                  ) : tab === 'doublons' ? (
                     loading ? (
                       <p className="state-msg">Chargement des séries…</p>
                     ) : (

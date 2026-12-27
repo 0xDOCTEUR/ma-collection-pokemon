@@ -1,0 +1,592 @@
+import { useEffect, useState } from 'react'
+import type { FrCatalogEntry } from './frPrices'
+
+/**
+ * Inventaire : achats (lots ou cartes seules) avec prix, port et frais de plateforme,
+ * répartis carte par carte, puis comparés à la cote du jour.
+ * Tout reste dans le navigateur (et dans la synchro cloud si elle est activée).
+ */
+
+export type Variant = 'normal' | 'reverse'
+
+/** Carte du catalogue français reliée à une ligne d'achat. */
+export interface InvCardRef {
+  /** Série TCGdex (ex. sv03.5). */
+  set: string
+  num: string
+  variant: Variant
+  name?: string
+  setName?: string
+  image?: string | null
+}
+
+export interface InvSale {
+  date: string
+  /** Prix de vente total de la ligne. */
+  price: number
+  /** Frais de vente (port non remboursé, commission…). */
+  fees: number
+}
+
+export interface InvItem {
+  id: string
+  /** Texte libre (repris de la description quand la carte n'est pas reliée). */
+  label: string
+  qty: number
+  ref?: InvCardRef | null
+  /** Note de gradation (ex. « PSA 10 ») : pas de cote automatique. */
+  grade?: string
+  /** Cote unitaire saisie à la main : prioritaire sur la cote du site. */
+  manualValue?: number | null
+  /** Cote unitaire au moment de l'achat (relevée à la saisie). */
+  valueAtPurchase?: number | null
+  /** Part du coût total imposée pour la ligne (sinon répartie au prorata). */
+  costOverride?: number | null
+  sold?: InvSale | null
+}
+
+export interface InvPurchase {
+  id: string
+  /** YYYY-MM-DD */
+  date: string
+  /** Étiquette libre : 151, XY, Autre… */
+  series: string
+  platform: string
+  seller: string
+  price: number
+  shipping: number
+  /** Frais de plateforme (protection acheteur, transaction sécurisée…). */
+  fees: number
+  received?: boolean
+  link?: string
+  notes?: string
+  items: InvItem[]
+}
+
+export interface InventoryData {
+  version: 1
+  purchases: InvPurchase[]
+  /** Achats supprimés : pour qu'un autre appareil ne les fasse pas revenir à la synchro. */
+  deleted?: string[]
+}
+
+/** Part de la cote qu'on touche en vendant vite entre particuliers. */
+export const RESALE_RATIO = 0.85
+
+export const PLATFORMS = ['Vinted', 'Leboncoin', 'Cardmarket', 'eBay', 'Amazon', 'Boutique', 'Autre']
+
+export const INVENTORY_KEY = 'bubbledex-inventory-v1'
+const EVENT = 'bubbledex-inventory-change'
+
+export function uid(): string {
+  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
+}
+
+const num = (v: unknown, fallback = 0): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : fallback
+
+function cleanItem(raw: Partial<InvItem>): InvItem {
+  return {
+    id: raw.id || uid(),
+    label: String(raw.label ?? ''),
+    qty: Math.max(1, Math.round(num(raw.qty, 1))),
+    ref: raw.ref && raw.ref.set && raw.ref.num ? { ...raw.ref } : null,
+    grade: raw.grade || undefined,
+    manualValue: raw.manualValue != null && raw.manualValue > 0 ? raw.manualValue : null,
+    valueAtPurchase:
+      raw.valueAtPurchase != null && raw.valueAtPurchase > 0 ? raw.valueAtPurchase : null,
+    costOverride: raw.costOverride != null && raw.costOverride >= 0 ? raw.costOverride : null,
+    sold: raw.sold ? { date: raw.sold.date ?? '', price: num(raw.sold.price), fees: num(raw.sold.fees) } : null,
+  }
+}
+
+export function cleanPurchase(raw: Partial<InvPurchase>): InvPurchase {
+  return {
+    id: String(raw.id ?? '').trim() || nextId([]),
+    date: raw.date ?? new Date().toISOString().slice(0, 10),
+    series: raw.series ?? '',
+    platform: raw.platform ?? '',
+    seller: raw.seller ?? '',
+    price: num(raw.price),
+    shipping: num(raw.shipping),
+    fees: num(raw.fees),
+    received: raw.received ?? true,
+    link: raw.link || undefined,
+    notes: raw.notes || undefined,
+    items: (raw.items ?? []).map(cleanItem),
+  }
+}
+
+export function readInventory(): InventoryData {
+  try {
+    const raw = JSON.parse(localStorage.getItem(INVENTORY_KEY) ?? 'null') as InventoryData | null
+    if (raw && Array.isArray(raw.purchases)) {
+      return {
+        version: 1,
+        purchases: raw.purchases.map(cleanPurchase),
+        deleted: Array.isArray(raw.deleted) ? raw.deleted.map(String) : [],
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return { version: 1, purchases: [] }
+}
+
+export function writeInventory(data: InventoryData) {
+  try {
+    localStorage.setItem(INVENTORY_KEY, JSON.stringify(data))
+  } catch {
+    /* stockage indisponible */
+  }
+  window.dispatchEvent(new Event(EVENT))
+}
+
+export function useInventory(): [InventoryData, (next: InventoryData) => void] {
+  const [data, setData] = useState<InventoryData>(readInventory)
+  useEffect(() => {
+    const update = () => setData(readInventory())
+    window.addEventListener(EVENT, update)
+    window.addEventListener('storage', update)
+    return () => {
+      window.removeEventListener(EVENT, update)
+      window.removeEventListener('storage', update)
+    }
+  }, [])
+  return [data, writeInventory]
+}
+
+/** Prochain identifiant libre : A001, A002… */
+export function nextId(purchases: InvPurchase[]): string {
+  let max = 0
+  for (const p of purchases) {
+    const m = /^A(\d+)$/i.exec(p.id)
+    if (m) max = Math.max(max, Number(m[1]))
+  }
+  return `A${String(max + 1).padStart(3, '0')}`
+}
+
+export function purchaseTotal(p: InvPurchase): number {
+  return p.price + p.shipping + p.fees
+}
+
+/** Cote unitaire du jour : cote manuelle, sinon celle du site (null pour une carte gradée). */
+export type ValueOf = (item: InvItem) => number | null
+
+export function unitValue(item: InvItem, siteValue: ValueOf): number | null {
+  if (item.manualValue != null && item.manualValue > 0) return item.manualValue
+  if (item.grade) return null
+  return siteValue(item)
+}
+
+/**
+ * Répartit le coût total d'un achat entre ses lignes.
+ * Les parts imposées sont gardées ; le reste suit la cote (à l'achat, sinon du jour) × quantité.
+ * Sans aucune cote connue, la répartition se fait au nombre de cartes.
+ */
+export function allocateCosts(p: InvPurchase, value: (item: InvItem) => number | null): number[] {
+  const total = purchaseTotal(p)
+  const fixed = p.items.map((it) => (it.costOverride != null ? it.costOverride : null))
+  const fixedSum = fixed.reduce<number>((s, v) => s + (v ?? 0), 0)
+  const rest = Math.max(0, total - fixedSum)
+  const free = p.items.map((_, i) => (fixed[i] == null ? i : -1)).filter((i) => i >= 0)
+  if (!free.length) return fixed.map((v) => v ?? 0)
+  const weights = free.map((i) => {
+    const it = p.items[i]
+    const v = it.valueAtPurchase ?? value(it)
+    return v != null && v > 0 ? v * it.qty : 0
+  })
+  const known = weights.filter((w) => w > 0).length
+  const out = fixed.map((v) => v ?? 0)
+  if (known === free.length) {
+    const sum = weights.reduce((s, w) => s + w, 0)
+    free.forEach((i, k) => (out[i] = (rest * weights[k]) / sum))
+  } else if (known === 0) {
+    const qty = free.reduce((s, i) => s + p.items[i].qty, 0)
+    free.forEach((i) => (out[i] = (rest * p.items[i].qty) / qty))
+  } else {
+    // Cotes partielles : les lignes sans cote reçoivent la cote moyenne connue par carte.
+    const knownQty = free.reduce((s, i, k) => s + (weights[k] > 0 ? p.items[i].qty : 0), 0)
+    const knownSum = weights.reduce((s, w) => s + w, 0)
+    const avg = knownSum / knownQty
+    const w2 = free.map((i, k) => (weights[k] > 0 ? weights[k] : avg * p.items[i].qty))
+    const sum = w2.reduce((s, w) => s + w, 0)
+    free.forEach((i, k) => (out[i] = (rest * w2[k]) / sum))
+  }
+  return out
+}
+
+export interface ItemRow {
+  purchase: InvPurchase
+  item: InvItem
+  /** Coût de revient de la ligne (prix + port + frais répartis). */
+  cost: number
+  unitCost: number
+  /** Cote unitaire du jour, ou null. */
+  unit: number | null
+  /** Valeur de la ligne à la cote du jour (null si inconnue ou vendue). */
+  value: number | null
+  gain: number | null
+  pct: number | null
+  /** Écart entre le prix payé et la cote au moment de l'achat (+ = payé sous la cote). */
+  dealGain: number | null
+  /** Gain réalisé si la ligne est vendue. */
+  realized: number | null
+}
+
+export function buildRows(purchases: InvPurchase[], siteValue: ValueOf): ItemRow[] {
+  const rows: ItemRow[] = []
+  for (const p of purchases) {
+    const value = (it: InvItem) => unitValue(it, siteValue)
+    const costs = allocateCosts(p, value)
+    p.items.forEach((item, i) => {
+      const cost = costs[i]
+      const unit = value(item)
+      const sold = item.sold
+      const lineValue = !sold && unit != null ? unit * item.qty : null
+      const gain = lineValue != null ? lineValue - cost : null
+      rows.push({
+        purchase: p,
+        item,
+        cost,
+        unitCost: cost / item.qty,
+        unit,
+        value: lineValue,
+        gain,
+        pct: gain != null && cost > 0 ? (gain / cost) * 100 : null,
+        dealGain: item.valueAtPurchase != null ? item.valueAtPurchase * item.qty - cost : null,
+        realized: sold ? sold.price - sold.fees - cost : null,
+      })
+    })
+  }
+  return rows
+}
+
+export interface InventorySummary {
+  invested: number
+  /** Coût des cartes encore en main. */
+  heldCost: number
+  /** Coût des cartes en main dont la cote est connue. */
+  valuedCost: number
+  value: number
+  resale: number
+  gain: number
+  pct: number | null
+  realized: number
+  soldCount: number
+  unvalued: number
+  cards: number
+}
+
+export function summarize(rows: ItemRow[]): InventorySummary {
+  const s: InventorySummary = {
+    invested: 0,
+    heldCost: 0,
+    valuedCost: 0,
+    value: 0,
+    resale: 0,
+    gain: 0,
+    pct: null,
+    realized: 0,
+    soldCount: 0,
+    unvalued: 0,
+    cards: 0,
+  }
+  for (const r of rows) {
+    s.invested += r.cost
+    if (r.item.sold) {
+      s.realized += r.realized ?? 0
+      s.soldCount += r.item.qty
+      continue
+    }
+    s.cards += r.item.qty
+    s.heldCost += r.cost
+    if (r.value != null) {
+      s.valuedCost += r.cost
+      s.value += r.value
+    } else {
+      s.unvalued += r.item.qty
+    }
+  }
+  s.gain = s.value - s.valuedCost
+  s.resale = s.value * RESALE_RATIO
+  s.pct = s.valuedCost > 0 ? (s.gain / s.valuedCost) * 100 : null
+  return s
+}
+
+// ---------- Import du tableau (copier-coller Google Sheets ou CSV) ----------
+
+/** Nombre au format français : « 1 234,56 € » → 1234.56. */
+export function parseEuro(raw: string | undefined): number {
+  if (!raw) return 0
+  const s = raw.replace(/\s|\u00a0|€/g, '').replace(/\.(?=\d{3}(\D|$))/g, '')
+  const n = Number.parseFloat(s.replace(',', '.'))
+  return Number.isFinite(n) ? n : 0
+}
+
+/** « 27/12/2026 » → « 2026-12-27 ». */
+export function parseDate(raw: string | undefined): string {
+  const s = (raw ?? '').trim()
+  const fr = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/.exec(s)
+  if (fr) {
+    const y = fr[3].length === 2 ? `20${fr[3]}` : fr[3]
+    return `${y}-${fr[2].padStart(2, '0')}-${fr[1].padStart(2, '0')}`
+  }
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10)
+  return new Date().toISOString().slice(0, 10)
+}
+
+/** Découpe un texte CSV ou TSV (guillemets gérés). */
+export function parseTable(text: string): string[][] {
+  const firstLine = text.split(/\r?\n/, 1)[0] ?? ''
+  const sep = firstLine.includes('\t') ? '\t' : firstLine.split(';').length > firstLine.split(',').length ? ';' : ','
+  const rows: string[][] = []
+  let row: string[] = []
+  let cell = ''
+  let quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') {
+        cell += '"'
+        i++
+      } else if (c === '"') quoted = false
+      else cell += c
+    } else if (c === '"' && cell === '') quoted = true
+    else if (c === sep) {
+      row.push(cell)
+      cell = ''
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++
+      row.push(cell)
+      if (row.some((v) => v.trim() !== '')) rows.push(row)
+      row = []
+      cell = ''
+    } else cell += c
+  }
+  row.push(cell)
+  if (row.some((v) => v.trim() !== '')) rows.push(row)
+  return rows
+}
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+/** Colonnes reconnues, par mots-clés de l'en-tête. */
+const COLUMNS: Record<string, (h: string) => boolean> = {
+  id: (h) => h.startsWith('id'),
+  date: (h) => h === 'date',
+  series: (h) => h.startsWith('serie'),
+  description: (h) => h.startsWith('description'),
+  platform: (h) => h.startsWith('vendeur') || h.startsWith('site') || h.startsWith('plateforme'),
+  price: (h) => h.startsWith('prix'),
+  shipping: (h) => h.includes('livraison') || h === 'port' || h.includes('fdp'),
+  fees: (h) => h.startsWith('autres frais') || h === 'frais',
+  qty: (h) => h.startsWith('nb') || h.includes('quantite'),
+  notes: (h) => h.startsWith('notes'),
+  link: (h) => h.startsWith('lien'),
+}
+
+/** Une carte détectée dans une description : « Carapuce 170/165 », « Dracaufeu #199 ». */
+function splitDescription(desc: string): Array<{ label: string; num: string | null }> {
+  const parts = desc
+    .split(/\s+\/\s+|\s*\+\s*|\s*;\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return parts.map((label) => {
+    const m = /#\s*(?:[a-z]+\s*)?(\d{1,3})\b|\b(\d{1,3})\s*\/\s*\d{2,3}\b/i.exec(label)
+    return { label, num: m ? (m[1] ?? m[2]) : null }
+  })
+}
+
+/** Séries du tableau reliées automatiquement à une série du catalogue. */
+const SERIES_TO_SET: Record<string, string> = { '151': 'sv03.5' }
+
+export interface ImportResult {
+  purchases: InvPurchase[]
+  skipped: number
+}
+
+/** Lit le tableau d'achats : une ligne = un achat ; les cartes repérées sont détaillées. */
+export function importTable(text: string): ImportResult {
+  const table = parseTable(text)
+  if (!table.length) return { purchases: [], skipped: 0 }
+  const header = table[0].map(norm)
+  const col: Partial<Record<keyof typeof COLUMNS, number>> = {}
+  for (const [key, test] of Object.entries(COLUMNS)) {
+    const i = header.findIndex((h) => h && test(h))
+    if (i >= 0) col[key as keyof typeof COLUMNS] = i
+  }
+  const hasHeader = col.description != null || col.price != null
+  // Dernière colonne « TRUE/FALSE » sans en-tête : la case « reçu » de Google Sheets.
+  const body = hasHeader ? table.slice(1) : table
+  const purchases: InvPurchase[] = []
+  let skipped = 0
+  for (const r of body) {
+    const get = (k: keyof typeof COLUMNS) => (col[k] != null ? (r[col[k]!] ?? '').trim() : '')
+    const description = get('description')
+    const price = parseEuro(get('price'))
+    if (!description && !price) {
+      skipped++
+      continue
+    }
+    const qty = Math.max(1, Math.round(parseEuro(get('qty')) || 1))
+    const series = get('series')
+    const set = SERIES_TO_SET[series.trim()]
+    const parts = splitDescription(description)
+    let items: InvItem[]
+    const detailed = set && parts.length > 1 && parts.length === qty && parts.every((p) => p.num)
+    // Carte seule sans « # » : un numéro en fin de description (« Tortank-ex 200 »).
+    if (set && parts.length === 1 && qty === 1 && !parts[0].num) {
+      const tail = /\b(\d{1,3})\s*$/.exec(parts[0].label)
+      if (tail) parts[0].num = tail[1]
+    }
+    const single = set && parts.length === 1 && qty === 1 && parts[0].num
+    if (detailed || single) {
+      items = parts.map((part) => ({
+        id: uid(),
+        label: part.label,
+        qty: 1,
+        ref: { set: set!, num: part.num!, variant: /reverse/i.test(part.label) ? 'reverse' : 'normal' },
+      }))
+    } else {
+      items = [{ id: uid(), label: description || 'Achat', qty }]
+    }
+    const flag = r.find((v) => /^(true|false|vrai|faux)$/i.test(v.trim()))
+    purchases.push(
+      cleanPurchase({
+        id: get('id') || undefined,
+        date: parseDate(get('date')),
+        series,
+        platform: get('platform'),
+        seller: get('notes'),
+        price,
+        shipping: parseEuro(get('shipping')),
+        fees: parseEuro(get('fees')),
+        link: get('link') || undefined,
+        received: flag ? /^(true|vrai)$/i.test(flag.trim()) : true,
+        items,
+      }),
+    )
+  }
+  return { purchases, skipped }
+}
+
+/** Fusionne des achats importés : un achat au même identifiant est remplacé. */
+export function mergePurchases(current: InvPurchase[], incoming: InvPurchase[]): InvPurchase[] {
+  const byId = new Map(current.map((p) => [p.id, p]))
+  for (const p of incoming) byId.set(p.id, p)
+  return [...byId.values()].sort((a, b) => a.id.localeCompare(b.id, 'fr', { numeric: true }))
+}
+
+/** Export CSV (séparateur « ; », lisible par Excel et Google Sheets en français). */
+export function exportCsv(rows: ItemRow[]): string {
+  const head = [
+    'ID achat',
+    'Date',
+    'Série',
+    'Plateforme',
+    'Vendeur',
+    'Carte',
+    'Quantité',
+    'Coût de revient',
+    'Cote du jour',
+    'Valeur',
+    'Plus-value',
+    'Vendue le',
+    'Prix de vente',
+  ]
+  const f = (n: number | null | undefined) => (n == null ? '' : n.toFixed(2).replace('.', ','))
+  const q = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
+  const lines = rows.map((r) =>
+    [
+      r.purchase.id,
+      r.purchase.date,
+      r.purchase.series,
+      r.purchase.platform,
+      r.purchase.seller,
+      itemTitle(r.item),
+      String(r.item.qty),
+      f(r.cost),
+      f(r.unit),
+      f(r.value),
+      f(r.gain),
+      r.item.sold?.date ?? '',
+      f(r.item.sold?.price),
+    ]
+      .map((v) => q(String(v)))
+      .join(';'),
+  )
+  return [head.join(';'), ...lines].join('\n')
+}
+
+export function itemTitle(item: InvItem): string {
+  if (item.ref?.name) {
+    const rev = item.ref.variant === 'reverse' ? ' reverse' : ''
+    return `${item.ref.name} ${item.ref.num}${rev}${item.grade ? ` · ${item.grade}` : ''}`
+  }
+  return `${item.label}${item.grade ? ` · ${item.grade}` : ''}`
+}
+
+/** Fusion pour la synchro : union des achats, la version locale gagne, les suppressions restent. */
+export function mergeInventory(remote: unknown, local: unknown): InventoryData {
+  const data = (v: unknown) =>
+    v && typeof v === 'object' && Array.isArray((v as InventoryData).purchases)
+      ? (v as InventoryData)
+      : { version: 1 as const, purchases: [], deleted: [] }
+  const r = data(remote)
+  const l = data(local)
+  const deleted = [...new Set([...(r.deleted ?? []), ...(l.deleted ?? [])])]
+  const gone = new Set(deleted)
+  const purchases = mergePurchases(
+    r.purchases.map(cleanPurchase),
+    l.purchases.map(cleanPurchase),
+  ).filter((p) => !gone.has(p.id))
+  return { version: 1, purchases, deleted }
+}
+
+/** Enregistre des achats : un numéro réutilisé n'est plus considéré comme supprimé. */
+export function withPurchases(data: InventoryData, purchases: InvPurchase[]): InventoryData {
+  const ids = new Set(purchases.map((p) => p.id))
+  return { version: 1, purchases, deleted: (data.deleted ?? []).filter((id) => !ids.has(id)) }
+}
+
+export function withoutPurchase(data: InventoryData, id: string): InventoryData {
+  return {
+    version: 1,
+    purchases: data.purchases.filter((p) => p.id !== id),
+    deleted: [...new Set([...(data.deleted ?? []), id])],
+  }
+}
+
+const plainText = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+
+/** « 044 » = « 44 », « SV06 » = « SV6 ». */
+export const cardNumKey = (n: string) => n.trim().toLowerCase().replace(/^([a-z]*)0+(?=\d)/, '$1')
+
+/** Recherche dans le catalogue : mots du nom ou de la série + numéro éventuel. */
+export function searchCatalog(catalog: FrCatalogEntry[], query: string, limit = 12): FrCatalogEntry[] {
+  const q = plainText(query).trim()
+  if (q.length < 2) return []
+  const tokens = q.split(/\s+/)
+  const nums = tokens.filter((t) => /^\d+$/.test(t)).map(cardNumKey)
+  const words = tokens.filter((t) => !/^\d+$/.test(t))
+  const out: FrCatalogEntry[] = []
+  for (const c of catalog) {
+    const hay = plainText(`${c.name} ${c.setName}`)
+    if (!words.every((w) => hay.includes(w))) continue
+    if (nums.length && !nums.includes(cardNumKey(c.num))) continue
+    out.push(c)
+    if (out.length >= 200) break
+  }
+  return out.sort((a, b) => (b.eur ?? 0) - (a.eur ?? 0)).slice(0, limit)
+}

@@ -1,5 +1,6 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { cardCount, storedCount } from '../types'
+import { INVENTORY_KEY, mergeInventory } from './inventory'
 
 /**
  * Synchronisation de la collection entre appareils (PC ↔ téléphone) via Supabase.
@@ -18,6 +19,7 @@ const KEYS = [
   'pokemon-custom-lists-v1',
   'pokedoc-collection-value-v1',
   'pokedoc-graded-v1',
+  INVENTORY_KEY,
 ]
 const META_KEY = 'pokedoc-sync-meta'
 
@@ -118,12 +120,13 @@ function mergeValueHistory(a: unknown, b: unknown): ValueDay[] {
 }
 
 function merge(local: Payload, remote: Payload): Payload {
-  const [c, l, v, g] = KEYS
+  const [c, l, v, g, inv] = KEYS
   return {
     [c]: mergeCollections(remote[c], local[c]),
     [l]: mergeLists(remote[l], local[l]),
     [v]: mergeValueHistory(remote[v], local[v]),
     [g]: { ...((remote[g] as object) ?? {}), ...((local[g] as object) ?? {}) },
+    [inv]: mergeInventory(remote[inv], local[inv]),
   }
 }
 
