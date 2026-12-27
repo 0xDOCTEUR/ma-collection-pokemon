@@ -690,28 +690,57 @@ export function searchCatalog(catalog: FrCatalogEntry[], query: string, limit = 
     const numOk = !nums.length || nums.includes(cardNumKey(c.num))
     let hits = 0
     let nameHit = false
+    let exact = false
     if (words.length) {
       const name = plainText(`${c.name} ${c.alias ?? ''}`)
+      const nameTokens = name.split(/[^a-z0-9]+/).filter(Boolean)
       const hay = `${name} ${plainText(c.setName)} ${c.num.toLowerCase()}`
+      const hayTokens = hay.split(/[^a-z0-9]+/).filter(Boolean)
       for (const w of words) {
-        if (hay.includes(w) || synonymHit(w, c)) hits += 1
-        if (w.length >= 3 && name.includes(w)) nameHit = true
+        const inName = name.includes(w) || (w.length >= 5 && nameTokens.some((t) => close(w, t)))
+        if (inName || hay.includes(w) || synonymHit(w, c) || (w.length >= 5 && hayTokens.some((t) => close(w, t))))
+          hits += 1
+        if (w.length >= 3 && inName) nameHit = true
       }
+      // Nom tapé tel quel (« Mimiqui », « Mimikyu ») : passe devant « Mimiqui-GX ».
+      const sameAs = (tokens: string[]) =>
+        tokens.length === words.length && words.every((w, i) => w === tokens[i] || close(w, tokens[i]))
+      exact =
+        sameAs(plainText(c.name).split(/[^a-z0-9]+/).filter(Boolean)) ||
+        sameAs(plainText(c.alias ?? '').split(/[^a-z0-9]+/).filter(Boolean))
     }
     const all = hits === words.length
+    score.set(c, hits * 10 + (exact ? 5 : 0))
     if (numOk && all) tiers[0].push(c)
     else if (nums.length && numOk && hits > 0) tiers[1].push(c)
     else if (nums.length && words.length && all) tiers[2].push(c)
-    else if (nameHit && nameWords.length > 1) {
-      tiers[3].push(c)
-      score.set(c, hits)
-    }
+    else if (nameHit && nameWords.length > 1) tiers[3].push(c)
   }
   const at = tiers.findIndex((t) => t.length)
   const out = at < 0 ? [] : tiers[at]
   return out
     .sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || (b.eur ?? 0) - (a.eur ?? 0))
     .slice(0, limit)
+}
+
+/** Faute de frappe : une lettre de différence (deux pour les mots longs). « Shinny » ≈ « shiny ». */
+function close(a: string, b: string): boolean {
+  if (a === b) return true
+  const max = a.length >= 8 ? 2 : 1
+  // Première lettre identique : les fautes y sont rares, et ça garde la recherche rapide.
+  if (a[0] !== b[0] || Math.abs(a.length - b.length) > max || b.length < 4) return false
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]
+    let best = i
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+      best = Math.min(best, cur[j])
+    }
+    if (best > max) return false
+    prev = cur
+  }
+  return prev[b.length] <= max
 }
 
 /** Mots d'annonce qui désignent une version : « shiny » (et ses fautes), « gold », « full art »… */

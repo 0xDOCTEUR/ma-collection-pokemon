@@ -17,6 +17,8 @@ export interface FrPriceLookup {
   catalog?: FrCatalogEntry[]
   /** Cartes cherchées seulement si le catalogue ne trouve rien (versions anglaises, promos…). */
   fallback?: FrCatalogEntry[]
+  /** Carte présente dans « Mes cartes » (proposée en premier dans l'inventaire). */
+  owned?: (c: FrCatalogEntry) => boolean
 }
 
 /** Une carte française du fichier de prix, prête pour la recherche. */
@@ -36,6 +38,8 @@ export interface FrCatalogEntry {
   cardId?: string
   /** Autre nom cherchable (nom anglais des cartes japonaises). */
   alias?: string
+  /** Langue de la carte (française par défaut). */
+  lang?: 'fr' | 'ja' | 'en'
 }
 
 export interface SetValue {

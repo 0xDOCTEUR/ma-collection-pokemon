@@ -223,10 +223,10 @@ function huntCatalog(index: HuntSearchEntry[], language: 'ja' | 'en') {
     .filter((e) => (language === 'en' ? e.language !== 'ja' && e.language !== 'fr' : e.language === 'ja'))
     .map((e) => {
       const usd = e.prices?.find((x) => x.printing === '')?.usd ?? e.prices?.[0]?.usd ?? null
-      const tag = language === 'ja' ? 'JP' : 'EN'
       return {
         set: e.collectionSetId,
-        setName: new RegExp(`\\b${tag}\\b`).test(e.setName) ? e.setName : `${e.setName} (${tag})`,
+        // La langue s'affiche à part (badge) : « (Japanese) » retiré du nom de série.
+        setName: e.setName.replace(/\s*\((japanese|jp|english|en)\)\s*$/i, ''),
         num: e.number,
         name: e.name,
         image: e.image ?? null,
@@ -234,6 +234,7 @@ function huntCatalog(index: HuntSearchEntry[], language: 'ja' | 'en') {
         reverseEur: null,
         cardId: e.cardId,
         alias: e.englishName,
+        lang: language,
       }
     })
 }
@@ -794,6 +795,30 @@ export default function App() {
   const inventoryJaCatalog = useMemo(() => huntCatalog(huntSearchIndex, 'ja'), [huntSearchIndex])
   // Versions anglaises (promos SWSH, Galerie…) : proposées seulement si rien d'autre ne sort.
   const inventoryEnCatalog = useMemo(() => huntCatalog(huntSearchIndex, 'en'), [huntSearchIndex])
+  // Cartes de « Mes cartes », pour que l'inventaire les propose en premier.
+  const inventoryOwned = useMemo(() => {
+    const keys = new Set<string>()
+    const ids = new Set<string>()
+    const nk = (n: string) => String(n).replace(/^0+(?=\d)/, '').toLowerCase()
+    for (const [setId, map] of Object.entries(collections)) {
+      const cards = allCardsBySet[setId]
+      for (const [key, status] of Object.entries(map)) {
+        if (cardCount(status) <= 0) continue
+        const cardId = key.replace(/:reverse$/, '')
+        ids.add(cardId)
+        const card = cards?.find((c) => c.id === cardId)
+        if (card) {
+          keys.add(`${tcgdexSetOf({ ...card, setId }) ?? setId}|${nk(card.localId ?? card.number)}`)
+        } else {
+          const set = FRENCH_SETS[setId]?.tcgdexId ?? setId
+          keys.add(`${set}|${nk(cardId.slice(cardId.lastIndexOf('-') + 1))}`)
+        }
+      }
+    }
+    return (c: { set: string; num: string; cardId?: string }) =>
+      (c.cardId != null && ids.has(c.cardId)) || keys.has(`${c.set}|${nk(c.num)}`)
+  }, [collections, allCardsBySet])
+
   // Identifiant de la carte dans le site (cotes PSA américaines de la fiche).
   const inventoryCardId = useMemo(() => {
     const map = new Map<string, string>()
@@ -1909,6 +1934,7 @@ export default function App() {
                       cardId={inventoryCardId}
                       extraCatalog={inventoryJaCatalog}
                       fallbackCatalog={inventoryEnCatalog}
+                      isOwned={inventoryOwned}
                       onPickInSeries={() => {
                         setTab('series')
                         window.scrollTo({ top: 0 })

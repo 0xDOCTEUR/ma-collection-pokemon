@@ -775,3 +775,67 @@ button.inv-item-open:hover strong {
   justify-self: start;
   padding: 0;
 }
+
+.inv-owned {
+  color: #3ddc84;
+  font-weight: 600;
+}
+
+.inv-results .inv-result-noimg {
+  width: 30px;
+  height: 42px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.inv-lang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.inv-lang small,
+.inv-noresult {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.inv-lang button {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.inv-lang button.is-on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.inv-lang-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 700;
+  vertical-align: middle;
+  background: rgba(91, 141, 239, 0.18);
+  color: #9fbdf7;
+}
+
+.inv-lang-tag.is-ja {
+  background: rgba(255, 107, 107, 0.16);
+  color: #ff9b9b;
+}
+
+.inv-lang-tag.is-en {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ccd;
+}

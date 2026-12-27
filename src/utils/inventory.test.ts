@@ -283,3 +283,16 @@ describe('titre libre', () => {
     expect(searchCatalog(cat, 'Amphinobi GX Shinny PSA 9')[0]?.num).toBe('SV69')
   })
 })
+
+describe('fautes de frappe', () => {
+  it('« Dracofeu » trouve Dracaufeu, le nom exact passe devant', async () => {
+    const { searchCatalog } = await import('./inventory')
+    const cat = [
+      { set: 'a', setName: 'X', num: '6', name: 'Dracaufeu-ex', image: null, eur: 300, reverseEur: null },
+      { set: 'b', setName: 'Y', num: '4', name: 'Dracaufeu', image: null, eur: 100, reverseEur: null },
+      { set: 'c', setName: 'Z', num: '1', name: 'Salamèche', image: null, eur: 1, reverseEur: null },
+    ]
+    expect(searchCatalog(cat, 'Dracofeu').map((c) => c.num)).toEqual(['4', '6'])
+    expect(searchCatalog(cat, 'Salamech').map((c) => c.num)).toEqual(['1'])
+  })
+})

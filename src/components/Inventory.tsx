@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './Inventory.css'
 import { frCardValue, type FrCatalogEntry, type FrPriceLookup } from '../utils/frPrices'
@@ -72,6 +72,7 @@ export function Inventory({
   frPrices: frOnly,
   extraCatalog,
   fallbackCatalog,
+  isOwned,
   onPickInSeries,
   onOpenCard,
   cardValue,
@@ -82,6 +83,8 @@ export function Inventory({
   extraCatalog?: FrCatalogEntry[]
   /** Cartes proposées seulement quand la recherche ne trouve rien (versions anglaises…). */
   fallbackCatalog?: FrCatalogEntry[]
+  /** Carte présente dans « Mes cartes ». */
+  isOwned?: (c: FrCatalogEntry) => boolean
   /** Identifiant de la carte dans le site, pour les cotes PSA américaines. */
   cardId?: (set: string, num: string) => string | null
   /** Cote d'une carte selon les séries chargées dans le site (repli du fichier des prix). */
@@ -93,7 +96,7 @@ export function Inventory({
 }) {
   // Catalogue de recherche : cartes françaises + japonaises du site.
   const frPrices = useMemo<FrPriceLookup | null>(() => {
-    if (!extraCatalog?.length && !fallbackCatalog?.length) return frOnly
+    if (!extraCatalog?.length && !fallbackCatalog?.length && !isOwned) return frOnly
     const catalog = [...(frOnly?.catalog ?? []), ...(extraCatalog ?? [])]
     const base = frOnly ?? {
       updated: '',
@@ -102,8 +105,8 @@ export function Inventory({
       counts: new Map(),
       setValues: new Map(),
     }
-    return { ...base, catalog, fallback: fallbackCatalog }
-  }, [frOnly, extraCatalog, fallbackCatalog])
+    return { ...base, catalog, fallback: fallbackCatalog, owned: isOwned }
+  }, [frOnly, extraCatalog, fallbackCatalog, isOwned])
   const [data, save] = useInventory()
   const pick = usePickSession()
   const [view, setView] = useState<View>('achats')
@@ -926,11 +929,47 @@ function gradeInText(text: string | undefined): { grade: string; condition: unde
   return g ? { grade: gradeText(g.company, g.note), condition: undefined } : {}
 }
 
-/** Recherche dans les cartes françaises et japonaises, puis dans les autres si rien ne sort. */
-function searchCatalogWithFallback(lookup: FrPriceLookup | null, query: string, limit: number) {
-  const found = searchCatalog(lookup?.catalog ?? [], query, limit)
-  return found.length || !lookup?.fallback ? found : searchCatalog(lookup.fallback, query, limit)
+type Lang = 'all' | 'fr' | 'ja' | 'en'
+const langOf = (c: FrCatalogEntry) => c.lang ?? 'fr'
+const LANGS: Array<[Lang, string]> = [
+  ['all', 'Toutes'],
+  ['fr', 'FR'],
+  ['ja', 'JP'],
+  ['en', 'EN'],
+]
+
+/**
+ * Recherche dans toutes les langues à la fois, les cartes les plus proches des mots en premier.
+ * Les cartes de « Mes cartes » passent devant. Une version anglaise identique à une carte
+ * française (même nom, même numéro) n'est pas répétée.
+ */
+function searchAllLanguages(lookup: FrPriceLookup | null, query: string, limit: number, lang: Lang) {
+  const base = [...(lookup?.catalog ?? [])]
+  const frKeys = new Set(
+    base.filter((c) => langOf(c) === 'fr').map((c) => `${cardNumKey(c.num)}|${plainName(c.name)}`),
+  )
+  const en = (lookup?.fallback ?? []).filter((c) => !frKeys.has(`${cardNumKey(c.num)}|${plainName(c.name)}`))
+  const pool = [...base, ...en].filter((c) => lang === 'all' || langOf(c) === lang)
+  const owned = lookup?.owned ? searchCatalog(pool.filter(lookup.owned), query, limit) : []
+  const found = searchCatalog(pool, query, limit * 2)
+  // Une même carte peut figurer deux fois (deux impressions) : on n'en garde qu'une.
+  const seen = new Set<string>()
+  return [...owned, ...found]
+    .filter((c) => {
+      const k = `${c.set}|${cardNumKey(c.num)}|${plainName(c.name)}`
+      if (seen.has(k)) return false
+      seen.add(k)
+      return true
+    })
+    .slice(0, limit)
 }
+
+const plainName = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '')
 
 function ItemEditor({
   item,
@@ -948,12 +987,15 @@ function ItemEditor({
   onRemove?: () => void
 }) {
   const [query, setQuery] = useState('')
+  const [lang, setLang] = useState<Lang>('all')
+  // La saisie reste fluide : la recherche (tout le catalogue) suit juste après.
+  const deferredQuery = useDeferredValue(query)
   const [more, setMore] = useState(!!(item.manualValue || item.costOverride || item.sold))
   // Ligne pas encore reliée : on propose directement les cartes qui collent à sa description.
   const results = useMemo(
     () =>
-      searchCatalogWithFallback(frPrices, query || (item.ref ? '' : item.label), query ? 12 : 4),
-    [frPrices, query, item.ref, item.label],
+      searchAllLanguages(frPrices, deferredQuery || (item.ref ? '' : item.label), deferredQuery ? 12 : 5, lang),
+    [frPrices, deferredQuery, item.ref, item.label, lang],
   )
   const linked = item.ref
   const pick = (c: FrCatalogEntry) => {
@@ -1003,23 +1045,47 @@ function ItemEditor({
                 onChange={(e) => setQuery(e.target.value)}
                 disabled={!frPrices?.catalog}
               />
+              {query || (!item.ref && item.label) ? (
+                <div className="inv-lang" role="group" aria-label="Langue">
+                  <small>{query ? 'Résultats' : 'Suggestions d’après la description'} :</small>
+                  {LANGS.map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={lang === id ? 'is-on' : undefined}
+                      onClick={() => setLang(id)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               {results.length ? (
                 <ul className="inv-results">
                   {results.map((c) => (
                     <li key={`${c.set}|${c.num}`}>
                       <button type="button" onClick={() => pick(c)}>
-                        {imageUrl(c.image) ? <img src={imageUrl(c.image)!} alt="" loading="lazy" /> : null}
+                        {imageUrl(c.image) ? (
+                          <img src={imageUrl(c.image)!} alt="" loading="lazy" />
+                        ) : (
+                          <span className="inv-result-noimg" />
+                        )}
                         <span>
                           <strong>
-                            {c.name} {c.num}
+                            {c.name} {c.num} <i className={`inv-lang-tag is-${langOf(c)}`}>{langOf(c) === 'ja' ? 'JP' : langOf(c).toUpperCase()}</i>
                           </strong>
-                          <small>{c.setName}</small>
+                          <small>
+                            {c.setName}
+                            {frPrices?.owned?.(c) ? <b className="inv-owned"> · dans tes cartes</b> : null}
+                          </small>
                         </span>
                         <em>{c.eur != null ? euro(c.eur) : '—'}</em>
                       </button>
                     </li>
                   ))}
                 </ul>
+              ) : query && frPrices?.catalog ? (
+                <small className="inv-noresult">Aucune carte trouvée{lang !== 'all' ? ' dans cette langue' : ''}. Essaie le nom seul, ou le numéro.</small>
               ) : null}
             </>
           )}
