@@ -676,14 +676,20 @@ export function searchCatalog(catalog: FrCatalogEntry[], query: string, limit = 
   const tokens = q.split(/\s+/).filter(Boolean)
   const nums = tokens.filter((t) => /^\d+$/.test(t)).map(cardNumKey)
   const words = tokens.filter((t) => !/^\d+$/.test(t))
-  const out: FrCatalogEntry[] = []
+  const byName: FrCatalogEntry[] = []
+  const exact: FrCatalogEntry[] = []
   for (const c of catalog) {
-    const hay = plainText(`${c.name} ${c.alias ?? ''} ${c.setName}`)
-    if (!words.every((w) => hay.includes(w))) continue
-    if (nums.length && !nums.includes(cardNumKey(c.num))) continue
-    out.push(c)
-    if (out.length >= 200) break
+    if (words.length) {
+      const hay = plainText(`${c.name} ${c.alias ?? ''} ${c.setName}`)
+      if (!words.every((w) => hay.includes(w))) continue
+      byName.push(c)
+    }
+    if (nums.length && nums.includes(cardNumKey(c.num))) exact.push(c)
+    else if (!nums.length) exact.push(c)
   }
+  // « Hypotrempe #64 » où 64 est le total de la série (067/064) : aucune carte n'a ce
+  // numéro, on montre alors toutes les cartes du nom, les plus chères en premier.
+  const out = exact.length || !nums.length ? exact : byName
   return out.sort((a, b) => (b.eur ?? 0) - (a.eur ?? 0)).slice(0, limit)
 }
 

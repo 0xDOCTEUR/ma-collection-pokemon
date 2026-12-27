@@ -234,3 +234,17 @@ describe('recherche de carte', () => {
       expect(searchCatalog(cat, q).map((c) => c.num), q).toEqual(['341'])
   })
 })
+
+describe('recherche avec le total de la série', () => {
+  it('« Hypotrempe 64 » montre les Hypotrempe si aucun n° 64', async () => {
+    const { searchCatalog } = await import('./inventory')
+    const cat = [
+      { set: 'sv06.5', setName: 'Fable Nébuleuse', num: '067', name: 'Hypotrempe', image: null, eur: 22, reverseEur: null },
+      { set: 'sv06.5', setName: 'Fable Nébuleuse', num: '010', name: 'Hypotrempe', image: null, eur: 0.1, reverseEur: null },
+      { set: 'sv06.5', setName: 'Fable Nébuleuse', num: '064', name: 'Machinations de Xanthin', image: null, eur: 0.2, reverseEur: null },
+    ]
+    expect(searchCatalog(cat, 'Hypotrempe #64').map((c) => c.num)).toEqual(['067', '010'])
+    expect(searchCatalog(cat, 'Hypotrempe 67').map((c) => c.num)).toEqual(['067'])
+    expect(searchCatalog(cat, '64').map((c) => c.num)).toEqual(['064'])
+  })
+})
