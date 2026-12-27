@@ -803,8 +803,30 @@ export function purchaseTitle(p: InvPurchase, cardTitle: (item: InvItem) => stri
 }
 
 /** Série d'un achat laissée vide : on reprend celle des cartes reliées (« A + B » si plusieurs). */
-export function withSeries(p: InvPurchase): InvPurchase {
-  if (p.series?.trim()) return p
+export function withSeries(p: InvPurchase, fromCards = false): InvPurchase {
+  if (p.series?.trim() && !fromCards) return p
   const names = [...new Set(p.items.map((it) => it.ref?.setName?.trim()).filter((n): n is string => !!n))]
-  return names.length ? { ...p, series: names.slice(0, 3).join(' + ') } : p
+  const series = names.slice(0, 3).join(' + ')
+  return names.length && series !== p.series ? { ...p, series } : p
+}
+
+/**
+ * Frais de plateforme payés par l'acheteur, quand la règle est connue (null sinon).
+ * Vinted : protection acheteurs 0,70 € + 5 % du prix (hors port).
+ * Leboncoin (paiement sécurisé, livraison) : environ 0,70 € + 5 % aussi.
+ * Cardmarket : aucun frais côté acheteur.
+ */
+export function platformFee(platform: string, price: number): { fee: number; rule: string } | null {
+  if (!(price > 0)) return null
+  const round = (n: number) => Math.round(n * 100) / 100
+  switch (platform) {
+    case 'Vinted':
+      return { fee: round(0.7 + price * 0.05), rule: '0,70 € + 5 % du prix' }
+    case 'Leboncoin':
+      return { fee: round(0.7 + price * 0.05), rule: 'environ 0,70 € + 5 % du prix (paiement sécurisé)' }
+    case 'Cardmarket':
+      return { fee: 0, rule: 'pas de frais pour l’acheteur' }
+    default:
+      return null
+  }
 }

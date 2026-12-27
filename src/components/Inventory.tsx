@@ -27,6 +27,7 @@ import {
   gradeText,
   parseGrade,
   withSeries,
+  platformFee,
   searchCatalog,
   summarize,
   uid,
@@ -696,12 +697,12 @@ function PurchaseDialog({
   onDelete: (id: string) => void
   onClose: () => void
 }) {
-  const [p, setRawP] = useState<InvPurchase>(() => withSeries(purchase))
+  const [p, setRawP] = useState<InvPurchase>(() => withSeries(purchase, true))
   // Série vide : remplie avec celle des cartes choisies.
   // Tant qu'il n'a pas été tapé à la main (sinon l'effacer le remplirait aussitôt).
   const [seriesTyped, setSeriesTyped] = useState(false)
   const setP = (update: (x: InvPurchase) => InvPurchase) =>
-    setRawP((x) => (seriesTyped ? update(x) : withSeries(update(x))))
+    setRawP((x) => (seriesTyped ? update(x) : withSeries(update(x), true)))
   const [bulk, setBulk] = useState(false)
   const set = <K extends keyof InvPurchase>(k: K, v: InvPurchase[K]) => setP((x) => ({ ...x, [k]: v }))
   const setItem = (id: string, patch: Partial<InvItem>) =>
@@ -762,6 +763,7 @@ function PurchaseDialog({
           <MoneyField label="Prix payé" value={p.price} onChange={(v) => set('price', v)} />
           <MoneyField label="Frais de port" value={p.shipping} onChange={(v) => set('shipping', v)} />
           <MoneyField label="Frais plateforme" value={p.fees} onChange={(v) => set('fees', v)} />
+          <FeeHelper p={p} onApply={(patch) => setP((x) => ({ ...x, ...patch }))} />
           <label className="is-wide">
             <span>Nom de l’achat (facultatif)</span>
             <input
@@ -862,6 +864,8 @@ function PurchaseDialog({
 
 function MoneyField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   const [text, setText] = useState(showNum(value))
+  // Montant changé de l'extérieur (bouton « appliquer ») : on affiche la nouvelle valeur.
+  if (Math.round(parseNum(text) * 100) !== Math.round((value || 0) * 100)) setText(showNum(value))
   return (
     <label>
       <span>{label}</span>
@@ -1114,6 +1118,85 @@ function ItemEditor({
           ) : null}
         </div>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Frais calculés à partir de la plateforme et du prix, proposés sans jamais remplacer
+ * les montants saisis : il faut cliquer pour appliquer. Le port se déduit du total débité.
+ */
+function FeeHelper({
+  p,
+  onApply,
+}: {
+  p: InvPurchase
+  onApply: (patch: Partial<InvPurchase>) => void
+}) {
+  const [total, setTotal] = useState<number | null>(null)
+  const rule = platformFee(p.platform, p.price)
+  const cents = (n: number) => Math.round(n * 100)
+  const sameFee = rule != null && cents(rule.fee) === cents(p.fees)
+  // Frais saisis plus élevés que la règle : l'écart est souvent le port compté dedans.
+  const extra = rule && p.fees > rule.fee && !p.shipping ? Math.round((p.fees - rule.fee) * 100) / 100 : 0
+  const shippingFromTotal =
+    total != null && rule ? Math.round((total - p.price - rule.fee) * 100) / 100 : null
+  if (!rule && p.price <= 0) return null
+  return (
+    <div className="inv-fee-help is-wide">
+      {rule ? (
+        sameFee ? (
+          <span className="inv-fee-ok">
+            Frais {p.platform} vérifiés : {euro(rule.fee)} ({rule.rule}).
+          </span>
+        ) : (
+          <>
+            <span>
+              Frais {p.platform} calculés : <strong>{euro(rule.fee)}</strong> ({rule.rule})
+              {p.fees ? `, tu as saisi ${euro(p.fees)}` : ''}.
+              {extra ? ` L’écart de ${euro(extra)} est peut-être le port.` : ''}
+            </span>
+            <span className="inv-fee-actions">
+              {extra ? (
+                <button
+                  type="button"
+                  className="inv-btn"
+                  onClick={() => onApply({ fees: rule.fee, shipping: extra })}
+                >
+                  {euro(rule.fee)} de frais + {euro(extra)} de port
+                </button>
+              ) : null}
+              <button type="button" className="inv-btn" onClick={() => onApply({ fees: rule.fee })}>
+                Mettre {euro(rule.fee)} en frais
+              </button>
+            </span>
+          </>
+        )
+      ) : (
+        <span>Pas de règle connue pour {p.platform} : saisis les frais affichés à la commande.</span>
+      )}
+      {rule ? (
+        <span className="inv-fee-total">
+          <MoneyField
+            label="Total débité (pour déduire le port)"
+            value={total ?? 0}
+            onChange={(v) => setTotal(v || null)}
+          />
+          {shippingFromTotal != null ? (
+            shippingFromTotal >= 0 ? (
+              <button
+                type="button"
+                className="inv-btn"
+                onClick={() => onApply({ fees: rule.fee, shipping: shippingFromTotal })}
+              >
+                Appliquer : port {euro(shippingFromTotal)} · frais {euro(rule.fee)}
+              </button>
+            ) : (
+              <small>Total plus bas que prix + frais : vérifie le montant.</small>
+            )
+          ) : null}
+        </span>
+      ) : null}
     </div>
   )
 }

@@ -691,3 +691,35 @@ button.inv-item-open:hover strong {
   justify-self: end;
   font-weight: 500;
 }
+
+.inv-fee-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  font-size: 0.85rem;
+  color: var(--muted, #aab);
+}
+
+.inv-fee-help strong {
+  color: var(--text, #fff);
+}
+
+.inv-fee-ok {
+  color: #3ddc84;
+}
+
+.inv-fee-actions,
+.inv-fee-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.inv-fee-total label {
+  min-width: 200px;
+}
