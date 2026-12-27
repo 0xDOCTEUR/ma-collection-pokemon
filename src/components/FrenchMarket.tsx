@@ -68,10 +68,11 @@ export function cardmarketLink(card: PokemonCard): string | undefined {
   return buyLinksForCard(card).find((l) => l.id === 'cardmarket')?.url
 }
 
+/** Ventes eBay conclues, en France, les plus récentes d'abord : les 10 premières = les 10 dernières. */
 export function ebaySoldLink(card: PokemonCard): string {
   return `https://www.ebay.fr/sch/i.html?_nkw=${encodeQuery(
     cardBuyQuery(card, 'ebay'),
-  )}&LH_Sold=1&LH_Complete=1`
+  )}&LH_Sold=1&LH_Complete=1&LH_PrefLoc=1&_sop=13`
 }
 
 export const frShortDate = (iso: string | null | undefined) =>
