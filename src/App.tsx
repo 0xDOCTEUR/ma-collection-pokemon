@@ -769,6 +769,19 @@ export default function App() {
     return (set: string, num: string, variant: 'normal' | 'reverse') => map.get(key(set, num, variant)) ?? null
   }, [allCardsBySet])
 
+  // Identifiant de la carte dans le site (cotes PSA américaines de la fiche).
+  const inventoryCardId = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const [setId, cards] of Object.entries(allCardsBySet)) {
+      for (const card of cards) {
+        const set = tcgdexSetOf({ ...card, setId }) ?? setId
+        const num = String(card.localId ?? card.number).replace(/^0+(?=\d)/, '').toLowerCase()
+        map.set(`${set}|${num}`, card.id)
+      }
+    }
+    return (set: string, num: string) => map.get(`${set}|${String(num).replace(/^0+(?=\d)/, '').toLowerCase()}`) ?? null
+  }, [allCardsBySet])
+
 
   const cards = activeSet ? (allCardsBySet[activeSet.id] ?? EMPTY_CARDS) : EMPTY_CARDS
 
@@ -1868,6 +1881,7 @@ export default function App() {
                       frPrices={frPrices}
                       onOpenCard={(set, num) => openFrenchCard(`${set}-${num}`, num)}
                       cardValue={inventoryCardValue}
+                      cardId={inventoryCardId}
                       onPickInSeries={() => {
                         setTab('series')
                         window.scrollTo({ top: 0 })

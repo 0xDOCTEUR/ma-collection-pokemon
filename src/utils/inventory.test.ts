@@ -200,3 +200,25 @@ describe('type d’achat', () => {
     expect(purchaseTitle({ ...lot, title: 'Mon lot' }, itemTitle)).toBe('Mon lot')
   })
 })
+
+describe('gradation', () => {
+  it('lit société et note', async () => {
+    const { parseGrade, gradeText } = await import('./inventory')
+    expect(parseGrade('PSA 10')).toEqual({ company: 'PSA', note: '10' })
+    expect(parseGrade('pca 9,5')).toEqual({ company: 'PCA', note: '9.5' })
+    expect(parseGrade('Collect Aura 10+')).toEqual({ company: 'CA', note: '10+' })
+    expect(parseGrade('rien')).toBeNull()
+    expect(gradeText('PCA', '9.5')).toBe('PCA 9,5')
+  })
+})
+
+describe('série automatique', () => {
+  it('reprend la série des cartes si vide', async () => {
+    const { withSeries } = await import('./inventory')
+    const base = { id: 'A1', date: '', series: '', platform: '', price: 1, shipping: 0, fees: 0, items: [] } as never as import('./inventory').InvPurchase
+    const it = (setName: string) => ({ id: setName, label: '', qty: 1, ref: { set: 'x', num: '1', variant: 'normal' as const, setName } })
+    expect(withSeries({ ...base, items: [it('Évolutions')] }).series).toBe('Évolutions')
+    expect(withSeries({ ...base, items: [it('Évolutions'), it('151')] }).series).toBe('Évolutions + 151')
+    expect(withSeries({ ...base, series: 'XY', items: [it('151')] }).series).toBe('XY')
+  })
+})

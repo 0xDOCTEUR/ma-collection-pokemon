@@ -220,16 +220,41 @@ export function conditionAbbr(condition: string | undefined): string {
 
 export const CONDITIONS = LOOSE_CONDITIONS.map((c) => ({ id: c.id, abbr: c.abbr, label: c.label }))
 
+/** Sociétés de gradation proposées dans l'état d'une carte. */
+export const GRADERS = [
+  { id: 'PSA', label: 'PSA' },
+  { id: 'PCA', label: 'PCA' },
+  { id: 'CCC', label: 'CCC' },
+  { id: 'CA', label: 'Collect Aura' },
+  { id: 'BGS', label: 'BGS' },
+  { id: 'CGC', label: 'CGC' },
+] as const
+
+export const GRADE_NOTES = ['10+', '10', '9.5', '9', '8.5', '8', '7', '6', '5', '4', '3', '2', '1']
+
+/** « PSA 10 », « pca 9,5 », « Collect Aura 10+ » → société et note ; null si illisible. */
+export function parseGrade(grade: string | undefined): { company: string; note: string } | null {
+  const m = (grade ?? '').trim().match(/^(psa|pca|ccc|ca|collect\s*aura|bgs|cgc)\s*(10\+|\d{1,2}(?:[.,]5)?)(?!\d)/i)
+  if (!m) return null
+  const company = /^collect/i.test(m[1]) ? 'CA' : m[1].toUpperCase()
+  return { company, note: m[2].replace(',', '.') }
+}
+
+export function gradeText(company: string, note: string): string {
+  return `${company} ${note.replace('.', ',')}`
+}
+
 export function unitValue(item: InvItem, siteValue: ValueOf): number | null {
   if (item.manualValue != null && item.manualValue > 0) return item.manualValue
-  if (item.grade) return null
+  // Carte gradée : siteValue donne directement la cote de la note.
+  if (item.grade) return siteValue(item)
   const nm = siteValue(item)
   return nm == null ? null : nm * conditionRatio(item.condition)
 }
 
 /** Cote à l'achat ajustée à l'état (la cote relevée est celle du Near Mint). */
 function valueAtPurchaseOf(item: InvItem): number | null {
-  if (item.valueAtPurchase == null) return null
+  if (item.valueAtPurchase == null || item.grade) return null
   return item.valueAtPurchase * conditionRatio(item.condition)
 }
 
@@ -764,4 +789,11 @@ export function purchaseTitle(p: InvPurchase, cardTitle: (item: InvItem) => stri
   const label = p.items.length === 1 && !p.items[0].ref ? p.items[0].label : ''
   if (label && new RegExp(base, 'i').test(label)) return label
   return `${base}${where ? ` ${where}` : ''}`
+}
+
+/** Série d'un achat laissée vide : on reprend celle des cartes reliées (« A + B » si plusieurs). */
+export function withSeries(p: InvPurchase): InvPurchase {
+  if (p.series?.trim()) return p
+  const names = [...new Set(p.items.map((it) => it.ref?.setName?.trim()).filter((n): n is string => !!n))]
+  return names.length ? { ...p, series: names.slice(0, 3).join(' + ') } : p
 }

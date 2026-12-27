@@ -22,6 +22,11 @@ import {
   RESALE_RATIO,
   cardNumKey,
   CONDITIONS,
+  GRADE_NOTES,
+  GRADERS,
+  gradeText,
+  parseGrade,
+  withSeries,
   searchCatalog,
   summarize,
   uid,
@@ -32,6 +37,8 @@ import {
   type InvPurchase,
   type ItemRow,
 } from '../utils/inventory'
+import { fetchPsaPrices } from '../utils/advicePrice'
+import { useFrGraded, type FrGradedFile } from '../utils/frGraded'
 import { cancelPick, startPick, usePickSession } from '../utils/inventoryPick'
 
 const euro = (v: number) =>
@@ -65,8 +72,11 @@ export function Inventory({
   onPickInSeries,
   onOpenCard,
   cardValue,
+  cardId,
 }: {
   frPrices: FrPriceLookup | null
+  /** Identifiant de la carte dans le site, pour les cotes PSA américaines. */
+  cardId?: (set: string, num: string) => string | null
   /** Cote d'une carte selon les séries chargées dans le site (repli du fichier des prix). */
   cardValue?: (set: string, num: string, variant: 'normal' | 'reverse') => number | null
   /** Ouvre la fiche d'une carte française (série TCGdex + numéro). */
@@ -121,16 +131,69 @@ export function Inventory({
         null)
       : null
 
-  /** Sans cote du jour, on garde celle relevée au moment de l'achat. */
-  const siteValue = (item: InvItem) => liveValue(item) ?? item.valueAtPurchase ?? null
+  const graded = useFrGraded()
 
-  const valueNoteOf = (item: InvItem) =>
-    item.manualValue ? 'cote saisie' : liveValue(item) != null ? 'cote du jour' : "cote à l'achat"
+  // Cotes PSA américaines (même source que la fiche), chargées pour les cartes gradées PSA.
+  const [usPsa, setUsPsa] = useState<Record<string, Record<string, number>>>({})
+  const psaIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const p of data.purchases)
+      for (const it of p.items) {
+        const id = it.ref && parseGrade(it.grade)?.company === 'PSA' ? cardId?.(it.ref.set, it.ref.num) : null
+        if (id) ids.add(id)
+      }
+    return [...ids]
+  }, [data, cardId])
+  useEffect(() => {
+    let alive = true
+    for (const id of psaIds) {
+      if (usPsa[id]) continue
+      fetchPsaPrices(id)
+        .then((q) => {
+          if (!alive) return
+          const byNote: Record<string, number> = {}
+          for (const r of q?.rows ?? []) byNote[r.label.replace('PSA ', '')] = r.eur
+          setUsPsa((m) => ({ ...m, [id]: byNote }))
+        })
+        .catch(() => {})
+    }
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [psaIds])
+
+  /** Carte gradée : ventes françaises de cette note, sinon estimation depuis la cote brute. */
+  const gradedOf = (item: InvItem) => {
+    const g = parseGrade(item.grade)
+    if (!g || !item.ref) return null
+    const raw = liveValue({ ...item, ref: { ...item.ref, variant: 'normal' } })
+    const fr = gradedQuote(graded, item.ref.set, item.ref.num, g.company, g.note, raw ?? item.valueAtPurchase ?? null)
+    if (fr?.sales) return { ...fr, source: `${fr.sales} ventes FR` }
+    // PSA sans ventes françaises : prix américain de la fiche, plus fiable qu'une estimation.
+    const id = g.company === 'PSA' ? cardId?.(item.ref.set, item.ref.num) : null
+    const us = id ? usPsa[id]?.[g.note] : undefined
+    if (us) return { eur: us, sales: 0, source: 'ventes US' }
+    return fr ? { ...fr, source: 'estimée' } : null
+  }
+
+  /** Sans cote du jour, on garde celle relevée au moment de l'achat. */
+  const siteValue = (item: InvItem) =>
+    item.grade ? (gradedOf(item)?.eur ?? null) : (liveValue(item) ?? item.valueAtPurchase ?? null)
+
+  const valueNoteOf = (item: InvItem) => {
+    if (item.manualValue) return 'cote saisie'
+    if (item.grade) {
+      const q = gradedOf(item)
+      return q?.source
+    }
+    return liveValue(item) != null ? 'cote du jour' : "cote à l'achat"
+  }
 
   const rows = useMemo(
     () => buildRows(data.purchases, siteValue),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, frPrices, cardValue],
+    [data, frPrices, cardValue, graded, usPsa],
   )
   const summary = useMemo(() => summarize(rows), [rows])
 
@@ -452,6 +515,26 @@ function Tile({ label, value, hint, cls }: { label: string; value: string; hint?
   )
 }
 
+/** Cote d'une carte gradée : ventes françaises de la note, sinon multiple moyen de la cote brute. */
+function gradedQuote(
+  file: FrGradedFile | null,
+  set: string,
+  num: string,
+  company: string,
+  note: string,
+  rawEur: number | null,
+): { eur: number; sales: number } | null {
+  if (!file) return null
+  const id = `${set}-${/^\d+$/.test(num) ? num.padStart(3, '0') : num}`
+  type Co = keyof FrGradedFile['multiples']
+  const cell = file.cards[id]?.[company as Co]?.[note]
+  if (cell?.[0]) return { eur: cell[0] / 100, sales: cell[1] }
+  const ratio = file.multiples[company as Co]?.[note]?.[0]
+  // Sous 20 €, les frais de gradation faussent le rapport : pas d'estimation.
+  if (!ratio || rawEur == null || rawEur < 20) return null
+  return { eur: Math.round(ratio * rawEur * 100) / 100, sales: 0 }
+}
+
 function ItemLine({
   row,
   title,
@@ -511,7 +594,7 @@ function ItemLine({
         ) : (
           <>
             <strong>—</strong>
-            <small>{item.grade ? 'gradée : cote à saisir' : item.ref ? 'pas de cote' : 'carte non reliée'}</small>
+            <small>{item.grade ? 'pas de cote pour cette note' : item.ref ? 'pas de cote' : 'carte non reliée'}</small>
           </>
         )}
       </span>
@@ -597,7 +680,12 @@ function PurchaseDialog({
   onDelete: (id: string) => void
   onClose: () => void
 }) {
-  const [p, setP] = useState<InvPurchase>(purchase)
+  const [p, setRawP] = useState<InvPurchase>(() => withSeries(purchase))
+  // Série vide : remplie avec celle des cartes choisies.
+  // Tant qu'il n'a pas été tapé à la main (sinon l'effacer le remplirait aussitôt).
+  const [seriesTyped, setSeriesTyped] = useState(false)
+  const setP = (update: (x: InvPurchase) => InvPurchase) =>
+    setRawP((x) => (seriesTyped ? update(x) : withSeries(update(x))))
   const [bulk, setBulk] = useState(false)
   const set = <K extends keyof InvPurchase>(k: K, v: InvPurchase[K]) => setP((x) => ({ ...x, [k]: v }))
   const setItem = (id: string, patch: Partial<InvItem>) =>
@@ -637,7 +725,11 @@ function PurchaseDialog({
           </label>
           <label>
             <span>Série</span>
-            <input value={p.series} placeholder="151, XY…" onChange={(e) => set('series', e.target.value)} />
+            <input value={p.series} placeholder="151, XY…" onChange={(e) => {
+              setSeriesTyped(true)
+              const series = e.target.value
+              setRawP((x) => ({ ...x, series }))
+            }} />
           </label>
           <label>
             <span>Plateforme</span>
@@ -770,6 +862,35 @@ function MoneyField({ label, value, onChange }: { label: string; value: number; 
   )
 }
 
+/** Société et note d'une carte gradée. */
+function GradePicker({ grade, onChange }: { grade: string; onChange: (grade: string) => void }) {
+  const g = parseGrade(grade) ?? { company: 'PSA', note: '10' }
+  return (
+    <>
+      <label className="inv-qty inv-cond">
+        <span>Société</span>
+        <select value={g.company} onChange={(e) => onChange(gradeText(e.target.value, g.note))}>
+          {GRADERS.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="inv-qty inv-cond">
+        <span>Note</span>
+        <select value={g.note} onChange={(e) => onChange(gradeText(g.company, e.target.value))}>
+          {GRADE_NOTES.map((n) => (
+            <option key={n} value={n}>
+              {n.replace('.', ',')}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  )
+}
+
 function ItemEditor({
   item,
   row,
@@ -786,7 +907,7 @@ function ItemEditor({
   onRemove?: () => void
 }) {
   const [query, setQuery] = useState('')
-  const [more, setMore] = useState(!!(item.grade || item.manualValue || item.costOverride || item.sold))
+  const [more, setMore] = useState(!!(item.manualValue || item.costOverride || item.sold))
   const results = useMemo(() => searchCatalog(frPrices?.catalog ?? [], query), [frPrices, query])
   const linked = item.ref
   const pick = (c: FrCatalogEntry) => {
@@ -869,22 +990,26 @@ function ItemEditor({
                 ))}
               </div>
             ) : null}
-            {!item.grade ? (
-              <label className="inv-qty inv-cond">
-                <span>État</span>
-                <select
-                  value={item.condition ?? 'nm'}
-                  onChange={(e) => onChange({ condition: e.target.value === 'nm' ? undefined : e.target.value })}
-                  title="État Cardmarket : la cote est ajustée"
-                >
-                  {CONDITIONS.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.abbr} · {c.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
+            <label className="inv-qty inv-cond">
+              <span>État</span>
+              <select
+                value={item.grade ? 'graded' : (item.condition ?? 'nm')}
+                onChange={(e) =>
+                  e.target.value === 'graded'
+                    ? onChange({ grade: item.grade || 'PSA 10', condition: undefined })
+                    : onChange({ grade: undefined, condition: e.target.value === 'nm' ? undefined : e.target.value })
+                }
+                title="État Cardmarket ou carte gradée : la cote suit"
+              >
+                {CONDITIONS.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.abbr} · {c.label}
+                  </option>
+                ))}
+                <option value="graded">Gradée…</option>
+              </select>
+            </label>
+            {item.grade ? <GradePicker grade={item.grade} onChange={(grade) => onChange({ grade })} /> : null}
             <label className="inv-qty">
               <span>Qté</span>
               <input
@@ -895,7 +1020,7 @@ function ItemEditor({
               />
             </label>
             <button type="button" className="inv-link-btn" onClick={() => setMore((m) => !m)}>
-              {more ? 'moins d’options' : 'gradée, cote, vente…'}
+              {more ? 'moins d’options' : 'cote, vente…'}
             </button>
             {onRemove ? (
               <button type="button" className="inv-link-btn is-danger" onClick={onRemove}>
@@ -905,10 +1030,6 @@ function ItemEditor({
           </div>
           {more ? (
             <div className="inv-edit-more">
-              <label>
-                <span>Gradation</span>
-                <input value={item.grade ?? ''} placeholder="PSA 10" onChange={(e) => onChange({ grade: e.target.value || undefined })} />
-              </label>
               <NumberField
                 label="Cote manuelle (€/carte)"
                 value={item.manualValue}
