@@ -271,3 +271,15 @@ describe('frais de plateforme', () => {
     expect(platformFee('Vinted', 10.1)?.fee).toBe(1.2)
   })
 })
+
+describe('titre libre', () => {
+  it('« Amphinobi GX Shinny PSA 9 » propose l’Amphinobi-GX shiny en premier', async () => {
+    const { searchCatalog } = await import('./inventory')
+    const cat = [
+      { set: 'sm115', setName: 'Destinées Occultes', num: 'SV69', name: 'Amphinobi-GX', image: null, eur: 40, reverseEur: null },
+      { set: 'sm1', setName: 'Soleil et Lune', num: '130', name: 'Amphinobi-GX', image: null, eur: 60, reverseEur: null },
+      { set: 'sv03', setName: 'Flammes', num: '056', name: 'Amphinobi', image: null, eur: 1, reverseEur: null },
+    ]
+    expect(searchCatalog(cat, 'Amphinobi GX Shinny PSA 9')[0]?.num).toBe('SV69')
+  })
+})

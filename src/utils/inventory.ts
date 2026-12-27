@@ -681,21 +681,47 @@ export function searchCatalog(catalog: FrCatalogEntry[], query: string, limit = 
   // Niveaux, du plus sûr au plus large : on garde le premier qui donne quelque chose.
   // 0 : numéro + tous les mots · 1 : numéro + au moins un mot (« GOLD STAR » en trop)
   // 2 : tous les mots, numéro ignoré (« Hypotrempe #64 », 64 = total de la série)
-  const tiers: FrCatalogEntry[][] = [[], [], []]
+  // 3 : titre libre (« Amphinobi GX Shinny PSA 9 ») : le nom doit y être, les autres mots
+  //     départagent ; les cartes qui en reprennent le plus passent devant.
+  const tiers: FrCatalogEntry[][] = [[], [], [], []]
+  const score = new Map<FrCatalogEntry, number>()
+  const nameWords = words.filter((w) => w.length >= 3)
   for (const c of catalog) {
     const numOk = !nums.length || nums.includes(cardNumKey(c.num))
     let hits = 0
+    let nameHit = false
     if (words.length) {
-      const hay = plainText(`${c.name} ${c.alias ?? ''} ${c.setName}`)
-      hits = words.filter((w) => hay.includes(w)).length
+      const name = plainText(`${c.name} ${c.alias ?? ''}`)
+      const hay = `${name} ${plainText(c.setName)} ${c.num.toLowerCase()}`
+      for (const w of words) {
+        if (hay.includes(w) || synonymHit(w, c)) hits += 1
+        if (w.length >= 3 && name.includes(w)) nameHit = true
+      }
     }
     const all = hits === words.length
     if (numOk && all) tiers[0].push(c)
     else if (nums.length && numOk && hits > 0) tiers[1].push(c)
     else if (nums.length && words.length && all) tiers[2].push(c)
+    else if (nameHit && nameWords.length > 1) {
+      tiers[3].push(c)
+      score.set(c, hits)
+    }
   }
-  const out = tiers.find((t) => t.length) ?? []
-  return out.sort((a, b) => (b.eur ?? 0) - (a.eur ?? 0)).slice(0, limit)
+  const at = tiers.findIndex((t) => t.length)
+  const out = at < 0 ? [] : tiers[at]
+  return out
+    .sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || (b.eur ?? 0) - (a.eur ?? 0))
+    .slice(0, limit)
+}
+
+/** Mots d'annonce qui désignent une version : « shiny » (et ses fautes), « gold », « full art »… */
+function synonymHit(word: string, c: FrCatalogEntry): boolean {
+  const set = plainText(c.setName)
+  const num = c.num.toLowerCase()
+  if (/^(shiny|shinny|shiney|chromatique|brillant|chroma)$/.test(word))
+    return /^sv\d/.test(num) || /occult|hidden|vault|shiny|eclat|brillant|shining|chromatique|destin/.test(set)
+  if (/^(gold|or|doree|dore)$/.test(word)) return /gold|★|star/.test(plainText(c.name)) || /^(sv|tg)\d/.test(num)
+  return false
 }
 
 export interface ListedCard {
