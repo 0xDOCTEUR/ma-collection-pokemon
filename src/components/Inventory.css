@@ -693,33 +693,85 @@ button.inv-item-open:hover strong {
 }
 
 .inv-fee-help {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 10px 12px;
-  border: 1px dashed rgba(255, 255, 255, 0.14);
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left-width: 3px;
   border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
   font-size: 0.85rem;
   color: var(--muted, #aab);
+}
+
+.inv-fee-help.is-ok {
+  border-left-color: #3ddc84;
+}
+
+.inv-fee-help.is-warn {
+  border-left-color: #f0c24b;
+}
+
+.inv-fee-help.is-info {
+  border-left-color: rgba(255, 255, 255, 0.25);
 }
 
 .inv-fee-help strong {
   color: var(--text, #fff);
 }
 
-.inv-fee-ok {
-  color: #3ddc84;
+.inv-fee-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text, #fff);
 }
 
-.inv-fee-actions,
-.inv-fee-total {
+.inv-fee-sum small {
+  color: var(--muted, #aab);
+}
+
+.inv-fee-sum > strong {
+  font-size: 1rem;
+}
+
+.inv-fee-sum .is-off {
+  color: #f0c24b;
+}
+
+.inv-fee-line {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.inv-fee-line > span:first-child {
+  align-self: center;
+}
+
+.inv-fee-line label {
+  width: 220px;
+}
+
+.inv-fee-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.inv-fee-total label {
-  min-width: 200px;
+.inv-fee-good,
+.inv-fee-help.is-ok .inv-fee-line > span:first-child {
+  color: #3ddc84;
+}
+
+.inv-fee-bad {
+  color: #ff6b6b;
+}
+
+.inv-fee-help .inv-link-btn {
+  justify-self: start;
+  padding: 0;
 }

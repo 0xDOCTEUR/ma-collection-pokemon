@@ -1137,8 +1137,9 @@ function ItemEditor({
 }
 
 /**
- * Frais calculés à partir de la plateforme et du prix, proposés sans jamais remplacer
- * les montants saisis : il faut cliquer pour appliquer. Le port se déduit du total débité.
+ * Contrôle des frais : récapitule prix + port + frais, compare les frais à la règle de la
+ * plateforme et propose une correction. Rien n'est changé sans clic (confirmation).
+ * Le port se déduit du total débité quand on l'a sous les yeux.
  */
 function FeeHelper({
   p,
@@ -1148,69 +1149,97 @@ function FeeHelper({
   onApply: (patch: Partial<InvPurchase>) => void
 }) {
   const [total, setTotal] = useState<number | null>(null)
+  const [askTotal, setAskTotal] = useState(false)
+  if (!(p.price > 0)) return null
   const rule = platformFee(p.platform, p.price)
   const cents = (n: number) => Math.round(n * 100)
-  const sameFee = rule != null && cents(rule.fee) === cents(p.fees)
-  // Frais saisis plus élevés que la règle : l'écart est souvent le port compté dedans.
-  const extra = rule && p.fees > rule.fee && !p.shipping ? Math.round((p.fees - rule.fee) * 100) / 100 : 0
-  const shippingFromTotal =
-    total != null && rule ? Math.round((total - p.price - rule.fee) * 100) / 100 : null
-  if (!rule && p.price <= 0) return null
+  const r2 = (n: number) => cents(n) / 100
+  const sum = r2(p.price + p.shipping + p.fees)
+  const feeOk = rule != null && cents(rule.fee) === cents(p.fees)
+  // Frais saisis au-dessus de la règle, sans port : l'écart est souvent le port compté dedans.
+  const extra = rule && !feeOk && p.fees > rule.fee && !p.shipping ? r2(p.fees - rule.fee) : 0
+
+  // Total débité : port = total − prix − frais (ceux de la règle s'ils sont connus).
+  const fee = rule?.fee ?? p.fees
+  const fromTotal = total != null ? r2(total - p.price - fee) : null
+  const totalOk = total != null && cents(total) === cents(sum)
+  const totalPatch =
+    fromTotal != null && fromTotal >= 0 && !totalOk ? { shipping: fromTotal, fees: fee } : null
+
+  const tone = !rule ? 'is-info' : feeOk && (total == null || totalOk) ? 'is-ok' : 'is-warn'
   return (
-    <div className="inv-fee-help is-wide">
-      {rule ? (
-        sameFee ? (
-          <span className="inv-fee-ok">
-            Frais {p.platform} vérifiés : {euro(rule.fee)} ({rule.rule}).
+    <div className={`inv-fee-help is-wide ${tone}`}>
+      <div className="inv-fee-sum">
+        <span>
+          {euro(p.price)} <small>prix</small>
+        </span>
+        <span>+</span>
+        <span>
+          {euro(p.shipping)} <small>port</small>
+        </span>
+        <span>+</span>
+        <span className={rule && !feeOk ? 'is-off' : undefined}>
+          {euro(p.fees)} <small>frais</small>
+        </span>
+        <span>=</span>
+        <strong>{euro(sum)}</strong>
+      </div>
+
+      <div className="inv-fee-line">
+        {!rule ? (
+          <span>Pas de règle connue pour {p.platform} : reprends les frais affichés à la commande.</span>
+        ) : feeOk ? (
+          <span>
+            ✓ Frais {p.platform} conformes ({rule.rule}).
           </span>
         ) : (
           <>
             <span>
-              Frais {p.platform} calculés : <strong>{euro(rule.fee)}</strong> ({rule.rule})
-              {p.fees ? `, tu as saisi ${euro(p.fees)}` : ''}.
-              {extra ? ` L’écart de ${euro(extra)} est peut-être le port.` : ''}
+              Frais {p.platform} attendus : <strong>{euro(rule.fee)}</strong> ({rule.rule})
+              {extra ? ` · les ${euro(extra)} en plus ressemblent au port` : ''}.
             </span>
             <span className="inv-fee-actions">
               {extra ? (
-                <button
-                  type="button"
-                  className="inv-btn"
-                  onClick={() => onApply({ fees: rule.fee, shipping: extra })}
-                >
-                  {euro(rule.fee)} de frais + {euro(extra)} de port
+                <button type="button" className="inv-btn is-main" onClick={() => onApply({ fees: rule.fee, shipping: extra })}>
+                  Corriger : {euro(rule.fee)} de frais + {euro(extra)} de port
                 </button>
               ) : null}
-              <button type="button" className="inv-btn" onClick={() => onApply({ fees: rule.fee })}>
-                Mettre {euro(rule.fee)} en frais
+              <button
+                type="button"
+                className={`inv-btn${extra ? '' : ' is-main'}`}
+                onClick={() => onApply({ fees: rule.fee })}
+              >
+                Mettre {euro(rule.fee)} de frais
               </button>
             </span>
           </>
-        )
-      ) : (
-        <span>Pas de règle connue pour {p.platform} : saisis les frais affichés à la commande.</span>
-      )}
-      {rule ? (
-        <span className="inv-fee-total">
+        )}
+      </div>
+
+      {askTotal || !p.shipping ? (
+        <div className="inv-fee-line">
           <MoneyField
-            label="Total débité (pour déduire le port)"
+            label="Total débité sur ta commande"
             value={total ?? 0}
             onChange={(v) => setTotal(v || null)}
           />
-          {shippingFromTotal != null ? (
-            shippingFromTotal >= 0 ? (
-              <button
-                type="button"
-                className="inv-btn"
-                onClick={() => onApply({ fees: rule.fee, shipping: shippingFromTotal })}
-              >
-                Appliquer : port {euro(shippingFromTotal)} · frais {euro(rule.fee)}
-              </button>
-            ) : (
-              <small>Total plus bas que prix + frais : vérifie le montant.</small>
-            )
+          {total == null ? (
+            <small>Le port se calcule tout seul : total − prix − frais.</small>
+          ) : totalOk ? (
+            <span className="inv-fee-good">✓ Le total correspond.</span>
+          ) : fromTotal != null && fromTotal < 0 ? (
+            <small className="inv-fee-bad">Total plus bas que prix + frais : vérifie le montant.</small>
+          ) : totalPatch ? (
+            <button type="button" className="inv-btn is-main" onClick={() => onApply(totalPatch)}>
+              Appliquer : port {euro(totalPatch.shipping)} · frais {euro(totalPatch.fees)}
+            </button>
           ) : null}
-        </span>
-      ) : null}
+        </div>
+      ) : (
+        <button type="button" className="inv-link-btn" onClick={() => setAskTotal(true)}>
+          Vérifier avec le total débité
+        </button>
+      )}
     </div>
   )
 }
