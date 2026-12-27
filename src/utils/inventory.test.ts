@@ -222,3 +222,15 @@ describe('série automatique', () => {
     expect(withSeries({ ...base, series: 'XY', items: [it('151')] }).series).toBe('XY')
   })
 })
+
+describe('recherche de carte', () => {
+  it('trouve par numéro, #numéro, nom anglais et ignore la note', async () => {
+    const { searchCatalog } = await import('./inventory')
+    const cat = [
+      { set: 'jp', setName: 'Shiny Treasure ex (JP)', num: '341', name: 'Mimiqui', alias: 'Mimikyu', image: null, eur: 16, reverseEur: null },
+      { set: 'sv03.5', setName: '151', num: '199', name: 'Dracaufeu-ex', image: null, eur: 300, reverseEur: null },
+    ]
+    for (const q of ['341', '#341', 'Mimikyu #341 PSA10', 'mimiqui 341/190', 'Mimikyu'])
+      expect(searchCatalog(cat, q).map((c) => c.num), q).toEqual(['341'])
+  })
+})

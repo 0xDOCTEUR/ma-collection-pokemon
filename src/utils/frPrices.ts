@@ -32,6 +32,8 @@ export interface FrCatalogEntry {
   rarity?: string | null
   /** Identifiant de la carte dans le site (cartes japonaises : cotes PSA de la fiche). */
   cardId?: string
+  /** Autre nom cherchable (nom anglais des cartes japonaises). */
+  alias?: string
 }
 
 export interface SetValue {

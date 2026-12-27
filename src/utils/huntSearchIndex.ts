@@ -8,6 +8,8 @@ export interface HuntSearchEntry {
   huntSetId: string
   cardId: string
   name: string
+  /** Nom d'origine (anglais) de la carte. */
+  englishName?: string
   number: string
   numberKey: string
   setName: string
@@ -45,6 +47,7 @@ export function buildHuntSearchIndex(
       huntSetId: row.set.id,
       cardId: row.cardId,
       name,
+      englishName: row.name,
       number: row.number,
       numberKey: normalizeCardNumberKey(row.number),
       setName,

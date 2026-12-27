@@ -907,6 +907,13 @@ function GradePicker({ grade, onChange }: { grade: string; onChange: (grade: str
   )
 }
 
+/** Note de gradation écrite dans un texte libre (« … PSA10 », « pca 9,5 »). */
+function gradeInText(text: string | undefined): { grade: string; condition: undefined } | Record<string, never> {
+  const m = (text ?? '').match(/\b(psa|pca|ccc|cgc|bgs|collect\s*aura)\s*(10\+|\d{1,2}(?:[.,]5)?)(?!\d)/i)
+  const g = m ? parseGrade(`${m[1]} ${m[2]}`) : null
+  return g ? { grade: gradeText(g.company, g.note), condition: undefined } : {}
+}
+
 function ItemEditor({
   item,
   row,
@@ -924,7 +931,12 @@ function ItemEditor({
 }) {
   const [query, setQuery] = useState('')
   const [more, setMore] = useState(!!(item.manualValue || item.costOverride || item.sold))
-  const results = useMemo(() => searchCatalog(frPrices?.catalog ?? [], query), [frPrices, query])
+  // Ligne pas encore reliée : on propose directement les cartes qui collent à sa description.
+  const results = useMemo(
+    () =>
+      searchCatalog(frPrices?.catalog ?? [], query || (item.ref ? '' : item.label), query ? 12 : 4),
+    [frPrices, query, item.ref, item.label],
+  )
   const linked = item.ref
   const pick = (c: FrCatalogEntry) => {
     const variant = linked?.variant ?? 'normal'
@@ -933,6 +945,8 @@ function ItemEditor({
       ref: { set: c.set, num: c.num, variant, name: c.name, setName: c.setName, image: c.image },
       label: item.label || `${c.name} ${c.num}`,
       valueAtPurchase: item.valueAtPurchase ?? v ?? null,
+      // « Mimikyu #341 PSA10 » : la note écrite dans la description devient l'état.
+      ...(!item.grade ? gradeInText(item.label) : {}),
     })
     setQuery('')
   }

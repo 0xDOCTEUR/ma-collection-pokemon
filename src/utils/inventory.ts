@@ -666,14 +666,19 @@ export const cardNumKey = (n: string) => n.trim().toLowerCase().replace(/^([a-z]
 
 /** Recherche dans le catalogue : mots du nom ou de la série + numéro éventuel. */
 export function searchCatalog(catalog: FrCatalogEntry[], query: string, limit = 12): FrCatalogEntry[] {
-  const q = plainText(query).trim()
-  if (q.length < 2) return []
-  const tokens = q.split(/\s+/)
+  // « #341 », « 341/190 », « Mimikyu #341 PSA10 » : le # et le total sont ignorés, la note aussi.
+  const q = plainText(query)
+    .replace(/#/g, ' ')
+    .replace(/\b(\d{1,3})\/\d{1,3}\b/g, '$1')
+    .replace(/\b(psa|pca|ccc|cgc|bgs|ca)\s*\d{1,2}(?:[.,]5)?\+?/g, ' ')
+    .trim()
+  if (q.length < 2 && !/^\d$/.test(q)) return []
+  const tokens = q.split(/\s+/).filter(Boolean)
   const nums = tokens.filter((t) => /^\d+$/.test(t)).map(cardNumKey)
   const words = tokens.filter((t) => !/^\d+$/.test(t))
   const out: FrCatalogEntry[] = []
   for (const c of catalog) {
-    const hay = plainText(`${c.name} ${c.setName}`)
+    const hay = plainText(`${c.name} ${c.alias ?? ''} ${c.setName}`)
     if (!words.every((w) => hay.includes(w))) continue
     if (nums.length && !nums.includes(cardNumKey(c.num))) continue
     out.push(c)

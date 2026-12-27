@@ -785,6 +785,7 @@ export default function App() {
             eur: toEur(usd),
             reverseEur: null,
             cardId: e.cardId,
+            alias: e.englishName,
           }
         }),
     [huntSearchIndex],
