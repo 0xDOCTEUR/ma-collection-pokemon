@@ -752,6 +752,24 @@ export default function App() {
     return next
   }, [allCardsBySetRaw, frPrices])
 
+  // Cotes des cartes chargées dans le site, pour l'inventaire quand le fichier des prix FR
+  // n'a pas la carte (anciennes séries comme Évolutions).
+  const inventoryCardValue = useMemo(() => {
+    const map = new Map<string, number>()
+    const key = (set: string, num: string, variant: string) =>
+      `${set}|${String(num).replace(/^0+(?=\d)/, '').toLowerCase()}|${variant}`
+    for (const [setId, cards] of Object.entries(allCardsBySet)) {
+      for (const card of cards) {
+        const set = tcgdexSetOf({ ...card, setId }) ?? setId
+        const num = card.localId ?? card.number
+        if (card.prices?.eur != null) map.set(key(set, num, 'normal'), card.prices.eur)
+        if (card.reversePrices?.eur != null) map.set(key(set, num, 'reverse'), card.reversePrices.eur)
+      }
+    }
+    return (set: string, num: string, variant: 'normal' | 'reverse') => map.get(key(set, num, variant)) ?? null
+  }, [allCardsBySet])
+
+
   const cards = activeSet ? (allCardsBySet[activeSet.id] ?? EMPTY_CARDS) : EMPTY_CARDS
 
   // Master set de chaque tuile : même liste et même cote que le tableau
@@ -1849,6 +1867,7 @@ export default function App() {
                     <Inventory
                       frPrices={frPrices}
                       onOpenCard={(set, num) => openFrenchCard(`${set}-${num}`, num)}
+                      cardValue={inventoryCardValue}
                       onPickInSeries={() => {
                         setTab('series')
                         window.scrollTo({ top: 0 })

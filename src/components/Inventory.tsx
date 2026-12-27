@@ -64,8 +64,11 @@ export function Inventory({
   frPrices,
   onPickInSeries,
   onOpenCard,
+  cardValue,
 }: {
   frPrices: FrPriceLookup | null
+  /** Cote d'une carte selon les séries chargées dans le site (repli du fichier des prix). */
+  cardValue?: (set: string, num: string, variant: 'normal' | 'reverse') => number | null
   /** Ouvre la fiche d'une carte française (série TCGdex + numéro). */
   onOpenCard?: (set: string, num: string) => void
   /** Ouvre l'onglet Séries pour cocher les cartes d'un achat. */
@@ -110,13 +113,24 @@ export function Inventory({
   const openCardOf = (item: InvItem) =>
     item.ref && onOpenCard ? () => onOpenCard(item.ref!.set, item.ref!.num) : undefined
 
-  const siteValue = (item: InvItem) =>
-    item.ref ? frCardValue(frPrices, item.ref.set, item.ref.num, item.ref.variant) : null
+  /** Cote du jour : fichier des prix FR, sinon la cote affichée par la fiche de la carte. */
+  const liveValue = (item: InvItem) =>
+    item.ref
+      ? (frCardValue(frPrices, item.ref.set, item.ref.num, item.ref.variant) ??
+        cardValue?.(item.ref.set, item.ref.num, item.ref.variant) ??
+        null)
+      : null
+
+  /** Sans cote du jour, on garde celle relevée au moment de l'achat. */
+  const siteValue = (item: InvItem) => liveValue(item) ?? item.valueAtPurchase ?? null
+
+  const valueNoteOf = (item: InvItem) =>
+    item.manualValue ? 'cote saisie' : liveValue(item) != null ? 'cote du jour' : "cote à l'achat"
 
   const rows = useMemo(
     () => buildRows(data.purchases, siteValue),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, frPrices],
+    [data, frPrices, cardValue],
   )
   const summary = useMemo(() => summarize(rows), [rows])
 
@@ -270,6 +284,7 @@ export function Inventory({
                     sub={`${r.purchase.id} · ${r.purchase.platform}${r.purchase.seller ? ` · ${r.purchase.seller}` : ''}`}
                     onEdit={() => setEditing(r.purchase)}
                     onOpenCard={openCardOf(r.item)}
+                    valueNote={valueNoteOf(r.item)}
                   />
                 ))}
             </div>
@@ -328,6 +343,7 @@ export function Inventory({
                               title={titleOf(r.item)}
                               image={imageUrl(entryOf(r.item)?.image ?? r.item.ref?.image)}
                               onOpenCard={openCardOf(r.item)}
+                              valueNote={valueNoteOf(r.item)}
                             />
                           ))}
                           <div className="inv-row-actions">
@@ -443,8 +459,10 @@ function ItemLine({
   sub,
   onEdit,
   onOpenCard,
+  valueNote,
 }: {
   row: ItemRow
+  valueNote?: string
   title: string
   image: string | null
   sub?: string
@@ -488,7 +506,7 @@ function ItemLine({
         ) : row.value != null ? (
           <>
             <strong>{euro(row.value)}</strong>
-            <small>{item.manualValue ? 'cote saisie' : 'cote du jour'}</small>
+            <small>{valueNote ?? (item.manualValue ? 'cote saisie' : 'cote du jour')}</small>
           </>
         ) : (
           <>
