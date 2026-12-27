@@ -376,6 +376,7 @@ export function Inventory({
             <SeriesView rows={rows.filter(keep)} />
           ) : view === 'cartes' ? (
             <div className="inv-list">
+              <ColumnsHead />
               {rows
                 .filter(keep)
                 .sort((a, b) => (b.gain ?? -1e9) - (a.gain ?? -1e9))
@@ -394,6 +395,7 @@ export function Inventory({
             </div>
           ) : (
             <div className="inv-list">
+              <ColumnsHead withId />
               {[...data.purchases]
                 .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
                 .map((p) => {
@@ -419,18 +421,33 @@ export function Inventory({
                             {p.received === false ? ' · pas encore reçu' : ''}
                           </small>
                         </span>
-                        <span className="inv-num">
+                        <span className="inv-num inv-col-cost">
                           <strong>{euro(purchaseTotal(p))}</strong>
+                          <small>{p.shipping + p.fees > 0 ? `dont ${euro(p.shipping + p.fees)} frais` : 'payé'}</small>
+                        </span>
+                        <span className="inv-num inv-col-value">
+                          <strong>{s.valuedCost > 0 ? euro(s.value) : '—'}</strong>
                           <small>
-                            {s.valuedCost > 0 ? `cote ${euro(s.value)}` : s.soldCount ? 'vendu' : 'sans cote'}
+                            {s.valuedCost > 0
+                              ? s.valuedCost < purchaseTotal(p) - 0.01
+                                ? 'cote partielle'
+                                : 'cote'
+                              : s.soldCount
+                                ? 'vendu'
+                                : 'sans cote'}
                           </small>
                         </span>
                         <span className={`inv-gain ${tone(s.valuedCost > 0 ? s.gain : s.soldCount ? s.realized : null) ?? ''}`}>
-                          {s.valuedCost > 0
-                            ? signed(s.gain)
-                            : s.soldCount
-                              ? signed(s.realized)
-                              : '—'}
+                          {s.valuedCost > 0 ? (
+                            <>
+                              {signed(s.gain)}
+                              <small>{pctText(s.pct)}</small>
+                            </>
+                          ) : s.soldCount ? (
+                            signed(s.realized)
+                          ) : (
+                            '—'
+                          )}
                         </span>
                       </button>
                       {isOpen ? (
@@ -578,6 +595,21 @@ function gradedQuote(
   return { eur: Math.round(ratio * rawEur * 100) / 100, sales: 0 }
 }
 
+/** Titres des colonnes : prix payé (frais compris), cote, écart. */
+function ColumnsHead({ withId }: { withId?: boolean }) {
+  return (
+    <div className={`inv-cols-head${withId ? ' with-id' : ''}`} aria-hidden="true">
+      {withId ? <span /> : null}
+      <span />
+      <span>
+        Payé<span className="inv-cols-long"> (+ frais)</span>
+      </span>
+      <span>Cote</span>
+      <span>Écart</span>
+    </div>
+  )
+}
+
 function ItemLine({
   row,
   title,
@@ -606,11 +638,7 @@ function ItemLine({
           {item.qty > 1 ? `${item.qty} × ` : ''}
           {title}
         </strong>
-        <small>
-          {sub ? `${sub} · ` : ''}
-          coût {euro(row.cost)}
-          {item.qty > 1 ? ` (${euro(row.unitCost)}/carte)` : ''}
-        </small>
+        {sub ? <small>{sub}</small> : null}
       </span>
     </>
   )
@@ -623,7 +651,11 @@ function ItemLine({
       ) : (
         <span className="inv-item-open is-static">{head}</span>
       )}
-      <span className="inv-num">
+      <span className="inv-num inv-col-cost">
+        <strong>{euro(row.cost)}</strong>
+        <small>{item.qty > 1 ? `${euro(row.unitCost)}/carte` : 'payé'}</small>
+      </span>
+      <span className="inv-num inv-col-value">
         {item.sold ? (
           <>
             <strong>{euro(item.sold.price)}</strong>
