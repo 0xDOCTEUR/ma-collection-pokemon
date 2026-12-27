@@ -115,6 +115,27 @@ const FILTER_STATUS_LABEL: Record<FilterStatus, string> = {
   missing: 'Manquantes',
   'reverse-missing': 'Reverse manquantes',
   'reverse-owned': 'Reverse possédées',
+  'fullset-missing': 'Full set',
+}
+
+/** Prix de la version la moins chère d'une carte (normale ou reverse). */
+function cheapestValue(card: PokemonCard): number {
+  const prices = [
+    ...(card.hasNormal !== false ? [euroValue(card, 'normal')] : []),
+    ...(card.hasReverse ? [euroValue(card, 'reverse')] : []),
+  ].filter((v) => v > 0)
+  return prices.length ? Math.min(...prices) : 0
+}
+
+/** Aucun exemplaire de ce numéro, ni normal ni reverse. */
+function missingForFullSet(
+  card: PokemonCard,
+  normalStatus: CardStatus,
+  reverseStatus: CardStatus,
+): boolean {
+  const hasNormal = card.hasNormal !== false && normalStatus === 'owned'
+  const hasReverse = Boolean(card.hasReverse) && reverseStatus === 'owned'
+  return !hasNormal && !hasReverse
 }
 
 const COLLECTION_HUNT_SET: Record<string, string> = {
@@ -1048,6 +1069,8 @@ export default function App() {
           if (!(card.hasReverse && reverseStatus === 'missing')) return false
         } else if (filter === 'reverse-owned') {
           if (!(card.hasReverse && reverseStatus === 'owned')) return false
+        } else if (filter === 'fullset-missing') {
+          if (!missingForFullSet(card, normalStatus, reverseStatus)) return false
         }
 
         if (rarity !== 'all' && card.rarity !== rarity) return false
@@ -1073,10 +1096,13 @@ export default function App() {
     }
 
     const activePop = populationFile
+    // Full set : on trie sur la version la moins chère, celle qu'on achètera.
+    const price = (c: PokemonCard) =>
+      filter === 'fullset-missing' ? cheapestValue(c) : euroValue(c)
     list = [...list].sort((a, b) => {
       if (sort === 'name') return a.card.name.localeCompare(b.card.name, 'fr')
-      if (sort === 'price-asc') return euroValue(a.card) - euroValue(b.card)
-      if (sort === 'price-desc') return euroValue(b.card) - euroValue(a.card)
+      if (sort === 'price-asc') return price(a.card) - price(b.card)
+      if (sort === 'price-desc') return price(b.card) - price(a.card)
       if (sort === 'pop-asc' || sort === 'pop-desc') {
         const left = populationSortGroup(activePop?.cards[a.card.id]?.printings)
         const right = populationSortGroup(activePop?.cards[b.card.id]?.printings)
@@ -1106,7 +1132,9 @@ export default function App() {
     let missing = 0
     let reverseOwned = 0
     let reverseMissing = 0
+    let fullSet = 0
     for (const { card, normalStatus, reverseStatus } of visible) {
+      if (missingForFullSet(card, normalStatus, reverseStatus)) fullSet += cheapestValue(card)
       if (card.hasNormal !== false) {
         const v = euroValue(card, 'normal')
         if (normalStatus === 'owned') owned += v
@@ -1118,7 +1146,7 @@ export default function App() {
         else reverseMissing += v
       }
     }
-    return { owned, missing, reverseOwned, reverseMissing }
+    return { owned, missing, reverseOwned, reverseMissing, fullSet }
   }, [visible])
 
   useEffect(() => {
@@ -1183,14 +1211,16 @@ export default function App() {
     let missing = 0
     let reverseMissing = 0
     let reverseOwned = 0
+    let fullSet = 0
     for (const { card, normalStatus, reverseStatus } of enriched) {
+      if (missingForFullSet(card, normalStatus, reverseStatus)) fullSet += 1
       if (normalStatus === 'owned' || (card.hasReverse && reverseStatus === 'owned')) owned += 1
       if (normalStatus === 'missing' || (card.hasReverse && reverseStatus === 'missing'))
         missing += 1
       if (card.hasReverse && reverseStatus === 'missing') reverseMissing += 1
       if (card.hasReverse && reverseStatus === 'owned') reverseOwned += 1
     }
-    return { all: enriched.length, owned, missing, reverseMissing, reverseOwned }
+    return { all: enriched.length, owned, missing, reverseMissing, reverseOwned, fullSet }
   }, [enriched])
 
   const hasActiveCollectionFilters =
@@ -1984,6 +2014,13 @@ export default function App() {
                             ['owned', 'Possédées', statusCounts.owned],
                             ['missing', 'Manquantes', statusCounts.missing],
                             ...(setHasAnyReverse
+                              ? ([['fullset-missing', 'Full set', statusCounts.fullSet]] as [
+                                  FilterStatus,
+                                  string,
+                                  number,
+                                ][])
+                              : []),
+                            ...(setHasAnyReverse
                               ? ([
                                   ['reverse-owned', 'Reverse possédées', statusCounts.reverseOwned],
                                   [
@@ -2239,6 +2276,10 @@ export default function App() {
                             <>
                               valeur de tes cartes :{' '}
                               <b>{money(shownValue.owned + shownValue.reverseOwned)}</b>
+                            </>
+                          ) : filter === 'fullset-missing' ? (
+                            <>
+                              full set, version la moins chère : <b>{money(shownValue.fullSet)}</b>
                             </>
                           ) : filter === 'reverse-missing' ? (
                             <>

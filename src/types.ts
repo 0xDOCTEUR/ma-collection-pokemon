@@ -88,7 +88,14 @@ export interface PriceHistoryPoint {
 export type CollectionMap = Record<string, StoredCount>
 export type CollectionsBySet = Record<string, CollectionMap>
 
-export type FilterStatus = 'all' | 'owned' | 'missing' | 'reverse-missing' | 'reverse-owned'
+export type FilterStatus =
+  | 'all'
+  | 'owned'
+  | 'missing'
+  | 'reverse-missing'
+  | 'reverse-owned'
+  /** Full set : numéros dont on n'a aucun exemplaire, ni normal ni reverse. */
+  | 'fullset-missing'
 export type SortKey = 'number' | 'price-asc' | 'price-desc' | 'name' | 'pop-asc' | 'pop-desc'
 
 export function variantKey(cardId: string, variant: CardVariant): string {
