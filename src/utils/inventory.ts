@@ -48,8 +48,38 @@ export interface InvItem {
   sold?: InvSale | null
 }
 
+/** Nature de l'achat : détermine le nom affiché. */
+export type PurchaseKind = 'carte' | 'lot' | 'bundle' | 'etb' | 'display' | 'coffret' | 'booster' | 'autre'
+
+export const PURCHASE_KINDS: Array<{ id: PurchaseKind; label: string; short: string }> = [
+  { id: 'carte', label: 'Carte à l’unité', short: 'Carte' },
+  { id: 'lot', label: 'Lot de cartes', short: 'Lot' },
+  { id: 'bundle', label: 'Bundle', short: 'Bundle' },
+  { id: 'etb', label: 'ETB (Coffret Dresseur d’Élite)', short: 'ETB' },
+  { id: 'display', label: 'Display', short: 'Display' },
+  { id: 'coffret', label: 'Coffret', short: 'Coffret' },
+  { id: 'booster', label: 'Booster(s)', short: 'Booster' },
+  { id: 'autre', label: 'Autre', short: 'Achat' },
+]
+
+/** Type reconnu dans un texte (colonne « Type » ou description). */
+export function guessKind(type: string, description = '', qty = 1): PurchaseKind {
+  const t = `${type} ${description}`.toLowerCase()
+  if (/\betb\b|dresseur d.?[eé]lite|elite trainer/.test(t)) return 'etb'
+  if (/\bbundle\b/.test(t)) return 'bundle'
+  if (/\bdisplay\b/.test(t)) return 'display'
+  if (/\bcoffret\b|\bupc\b|\bcollection box\b/.test(t)) return 'coffret'
+  if (/\bboosters?\b/.test(t)) return 'booster'
+  if (/\blot\b/.test(type.toLowerCase())) return 'lot'
+  if (/seul|unit|single/.test(type.toLowerCase())) return 'carte'
+  return qty > 1 ? 'lot' : 'carte'
+}
+
 export interface InvPurchase {
   id: string
+  kind?: PurchaseKind
+  /** Nom choisi par l'utilisateur ; sinon il est déduit du type et des cartes. */
+  title?: string
   /** YYYY-MM-DD */
   date: string
   /** Étiquette libre : 151, XY, Autre… */
@@ -108,6 +138,8 @@ export function cleanPurchase(raw: Partial<InvPurchase>): InvPurchase {
   return {
     id: String(raw.id ?? '').trim() || nextId([]),
     date: raw.date ?? new Date().toISOString().slice(0, 10),
+    kind: raw.kind,
+    title: raw.title?.trim() || undefined,
     series: raw.series ?? '',
     platform: raw.platform ?? '',
     seller: raw.seller ?? '',
@@ -405,6 +437,7 @@ const norm = (s: string) =>
 /** Colonnes reconnues, par mots-clés de l'en-tête. */
 const COLUMNS: Record<string, (h: string) => boolean> = {
   id: (h) => h.startsWith('id'),
+  type: (h) => h === 'type',
   date: (h) => h === 'date',
   series: (h) => h.startsWith('serie'),
   description: (h) => h.startsWith('description'),
@@ -485,6 +518,7 @@ export function importTable(text: string): ImportResult {
     const flag = r.find((v) => /^(true|false|vrai|faux)$/i.test(v.trim()))
     purchases.push(
       cleanPurchase({
+        kind: guessKind(get('type'), description, qty),
         id: get('id') || undefined,
         date: parseDate(get('date')),
         series,
@@ -695,4 +729,39 @@ export function rarityGroup(rarity: string | null | undefined): 'commune' | 'peu
   if (/peu commune|uncommon/.test(r)) return 'peu-commune'
   if (/^commune$|^common$/.test(r)) return 'commune'
   return 'holo'
+}
+
+/** Type de l'achat, deviné pour les achats importés avant l'ajout du champ. */
+export function purchaseKind(p: InvPurchase): PurchaseKind {
+  if (p.kind) return p.kind
+  const count = p.items.reduce((n, it) => n + it.qty, 0)
+  return guessKind('', `${p.title ?? ''} ${p.items.map((it) => it.label).join(' ')}`, count)
+}
+
+export function kindLabel(kind: PurchaseKind | undefined): string {
+  return PURCHASE_KINDS.find((k) => k.id === kind)?.short ?? 'Achat'
+}
+
+/**
+ * Nom affiché d'un achat : celui saisi, sinon selon le type
+ * (« Bundle Règne Delta », « Lot de 63 cartes · Pokémon 151 », « Dracaufeu-ex 199 »).
+ */
+export function purchaseTitle(p: InvPurchase, cardTitle: (item: InvItem) => string): string {
+  if (p.title) return p.title
+  const kind = purchaseKind(p)
+  const setNames = [...new Set(p.items.map((it) => it.ref?.setName).filter(Boolean))]
+  const where = setNames.length === 1 ? setNames[0]! : p.series || ''
+  const count = p.items.reduce((n, it) => n + it.qty, 0)
+  if (kind === 'carte') {
+    return p.items.map(cardTitle).join(' · ') || 'Carte'
+  }
+  if (kind === 'lot') {
+    if (p.items.length <= 3 && p.items.every((it) => it.ref)) return p.items.map(cardTitle).join(' · ')
+    return `Lot de ${count} carte${count > 1 ? 's' : ''}${where ? ` · ${where}` : ''}`
+  }
+  const base = kindLabel(kind)
+  // Un bundle importé garde souvent sa description d'origine : on la reprend si elle nomme déjà la série.
+  const label = p.items.length === 1 && !p.items[0].ref ? p.items[0].label : ''
+  if (label && new RegExp(base, 'i').test(label)) return label
+  return `${base}${where ? ` ${where}` : ''}`
 }

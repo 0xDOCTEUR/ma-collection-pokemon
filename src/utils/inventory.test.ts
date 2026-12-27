@@ -9,6 +9,9 @@ import {
   parseDate,
   parseCardList,
   parseEuro,
+  guessKind,
+  purchaseTitle,
+  itemTitle,
   rarityGroup,
   summarize,
   type InvItem,
@@ -171,5 +174,29 @@ describe('suffixes R et H', () => {
     expect(rarityGroup('Peu Commune')).toBe('peu-commune')
     expect(rarityGroup('Double rare')).toBe('holo')
     expect(rarityGroup(null)).toBeNull()
+  })
+})
+
+describe('type d’achat', () => {
+  it('devine le type depuis le tableau', () => {
+    expect(guessKind('Bundle', 'Bundle Regne delta', 60)).toBe('bundle')
+    expect(guessKind('Carte seul', 'Carapuce 170/165', 1)).toBe('carte')
+    expect(guessKind('Lot', 'Lot 90 cartes CO / UNCO', 90)).toBe('lot')
+    expect(guessKind('', 'ETB 151', 1)).toBe('etb')
+  })
+
+  it('nomme l’achat selon son type', () => {
+    const bundle = cleanPurchase({
+      kind: 'bundle',
+      series: 'AUTRE',
+      items: [
+        { id: '1', label: 'Herbizarre', qty: 1, ref: { set: 'me06', num: '3', variant: 'normal', name: 'Herbizarre', setName: 'Règne Delta' } },
+        { id: '2', label: 'x', qty: 50, ref: { set: 'me06', num: '4', variant: 'normal', name: 'Florizarre', setName: 'Règne Delta' } },
+      ],
+    })
+    expect(purchaseTitle(bundle, itemTitle)).toBe('Bundle Règne Delta')
+    const lot = cleanPurchase({ kind: 'lot', series: '151', items: [{ id: '1', label: 'Lot 90 cartes', qty: 90 }] })
+    expect(purchaseTitle(lot, itemTitle)).toBe('Lot de 90 cartes · 151')
+    expect(purchaseTitle({ ...lot, title: 'Mon lot' }, itemTitle)).toBe('Mon lot')
   })
 })

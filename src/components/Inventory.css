@@ -645,3 +645,13 @@ button.inv-item {
   font-size: var(--fs-tiny);
   color: var(--muted);
 }
+
+.inv-kind {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(240, 194, 75, 0.14);
+  color: var(--gold);
+  font-weight: 600;
+}

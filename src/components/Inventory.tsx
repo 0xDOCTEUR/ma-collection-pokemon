@@ -8,6 +8,11 @@ import {
   exportCsv,
   importTable,
   itemTitle,
+  kindLabel,
+  PURCHASE_KINDS,
+  purchaseKind,
+  purchaseTitle,
+  type PurchaseKind,
   mergePurchases,
   nextId,
   parseCardList,
@@ -150,6 +155,7 @@ export function Inventory({
     setEditing(
       cleanPurchase({
         id: nextId(data.purchases),
+        kind: 'carte',
         platform: 'Vinted',
         items: [{ id: uid(), label: '', qty: 1 }],
       }),
@@ -279,15 +285,9 @@ export function Inventory({
                       >
                         <span className="inv-id">{p.id}</span>
                         <span className="inv-desc">
-                          <strong>
-                            {pr.length > 3
-                              ? `${pr.reduce((n, r) => n + r.item.qty, 0)} cartes : ${pr
-                                  .slice(0, 3)
-                                  .map((r) => titleOf(r.item))
-                                  .join(' · ')}…`
-                              : pr.map((r) => titleOf(r.item)).join(' · ') || 'Achat'}
-                          </strong>
+                          <strong>{purchaseTitle(p, titleOf)}</strong>
                           <small>
+                            <span className="inv-kind">{kindLabel(purchaseKind(p))}</span>
                             {new Date(p.date).toLocaleDateString('fr-FR')} · {p.platform || '—'}
                             {p.seller ? ` · ${p.seller}` : ''}
                             {p.received === false ? ' · pas encore reçu' : ''}
@@ -313,7 +313,7 @@ export function Inventory({
                             Prix {euro(p.price)} · port {euro(p.shipping)} · frais {euro(p.fees)}
                             {p.price > 0 ? ` (frais = ${(((p.shipping + p.fees) / p.price) * 100).toFixed(0)} % du prix)` : ''}
                           </p>
-                          <DealLine rows={pr} date={p.date} />
+                          <DealLine rows={pr} date={p.date} sealed={['bundle', 'etb', 'display', 'coffret', 'booster'].includes(purchaseKind(p))} />
                           {pr.map((r) => (
                             <ItemLine
                               key={r.item.id}
@@ -388,7 +388,7 @@ export function Inventory({
 const TODAY = new Date().toISOString().slice(0, 10)
 
 /** Bien acheté ? Coût total comparé à la cote relevée à la saisie (achat entier, pas carte par carte). */
-function DealLine({ rows, date }: { rows: ItemRow[]; date: string }) {
+function DealLine({ rows, date, sealed = false }: { rows: ItemRow[]; date: string; sealed?: boolean }) {
   const withRef = rows.filter((r) => r.dealGain != null)
   if (!withRef.length) return null
   const cost = withRef.reduce((s, r) => s + r.cost, 0)
@@ -400,6 +400,16 @@ function DealLine({ rows, date }: { rows: ItemRow[]; date: string }) {
     Math.abs(pct) < 1
       ? 'au prix de la cote'
       : `${Math.abs(pct).toFixed(0)} % ${pct > 0 ? 'sous' : 'au-dessus de'} la cote`
+  if (sealed) {
+    // Produit scellé ouvert : ce que valent les cartes tirées, rapporté au prix payé.
+    const share = cost > 0 ? (ref / cost) * 100 : 0
+    return (
+      <p className={`inv-fees inv-deal ${tone(ref - cost) ?? ''}`}>
+        Ouverture : les cartes obtenues valaient {euro(ref)} {when}, pour {euro(cost)} payés, soit{' '}
+        {share.toFixed(0)} % du prix{withRef.length < rows.length ? ' (cartes reliées uniquement)' : ''}.
+      </p>
+    )
+  }
   return (
     <p className={`inv-fees inv-deal ${tone(pct) ?? ''}`}>
       Bien acheté ? Payé {euro(cost)} pour une cote de {euro(ref)} {when} : {verdict}
@@ -571,6 +581,19 @@ function PurchaseDialog({
             <input value={p.id} onChange={(e) => set('id', e.target.value.toUpperCase())} />
           </label>
           <label>
+            <span>Type</span>
+            <select
+              value={purchaseKind(p)}
+              onChange={(e) => set('kind', e.target.value as PurchaseKind)}
+            >
+              {PURCHASE_KINDS.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             <span>Date</span>
             <input type="date" value={p.date} onChange={(e) => set('date', e.target.value)} />
           </label>
@@ -593,6 +616,14 @@ function PurchaseDialog({
           <MoneyField label="Prix payé" value={p.price} onChange={(v) => set('price', v)} />
           <MoneyField label="Frais de port" value={p.shipping} onChange={(v) => set('shipping', v)} />
           <MoneyField label="Frais plateforme" value={p.fees} onChange={(v) => set('fees', v)} />
+          <label className="is-wide">
+            <span>Nom de l’achat (facultatif)</span>
+            <input
+              value={p.title ?? ''}
+              placeholder={purchaseTitle({ ...p, title: undefined }, (it) => itemTitle(it))}
+              onChange={(e) => set('title', e.target.value || undefined)}
+            />
+          </label>
           <label className="is-wide">
             <span>Lien de l’annonce</span>
             <input value={p.link ?? ''} onChange={(e) => set('link', e.target.value)} />
