@@ -140,3 +140,20 @@ describe('liste de cartes collée', () => {
     expect(r.find((c) => c.num === '12')?.qty).toBe(2)
   })
 })
+
+describe('état des cartes', () => {
+  it('ajuste la cote selon l’état, NM par défaut', () => {
+    const p = cleanPurchase({
+      price: 100,
+      items: [
+        { id: 'n', label: 'Dracaufeu', qty: 1, ref: { set: 'sv03.5', num: '199', variant: 'normal' } },
+        { id: 'e', label: 'Dracaufeu EX', qty: 1, condition: 'ex', ref: { set: 'sv03.5', num: '199', variant: 'normal' } },
+      ],
+    })
+    expect(p.items[0].condition).toBeUndefined()
+    const [nm, ex] = buildRows([p], siteValue)
+    expect(nm.unit).toBeCloseTo(345.7)
+    expect(ex.unit).toBeCloseTo(345.7 * 0.8)
+    expect(ex.cost).toBeLessThan(nm.cost)
+  })
+})

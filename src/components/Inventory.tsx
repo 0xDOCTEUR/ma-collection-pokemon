@@ -15,6 +15,7 @@ import {
   purchaseTotal,
   RESALE_RATIO,
   cardNumKey,
+  CONDITIONS,
   searchCatalog,
   summarize,
   uid,
@@ -798,6 +799,22 @@ function ItemEditor({
                 ))}
               </div>
             ) : null}
+            {!item.grade ? (
+              <label className="inv-qty inv-cond">
+                <span>État</span>
+                <select
+                  value={item.condition ?? 'nm'}
+                  onChange={(e) => onChange({ condition: e.target.value === 'nm' ? undefined : e.target.value })}
+                  title="État Cardmarket : la cote est ajustée"
+                >
+                  {CONDITIONS.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.abbr} · {c.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <label className="inv-qty">
               <span>Qté</span>
               <input
@@ -928,6 +945,7 @@ function BulkAdd({
   }, [frPrices])
   const [set, setSet] = useState(defaultSet || 'sv03.5')
   const [variant, setVariant] = useState<'normal' | 'reverse'>('normal')
+  const [condition, setCondition] = useState('nm')
   const [text, setText] = useState('')
   const [replaceFree, setReplaceFree] = useState(freeLines.length === 1)
 
@@ -955,6 +973,7 @@ function BulkAdd({
         label: `${c.name} ${c.num}${l.variant === 'reverse' ? ' reverse' : ''}`,
         qty: l.qty,
         ref: { set: c.set, num: c.num, variant: l.variant, name: c.name, setName: c.setName, image: c.image },
+        condition: condition === 'nm' ? undefined : condition,
         valueAtPurchase: v ?? null,
       }
     })
@@ -971,6 +990,16 @@ function BulkAdd({
             {sets.map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="inv-bulk-set">
+          <span>État</span>
+          <select value={condition} onChange={(e) => setCondition(e.target.value)}>
+            {CONDITIONS.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.abbr} · {c.label}
               </option>
             ))}
           </select>

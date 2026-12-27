@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FrCatalogEntry } from './frPrices'
+import { LOOSE_CONDITIONS } from './advicePrice'
 
 /**
  * Inventaire : achats (lots ou cartes seules) avec prix, port et frais de plateforme,
@@ -34,6 +35,8 @@ export interface InvItem {
   label: string
   qty: number
   ref?: InvCardRef | null
+  /** État Cardmarket (nm, ex, gd…) : « nm » par défaut. La cote du jour est ajustée. */
+  condition?: string
   /** Note de gradation (ex. « PSA 10 ») : pas de cote automatique. */
   grade?: string
   /** Cote unitaire saisie à la main : prioritaire sur la cote du site. */
@@ -91,6 +94,7 @@ function cleanItem(raw: Partial<InvItem>): InvItem {
     label: String(raw.label ?? ''),
     qty: Math.max(1, Math.round(num(raw.qty, 1))),
     ref: raw.ref && raw.ref.set && raw.ref.num ? { ...raw.ref } : null,
+    condition: raw.condition && raw.condition !== 'nm' ? raw.condition : undefined,
     grade: raw.grade || undefined,
     manualValue: raw.manualValue != null && raw.manualValue > 0 ? raw.manualValue : null,
     valueAtPurchase:
@@ -173,10 +177,28 @@ export function purchaseTotal(p: InvPurchase): number {
 /** Cote unitaire du jour : cote manuelle, sinon celle du site (null pour une carte gradée). */
 export type ValueOf = (item: InvItem) => number | null
 
+/** Part de la cote Near Mint selon l'état (Cardmarket). */
+export function conditionRatio(condition: string | undefined): number {
+  return LOOSE_CONDITIONS.find((c) => c.id === (condition || 'nm'))?.ratio ?? 1
+}
+
+export function conditionAbbr(condition: string | undefined): string {
+  return LOOSE_CONDITIONS.find((c) => c.id === (condition || 'nm'))?.abbr ?? 'NM'
+}
+
+export const CONDITIONS = LOOSE_CONDITIONS.map((c) => ({ id: c.id, abbr: c.abbr, label: c.label }))
+
 export function unitValue(item: InvItem, siteValue: ValueOf): number | null {
   if (item.manualValue != null && item.manualValue > 0) return item.manualValue
   if (item.grade) return null
-  return siteValue(item)
+  const nm = siteValue(item)
+  return nm == null ? null : nm * conditionRatio(item.condition)
+}
+
+/** Cote à l'achat ajustée à l'état (la cote relevée est celle du Near Mint). */
+function valueAtPurchaseOf(item: InvItem): number | null {
+  if (item.valueAtPurchase == null) return null
+  return item.valueAtPurchase * conditionRatio(item.condition)
 }
 
 /**
@@ -193,7 +215,7 @@ export function allocateCosts(p: InvPurchase, value: (item: InvItem) => number |
   if (!free.length) return fixed.map((v) => v ?? 0)
   const weights = free.map((i) => {
     const it = p.items[i]
-    const v = it.valueAtPurchase ?? value(it)
+    const v = valueAtPurchaseOf(it) ?? value(it)
     return v != null && v > 0 ? v * it.qty : 0
   })
   const known = weights.filter((w) => w > 0).length
@@ -254,7 +276,10 @@ export function buildRows(purchases: InvPurchase[], siteValue: ValueOf): ItemRow
         value: lineValue,
         gain,
         pct: gain != null && cost > 0 ? (gain / cost) * 100 : null,
-        dealGain: item.valueAtPurchase != null ? item.valueAtPurchase * item.qty - cost : null,
+        dealGain: (() => {
+          const v = valueAtPurchaseOf(item)
+          return v != null ? v * item.qty - cost : null
+        })(),
         realized: sold ? sold.price - sold.fees - cost : null,
       })
     })
@@ -493,6 +518,7 @@ export function exportCsv(rows: ItemRow[]): string {
     'Plateforme',
     'Vendeur',
     'Carte',
+    'État',
     'Quantité',
     'Coût de revient',
     'Cote du jour',
@@ -511,6 +537,7 @@ export function exportCsv(rows: ItemRow[]): string {
       r.purchase.platform,
       r.purchase.seller,
       itemTitle(r.item),
+      r.item.grade || conditionAbbr(r.item.condition),
       String(r.item.qty),
       f(r.cost),
       f(r.unit),
@@ -526,11 +553,16 @@ export function exportCsv(rows: ItemRow[]): string {
 }
 
 export function itemTitle(item: InvItem): string {
+  const state = item.grade
+    ? ` · ${item.grade}`
+    : item.condition && item.condition !== 'nm'
+      ? ` · ${conditionAbbr(item.condition)}`
+      : ''
   if (item.ref?.name) {
     const rev = item.ref.variant === 'reverse' ? ' reverse' : ''
-    return `${item.ref.name} ${item.ref.num}${rev}${item.grade ? ` · ${item.grade}` : ''}`
+    return `${item.ref.name} ${item.ref.num}${rev}${state}`
   }
-  return `${item.label}${item.grade ? ` · ${item.grade}` : ''}`
+  return `${item.label}${state}`
 }
 
 /** Fusion pour la synchro : union des achats, la version locale gagne, les suppressions restent. */
