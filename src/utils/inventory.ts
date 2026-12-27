@@ -823,7 +823,9 @@ export function withSeries(p: InvPurchase, fromCards = false): InvPurchase {
  */
 export function platformFee(platform: string, price: number): { fee: number; rule: string } | null {
   if (!(price > 0)) return null
-  const round = (n: number) => Math.round(n * 100) / 100
+  // Arrondi au centime inférieur sur un demi-centime : 53,10 € → 0,70 + 2,655 = 3,35 €
+  // (relevé sur une commande Leboncoin réelle).
+  const round = (n: number) => Math.ceil(n * 100 - 0.5 - 1e-9) / 100
   switch (platform) {
     case 'Vinted':
       return { fee: round(0.7 + price * 0.05), rule: '0,70 € + 5 % du prix' }

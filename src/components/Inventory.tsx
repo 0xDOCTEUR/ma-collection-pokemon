@@ -1155,12 +1155,13 @@ function FeeHelper({
   const cents = (n: number) => Math.round(n * 100)
   const r2 = (n: number) => cents(n) / 100
   const sum = r2(p.price + p.shipping + p.fees)
-  const feeOk = rule != null && cents(rule.fee) === cents(p.fees)
+  // Un centime d'écart toléré : l'arrondi exact varie selon la plateforme.
+  const feeOk = rule != null && Math.abs(cents(rule.fee) - cents(p.fees)) <= 1
   // Frais saisis au-dessus de la règle, sans port : l'écart est souvent le port compté dedans.
   const extra = rule && !feeOk && p.fees > rule.fee && !p.shipping ? r2(p.fees - rule.fee) : 0
 
   // Total débité : port = total − prix − frais (ceux de la règle s'ils sont connus).
-  const fee = rule?.fee ?? p.fees
+  const fee = feeOk || !rule ? p.fees : rule.fee
   const fromTotal = total != null ? r2(total - p.price - fee) : null
   const totalOk = total != null && cents(total) === cents(sum)
   const totalPatch =

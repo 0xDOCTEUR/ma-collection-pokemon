@@ -261,3 +261,13 @@ describe('recherche des promos', () => {
     expect(searchCatalog(cat, 'Amphinobi GOLD STAR SWSH144').map((c) => c.num)).toEqual(['SWSH144'])
   })
 })
+
+describe('frais de plateforme', () => {
+  it('suit les montants réels relevés', async () => {
+    const { platformFee } = await import('./inventory')
+    expect(platformFee('Leboncoin', 53.1)?.fee).toBe(3.35)
+    expect(platformFee('Vinted', 45)?.fee).toBe(2.95)
+    expect(platformFee('Vinted', 59)?.fee).toBe(3.65)
+    expect(platformFee('Vinted', 10.1)?.fee).toBe(1.2)
+  })
+})
