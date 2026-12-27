@@ -222,7 +222,7 @@ async function readFrPrices(): Promise<FrPriceLookup | null> {
 }
 
 /** Série TCGdex d'une carte de la Collection (ex. sv03.5). */
-function tcgdexSetOf(card: PokemonCard): string | null {
+export function tcgdexSetOf(card: PokemonCard): string | null {
   if (card.tcgdexId) return card.tcgdexId.slice(0, card.tcgdexId.lastIndexOf('-'))
   return FRENCH_SETS[card.setId]?.tcgdexId || card.setId || null
 }

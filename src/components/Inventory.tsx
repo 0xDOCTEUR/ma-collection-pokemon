@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './Inventory.css'
 import { frCardValue, type FrCatalogEntry, type FrPriceLookup } from '../utils/frPrices'
@@ -25,6 +25,7 @@ import {
   type InvPurchase,
   type ItemRow,
 } from '../utils/inventory'
+import { cancelPick, startPick, usePickSession } from '../utils/inventoryPick'
 
 const euro = (v: number) =>
   v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })
@@ -52,13 +53,40 @@ type View = 'achats' | 'cartes' | 'series'
 type Filter = 'all' | 'up' | 'down' | 'unvalued' | 'sold'
 
 /** Onglet « Mon inventaire » : achats, coût de revient réel et plus-value à la cote du jour. */
-export function Inventory({ frPrices }: { frPrices: FrPriceLookup | null }) {
+export function Inventory({
+  frPrices,
+  onPickInSeries,
+}: {
+  frPrices: FrPriceLookup | null
+  /** Ouvre l'onglet Séries pour cocher les cartes d'un achat. */
+  onPickInSeries?: () => void
+}) {
   const [data, save] = useInventory()
+  const pick = usePickSession()
   const [view, setView] = useState<View>('achats')
   const [filter, setFilter] = useState<Filter>('all')
   const [editing, setEditing] = useState<InvPurchase | null>(null)
   const [importing, setImporting] = useState(false)
   const [open, setOpen] = useState<Record<string, boolean>>({})
+
+  // Retour des séries : on rouvre l'achat avec les cartes choisies.
+  useEffect(() => {
+    if (!pick?.done) return
+    const added: InvItem[] = Object.values(pick.picks).map((p) => ({
+      id: uid(),
+      label: `${p.ref.name ?? 'Carte'} ${p.ref.num}${p.variant === 'reverse' ? ' reverse' : ''}`,
+      qty: p.qty,
+      ref: p.ref,
+      valueAtPurchase: p.eur,
+    }))
+    const draft = pick.draft
+    const kept = draft.items.filter((it) => it.ref || it.label.trim())
+    // Une seule ligne non détaillée (« Lot 90 cartes ») : remplacée par les cartes choisies.
+    const free = kept.filter((it) => !it.ref)
+    const base = added.length && free.length === 1 ? kept.filter((it) => it.ref) : kept
+    setEditing({ ...draft, items: [...base, ...added] })
+    cancelPick()
+  }, [pick])
 
   const bySetNum = useMemo(() => {
     const m = new Map<string, FrCatalogEntry>()
@@ -325,6 +353,15 @@ export function Inventory({ frPrices }: { frPrices: FrPriceLookup | null }) {
           onSave={savePurchase}
           onDelete={removePurchase}
           onClose={() => setEditing(null)}
+          onPickInSeries={
+            onPickInSeries
+              ? (draft) => {
+                  startPick(draft)
+                  setEditing(null)
+                  onPickInSeries()
+                }
+              : undefined
+          }
         />
       ) : null}
       {importing ? (
@@ -476,7 +513,9 @@ function PurchaseDialog({
   onSave,
   onDelete,
   onClose,
+  onPickInSeries,
 }: {
+  onPickInSeries?: (draft: InvPurchase) => void
   purchase: InvPurchase
   isNew: boolean
   frPrices: FrPriceLookup | null
@@ -544,6 +583,17 @@ function PurchaseDialog({
         </p>
 
         <h4>Cartes de l’achat</h4>
+        {onPickInSeries ? (
+          <div className="inv-pick-cta">
+            <span>
+              Lot de plusieurs cartes ? Choisis-les directement dans les séries, puis clique
+              « Terminer la sélection » pour revenir ici.
+            </span>
+            <button type="button" className="inv-btn is-main" onClick={() => onPickInSeries(p)}>
+              Choisir dans les séries
+            </button>
+          </div>
+        ) : null}
         {p.items.map((it, i) => (
           <ItemEditor
             key={it.id}

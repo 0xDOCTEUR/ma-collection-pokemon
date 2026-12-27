@@ -54,7 +54,9 @@ import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from
 import { matchesSearchText } from './utils/frenchNames'
 import { correctSearchQuery } from './utils/generations'
 import { Inventory } from './components/Inventory'
-import { type SetValue, loadFrPrices, withFrPrices, type FrPriceLookup } from './utils/frPrices'
+import { InventoryPickBar } from './components/InventoryPickBar'
+import { abandonPick, adjustPick, finishPick, pickKey, usePickSession } from './utils/inventoryPick'
+import { type SetValue, loadFrPrices, tcgdexSetOf, withFrPrices, type FrPriceLookup } from './utils/frPrices'
 import { FRENCH_SETS } from './utils/frenchSets'
 import { fetchTcgdexFrenchSet, type TcgdexFrenchCardInfo } from './utils/frenchSets'
 import {
@@ -368,6 +370,38 @@ export default function App() {
   }, [])
 
   const [frPrices, setFrPrices] = useState<FrPriceLookup | null>(null)
+  // Sélection de cartes pour un achat de l'inventaire (bouton « Choisir dans les séries »).
+  const pickSession = usePickSession()
+  const picking = Boolean(pickSession && !pickSession.done)
+  const pickedQty = (setId: string, cardId: string, variant: CardVariant) =>
+    pickSession?.picks[pickKey(setId, cardId, variant)]?.qty ?? 0
+  const pickCard = (
+    setId: string,
+    setName: string | null | undefined,
+    card: PokemonCard,
+    variant: CardVariant,
+    delta: number,
+  ) => {
+    const set = tcgdexSetOf({ ...card, setId }) ?? setId
+    const eur = (variant === 'reverse' ? card.reversePrices?.eur : card.prices?.eur) ?? null
+    adjustPick(
+      {
+        setId,
+        cardId: card.id,
+        variant,
+        ref: {
+          set,
+          num: card.localId ?? card.number,
+          variant,
+          name: card.name,
+          setName: setName ?? undefined,
+          image: card.imageSmall || null,
+        },
+        eur,
+      },
+      delta,
+    )
+  }
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
   const allCollectionSets = useMemo(() => {
     const built = buildAllCollectionSets(hunt)
@@ -1610,6 +1644,26 @@ export default function App() {
             </header>
             <div key={tab} className="page-panel">
               {/* Barre du haut, identique sur chaque page : Retour à gauche, recherche à côté. */}
+              {picking && pickSession ? (
+                <InventoryPickBar
+                  session={pickSession}
+                  onFinish={(addToCollection) => {
+                    if (addToCollection) {
+                      for (const p of Object.values(pickSession.picks)) {
+                        adjustCount(p.setId, p.cardId, p.qty, p.variant)
+                      }
+                    }
+                    finishPick()
+                    setTab('inventaire')
+                    window.scrollTo({ top: 0 })
+                  }}
+                  onCancel={() => {
+                    abandonPick()
+                    setTab('inventaire')
+                    window.scrollTo({ top: 0 })
+                  }}
+                />
+              ) : null}
               <div className={tab === 'accueil' ? 'page-topbar is-home' : 'page-topbar'}>
                 <button
                   type="button"
@@ -1792,7 +1846,13 @@ export default function App() {
                     </button>
                   </div>
                   {tab === 'inventaire' ? (
-                    <Inventory frPrices={frPrices} />
+                    <Inventory
+                      frPrices={frPrices}
+                      onPickInSeries={() => {
+                        setTab('series')
+                        window.scrollTo({ top: 0 })
+                      }}
+                    />
                   ) : tab === 'doublons' ? (
                     loading ? (
                       <p className="state-msg">Chargement des séries…</p>
@@ -2324,10 +2384,25 @@ export default function App() {
                               <PokemonCardTile
                                 key={`${setId}:${card.id}`}
                                 card={card}
-                                normalStatus={normalStatus}
-                                reverseStatus={reverseStatus}
-                                normalCount={normalCount}
-                                reverseCount={reverseCount}
+                                pickMode={picking}
+                                normalStatus={
+                                  picking
+                                    ? pickedQty(setId, card.id, 'normal') > 0
+                                      ? 'owned'
+                                      : 'missing'
+                                    : normalStatus
+                                }
+                                reverseStatus={
+                                  picking
+                                    ? pickedQty(setId, card.id, 'reverse') > 0
+                                      ? 'owned'
+                                      : 'missing'
+                                    : reverseStatus
+                                }
+                                normalCount={picking ? pickedQty(setId, card.id, 'normal') : normalCount}
+                                reverseCount={
+                                  picking ? pickedQty(setId, card.id, 'reverse') : reverseCount
+                                }
                                 setLabel={isAllSets ? setName : null}
                                 onOpenSet={
                                   isAllSets
@@ -2339,10 +2414,14 @@ export default function App() {
                                     : undefined
                                 }
                                 onSetStatus={(variant, status) =>
-                                  setStatus(setId, card.id, status, variant)
+                                  picking
+                                    ? pickCard(setId, setName, card, variant, status === 'owned' ? 1 : -99)
+                                    : setStatus(setId, card.id, status, variant)
                                 }
                                 onAdjustCount={(variant, delta) =>
-                                  adjustCount(setId, card.id, delta, variant)
+                                  picking
+                                    ? pickCard(setId, setName, card, variant, delta)
+                                    : adjustCount(setId, card.id, delta, variant)
                                 }
                                 graded={Boolean(
                                   gradedMap[gradedKey(setId, card.id, 'normal')] ||

@@ -36,6 +36,8 @@ interface Props {
   graded?: boolean
   /** Ouvre la fiche sur le réglage de gradation. */
   onOpenGrade?: () => void
+  /** Sélection pour un achat de l'inventaire : les boutons ajoutent la carte à l'achat. */
+  pickMode?: boolean
 }
 
 function toggleOwned(current: CardStatus): CardStatus {
@@ -84,11 +86,13 @@ function PopulationLine({ printings }: { printings: PsaPrinting[] | null }) {
 function OwnControl({
   count,
   reverse = false,
+  pick = false,
   onToggle,
   onAdjust,
 }: {
   count: number
   reverse?: boolean
+  pick?: boolean
   onToggle: () => void
   onAdjust?: (delta: number) => void
 }) {
@@ -101,22 +105,30 @@ function OwnControl({
     return (
       <button
         type="button"
-        className={owned ? 'tile-own is-owned' : 'tile-own'}
+        className={`${owned ? 'tile-own is-owned' : 'tile-own'}${pick ? ' is-pick' : ''}`}
         onClick={(e) => {
           stop(e)
           onToggle()
         }}
         aria-pressed={owned}
-        title={reverse ? 'J’ai la reverse' : 'J’ai cette carte'}
+        title={
+          pick
+            ? reverse
+              ? 'Ajouter la reverse à l’achat'
+              : 'Ajouter cette carte à l’achat'
+            : reverse
+              ? 'J’ai la reverse'
+              : 'J’ai cette carte'
+        }
       >
         <CheckIcon />
-        <span>{reverse ? 'Reverse' : 'J’ai'}</span>
+        <span>{reverse ? 'Reverse' : pick ? 'Ajouter' : 'J’ai'}</span>
       </button>
     )
   }
   return (
     <div
-      className="tile-own is-owned is-stepper"
+      className={`tile-own is-owned is-stepper${pick ? ' is-pick' : ''}`}
       role="group"
       aria-label={`${count} exemplaire${count > 1 ? 's' : ''}${reverse ? ' reverse' : ''}`}
     >
@@ -262,6 +274,7 @@ function TileInner({
   listActions = null,
   graded = false,
   onOpenGrade,
+  pickMode = false,
 }: Props) {
   const [imgBroken, setImgBroken] = useState(false)
   useEffect(() => {
@@ -368,6 +381,7 @@ function TileInner({
             <div className="tile-own-row">
               <div className="tile-own-slot">
                 <OwnControl
+                  pick={pickMode}
                   count={onAdjustCount ? normalCount : normalStatus === 'owned' ? 1 : 0}
                   onToggle={() => onSetStatus('normal', toggleOwned(normalStatus))}
                   onAdjust={onAdjustCount ? (d) => onAdjustCount('normal', d) : undefined}
@@ -377,6 +391,7 @@ function TileInner({
                 <div className="tile-own-slot is-reverse">
                   <OwnControl
                     reverse
+                    pick={pickMode}
                     count={onAdjustCount ? reverseCount : reverseStatus === 'owned' ? 1 : 0}
                     onToggle={() => onSetStatus('reverse', toggleOwned(reverseStatus))}
                     onAdjust={onAdjustCount ? (d) => onAdjustCount('reverse', d) : undefined}
@@ -438,6 +453,7 @@ const MemoTile = memo(
     Boolean(a.onOpenSet) === Boolean(b.onOpenSet) &&
     Boolean(a.graded) === Boolean(b.graded) &&
     Boolean(a.onOpenGrade) === Boolean(b.onOpenGrade) &&
+    Boolean(a.pickMode) === Boolean(b.pickMode) &&
     samePopulation(a.population, b.population) &&
     listsOf(a.listActions) === listsOf(b.listActions),
 )
