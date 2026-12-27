@@ -316,3 +316,14 @@ describe('cartes hors achats', () => {
     ])
   })
 })
+
+describe('cartes sans reverse', () => {
+  it('reconnaît les ex et les illustrations', async () => {
+    const { hasNoReverse } = await import('./inventory')
+    expect(hasNoReverse('Double rare')).toBe(true)
+    expect(hasNoReverse('Illustration spéciale rare')).toBe(true)
+    expect(hasNoReverse('Commune')).toBe(false)
+    expect(hasNoReverse('Rare')).toBe(false)
+    expect(hasNoReverse(null)).toBe(false)
+  })
+})

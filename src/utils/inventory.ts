@@ -925,3 +925,9 @@ export function unassignedCards(owned: OwnedCard[], purchases: InvPurchase[], ex
   }
   return out
 }
+
+/** Cartes sans version reverse (ex, full art, illustrations, gold…) : seules les communes,
+ *  peu communes et rares en ont une. */
+export function hasNoReverse(rarity: string | null | undefined): boolean {
+  return !!rarity && /double|ultra|illustration|hyper|sp[eé]ciale|secr[eè]te|gold|ace|radieu|amazing|shiny|chromatique/i.test(rarity)
+}

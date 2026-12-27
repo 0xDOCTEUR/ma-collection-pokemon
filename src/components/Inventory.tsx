@@ -27,6 +27,7 @@ import {
   gradeText,
   parseGrade,
   withSeries,
+  hasNoReverse,
   unassignedCards,
   type OwnedCard,
   platformFee,
@@ -210,9 +211,15 @@ export function Inventory({
     return fr ? { ...fr, source: 'estimée' } : null
   }
 
+  /** « Reverse » d'une carte qui n'existe pas en reverse (ex, full art…) : c'est la normale. */
+  const reverseIsNormal = (item: InvItem) =>
+    item.ref?.variant === 'reverse' && hasNoReverse(entryOf(item)?.rarity) && liveValue(item) == null
+  const valueOf = (item: InvItem) =>
+    reverseIsNormal(item) ? liveValue({ ...item, ref: { ...item.ref!, variant: 'normal' } }) : liveValue(item)
+
   /** Sans cote du jour, on garde celle relevée au moment de l'achat. */
   const siteValue = (item: InvItem) =>
-    item.grade ? (gradedOf(item)?.eur ?? null) : (liveValue(item) ?? item.valueAtPurchase ?? null)
+    item.grade ? (gradedOf(item)?.eur ?? null) : (valueOf(item) ?? item.valueAtPurchase ?? null)
 
   const valueNoteOf = (item: InvItem) => {
     if (item.manualValue) return 'cote saisie'
@@ -220,6 +227,7 @@ export function Inventory({
       const q = gradedOf(item)
       return q?.source
     }
+    if (reverseIsNormal(item) && valueOf(item) != null) return 'pas de reverse : cote normale'
     return liveValue(item) != null ? 'cote du jour' : "cote à l'achat"
   }
 
@@ -1606,7 +1614,17 @@ function BulkAdd({
     return m
   }, [frPrices, set])
 
-  const listed = useMemo(() => parseCardList(text), [text])
+  // Une « reverse » d'une carte qui n'en a pas (Arbok-ex…) est ajoutée en normale.
+  const listed = useMemo(
+    () =>
+      parseCardList(text).map((l) =>
+        l.variant === 'reverse' && hasNoReverse(bySetNum.get(l.num)?.rarity)
+          ? { ...l, variant: 'normal' as const, noReverse: true }
+          : l,
+      ),
+    [text, bySetNum],
+  )
+  const noReverse = listed.filter((l) => 'noReverse' in l).map((l) => bySetNum.get(l.num)?.name ?? l.num)
   const found = listed.filter((l) => bySetNum.has(l.num))
   const missing = listed.filter((l) => !bySetNum.has(l.num))
   const count = found.reduce((n, l) => n + l.qty, 0)
@@ -1685,6 +1703,9 @@ function BulkAdd({
           {breakdown ? ` : ${breakdown}` : ''}
           {value > 0 ? ` · cote totale ${euro(value)}` : ''}
           {missing.length ? ` · introuvables dans cette série : ${missing.map((m) => m.num).join(', ')}` : ''}
+          {noReverse.length
+            ? ` · pas de version reverse pour ${noReverse.join(', ')} : ajoutée(s) en normale`
+            : ''}
         </p>
       ) : null}
       {freeLines.length ? (
