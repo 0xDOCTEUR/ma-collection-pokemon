@@ -7,6 +7,7 @@ import {
   mergeInventory,
   nextId,
   parseDate,
+  parseCardList,
   parseEuro,
   summarize,
   type InvItem,
@@ -109,5 +110,33 @@ describe('inventaire', () => {
     const merged = mergeInventory({ purchases: [lot] }, { purchases: [], deleted: ['A006'] })
     expect(merged.purchases).toHaveLength(0)
     expect(merged.deleted).toEqual(['A006'])
+  })
+})
+
+describe('liste de cartes collée', () => {
+  it('lit des numéros, plages et quantités', () => {
+    const r = parseCardList('2, 5, 8\n10-12\n25x2 170/165')
+    expect(r.map((c) => `${c.num}${c.qty > 1 ? 'x' + c.qty : ''}`)).toEqual(['2', '5', '8', '10', '11', '12', '25x2', '170'])
+    expect(r.every((c) => c.variant === 'normal')).toBe(true)
+  })
+
+  it('lit le format de Michel par blocs', () => {
+    const r = parseCardList('1. Bloc Normales (63 cartes)\n2, 5, 8, 164\n\n2. Reverses\n004, 018, 019')
+    expect(r.filter((c) => c.variant === 'normal').map((c) => c.num)).toEqual(['2', '5', '8', '164'])
+    expect(r.filter((c) => c.variant === 'reverse').map((c) => c.num)).toEqual(['4', '18', '19'])
+  })
+
+  it('lit une carte par ligne avec son nom', () => {
+    const r = parseCardList('4 — Salamèche (reverse)\n14 — Coconfort (reverse)\n150 — Mewtwo')
+    expect(r).toEqual([
+      { num: '4', variant: 'reverse', qty: 1 },
+      { num: '14', variant: 'reverse', qty: 1 },
+      { num: '150', variant: 'normal', qty: 1 },
+    ])
+  })
+
+  it('compte les doublons', () => {
+    const r = parseCardList('12, 12, 13')
+    expect(r.find((c) => c.num === '12')?.qty).toBe(2)
   })
 })

@@ -590,3 +590,61 @@ export function searchCatalog(catalog: FrCatalogEntry[], query: string, limit = 
   }
   return out.sort((a, b) => (b.eur ?? 0) - (a.eur ?? 0)).slice(0, limit)
 }
+
+export interface ListedCard {
+  num: string
+  variant: Variant
+  qty: number
+}
+
+/**
+ * Lit une liste de numéros collée telle quelle :
+ * « 2, 5, 8 », « 1-30 », « 25x2 », « 170/165 », une carte par ligne
+ * (« 4 — Salamèche (reverse) »), ou des blocs titrés (« Bloc Reverses : … »).
+ */
+export function parseCardList(text: string, defaultVariant: Variant = 'normal'): ListedCard[] {
+  const out = new Map<string, ListedCard>()
+  const add = (num: string, variant: Variant, qty = 1) => {
+    const n = cardNumKey(num)
+    if (!n) return
+    const k = `${n}|${variant}`
+    const prev = out.get(k)
+    out.set(k, { num: n, variant, qty: (prev?.qty ?? 0) + qty })
+  }
+  let current = defaultVariant
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line) continue
+    const isRev = /\breverse|\brev\b|\bholo inversée/i.test(line)
+    const isNormal = /\bnormale?s?\b|\bcommunes?\b|\bholo\b(?! inv)/i.test(line)
+    // « 4 — Salamèche (reverse) » : un numéro en tête suivi d'un nom.
+    const single = /^\s*#?\s*([a-z]{0,4}\d{1,3})\s*(?:\/\s*\d{2,3})?\s*[—–\-:.)]\s*\D/i.exec(line)
+    if (single && !/^\d+\.\s/.test(line)) {
+      add(single[1], isRev ? 'reverse' : isNormal ? 'normal' : current)
+      continue
+    }
+    // Titre de bloc : « 1. Bloc Normales (63 cartes) », « Reverses : »
+    const letters = line.replace(/\b(reverse|rev|x\d+|×\d+)\b/gi, '').replace(/[^a-zà-ÿ]/gi, '')
+    const numbersAfterColon = /:\s*[\d#]/.test(line)
+    if (letters.length > 2 && !numbersAfterColon) {
+      if (isRev) current = 'reverse'
+      else if (isNormal) current = 'normal'
+      continue
+    }
+    const variant = isRev ? 'reverse' : numbersAfterColon && isNormal ? 'normal' : current
+    const body = numbersAfterColon ? line.slice(line.indexOf(':') + 1) : line
+    for (const tok of body.split(/[,;\s]+/)) {
+      const t = tok.replace(/^#/, '').trim()
+      if (!t) continue
+      const range = /^(\d{1,3})\s*[-–à]\s*(\d{1,3})$/.exec(t)
+      if (range) {
+        const [a, b] = [Number(range[1]), Number(range[2])].sort((x, y) => x - y)
+        if (b - a <= 400) for (let i = a; i <= b; i++) add(String(i), variant)
+        continue
+      }
+      const m = /^([a-z]{0,4}\d{1,3})(?:\/\d{2,3})?(?:[x×*](\d{1,3}))?$/i.exec(t)
+      if (m) add(m[1], variant, m[2] ? Number(m[2]) : 1)
+    }
+  }
+  return [...out.values()]
+}

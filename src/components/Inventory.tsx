@@ -10,6 +10,7 @@ import {
   itemTitle,
   mergePurchases,
   nextId,
+  parseCardList,
   PLATFORMS,
   purchaseTotal,
   RESALE_RATIO,
@@ -248,7 +249,14 @@ export function Inventory({ frPrices }: { frPrices: FrPriceLookup | null }) {
                       >
                         <span className="inv-id">{p.id}</span>
                         <span className="inv-desc">
-                          <strong>{pr.map((r) => titleOf(r.item)).join(' · ') || 'Achat'}</strong>
+                          <strong>
+                            {pr.length > 3
+                              ? `${pr.reduce((n, r) => n + r.item.qty, 0)} cartes : ${pr
+                                  .slice(0, 3)
+                                  .map((r) => titleOf(r.item))
+                                  .join(' · ')}…`
+                              : pr.map((r) => titleOf(r.item)).join(' · ') || 'Achat'}
+                          </strong>
                           <small>
                             {new Date(p.date).toLocaleDateString('fr-FR')} · {p.platform || '—'}
                             {p.seller ? ` · ${p.seller}` : ''}
@@ -479,6 +487,7 @@ function PurchaseDialog({
   onClose: () => void
 }) {
   const [p, setP] = useState<InvPurchase>(purchase)
+  const [bulk, setBulk] = useState(false)
   const set = <K extends keyof InvPurchase>(k: K, v: InvPurchase[K]) => setP((x) => ({ ...x, [k]: v }))
   const setItem = (id: string, patch: Partial<InvItem>) =>
     setP((x) => ({ ...x, items: x.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }))
@@ -548,13 +557,37 @@ function PurchaseDialog({
             }
           />
         ))}
-        <button
-          type="button"
-          className="inv-btn"
-          onClick={() => setP((x) => ({ ...x, items: [...x.items, { id: uid(), label: '', qty: 1 }] }))}
-        >
-          + Ajouter une carte
-        </button>
+        <div className="inv-add-row">
+          <button
+            type="button"
+            className="inv-btn"
+            onClick={() => setP((x) => ({ ...x, items: [...x.items, { id: uid(), label: '', qty: 1 }] }))}
+          >
+            + Ajouter une carte
+          </button>
+          <button type="button" className="inv-btn" onClick={() => setBulk((b) => !b)}>
+            + Ajouter une liste de cartes
+          </button>
+        </div>
+        {bulk ? (
+          <BulkAdd
+            frPrices={frPrices}
+            defaultSet={p.items.find((it) => it.ref)?.ref?.set ?? (/151/.test(p.series) ? 'sv03.5' : '')}
+            freeLines={p.items.filter((it) => !it.ref && it.label.trim())}
+            onCancel={() => setBulk(false)}
+            onAdd={(items, replaceFree) => {
+              setP((x) => ({
+                ...x,
+                items: [
+                  // Les lignes vides (nouvel achat) disparaissent toujours.
+                  ...x.items.filter((it) => it.ref || (!replaceFree && it.label.trim())),
+                  ...items,
+                ],
+              }))
+              setBulk(false)
+            }}
+          />
+        ) : null}
 
         <footer>
           {!isNew ? (
@@ -798,6 +831,120 @@ function NumberField({
         }}
       />
     </label>
+  )
+}
+
+
+/** Ajout en masse : une série + une liste de numéros collée. */
+function BulkAdd({
+  frPrices,
+  defaultSet,
+  freeLines,
+  onAdd,
+  onCancel,
+}: {
+  frPrices: FrPriceLookup | null
+  defaultSet: string
+  freeLines: InvItem[]
+  onAdd: (items: InvItem[], replaceFree: boolean) => void
+  onCancel: () => void
+}) {
+  const sets = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const c of frPrices?.catalog ?? []) if (!m.has(c.set)) m.set(c.set, c.setName)
+    return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], 'fr'))
+  }, [frPrices])
+  const [set, setSet] = useState(defaultSet || 'sv03.5')
+  const [variant, setVariant] = useState<'normal' | 'reverse'>('normal')
+  const [text, setText] = useState('')
+  const [replaceFree, setReplaceFree] = useState(freeLines.length === 1)
+
+  const bySetNum = useMemo(() => {
+    const m = new Map<string, FrCatalogEntry>()
+    for (const c of frPrices?.catalog ?? []) if (c.set === set) m.set(cardNumKey(c.num), c)
+    return m
+  }, [frPrices, set])
+
+  const listed = useMemo(() => parseCardList(text, variant), [text, variant])
+  const found = listed.filter((l) => bySetNum.has(l.num))
+  const missing = listed.filter((l) => !bySetNum.has(l.num))
+  const count = found.reduce((n, l) => n + l.qty, 0)
+  const value = found.reduce((v, l) => {
+    const c = bySetNum.get(l.num)!
+    return v + ((l.variant === 'reverse' ? c.reverseEur : c.eur) ?? 0) * l.qty
+  }, 0)
+
+  const add = () => {
+    const items: InvItem[] = found.map((l) => {
+      const c = bySetNum.get(l.num)!
+      const v = l.variant === 'reverse' ? c.reverseEur : c.eur
+      return {
+        id: uid(),
+        label: `${c.name} ${c.num}${l.variant === 'reverse' ? ' reverse' : ''}`,
+        qty: l.qty,
+        ref: { set: c.set, num: c.num, variant: l.variant, name: c.name, setName: c.setName, image: c.image },
+        valueAtPurchase: v ?? null,
+      }
+    })
+    onAdd(items, replaceFree)
+  }
+
+  return (
+    <div className="inv-bulk">
+      <div className="inv-edit-row">
+        <label className="inv-bulk-set">
+          <span>Série</span>
+          <select value={set} onChange={(e) => setSet(e.target.value)}>
+            {sets.length ? null : <option value={set}>{set}</option>}
+            {sets.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="bubbles-seg" role="group" aria-label="Version par défaut">
+          {(['normal', 'reverse'] as const).map((v) => (
+            <button key={v} type="button" className={variant === v ? 'is-on' : undefined} onClick={() => setVariant(v)}>
+              {v === 'normal' ? 'Normales' : 'Reverses'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <textarea
+        className="inv-paste"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={'Colle les numéros, par exemple :\n2, 5, 8, 17, 18\n1-30\n25x2\n4 — Salamèche (reverse)\nUne ligne « Reverses » fait passer la suite en reverse.'}
+      />
+      {listed.length ? (
+        <p className="inv-total">
+          <strong>{count}</strong> carte(s) reconnue(s)
+          {found.some((l) => l.variant === 'reverse')
+            ? ` (dont ${found.filter((l) => l.variant === 'reverse').reduce((n, l) => n + l.qty, 0)} reverse)`
+            : ''}
+          {value > 0 ? ` · cote totale ${euro(value)}` : ''}
+          {missing.length ? ` · introuvables dans cette série : ${missing.map((m) => m.num).join(', ')}` : ''}
+        </p>
+      ) : null}
+      {freeLines.length ? (
+        <label className="inv-check">
+          <input type="checkbox" checked={replaceFree} onChange={(e) => setReplaceFree(e.target.checked)} />
+          <span>
+            Remplacer la ligne non détaillée
+            {freeLines.length === 1 ? ` « ${freeLines[0].label} »` : 's non détaillées'}
+          </span>
+        </label>
+      ) : null}
+      <div className="inv-add-row">
+        <button type="button" className="inv-btn" onClick={onCancel}>
+          Annuler
+        </button>
+        <button type="button" className="inv-btn is-main" disabled={!found.length} onClick={add}>
+          Ajouter {count || ''} carte(s)
+        </button>
+      </div>
+    </div>
   )
 }
 
