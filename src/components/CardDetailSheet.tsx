@@ -552,7 +552,14 @@ export function CardDetailSheet({
                       {fr.ebayFr.sales ?? '?'} ventes sur {fr.ebayFr.days ?? 30} jours
                     </span>
                   </p>
-                ) : null}
+                ) : (
+                  <p className="sheet-line">
+                    <a href={ebaySoldLink(card)} target="_blank" rel="noopener noreferrer">
+                      Dernières ventes eBay en France ↗
+                    </a>
+                    <span>les plus récentes en premier</span>
+                  </p>
+                )}
                 <details className="sheet-details">
                   <summary>Détails des prix</summary>
                   <table className="pop-table advice-table">
