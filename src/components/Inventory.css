@@ -614,3 +614,11 @@ button.inv-item {
     bottom: 84px;
   }
 }
+
+.inv-deal.is-up {
+  color: var(--up);
+}
+
+.inv-deal.is-down {
+  color: var(--down);
+}

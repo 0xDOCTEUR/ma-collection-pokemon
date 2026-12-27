@@ -311,6 +311,7 @@ export function Inventory({
                             Prix {euro(p.price)} · port {euro(p.shipping)} · frais {euro(p.fees)}
                             {p.price > 0 ? ` (frais = ${(((p.shipping + p.fees) / p.price) * 100).toFixed(0)} % du prix)` : ''}
                           </p>
+                          <DealLine rows={pr} date={p.date} />
                           {pr.map((r) => (
                             <ItemLine
                               key={r.item.id}
@@ -382,6 +383,29 @@ export function Inventory({
   )
 }
 
+const TODAY = new Date().toISOString().slice(0, 10)
+
+/** Bien acheté ? Coût total comparé à la cote relevée à la saisie (achat entier, pas carte par carte). */
+function DealLine({ rows, date }: { rows: ItemRow[]; date: string }) {
+  const withRef = rows.filter((r) => r.dealGain != null)
+  if (!withRef.length) return null
+  const cost = withRef.reduce((s, r) => s + r.cost, 0)
+  const ref = withRef.reduce((s, r) => s + r.cost + (r.dealGain ?? 0), 0)
+  if (ref <= 0) return null
+  const pct = ((ref - cost) / ref) * 100
+  const when = date === TODAY ? 'aujourd’hui' : 'au moment de l’achat'
+  const verdict =
+    Math.abs(pct) < 1
+      ? 'au prix de la cote'
+      : `${Math.abs(pct).toFixed(0)} % ${pct > 0 ? 'sous' : 'au-dessus de'} la cote`
+  return (
+    <p className={`inv-fees inv-deal ${tone(pct) ?? ''}`}>
+      Bien acheté ? Payé {euro(cost)} pour une cote de {euro(ref)} {when} : {verdict}
+      {withRef.length < rows.length ? ' (cartes reliées uniquement)' : ''}.
+    </p>
+  )
+}
+
 function Tile({ label, value, hint, cls }: { label: string; value: string; hint?: string; cls?: string }) {
   return (
     <div className={`inv-tile ${cls ?? ''}`}>
@@ -418,9 +442,7 @@ function ItemLine({
           {sub ? `${sub} · ` : ''}
           coût {euro(row.cost)}
           {item.qty > 1 ? ` (${euro(row.unitCost)}/carte)` : ''}
-          {row.dealGain != null
-            ? ` · ${row.dealGain >= 0 ? 'payé sous' : 'payé au-dessus de'} la cote d’alors`
-            : ''}
+
         </small>
       </span>
       <span className="inv-num">
