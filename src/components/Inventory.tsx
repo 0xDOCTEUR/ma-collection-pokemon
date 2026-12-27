@@ -63,8 +63,11 @@ type Filter = 'all' | 'up' | 'down' | 'unvalued' | 'sold'
 export function Inventory({
   frPrices,
   onPickInSeries,
+  onOpenCard,
 }: {
   frPrices: FrPriceLookup | null
+  /** Ouvre la fiche d'une carte française (série TCGdex + numéro). */
+  onOpenCard?: (set: string, num: string) => void
   /** Ouvre l'onglet Séries pour cocher les cartes d'un achat. */
   onPickInSeries?: () => void
 }) {
@@ -103,6 +106,9 @@ export function Inventory({
 
   const entryOf = (item: InvItem) =>
     item.ref ? (bySetNum.get(`${item.ref.set}|${cardNumKey(item.ref.num)}`) ?? null) : null
+
+  const openCardOf = (item: InvItem) =>
+    item.ref && onOpenCard ? () => onOpenCard(item.ref!.set, item.ref!.num) : undefined
 
   const siteValue = (item: InvItem) =>
     item.ref ? frCardValue(frPrices, item.ref.set, item.ref.num, item.ref.variant) : null
@@ -262,7 +268,8 @@ export function Inventory({
                     title={titleOf(r.item)}
                     image={imageUrl(entryOf(r.item)?.image ?? r.item.ref?.image)}
                     sub={`${r.purchase.id} · ${r.purchase.platform}${r.purchase.seller ? ` · ${r.purchase.seller}` : ''}`}
-                    onClick={() => setEditing(r.purchase)}
+                    onEdit={() => setEditing(r.purchase)}
+                    onOpenCard={openCardOf(r.item)}
                   />
                 ))}
             </div>
@@ -320,6 +327,7 @@ export function Inventory({
                               row={r}
                               title={titleOf(r.item)}
                               image={imageUrl(entryOf(r.item)?.image ?? r.item.ref?.image)}
+                              onOpenCard={openCardOf(r.item)}
                             />
                           ))}
                           <div className="inv-row-actions">
@@ -433,16 +441,20 @@ function ItemLine({
   title,
   image,
   sub,
-  onClick,
+  onEdit,
+  onOpenCard,
 }: {
   row: ItemRow
   title: string
   image: string | null
   sub?: string
-  onClick?: () => void
+  /** Ouvre l'achat (vue « Par carte »). */
+  onEdit?: () => void
+  /** Ouvre la fiche de la carte : aperçu, cotes, historique. */
+  onOpenCard?: () => void
 }) {
   const { item } = row
-  const content = (
+  const head = (
     <>
       {image ? <img src={image} alt="" loading="lazy" className="inv-thumb" /> : <span className="inv-thumb is-empty" />}
       <span className="inv-desc">
@@ -454,9 +466,19 @@ function ItemLine({
           {sub ? `${sub} · ` : ''}
           coût {euro(row.cost)}
           {item.qty > 1 ? ` (${euro(row.unitCost)}/carte)` : ''}
-
         </small>
       </span>
+    </>
+  )
+  return (
+    <div className="inv-item">
+      {onOpenCard ? (
+        <button type="button" className="inv-item-open" onClick={onOpenCard} title="Voir la carte et ses cotes">
+          {head}
+        </button>
+      ) : (
+        <span className="inv-item-open is-static">{head}</span>
+      )}
       <span className="inv-num">
         {item.sold ? (
           <>
@@ -486,15 +508,13 @@ function ItemLine({
                 </>
               )
             : '—'}
+        {onEdit ? (
+          <button type="button" className="inv-link-btn" onClick={onEdit}>
+            modifier
+          </button>
+        ) : null}
       </span>
-    </>
-  )
-  return onClick ? (
-    <button type="button" className="inv-item" onClick={onClick}>
-      {content}
-    </button>
-  ) : (
-    <div className="inv-item">{content}</div>
+    </div>
   )
 }
 

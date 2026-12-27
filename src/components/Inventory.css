@@ -467,9 +467,12 @@ button.inv-item {
 }
 
 @media (max-width: 720px) {
-  .inv-purchase-head,
-  .inv-item {
+  .inv-purchase-head {
     grid-template-columns: auto 1fr auto;
+  }
+
+  .inv-item {
+    grid-template-columns: 1fr auto;
   }
 
   .inv-purchase-head .inv-num,
@@ -654,4 +657,37 @@ button.inv-item {
   background: rgba(240, 194, 75, 0.14);
   color: var(--gold);
   font-weight: 600;
+}
+
+.inv-item {
+  grid-template-columns: 1fr auto auto;
+}
+
+.inv-item-open {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.inv-item-open {
+  cursor: pointer;
+}
+
+button.inv-item-open:hover strong {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+}
+
+.inv-gain .inv-link-btn {
+  padding: 0;
+  justify-self: end;
+  font-weight: 500;
 }

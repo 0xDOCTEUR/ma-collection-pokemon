@@ -1848,6 +1848,7 @@ export default function App() {
                   {tab === 'inventaire' ? (
                     <Inventory
                       frPrices={frPrices}
+                      onOpenCard={(set, num) => openFrenchCard(`${set}-${num}`, num)}
                       onPickInSeries={() => {
                         setTab('series')
                         window.scrollTo({ top: 0 })
