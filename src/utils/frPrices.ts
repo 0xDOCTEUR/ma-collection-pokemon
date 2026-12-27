@@ -30,6 +30,8 @@ export interface FrCatalogEntry {
   reverseEur: number | null
   /** Rareté (Commune, Peu Commune, Rare…), si connue. */
   rarity?: string | null
+  /** Identifiant de la carte dans le site (cartes japonaises : cotes PSA de la fiche). */
+  cardId?: string
 }
 
 export interface SetValue {

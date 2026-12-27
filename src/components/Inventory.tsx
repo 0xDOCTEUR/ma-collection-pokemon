@@ -68,13 +68,16 @@ type Filter = 'all' | 'up' | 'down' | 'unvalued' | 'sold'
 
 /** Onglet « Mon inventaire » : achats, coût de revient réel et plus-value à la cote du jour. */
 export function Inventory({
-  frPrices,
+  frPrices: frOnly,
+  extraCatalog,
   onPickInSeries,
   onOpenCard,
   cardValue,
   cardId,
 }: {
   frPrices: FrPriceLookup | null
+  /** Cartes hors fichier FR (japonaises…), ajoutées à la recherche « Relier à une carte ». */
+  extraCatalog?: FrCatalogEntry[]
   /** Identifiant de la carte dans le site, pour les cotes PSA américaines. */
   cardId?: (set: string, num: string) => string | null
   /** Cote d'une carte selon les séries chargées dans le site (repli du fichier des prix). */
@@ -84,6 +87,14 @@ export function Inventory({
   /** Ouvre l'onglet Séries pour cocher les cartes d'un achat. */
   onPickInSeries?: () => void
 }) {
+  // Catalogue de recherche : cartes françaises + japonaises du site.
+  const frPrices = useMemo<FrPriceLookup | null>(() => {
+    if (!extraCatalog?.length) return frOnly
+    const catalog = [...(frOnly?.catalog ?? []), ...extraCatalog]
+    return frOnly
+      ? { ...frOnly, catalog }
+      : { updated: '', bySetNumber: new Map(), logos: new Map(), counts: new Map(), setValues: new Map(), catalog }
+  }, [frOnly, extraCatalog])
   const [data, save] = useInventory()
   const pick = usePickSession()
   const [view, setView] = useState<View>('achats')
@@ -128,6 +139,7 @@ export function Inventory({
     item.ref
       ? (frCardValue(frPrices, item.ref.set, item.ref.num, item.ref.variant) ??
         cardValue?.(item.ref.set, item.ref.num, item.ref.variant) ??
+        (item.ref.variant === 'normal' ? entryOf(item)?.eur : null) ??
         null)
       : null
 
@@ -139,11 +151,15 @@ export function Inventory({
     const ids = new Set<string>()
     for (const p of data.purchases)
       for (const it of p.items) {
-        const id = it.ref && parseGrade(it.grade)?.company === 'PSA' ? cardId?.(it.ref.set, it.ref.num) : null
+        const id =
+          it.ref && parseGrade(it.grade)?.company === 'PSA'
+            ? (entryOf(it)?.cardId ?? cardId?.(it.ref.set, it.ref.num))
+            : null
         if (id) ids.add(id)
       }
     return [...ids]
-  }, [data, cardId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, cardId, frPrices])
   useEffect(() => {
     let alive = true
     for (const id of psaIds) {
@@ -171,7 +187,7 @@ export function Inventory({
     const fr = gradedQuote(graded, item.ref.set, item.ref.num, g.company, g.note, raw ?? item.valueAtPurchase ?? null)
     if (fr?.sales) return { ...fr, source: `${fr.sales} ventes FR` }
     // PSA sans ventes françaises : prix américain de la fiche, plus fiable qu'une estimation.
-    const id = g.company === 'PSA' ? cardId?.(item.ref.set, item.ref.num) : null
+    const id = g.company === 'PSA' ? (entryOf(item)?.cardId ?? cardId?.(item.ref.set, item.ref.num)) : null
     const us = id ? usPsa[id]?.[g.note] : undefined
     if (us) return { eur: us, sales: 0, source: 'ventes US' }
     return fr ? { ...fr, source: 'estimée' } : null
@@ -951,7 +967,7 @@ function ItemEditor({
               <input
                 className="inv-search"
                 value={query}
-                placeholder={frPrices?.catalog ? 'Relier à une carte : nom ou numéro (ex. Dracaufeu 199)' : 'Catalogue de prix indisponible'}
+                placeholder={frPrices?.catalog ? 'Relier à une carte : nom ou numéro (ex. Dracaufeu 199, Mimiqui 341)' : 'Catalogue de prix indisponible'}
                 onChange={(e) => setQuery(e.target.value)}
                 disabled={!frPrices?.catalog}
               />
@@ -976,7 +992,7 @@ function ItemEditor({
             </>
           )}
           <div className="inv-edit-row">
-            {linked ? (
+            {linked && !entry?.cardId ? (
               <div className="bubbles-seg" role="group" aria-label="Version">
                 {(['normal', 'reverse'] as const).map((v) => (
                   <button

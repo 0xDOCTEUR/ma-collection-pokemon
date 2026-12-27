@@ -769,6 +769,27 @@ export default function App() {
     return (set: string, num: string, variant: 'normal' | 'reverse') => map.get(key(set, num, variant)) ?? null
   }, [allCardsBySet])
 
+  // Cartes japonaises du site, pour relier un achat dans l'inventaire.
+  const inventoryJaCatalog = useMemo(
+    () =>
+      huntSearchIndex
+        .filter((e) => e.language === 'ja')
+        .map((e) => {
+          const usd = e.prices?.find((x) => x.printing === '')?.usd ?? e.prices?.[0]?.usd ?? null
+          return {
+            set: e.collectionSetId,
+            setName: /\bJP\b/.test(e.setName) ? e.setName : `${e.setName} (JP)`,
+            num: e.number,
+            name: e.name,
+            image: e.image ?? null,
+            eur: toEur(usd),
+            reverseEur: null,
+            cardId: e.cardId,
+          }
+        }),
+    [huntSearchIndex],
+  )
+
   // Identifiant de la carte dans le site (cotes PSA américaines de la fiche).
   const inventoryCardId = useMemo(() => {
     const map = new Map<string, string>()
@@ -1882,6 +1903,7 @@ export default function App() {
                       onOpenCard={(set, num) => openFrenchCard(`${set}-${num}`, num)}
                       cardValue={inventoryCardValue}
                       cardId={inventoryCardId}
+                      extraCatalog={inventoryJaCatalog}
                       onPickInSeries={() => {
                         setTab('series')
                         window.scrollTo({ top: 0 })
