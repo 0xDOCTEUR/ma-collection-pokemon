@@ -947,7 +947,6 @@ function BulkAdd({
   const [chosenSet, setSet] = useState(defaultSet || 'sv03.5')
   // Série par défaut absente du catalogue : on prend la première proposée (celle affichée).
   const set = sets.some(([id]) => id === chosenSet) ? chosenSet : (sets[0]?.[0] ?? chosenSet)
-  const [variant, setVariant] = useState<'normal' | 'reverse'>('normal')
   const [condition, setCondition] = useState('nm')
   const [text, setText] = useState('')
   const [replaceFree, setReplaceFree] = useState(freeLines.length === 1)
@@ -958,7 +957,7 @@ function BulkAdd({
     return m
   }, [frPrices, set])
 
-  const listed = useMemo(() => parseCardList(text, variant), [text, variant])
+  const listed = useMemo(() => parseCardList(text), [text])
   const found = listed.filter((l) => bySetNum.has(l.num))
   const missing = listed.filter((l) => !bySetNum.has(l.num))
   const count = found.reduce((n, l) => n + l.qty, 0)
@@ -1023,13 +1022,7 @@ function BulkAdd({
             ))}
           </select>
         </label>
-        <div className="bubbles-seg" role="group" aria-label="Version par défaut">
-          {(['normal', 'reverse'] as const).map((v) => (
-            <button key={v} type="button" className={variant === v ? 'is-on' : undefined} onClick={() => setVariant(v)}>
-              {v === 'normal' ? 'Normales' : 'Reverses'}
-            </button>
-          ))}
-        </div>
+        <p className="inv-bulk-hint">Normale par défaut · ajoute « R » pour une reverse (ex. 15R)</p>
       </div>
       <textarea
         className="inv-paste"
@@ -1049,8 +1042,10 @@ function BulkAdd({
         <label className="inv-check">
           <input type="checkbox" checked={replaceFree} onChange={(e) => setReplaceFree(e.target.checked)} />
           <span>
-            Remplacer la ligne non détaillée
-            {freeLines.length === 1 ? ` « ${freeLines[0].label} »` : 's non détaillées'}
+            {freeLines.length === 1
+              ? `Remplacer la ligne « ${freeLines[0].label} » par ces cartes`
+              : 'Remplacer les lignes non détaillées par ces cartes'}{' '}
+            <small>(sinon elle reste en plus et le coût est partagé avec elle)</small>
           </span>
         </label>
       ) : null}

@@ -635,3 +635,13 @@ button.inv-item {
   padding: 6px 8px;
   font-size: var(--fs-small);
 }
+
+.inv-bulk .inv-edit-row {
+  align-items: flex-end;
+}
+
+.inv-bulk-hint {
+  margin: 0 0 8px;
+  font-size: var(--fs-tiny);
+  color: var(--muted);
+}
