@@ -740,6 +740,9 @@ export function SeriesBrowser({
                           <b>{formatSeriesEuro(seriesValues[set.id]!.fullValue!)}</b>
                         </span>
                       ) : null}
+                      {/* Série sans reverses : le master set serait identique au full set. */}
+                      {!seriesValues[set.id]!.fullValue ||
+                      (seriesValues[set.id]!.masterCount ?? 0) > (seriesValues[set.id]!.fullCount ?? 0) ? (
                       <span className="series-set-line">
                         <span>Master set</span>
                         {seriesValues[set.id]!.masterCount ? (
@@ -753,6 +756,7 @@ export function SeriesBrowser({
                         ) : null}
                         <b>{formatSeriesEuro(seriesValues[set.id]!.value)}</b>
                       </span>
+                      ) : null}
                       {seriesValues[set.id]!.change30 != null ? (
                         <em
                           className={seriesValues[set.id]!.change30! >= 0 ? 'is-up' : 'is-down'}
