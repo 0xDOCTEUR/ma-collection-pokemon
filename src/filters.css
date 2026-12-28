@@ -472,3 +472,26 @@
 .series-tile > .series-name {
   margin-top: 0 !important;
 }
+
+/* Plus de place réservée vide sous le nom : le prix et les paliers sont calés en bas de la tuile,
+   donc ils restent alignés d'une tuile à l'autre. */
+.series-page .series-tile .series-name {
+  min-height: 0 !important;
+}
+
+.series-page .series-tile .series-equiv.is-empty,
+.series-page .series-tile .series-meta:empty {
+  display: none !important;
+}
+
+.series-page .series-tile .series-value {
+  margin-top: auto !important;
+  padding-top: 0.6rem;
+}
+
+/* Toujours la hauteur de trois paliers : les prix restent à la même hauteur d'une tuile à l'autre. */
+.series-page .series-tile .series-gauge-steps {
+  grid-auto-rows: 1.15rem;
+  align-content: start;
+  min-height: calc(3 * 1.15rem + 2 * 0.15rem);
+}
