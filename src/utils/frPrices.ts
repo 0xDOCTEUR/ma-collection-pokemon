@@ -11,6 +11,8 @@ export interface FrPriceLookup {
   counts: Map<string, number>
   /** Valeur de chaque série (somme des cartes) et variation sur 30 jours (en %). */
   setValues: Map<string, SetValue>
+  /** Rareté française (TCGdex), même clé que bySetNumber. */
+  rarityBySetNumber?: Map<string, string>
   /** Cote des reverses, même clé que bySetNumber. */
   reverseBySetNumber?: Map<string, number>
   /** Toutes les cartes françaises, pour la recherche (inventaire). */
@@ -197,6 +199,7 @@ async function readFrPrices(): Promise<FrPriceLookup | null> {
     // Reverse : moyenne de la tendance et de la moyenne 30 j, si plausible.
     const reverseBySetNumber = new Map<string, number>()
     const catalog: FrCatalogEntry[] = []
+    const rarityBySetNumber = new Map<string, string>()
     for (const row of data.cards) {
       const set = data.sets[row[2]]
       if (!set?.id) continue
@@ -223,6 +226,7 @@ async function readFrPrices(): Promise<FrPriceLookup | null> {
         reverseEur,
         rarity: row[11] ?? null,
       })
+      if (row[11]) rarityBySetNumber.set(key, row[11])
     }
     const logos = new Map<string, string>()
     for (const set of data.sets) if (set.logo) logos.set(set.id, `${set.logo}.webp`)
@@ -237,6 +241,7 @@ async function readFrPrices(): Promise<FrPriceLookup | null> {
       setValues,
       reverseBySetNumber,
       catalog,
+      rarityBySetNumber,
     }
   } catch {
     return null
@@ -259,13 +264,18 @@ export function withFrPrices(cards: PokemonCard[], lookup: FrPriceLookup): Pokem
     if (!set) return card
     const num = numKey(card.localId ?? card.number)
     let eur: number | undefined
+    let rarity: string | undefined
     for (const candidate of [set, ...(FALLBACK_SETS[set] ?? [])]) {
+      rarity ??= lookup.rarityBySetNumber?.get(`${candidate}|${num}`)
       eur = lookup.bySetNumber.get(`${candidate}|${num}`)
       if (eur != null) break
     }
-    if (eur == null) return card
+    // Rareté manquante (catalogue PSA : souvent « Autre ») : celle de la fiche française.
+    const withRarity =
+      rarity && (!card.rarity || card.rarity === 'Autre') ? { ...card, rarity } : card
+    if (eur == null) return withRarity
     return {
-      ...card,
+      ...withRarity,
       cardmarketPrices: { eur, usd: null, source: 'cardmarket', updatedAt: lookup.updated },
     }
   })

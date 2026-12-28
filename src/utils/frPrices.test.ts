@@ -32,3 +32,23 @@ describe('prix Cardmarket des numéros spéciaux', () => {
     expect(out.map((c) => c.cardmarketPrices?.eur)).toEqual([180, 95, 150, 40])
   })
 })
+
+describe('rareté des cartes du catalogue', () => {
+  it('remplace « Autre » par la rareté française, garde une rareté déjà connue', () => {
+    const withRarity: FrPriceLookup = {
+      ...lookup,
+      rarityBySetNumber: new Map([
+        ['sma|sv59', 'Shiny rare'],
+        ['svp|44', 'Promo'],
+      ]),
+    }
+    const out = withFrPrices(
+      [
+        { ...card('sma', 'SV59'), rarity: 'Autre' } as PokemonCard,
+        { ...card('svp', '044'), rarity: 'Rare' } as PokemonCard,
+      ],
+      withRarity,
+    )
+    expect(out.map((c) => c.rarity)).toEqual(['Shiny rare', 'Rare'])
+  })
+})
