@@ -67,7 +67,15 @@ import { matchesSearchText } from './utils/frenchNames'
 import { correctSearchQuery } from './utils/generations'
 import { Inventory } from './components/Inventory'
 import { InventoryPickBar } from './components/InventoryPickBar'
-import { abandonPick, adjustPick, finishPick, pickKey, usePickSession } from './utils/inventoryPick'
+import {
+  abandonPick,
+  adjustPick,
+  finishPick,
+  pickKey,
+  startQuickPurchase,
+  usePickSession,
+  type PickEntry,
+} from './utils/inventoryPick'
 import { type SetValue, loadFrPrices, tcgdexSetOf, withFrPrices, type FrPriceLookup } from './utils/frPrices'
 import { FRENCH_SETS } from './utils/frenchSets'
 import { fetchTcgdexFrenchSet, type TcgdexFrenchCardInfo } from './utils/frenchSets'
@@ -404,33 +412,32 @@ export default function App() {
   const picking = Boolean(pickSession && !pickSession.done)
   const pickedQty = (setId: string, cardId: string, variant: CardVariant) =>
     pickSession?.picks[pickKey(setId, cardId, variant)]?.qty ?? 0
+  const pickEntryOf = (
+    setId: string,
+    setName: string | null | undefined,
+    card: PokemonCard,
+    variant: CardVariant,
+  ): Omit<PickEntry, 'qty'> => ({
+    setId,
+    cardId: card.id,
+    variant,
+    ref: {
+      set: tcgdexSetOf({ ...card, setId }) ?? setId,
+      num: card.localId ?? card.number,
+      variant,
+      name: card.name,
+      setName: setName ?? undefined,
+      image: card.imageSmall || null,
+    },
+    eur: (variant === 'reverse' ? card.reversePrices?.eur : card.prices?.eur) ?? null,
+  })
   const pickCard = (
     setId: string,
     setName: string | null | undefined,
     card: PokemonCard,
     variant: CardVariant,
     delta: number,
-  ) => {
-    const set = tcgdexSetOf({ ...card, setId }) ?? setId
-    const eur = (variant === 'reverse' ? card.reversePrices?.eur : card.prices?.eur) ?? null
-    adjustPick(
-      {
-        setId,
-        cardId: card.id,
-        variant,
-        ref: {
-          set,
-          num: card.localId ?? card.number,
-          variant,
-          name: card.name,
-          setName: setName ?? undefined,
-          image: card.imageSmall || null,
-        },
-        eur,
-      },
-      delta,
-    )
-  }
+  ) => adjustPick(pickEntryOf(setId, setName, card, variant), delta)
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
   const allCollectionSets = useMemo(() => {
     const built = buildAllCollectionSets(hunt)
@@ -1615,6 +1622,13 @@ export default function App() {
         setYear={setReleaseYear(allCollectionSets.find((s) => s.id === sheetCard.setId))}
         catalogRef={catalogRef}
         onClose={onClose}
+        onAddPurchase={(variant) => {
+          const setName = allCollectionSets.find((s) => s.id === sheetCard.setId)?.name ?? null
+          startQuickPurchase(pickEntryOf(sheetCard.setId, setName, sheetCard, variant))
+          onClose()
+          setTab('inventaire')
+          window.scrollTo({ top: 0 })
+        }}
         normalStatus={getStatus(sheetCard.setId, sheetCard.id, 'normal')}
         reverseStatus={
           sheetCard.hasReverse ? getStatus(sheetCard.setId, sheetCard.id, 'reverse') : 'missing'
@@ -1906,6 +1920,7 @@ export default function App() {
                   onOpenEstimate={() => setTab('estimation')}
                   onOpenPreGrade={() => setTab('pregrade')}
                   onOpenMarket={() => setTab('pepites')}
+                  onOpenInventory={() => setTab('inventaire')}
                 />
               ) : tab === 'pepites' || tab === 'bulles' ? (
                 <Pepites

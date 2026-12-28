@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { InvCardRef, InvPurchase, Variant } from './inventory'
+import { cleanPurchase, nextId, readInventory, type InvCardRef, type InvPurchase, type Variant } from './inventory'
 
 /**
  * Sélection de cartes dans les séries pour un achat de l'inventaire :
@@ -84,6 +84,21 @@ export function adjustPick(entry: Omit<PickEntry, 'qty'>, delta: number) {
   if (qty > 0) picks[k] = { ...entry, qty }
   else delete picks[k]
   write({ ...s, picks })
+}
+
+/**
+ * « + Achat » depuis la fiche d'une carte : prépare un achat avec cette carte
+ * et le laisse prêt à rouvrir dans l'inventaire (prix, frais, état à compléter).
+ */
+export function startQuickPurchase(entry: Omit<PickEntry, 'qty'>) {
+  const draft = cleanPurchase({
+    id: nextId(readInventory().purchases),
+    kind: 'carte',
+    platform: 'Vinted',
+    items: [],
+  })
+  const k = pickKey(entry.setId, entry.cardId, entry.variant)
+  write({ draft, picks: { [k]: { ...entry, qty: 1 } }, addToCollection: false, done: true })
 }
 
 export function pickCount(session: PickSession | null): number {

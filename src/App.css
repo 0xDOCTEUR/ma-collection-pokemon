@@ -15976,3 +15976,9 @@ a.price-chip:hover {
 .series-gauge-steps > .is-reached b {
   color: var(--up, #3ddc84);
 }
+
+/* « + Achat » sur la fiche : même pastille que les autres boutons, un peu plus large pour le texte. */
+.sheet-collection-bar .sheet-buy-btn {
+  padding: 0 0.75rem;
+  white-space: nowrap;
+}

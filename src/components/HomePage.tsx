@@ -35,6 +35,7 @@ interface Props {
   onOpenEstimate: () => void
   onOpenPreGrade: () => void
   onOpenMarket?: () => void
+  onOpenInventory?: () => void
 }
 
 export function HomePage({
@@ -43,6 +44,7 @@ export function HomePage({
   onOpenEstimate,
   onOpenPreGrade,
   onOpenMarket,
+  onOpenInventory,
 }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const [visibleCount, setVisibleCount] = useState(() =>
@@ -173,6 +175,14 @@ export function HomePage({
               <span className="home-path-desc">Tes cartes, leur valeur et tes listes d’achat.</span>
             </button>
           </li>
+          {onOpenInventory && (
+            <li>
+              <button type="button" className="home-path" onClick={onOpenInventory}>
+                <span className="home-path-label">Mon inventaire</span>
+                <span className="home-path-desc">Note tes achats et vois ta plus-value à la cote.</span>
+              </button>
+            </li>
+          )}
           {onOpenMarket && (
             <li>
               <button type="button" className="home-path" onClick={onOpenMarket}>

@@ -43,6 +43,7 @@ import { fetchPsaPrices } from '../utils/advicePrice'
 import { GradeChooser } from './GradeChooser'
 import { useFrGraded, type FrGradedFile } from '../utils/frGraded'
 import { cancelPick, startPick, usePickSession } from '../utils/inventoryPick'
+import { setShareChoice, sharePurchases, useShareChoice } from '../utils/priceShare'
 
 const euro = (v: number) =>
   v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })
@@ -114,6 +115,7 @@ export function Inventory({
   }, [frOnly, extraCatalog, fallbackCatalog, isOwned])
   const [data, save] = useInventory()
   const pick = usePickSession()
+  const share = useShareChoice()
   const [view, setView] = useState<View>('achats')
   const [filter, setFilter] = useState<Filter>('all')
   const [editing, setEditing] = useState<InvPurchase | null>(null)
@@ -254,8 +256,15 @@ export function Inventory({
 
   const savePurchase = (p: InvPurchase) => {
     const others = data.purchases.filter((x) => x.id !== p.id && x.id !== editing?.id)
-    save(withPurchases(data, mergePurchases(others, [cleanPurchase(p)])))
+    const clean = cleanPurchase(p)
+    save(withPurchases(data, mergePurchases(others, [clean])))
     setEditing(null)
+    void sharePurchases([clean])
+  }
+
+  const acceptShare = (yes: boolean) => {
+    setShareChoice(yes ? 'yes' : 'no')
+    if (yes) void sharePurchases(data.purchases)
   }
 
   const removePurchase = (id: string) => {
@@ -308,8 +317,39 @@ export function Inventory({
               Exporter CSV
             </button>
           ) : null}
+          {share !== null ? (
+            <label
+              className="inv-share-toggle"
+              title="Partage anonyme des prix pour la cote française communautaire"
+            >
+              <input
+                type="checkbox"
+                checked={share === 'yes'}
+                onChange={(e) => acceptShare(e.target.checked)}
+              />
+              Partager mes prix (anonyme)
+            </label>
+          ) : null}
         </div>
       </header>
+
+      {share === null ? (
+        <div className="inv-share" role="region" aria-label="Cote communautaire">
+          <p>
+            <strong>Aide à construire la cote française.</strong> Partage anonymement le prix de tes
+            achats et ventes d’une seule carte : carte, prix, plateforme, état et mois. Jamais ton
+            nom, le vendeur ni le lien de l’annonce.
+          </p>
+          <div className="inv-share-actions">
+            <button type="button" className="inv-btn is-main" onClick={() => acceptShare(true)}>
+              Je partage
+            </button>
+            <button type="button" className="inv-btn" onClick={() => acceptShare(false)}>
+              Non merci
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {empty ? (
         <div className="inv-empty">
@@ -524,6 +564,7 @@ export function Inventory({
             }))
             save(withPurchases(data, mergePurchases(data.purchases, withSnapshot)))
             setImporting(false)
+            void sharePurchases(withSnapshot)
           }}
         />
       ) : null}

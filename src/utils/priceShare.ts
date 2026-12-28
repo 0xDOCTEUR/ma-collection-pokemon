@@ -1,0 +1,145 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './cloudSync'
+import { purchaseTotal, type InvPurchase } from './inventory'
+
+/**
+ * Cote communautaire : partage anonyme des prix d'achat et de vente de l'inventaire.
+ * Uniquement si l'utilisateur l'a accepté. Rien qui permette de le reconnaître :
+ * ni compte, ni vendeur, ni lien d'annonce, ni note — seulement la carte, le prix,
+ * la plateforme, l'état et le mois.
+ */
+
+const CHOICE_KEY = 'bubbledex-share-prices'
+const SALT_KEY = 'bubbledex-share-salt'
+const EVENT = 'bubbledex-share-change'
+const TABLE = 'price_reports'
+
+export type ShareChoice = 'yes' | 'no' | null
+
+export function readShareChoice(): ShareChoice {
+  try {
+    const v = localStorage.getItem(CHOICE_KEY)
+    return v === 'yes' || v === 'no' ? v : null
+  } catch {
+    return null
+  }
+}
+
+export function setShareChoice(choice: 'yes' | 'no') {
+  try {
+    localStorage.setItem(CHOICE_KEY, choice)
+  } catch {
+    /* stockage indisponible */
+  }
+  window.dispatchEvent(new Event(EVENT))
+}
+
+export function useShareChoice(): ShareChoice {
+  const [c, setC] = useState<ShareChoice>(readShareChoice)
+  useEffect(() => {
+    const update = () => setC(readShareChoice())
+    window.addEventListener(EVENT, update)
+    window.addEventListener('storage', update)
+    return () => {
+      window.removeEventListener(EVENT, update)
+      window.removeEventListener('storage', update)
+    }
+  }, [])
+  return c
+}
+
+/** Sel propre à l'appareil : un même achat renvoyé deux fois n'est compté qu'une fois. */
+function salt(): string {
+  try {
+    let s = localStorage.getItem(SALT_KEY)
+    if (!s) {
+      s = crypto.randomUUID()
+      localStorage.setItem(SALT_KEY, s)
+    }
+    return s
+  } catch {
+    return 'no-storage'
+  }
+}
+
+async function reportId(...parts: string[]): Promise<string> {
+  const bytes = new TextEncoder().encode(parts.join('|'))
+  const hash = await crypto.subtle.digest('SHA-256', bytes)
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+export interface PriceReport {
+  id: string
+  type: 'achat' | 'vente'
+  card_set: string
+  card_num: string
+  variant: 'normal' | 'reverse'
+  condition: string
+  grade: string | null
+  /** Prix unitaire, port et frais compris pour un achat, frais déduits pour une vente. */
+  price_eur: number
+  platform: string
+  /** Mois seulement (AAAA-MM). */
+  month: string
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+/**
+ * Lignes partageables d'un achat. Seuls les achats d'une seule carte (en un ou plusieurs
+ * exemplaires) donnent un prix fiable : dans un lot, le prix par carte n'est qu'une
+ * répartition, qui fausserait la cote.
+ */
+export async function reportsOf(p: InvPurchase): Promise<PriceReport[]> {
+  if (p.received === false || p.items.length !== 1) return []
+  const item = p.items[0]
+  const ref = item.ref
+  if (!ref) return []
+  const out: PriceReport[] = []
+  const base = {
+    card_set: ref.set,
+    card_num: ref.num,
+    variant: ref.variant,
+    condition: item.condition ?? 'nm',
+    grade: item.grade ?? null,
+    platform: p.platform || 'Autre',
+  }
+  const s = salt()
+  const unit = item.costOverride != null ? item.costOverride / item.qty : purchaseTotal(p) / item.qty
+  if (unit > 0 && p.date) {
+    out.push({
+      ...base,
+      id: await reportId(s, p.id, item.id, 'achat'),
+      type: 'achat',
+      price_eur: round2(unit),
+      month: p.date.slice(0, 7),
+    })
+  }
+  if (item.sold && item.sold.price > 0 && item.sold.date) {
+    const net = (item.sold.price - item.sold.fees) / item.qty
+    if (net > 0)
+      out.push({
+        ...base,
+        id: await reportId(s, p.id, item.id, 'vente'),
+        type: 'vente',
+        price_eur: round2(net),
+        month: item.sold.date.slice(0, 7),
+      })
+  }
+  return out
+}
+
+/** Envoie les prix des achats si le partage est accepté. N'échoue jamais bruyamment. */
+export async function sharePurchases(purchases: InvPurchase[]): Promise<number> {
+  if (readShareChoice() !== 'yes' || !purchases.length) return 0
+  try {
+    const rows = (await Promise.all(purchases.map(reportsOf))).flat()
+    if (!rows.length) return 0
+    const { error } = await supabase()
+      .from(TABLE)
+      .upsert(rows, { onConflict: 'id', ignoreDuplicates: true })
+    return error ? 0 : rows.length
+  } catch {
+    return 0
+  }
+}

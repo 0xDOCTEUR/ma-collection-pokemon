@@ -72,6 +72,41 @@
   font-size: var(--fs-body);
 }
 
+.inv-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  font-size: var(--fs-body);
+  color: var(--muted);
+}
+
+.inv-share p {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.inv-share strong {
+  color: var(--text, inherit);
+}
+
+.inv-share-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.inv-share-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-small, 0.85rem);
+  color: var(--muted);
+  cursor: pointer;
+}
+
 .inv-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

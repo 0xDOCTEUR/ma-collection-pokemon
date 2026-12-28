@@ -84,6 +84,8 @@ interface Props {
   onSetStatus?: (variant: CardVariant, status: CardStatus) => void
   onAdjustCount?: (variant: CardVariant, delta: number) => void
   listActions?: ReactNode
+  /** « + Achat » : note l'achat de cette carte dans l'inventaire. */
+  onAddPurchase?: (variant: CardVariant) => void
   /** Ouvre tout de suite le réglage de gradation de cette variante. */
   initialGradeVariant?: 'normal' | 'reverse' | null
   /** Cartes de la même série (rareté comparée, taux de tirage). */
@@ -123,6 +125,7 @@ export function CardDetailSheet({
   onSetStatus,
   onAdjustCount,
   listActions = null,
+  onAddPurchase,
   initialGradeVariant = null,
   setCards = null,
   setName = null,
@@ -373,7 +376,7 @@ export function CardDetailSheet({
           </div>
 
           <div className="card-sheet-main">
-            {(onSetStatus || listActions) && (
+            {(onSetStatus || listActions || onAddPurchase) && (
               <div className="sheet-collection-bar">
                 {onSetStatus && (
                   <button
@@ -419,6 +422,20 @@ export function CardDetailSheet({
                   </button>
                 )}
                 {listActions}
+                {onAddPurchase ? (
+                  <button
+                    type="button"
+                    className="chip tile-icon-btn sheet-buy-btn"
+                    onClick={() =>
+                      onAddPurchase(
+                        reverseStatus === 'owned' && normalStatus !== 'owned' ? 'reverse' : 'normal',
+                      )
+                    }
+                    title="Noter l’achat de cette carte dans ton inventaire (prix, port, frais)"
+                  >
+                    + Achat
+                  </button>
+                ) : null}
                 {onAdjustCount ? (
                   <>
                     <CopyStepper
