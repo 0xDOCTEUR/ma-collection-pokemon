@@ -563,3 +563,98 @@ label:has(> .ui-select .rarity-select-list) {
 .ui-select-list button.is-on {
   color: var(--gold) !important;
 }
+
+/* Gradation : société d'abord, puis note de son échelle. */
+.grade-chooser {
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+}
+.grade-step {
+  display: grid;
+  gap: 0.4rem;
+}
+.grade-step-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.grade-companies {
+  display: grid;
+  grid-template-columns: 5.6rem 1fr;
+  align-items: start;
+  gap: 0.4rem;
+}
+.grade-companies > small {
+  padding-top: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.grade-company-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.grade-company-list button {
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.grade-company-list button.is-on {
+  border-color: #f0c24b;
+  background: #f0c24b;
+  color: #0b0f15;
+}
+.grade-notes button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem;
+  min-width: 2.6rem;
+  line-height: 1.1;
+}
+.grade-notes button b {
+  font-size: 0.86rem;
+}
+.grade-notes button small {
+  font-size: 0.6rem;
+  font-weight: 600;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+.graded-editor .graded-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+  max-width: 14rem;
+}
+.graded-editor .graded-value > span:first-child {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.inv-grade-picker {
+  flex: 1 1 100%;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+@media (max-width: 520px) {
+  .grade-companies {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+  .grade-companies > small {
+    padding-top: 0;
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { GRADING_COMPANIES, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
+import { GRADING_COMPANIES, gradeName, gradedLabel, useGraded, type GradedInfo } from '../utils/graded'
 import type { PokemonCard } from '../types'
 import { ScrollRow } from './ScrollRow'
 import type { ReactNode } from 'react'
@@ -59,7 +59,7 @@ function cardImage(card: PokemonCard | null | undefined): string | undefined {
 }
 
 function gradeText(grade: string): string {
-  return grade === '10P' || grade === '10B' ? '10' : grade.replace('.', ',')
+  return /^10[A-Z]+$/.test(grade) ? '10' : grade.replace('.', ',')
 }
 
 function cardNumberLabel(number?: string): string | undefined {
@@ -116,7 +116,7 @@ function SlabCase({
         <span className="slab-label-grade">
           <span className="slab-label-company">{company}</span>
           <strong>{gradeText(grade)}</strong>
-          {gradeMention(grade) ? <em>{gradeMention(grade)}</em> : null}
+          {gradeMention(grade, companyId) ? <em>{gradeMention(grade, companyId)}</em> : null}
         </span>
       </span>
       <span className="slab-window">{card}</span>
@@ -137,12 +137,15 @@ function labelTier(companyId: string, grade: string): string {
     if (g >= 8.5) return ' tier-silver'
     return ' tier-white'
   }
-  if (grade === '10P' || grade === '10+') return ' is-pristine'
+  if (grade === '10P' || grade === '10PF' || grade === '10+') return ' is-pristine'
   return ''
 }
 
 /** Mention imprimée sous la note (GEM MINT pour un 10…). */
-function gradeMention(grade: string): string {
+function gradeMention(grade: string, companyId?: string): string {
+  // Nom officiel de la société quand il existe (PCA 9,5 « New », CGC 9,5 « Mint+ »…).
+  const official = gradeName(grade, companyId)?.replace(/ \(.*\)$/, '')
+  if (official) return official.toUpperCase()
   if (grade === '10B') return 'BLACK LABEL'
   if (grade === '10P') return 'PRISTINE'
   if (grade === '10+') return 'COLLECTOR'

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { fetchPsaPrices } from '../utils/advicePrice'
+import { GradeChooser } from './GradeChooser'
 import {
-  gradesFor,
-  gradeDisplay,
-  GRADING_COMPANIES,
+  closestGrade,
   gradedKey,
   gradedLabel,
   setGraded,
@@ -57,10 +56,7 @@ export function GradedEditor({
     const base: GradedInfo = current ?? { company: 'PSA', grade: '10', value: null }
     const merged = { ...base, ...next }
     // Changement de société : la note doit exister dans sa nouvelle échelle (pas de Pristine chez PSA…).
-    if (next.company !== undefined && !gradesFor(merged.company).includes(merged.grade)) {
-      const n = Number.parseFloat(merged.grade)
-      merged.grade = gradesFor(merged.company).find((g) => Number.parseFloat(g) <= n) ?? '10'
-    }
+    if (next.company !== undefined) merged.grade = closestGrade(merged.company, merged.grade)
     // Valeur reprise du prix PSA quand la société est PSA et qu'aucune valeur n'a été saisie.
     if (
       merged.company === 'PSA' &&
@@ -99,47 +95,27 @@ export function GradedEditor({
   const info = current ?? { company: 'PSA', grade: '10', value: psaPrices['10'] ?? null }
   return (
     <div className="graded-editor">
-      <div className="graded-row">
-        <select
-          className="graded-company"
-          value={info.company}
-          onChange={(e) => save({ company: e.target.value })}
-          aria-label="Société de gradation"
-        >
-          {GRADING_COMPANIES.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-        <label className="graded-value">
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            inputMode="decimal"
-            placeholder="Valeur"
-            value={info.value ?? ''}
-            onChange={(e) => {
-              const v = Number.parseFloat(e.target.value)
-              save({ value: Number.isFinite(v) ? v : null })
-            }}
-          />
-          <span>€</span>
-        </label>
-      </div>
-      <div className="graded-pills" role="group" aria-label="Note">
-        {gradesFor(info.company).map((g) => (
-          <button
-            key={g}
-            type="button"
-            className={info.grade === g ? 'is-on' : undefined}
-            onClick={() => save({ grade: g })}
-          >
-            {gradeDisplay(g)}
-          </button>
-        ))}
-      </div>
+      <GradeChooser
+        company={info.company}
+        grade={info.grade}
+        onChange={(company, grade) => save({ company, grade })}
+      />
+      <label className="graded-value">
+        <span>Valeur</span>
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          inputMode="decimal"
+          placeholder="—"
+          value={info.value ?? ''}
+          onChange={(e) => {
+            const v = Number.parseFloat(e.target.value)
+            save({ value: Number.isFinite(v) ? v : null })
+          }}
+        />
+        <span>€</span>
+      </label>
       <div className="graded-actions">
         <button
           type="button"

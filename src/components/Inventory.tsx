@@ -22,8 +22,6 @@ import {
   RESALE_RATIO,
   cardNumKey,
   CONDITIONS,
-  GRADE_NOTES,
-  GRADERS,
   gradeText,
   parseGrade,
   withSeries,
@@ -42,6 +40,7 @@ import {
   type ItemRow,
 } from '../utils/inventory'
 import { fetchPsaPrices } from '../utils/advicePrice'
+import { GradeChooser } from './GradeChooser'
 import { useFrGraded, type FrGradedFile } from '../utils/frGraded'
 import { cancelPick, startPick, usePickSession } from '../utils/inventoryPick'
 
@@ -587,6 +586,9 @@ function gradedQuote(
   if (!file) return null
   const id = `${set}-${/^\d+$/.test(num) ? num.padStart(3, '0') : num}`
   type Co = keyof FrGradedFile['multiples']
+  // Le fichier des ventes FR nomme Collect Aura « CA » et regroupe les 10 au-dessus du Gem Mint en « 10+ ».
+  if (company === 'CollectAura') company = 'CA'
+  if (/^10[A-Z]+$/.test(note)) note = '10+'
   const cell = file.cards[id]?.[company as Co]?.[note]
   if (cell?.[0]) return { eur: cell[0] / 100, sales: cell[1] }
   const ratio = file.multiples[company as Co]?.[note]?.[0]
@@ -972,38 +974,21 @@ function MoneyField({ label, value, onChange }: { label: string; value: number; 
   )
 }
 
-/** Société et note d'une carte gradée. */
+/** Société puis note d'une carte gradée. */
 function GradePicker({ grade, onChange }: { grade: string; onChange: (grade: string) => void }) {
   const g = parseGrade(grade) ?? { company: 'PSA', note: '10' }
   return (
-    <>
-      <label className="inv-qty inv-cond">
-        <span>Société</span>
-        <select value={g.company} onChange={(e) => onChange(gradeText(e.target.value, g.note))}>
-          {GRADERS.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="inv-qty inv-cond">
-        <span>Note</span>
-        <select value={g.note} onChange={(e) => onChange(gradeText(g.company, e.target.value))}>
-          {GRADE_NOTES.map((n) => (
-            <option key={n} value={n}>
-              {n.replace('.', ',')}
-            </option>
-          ))}
-        </select>
-      </label>
-    </>
+    <div className="inv-grade-picker">
+      <GradeChooser company={g.company} grade={g.note} onChange={(company, note) => onChange(gradeText(company, note))} />
+    </div>
   )
 }
 
 /** Note de gradation écrite dans un texte libre (« … PSA10 », « pca 9,5 »). */
 function gradeInText(text: string | undefined): { grade: string; condition: undefined } | Record<string, never> {
-  const m = (text ?? '').match(/\b(psa|pca|ccc|cgc|bgs|collect\s*aura)\s*(10\+|\d{1,2}(?:[.,]5)?)(?!\d)/i)
+  const m = (text ?? '').match(
+    /\b(psa|pca|ccc|cgc|bgs|sgc|tag|collect\s*aura)\s*((?:black\s*label|pristine|perfect)\s*10|10\+|\d{1,2}(?:[.,]5)?(?:\s*(?:black\s*label|pristine|perfect))?)(?!\d)/i,
+  )
   const g = m ? parseGrade(`${m[1]} ${m[2]}`) : null
   return g ? { grade: gradeText(g.company, g.note), condition: undefined } : {}
 }

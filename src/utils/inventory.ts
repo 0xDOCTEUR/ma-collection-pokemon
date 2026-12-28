@@ -1,3 +1,4 @@
+import { closestGrade, findCompany, gradeDisplay, gradesFor, GRADING_COMPANIES } from './graded'
 import { useEffect, useState } from 'react'
 import type { FrCatalogEntry } from './frPrices'
 import { LOOSE_CONDITIONS } from './advicePrice'
@@ -220,28 +221,33 @@ export function conditionAbbr(condition: string | undefined): string {
 
 export const CONDITIONS = LOOSE_CONDITIONS.map((c) => ({ id: c.id, abbr: c.abbr, label: c.label }))
 
-/** Sociétés de gradation proposées dans l'état d'une carte. */
-export const GRADERS = [
-  { id: 'PSA', label: 'PSA' },
-  { id: 'PCA', label: 'PCA' },
-  { id: 'CCC', label: 'CCC' },
-  { id: 'CA', label: 'Collect Aura' },
-  { id: 'BGS', label: 'BGS' },
-  { id: 'CGC', label: 'CGC' },
-] as const
-
-export const GRADE_NOTES = ['10+', '10', '9.5', '9', '8.5', '8', '7', '6', '5', '4', '3', '2', '1']
-
-/** « PSA 10 », « pca 9,5 », « Collect Aura 10+ » → société et note ; null si illisible. */
+/** « PSA 10 », « pca 9,5 », « BGS 10 Black Label », « CGC Pristine 10 » → société et code de note ; null si illisible. */
 export function parseGrade(grade: string | undefined): { company: string; note: string } | null {
-  const m = (grade ?? '').trim().match(/^(psa|pca|ccc|ca|collect\s*aura|bgs|cgc)\s*(10\+|\d{1,2}(?:[.,]5)?)(?!\d)/i)
-  if (!m) return null
-  const company = /^collect/i.test(m[1]) ? 'CA' : m[1].toUpperCase()
-  return { company, note: m[2].replace(',', '.') }
+  const text = (grade ?? '').trim()
+  if (!text) return null
+  const names = GRADING_COMPANIES.flatMap((c) => [c.id, c.short, c.label, ...(c.aliases ?? [])])
+    .sort((x, y) => y.length - x.length)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*'))
+  const m = text.match(new RegExp(`^(${names.join('|')})\\s*(.*)$`, 'i'))
+  const company = m ? findCompany(m[1]) : undefined
+  if (!m || !company) return null
+  const rest = m[2].toLowerCase()
+  const num = rest.match(/(10\s*\+|\d{1,2}(?:[.,]5)?)(?!\d)/)
+  if (!num) return null
+  let note = num[1].replace(/\s+/g, '').replace(',', '.')
+  if (note === '10') {
+    if (/black/.test(rest)) note = '10B'
+    else if (/pristine|gold|parfait/.test(rest)) note = '10P'
+    else if (/perfect/.test(rest)) note = '10PF'
+  }
+  if (Number.parseFloat(note) > 10) return null
+  return { company: company.id, note: gradesFor(company.id).includes(note) ? note : closestGrade(company.id, note) }
 }
 
+/** Texte stocké : « BGS 10 Black Label », « PCA 10+ », « CGC 9,5 ». */
 export function gradeText(company: string, note: string): string {
-  return `${company} ${note.replace('.', ',')}`
+  const short = GRADING_COMPANIES.find((c) => c.id === company)?.short ?? company
+  return `${short} ${gradeDisplay(note, company)}`
 }
 
 export function unitValue(item: InvItem, siteValue: ValueOf): number | null {
