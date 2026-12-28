@@ -15887,3 +15887,92 @@ a.price-chip:hover {
   text-transform: uppercase;
   color: var(--muted);
 }
+
+/* Valeur de la série : ta collection / série complète, une seule fois. */
+.series-worth {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: 0.25rem;
+}
+
+.series-worth > b {
+  font-size: 1.05rem;
+  color: var(--text, #fff);
+}
+
+.series-worth > span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.series-worth > small {
+  grid-column: 1 / -1;
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+
+/* Progression graduée : une barre, un repère par palier (base, full, master). */
+.series-gauge {
+  display: block;
+  margin: -0.2rem 0.8rem 0.75rem;
+}
+
+.series-gauge.is-empty {
+  height: 6px;
+}
+
+.series-gauge-track {
+  position: relative;
+  display: block;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.series-gauge-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--up, #3ddc84), var(--gold, #f0c24b));
+}
+
+.series-gauge-track > i {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.series-gauge-track > i:last-child {
+  margin-left: -2px;
+}
+
+.series-gauge-track > i.is-reached {
+  background: var(--up, #3ddc84);
+  box-shadow: 0 0 6px var(--up, #3ddc84);
+}
+
+.series-gauge-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+  margin-top: 0.35rem;
+  font-size: 0.64rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.series-gauge-steps b {
+  color: var(--text, #fff);
+  font-weight: 700;
+}
+
+.series-gauge-steps > .is-reached,
+.series-gauge-steps > .is-reached b {
+  color: var(--up, #3ddc84);
+}

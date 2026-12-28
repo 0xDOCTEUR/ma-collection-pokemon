@@ -150,6 +150,81 @@ const lastView: {
   lang: 'fr',
 }
 
+/**
+ * Progression graduée : une barre jusqu'au master set, avec un repère à chaque palier
+ * (set de base, full set, master set). Un palier atteint passe en vert avec une coche.
+ */
+function SeriesGauge({
+  v,
+  owned,
+  ownedMaster,
+  cardCount,
+}: {
+  v: SetValue | undefined
+  owned: number
+  ownedMaster: number
+  cardCount?: number
+}) {
+  const full = v?.fullCount ?? cardCount ?? 0
+  if (!full) return <span className="series-gauge is-empty" aria-hidden="true" />
+  const base = v?.baseCount && v.baseCount < full ? v.baseCount : 0
+  const master = v?.masterCount && v.masterCount > full ? v.masterCount : full
+  const fullOwned = Math.min(owned, full)
+  const masterOwned = master > full ? Math.min(ownedMaster, master) : fullOwned
+  const steps = [
+    base ? { key: 'base', label: 'Base', at: base, done: Math.min(v?.baseOwned ?? 0, base) } : null,
+    { key: 'full', label: 'Full', at: full, done: fullOwned },
+    master > full ? { key: 'master', label: 'Master', at: master, done: masterOwned } : null,
+  ].filter((x): x is { key: string; label: string; at: number; done: number } => !!x)
+  // Chaque tronçon entre deux paliers se remplit avec ses propres cartes : on n'atteint le
+  // repère « Base » qu'une fois le set de base complet, même si l'on a déjà des secrètes.
+  const baseOwned = base ? Math.min(v?.baseOwned ?? 0, base) : 0
+  const segments = [
+    base ? { from: 0, to: base, done: baseOwned } : null,
+    { from: base, to: full, done: Math.max(0, fullOwned - baseOwned) },
+    master > full ? { from: full, to: master, done: Math.max(0, masterOwned - fullOwned) } : null,
+  ].filter((x): x is { from: number; to: number; done: number } => !!x)
+  const title = steps.map((st) => `${st.label} ${st.done}/${st.key === 'base' ? base : st.at}`).join(' · ')
+  return (
+    <span className="series-gauge" title={title} aria-label={title}>
+      <span className="series-gauge-track">
+        {segments.map((g) => (
+          <span
+            key={g.from}
+            className="series-gauge-fill"
+            style={{
+              left: `${(g.from / master) * 100}%`,
+              width: `${(Math.min(g.done, g.to - g.from) / master) * 100}%`,
+            }}
+          />
+        ))}
+        {steps.map((st) => {
+          const reached = st.done >= (st.key === 'base' ? base : st.at)
+          return (
+            <i
+              key={st.key}
+              className={reached ? 'is-reached' : undefined}
+              style={{ left: `${(st.at / master) * 100}%` }}
+            />
+          )
+        })}
+      </span>
+      <span className="series-gauge-steps">
+        {steps.map((st) => {
+          const goal = st.key === 'base' ? base : st.at
+          const reached = st.done >= goal
+          return (
+            <span key={st.key} className={reached ? 'is-reached' : undefined}>
+              {reached ? '✓ ' : ''}
+              {st.label} <b>{st.done}/{goal}</b>
+            </span>
+          )
+        })}
+      </span>
+    </span>
+  )
+}
+
 export function SeriesBrowser({
   sets,
   ownedCountBySet,
@@ -715,59 +790,28 @@ export function SeriesBrowser({
                   {seriesValues[set.id] ? (
                     <span
                       className="series-value"
-                      title={`Somme des cotes des cartes${
+                      title={`Valeur de tes cartes de la série et prix du master set complet (normales et reverses), à la cote${
                         set.language === 'fr' ? '' : ' (marché américain converti en euros)'
-                      }. Si tu as déjà des cartes de la série, seules les manquantes sont comptées.`}
+                      }.`}
                     >
-                      <span className="series-value-caption">
-                        {seriesValues[set.id]!.left ? 'Il te reste à payer' : 'Prix pour tout acheter'}
-                      </span>
-                      {seriesValues[set.id]!.baseCount ? (
-                        <span className="series-set-line" title="Set de base : sans les cartes secrètes">
-                          <span>Set de base</span>
-                          <small className={(seriesValues[set.id]!.baseOwned ?? 0) > 0 ? 'is-owned' : ''}>
-                            {seriesValues[set.id]!.baseOwned ?? 0}/{seriesValues[set.id]!.baseCount}
-                          </small>
-                          <b>
-                            {formatSeriesEuro(
-                              seriesValues[set.id]!.left?.base ?? seriesValues[set.id]!.baseValue ?? 0,
+                      {(() => {
+                        const v = seriesValues[set.id]!
+                        // Valeur des cartes possédées (à la cote) / prix du master set complet.
+                        const mine = v.left ? Math.max(0, v.value - v.left.master) : 0
+                        return (
+                          <span className="series-worth">
+                            {v.left ? (
+                              <>
+                                <b>{formatSeriesEuro(mine)}</b>
+                                <span> / {formatSeriesEuro(v.value)}</span>
+                              </>
+                            ) : (
+                              <b>{formatSeriesEuro(v.value)}</b>
                             )}
-                          </b>
-                        </span>
-                      ) : null}
-                      {seriesValues[set.id]!.fullValue ? (
-                        <span className="series-set-line">
-                          <span>Full set</span>
-                          <small className={owned > 0 ? 'is-owned' : ''}>
-                            {Math.min(owned, seriesValues[set.id]!.fullCount ?? 0)}/
-                            {seriesValues[set.id]!.fullCount}
-                          </small>
-                          <b>
-                            {formatSeriesEuro(
-                              seriesValues[set.id]!.left?.full ?? seriesValues[set.id]!.fullValue!,
-                            )}
-                          </b>
-                        </span>
-                      ) : null}
-                      {/* Série sans reverses : le master set serait identique au full set. */}
-                      {!seriesValues[set.id]!.fullValue ||
-                      (seriesValues[set.id]!.masterCount ?? 0) > (seriesValues[set.id]!.fullCount ?? 0) ? (
-                      <span className="series-set-line">
-                        <span>Master set</span>
-                        {seriesValues[set.id]!.masterCount ? (
-                          <small className={(ownedMasterBySet[set.id] ?? 0) > 0 ? 'is-owned' : ''}>
-                            {Math.min(
-                              ownedMasterBySet[set.id] ?? 0,
-                              seriesValues[set.id]!.masterCount!,
-                            )}
-                            /{seriesValues[set.id]!.masterCount}
-                          </small>
-                        ) : null}
-                        <b>
-                          {formatSeriesEuro(seriesValues[set.id]!.left?.master ?? seriesValues[set.id]!.value)}
-                        </b>
-                      </span>
-                      ) : null}
+                            <small>{v.left ? 'ta collection / série complète' : 'série complète'}</small>
+                          </span>
+                        )
+                      })()}
                       {seriesValues[set.id]!.change30 != null ? (
                         <em
                           className={seriesValues[set.id]!.change30! >= 0 ? 'is-up' : 'is-down'}
@@ -792,21 +836,12 @@ export function SeriesBrowser({
                       <em className="is-empty">{'\u00a0'}</em>
                     </span>
                   )}
-                  <span
-                    className={
-                      owned > 0 && set.cardCount ? 'series-progress' : 'series-progress is-empty'
-                    }
-                    aria-hidden="true"
-                  >
-                    <span
-                      style={{
-                        width:
-                          owned > 0 && set.cardCount
-                            ? `${Math.min(100, (owned / set.cardCount) * 100)}%`
-                            : '0%',
-                      }}
-                    />
-                  </span>
+                  <SeriesGauge
+                    v={seriesValues[set.id]}
+                    owned={owned}
+                    ownedMaster={ownedMasterBySet[set.id] ?? 0}
+                    cardCount={set.cardCount}
+                  />
                 </button>
               )
             })}
