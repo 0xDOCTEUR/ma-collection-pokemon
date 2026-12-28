@@ -450,3 +450,10 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* Ta collection / série complète : même taille et même couleur pour les deux montants. */
+.series-worth > span:not(:empty) {
+  color: var(--text, #fff);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
