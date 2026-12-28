@@ -10,6 +10,7 @@ import {
   type PsaHuntCard,
   type PsaHuntData,
 } from '../utils/psaHunt'
+import { FilterSelect } from './FilterSelect'
 
 interface Props {
   hunt: PsaHuntData | null
@@ -153,7 +154,7 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
         {pref === 'all' || pref === 'fr' ? (
           <label className="bubbles-select">
             Langue
-            <select
+            <FilterSelect
               value={lang}
               onChange={(e) => {
                 setLang(e.target.value as Lang)
@@ -163,27 +164,27 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
               <option value="all">Anglais + japonais</option>
               <option value="en">Anglais</option>
               <option value="ja">Japonais</option>
-            </select>
+            </FilterSelect>
           </label>
         ) : null}
         <label className="bubbles-select">
           Série
-          <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+          <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
             <option value="">Toutes les séries</option>
             {setOptions.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
               </option>
             ))}
-          </select>
+          </FilterSelect>
         </label>
         <label className="bubbles-select">
           Trier
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+          <FilterSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="multiple">Multiplicateur : le plus élevé</option>
             <option value="gain">Gain : le plus élevé</option>
             <option value="rate">Taux de PSA 10 : le plus élevé</option>
-          </select>
+          </FilterSelect>
         </label>
         <label className="bubbles-select grading-fee">
           Frais PSA

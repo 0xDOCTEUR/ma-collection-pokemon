@@ -31,6 +31,7 @@ import { recordPriceSnapshot } from '../utils/priceHistory'
 import { buildCollectionTrendFromRarebox, loadRareboxSeriesForSlots } from '../utils/rareboxHistory'
 import type { PriceHistoryPoint } from '../types'
 import { PriceTrendChart } from './PriceTrendChart'
+import { FilterSelect } from './FilterSelect'
 
 export interface OwnedSlot {
   card: PokemonCard
@@ -513,24 +514,24 @@ export function GlobalEstimate({
           </label>
           <label className="binder-filter">
             <span className="sr-only">Série</span>
-            <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+            <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
               <option value="all">Toutes les séries</option>
               {setsWithOwned.map((s) => (
                 <option key={s.setId} value={s.setId}>
                   {s.setName}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </label>
           <label className="binder-filter">
             <span className="sr-only">Trier</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+            <FilterSelect value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
               <option value="value-desc">Cote : la plus élevée</option>
               <option value="value-asc">Cote : la plus basse</option>
               <option value="name">Nom (A à Z)</option>
               <option value="set">Série</option>
               <option value="number">Numéro</option>
-            </select>
+            </FilterSelect>
           </label>
           <button
             type="button"

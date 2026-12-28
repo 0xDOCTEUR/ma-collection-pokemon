@@ -17,6 +17,7 @@ import {
   type PsaHuntCard,
   type PsaHuntData,
 } from '../utils/psaHunt'
+import { FilterSelect } from './FilterSelect'
 
 /** [cardId, prix €, hausse %, jours tenus sur 21, mouvements de prix 30 j, prix de référence €] */
 type PepiteRow = [string, number, number, number, number, number]
@@ -177,13 +178,13 @@ export function Pepites({
   const viewControl = (
     <label className="pepites-view">
       <span className="sr-only">Vue du marché</span>
-      <select value={mode} onChange={(e) => switchMode(e.target.value as PepiteMode)}>
+      <FilterSelect value={mode} onChange={(e) => switchMode(e.target.value as PepiteMode)}>
         {MODES.map((m) => (
           <option key={m.id} value={m.id}>
             {m.label}
           </option>
         ))}
-      </select>
+      </FilterSelect>
     </label>
   )
 
@@ -239,24 +240,24 @@ export function Pepites({
             </div>
             <label className="bubbles-select">
               Série
-              <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+              <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
                 <option value="">Toutes les séries</option>
                 {setOptions.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </FilterSelect>
             </label>
             <label className="bubbles-select">
               Trier
-              <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+              <FilterSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
                 {SORTS.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.label}
                   </option>
                 ))}
-              </select>
+              </FilterSelect>
             </label>
           </div>
 

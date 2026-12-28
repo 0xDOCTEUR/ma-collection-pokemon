@@ -12,6 +12,7 @@ import {
   type PsaHuntCard,
   type PsaHuntData,
 } from '../utils/psaHunt'
+import { FilterSelect } from './FilterSelect'
 
 interface Props {
   hunt: PsaHuntData | null
@@ -214,7 +215,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
         {pref === 'all' || pref === 'fr' ? (
           <label className="bubbles-select">
             Langue
-            <select
+            <FilterSelect
               value={lang}
               onChange={(e) => {
                 setLang(e.target.value as Lang)
@@ -224,28 +225,28 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
               <option value="all">Anglais + japonais</option>
               <option value="en">Anglais</option>
               <option value="ja">Japonais</option>
-            </select>
+            </FilterSelect>
           </label>
         ) : null}
         <label className="bubbles-select">
           Série
-          <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+          <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
             <option value="">Toutes les séries</option>
             {setOptions.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
               </option>
             ))}
-          </select>
+          </FilterSelect>
         </label>
         <label className="bubbles-select">
           Trier
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+          <FilterSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="demand">Envois chez PSA : les plus nombreux</option>
             <option value="recent">Notations : les plus récentes</option>
             <option value="gain">Gain si PSA 10 : le plus élevé</option>
             <option value="expected">Gain moyen : le plus élevé</option>
-          </select>
+          </FilterSelect>
         </label>
         <label className="bubbles-check">
           <input type="checkbox" checked={safeIn9} onChange={(e) => setSafeIn9(e.target.checked)} />

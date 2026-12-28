@@ -495,3 +495,71 @@
   align-content: start;
   min-height: calc(3 * 1.15rem + 2 * 0.15rem);
 }
+
+/* ===== Menus déroulants au style du site (tris et filtres de tous les onglets) ===== */
+.ui-select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ui-select .rarity-select-btn {
+  box-sizing: border-box;
+  height: var(--filtre-h, 2.5rem);
+  max-width: 100%;
+  min-width: 0;
+  justify-content: space-between;
+}
+
+.ui-select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-select-list.is-right {
+  left: auto;
+  right: 0;
+}
+
+.ui-select-check {
+  flex: 0 0 1rem;
+  color: var(--gold);
+  font-weight: 800;
+}
+
+.ui-select .rarity-select-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* La liste ouverte passe au-dessus des cartes et des panneaux qui suivent. */
+.bubbles-controls:has(.rarity-select-list),
+.bubbles-select:has(.rarity-select-list),
+label:has(> .ui-select .rarity-select-list) {
+  position: relative;
+  z-index: 60;
+}
+
+@media (max-width: 720px) {
+  .ui-select-list {
+    max-height: 55vh;
+  }
+
+  .ui-select-list button {
+    padding: 0.65rem 0.6rem;
+  }
+}
+
+.ui-select-list.is-up {
+  top: auto;
+  bottom: calc(100% + 0.35rem);
+}
+
+.ui-select-list button {
+  color: var(--chip-text, #f4f1ec) !important;
+}
+
+.ui-select-list button.is-on {
+  color: var(--gold) !important;
+}

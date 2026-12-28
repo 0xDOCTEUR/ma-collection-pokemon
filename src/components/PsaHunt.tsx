@@ -35,6 +35,7 @@ import {
 } from '../utils/generations'
 import { formatCount, formatGemRate, type PsaPrinting } from '../utils/population'
 import { sortRarities } from '../utils/rarity'
+import { FilterSelect } from './FilterSelect'
 
 type LanguageFilter = 'en' | 'ja' | 'fr' | 'all'
 type SortMode = 'upside' | 'price' | 'pop' | 'number'
@@ -588,7 +589,7 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
         <div className="hunt-series-bar">
           <label className="hunt-series-pick">
             <span>Série</span>
-            <select
+            <FilterSelect
               value={setId}
               onChange={(event) => {
                 const next = event.target.value
@@ -607,11 +608,11 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
                   {catalogSetName(set)}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </label>
           <label>
             <span>Période</span>
-            <select
+            <FilterSelect
               value={series}
               onChange={(event) => {
                 setSeries(event.target.value)
@@ -624,7 +625,7 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
                   {seriesLabel(id)}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </label>
           {browsingSet && (
             <p className="hunt-series-hint">
@@ -667,29 +668,29 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
           </label>
           <label>
             <span>Pokémon</span>
-            <select value={pokemon} onChange={(event) => setPokemon(event.target.value)}>
+            <FilterSelect value={pokemon} onChange={(event) => setPokemon(event.target.value)}>
               <option value="">Tous les Pokémon</option>
               {choices.map((option) => (
                 <option key={option.phrase} value={option.phrase}>
                   {option.label}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </label>
           <label>
             <span>Rareté</span>
-            <select value={rarity} onChange={(event) => setRarity(event.target.value)}>
+            <FilterSelect value={rarity} onChange={(event) => setRarity(event.target.value)}>
               <option value="">Toutes les raretés</option>
               {rarityOptions.map((name) => (
                 <option key={name} value={name}>
                   {name}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </label>
           <label>
             <span>Trier</span>
-            <select
+            <FilterSelect
               value={activeSort}
               onChange={(event) => setSort(event.target.value as SortMode)}
             >
@@ -697,7 +698,7 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
               <option value="upside">Potentiel : le plus élevé</option>
               <option value="price">Prix PSA 10 : le plus bas</option>
               <option value="pop">Population PSA 10 : la plus faible</option>
-            </select>
+            </FilterSelect>
           </label>
         </div>
 
@@ -739,7 +740,7 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
             <div className="hunt-row hunt-pick">
               <label>
                 <span>Génération</span>
-                <select
+                <FilterSelect
                   value={generation}
                   disabled={browsingSet}
                   onChange={(event) => setGeneration(event.target.value)}
@@ -750,11 +751,11 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
                       {option.label}
                     </option>
                   ))}
-                </select>
+                </FilterSelect>
               </label>
               <label>
                 <span>Version (impression)</span>
-                <select
+                <FilterSelect
                   value={language}
                   onChange={(event) => setLanguage(event.target.value as LanguageFilter)}
                 >
@@ -762,7 +763,7 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
                   <option value="ja">Japonaise — avec côtes</option>
                   <option value="all">Anglaise et japonaise</option>
                   <option value="fr">Française — notes seulement, sans côtes</option>
-                </select>
+                </FilterSelect>
               </label>
             </div>
             {language === 'fr' && (

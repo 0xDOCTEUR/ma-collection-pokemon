@@ -11,6 +11,7 @@ import {
   type PsaHuntCard,
   type PsaHuntData,
 } from '../utils/psaHunt'
+import { FilterSelect } from './FilterSelect'
 
 /**
  * Taux de PSA 10 : part des cartes envoyées chez PSA qui ont obtenu 10.
@@ -138,25 +139,25 @@ export function GemRate({ hunt, onOpenCard, viewControl }: Props) {
         {!setFilter ? (
           <label className="bubbles-select">
             Au moins
-            <select value={minGraded} onChange={(e) => setMinGraded(Number(e.target.value))}>
+            <FilterSelect value={minGraded} onChange={(e) => setMinGraded(Number(e.target.value))}>
               {MIN_OPTIONS.map((n) => (
                 <option key={n} value={n}>
                   {n.toLocaleString('fr-FR')} notées
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </label>
         ) : null}
         <label className="bubbles-select">
           Série
-          <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+          <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
             <option value="">Toutes les séries</option>
             {setOptions.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
               </option>
             ))}
-          </select>
+          </FilterSelect>
         </label>
       </div>
 

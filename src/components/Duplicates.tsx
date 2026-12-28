@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { euroValue, formatPrice } from '../api/pokemon'
 import { printedNumber } from '../utils/cardNumber'
 import type { PokemonCard } from '../types'
+import { FilterSelect } from './FilterSelect'
 
 interface SetOption {
   id: string
@@ -125,13 +126,13 @@ export function Duplicates({ sets, cardsBySet, getCount, onOpenCard }: Props) {
             <>
               <label className="duplicates-want">
                 <span className="sr-only">Série recherchée</span>
-                <select value={wantSet.id} onChange={(e) => setWantSetId(e.target.value)}>
+                <FilterSelect value={wantSet.id} onChange={(e) => setWantSetId(e.target.value)}>
                   {ownedSets.map((set) => (
                     <option key={set.id} value={set.id}>
                       Il me manque : {set.name}
                     </option>
                   ))}
-                </select>
+                </FilterSelect>
               </label>
               <button type="button" className="btn ghost" onClick={() => copy('want')}>
                 {copied === 'want' ? 'Copié ✓' : `Copier mes ${missing.length} manquantes`}

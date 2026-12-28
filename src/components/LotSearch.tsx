@@ -4,6 +4,7 @@ import { SETS } from '../sets'
 import type { CardStatus, CardVariant, PokemonCard } from '../types'
 import { downloadText, formatList, type ListEntry } from '../utils/lists'
 import { lotIdeas, searchUrl, type Marketplace } from '../utils/marketplace'
+import { FilterSelect } from './FilterSelect'
 
 interface Props {
   cardsBySet: Record<string, PokemonCard[]>
@@ -100,23 +101,23 @@ export function LotSearch({ cardsBySet, getStatus }: Props) {
         <div className="export-filters">
           <label>
             Collection
-            <select value={setId} onChange={(e) => setSetId(e.target.value)}>
+            <FilterSelect value={setId} onChange={(e) => setSetId(e.target.value)}>
               {SETS.map((set) => (
                 <option key={set.id} value={set.id}>
                   {set.name}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </label>
           <label>
             Site
-            <select value={market} onChange={(e) => setMarket(e.target.value as Marketplace)}>
+            <FilterSelect value={market} onChange={(e) => setMarket(e.target.value as Marketplace)}>
               {MARKETS.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.label}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </label>
         </div>
 

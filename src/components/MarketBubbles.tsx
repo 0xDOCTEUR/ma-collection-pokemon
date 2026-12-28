@@ -12,6 +12,7 @@ import {
 } from '../utils/psaHunt'
 import { BACKDROP_MIN_RADIUS, backdropChangeVisible } from '../utils/backdropBubbles'
 import { marketPeriodLabel } from '../utils/pricePeriod'
+import { FilterSelect } from './FilterSelect'
 
 /**
  * Vue Bulles du marché : un cadre dédié avec les bulles, plus les filtres et les listes.
@@ -359,13 +360,13 @@ export function MarketBubbles({ hunt, onOpenCard, viewControl }: Props) {
         ) : null}
         <label className="bubbles-select">
           {view === 'series' ? 'Séries' : 'Cartes'}
-          <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
+          <FilterSelect value={count} onChange={(e) => setCount(Number(e.target.value))}>
             {COUNTS.map((n) => (
               <option key={n} value={n}>
                 Top {n}
               </option>
             ))}
-          </select>
+          </FilterSelect>
         </label>
         <label className="bubbles-check">
           <input

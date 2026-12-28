@@ -17,6 +17,7 @@ import { GradedSlabs } from './components/GradedSlabs'
 import { Duplicates } from './components/Duplicates'
 import { RaritySelect } from './components/RaritySelect'
 import { RarityProgress } from './components/RarityProgress'
+import { FilterSelect } from './components/FilterSelect'
 import {
   GOAL_LABEL,
   goalsFor,
@@ -2326,14 +2327,14 @@ export default function App() {
 
                       <label className="bubbles-select">
                         Trier
-                        <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                        <FilterSelect value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
                           <option value="number">Numéro</option>
                           <option value="name">Nom (A à Z)</option>
                           <option value="price-desc">Cote : la plus élevée</option>
                           <option value="price-asc">Cote : la plus basse</option>
                           <option value="pop-asc">Population PSA 10 : la plus faible</option>
                           <option value="pop-desc">Population PSA 10 : la plus élevée</option>
-                        </select>
+                        </FilterSelect>
                       </label>
 
                       {narrowScreen ? (
@@ -2418,14 +2419,14 @@ export default function App() {
                         {cardKinds.length > 0 ? (
                           <label className="bubbles-select">
                             Type
-                            <select value={cardKind} onChange={(e) => setCardKind(e.target.value)}>
+                            <FilterSelect value={cardKind} onChange={(e) => setCardKind(e.target.value)}>
                               <option value="all">Tous les types</option>
                               {cardKinds.map((k) => (
                                 <option key={k} value={k}>
                                   {k}
                                 </option>
                               ))}
-                            </select>
+                            </FilterSelect>
                           </label>
                         ) : null}
                       </div>

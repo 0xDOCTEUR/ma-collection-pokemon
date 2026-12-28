@@ -24,6 +24,7 @@ import {
   type PsaHuntCard,
   type PsaHuntData,
 } from '../utils/psaHunt'
+import { FilterSelect } from './FilterSelect'
 
 type Side = 'buy' | 'mine' | 'avoid'
 type Band = 'all' | 'low' | 'mid' | 'high'
@@ -253,14 +254,14 @@ export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: P
         </div>
         <label className="bubbles-select">
           Série
-          <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+          <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
             <option value="">Toutes les séries</option>
             {setOptions.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
               </option>
             ))}
-          </select>
+          </FilterSelect>
         </label>
       </div>
 

@@ -13,6 +13,7 @@ import {
   type PsaHuntCard,
   type PsaHuntData,
 } from '../utils/psaHunt'
+import { FilterSelect } from './FilterSelect'
 
 type Lang = 'en' | 'ja' | 'fr'
 type Mode = 'wanted' | 'expensive'
@@ -245,14 +246,14 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard, viewC
         ) : null}
         <label className="bubbles-select">
           Série
-          <select value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+          <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
             <option value="">Toutes les séries (classement global)</option>
             {setOptions.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
               </option>
             ))}
-          </select>
+          </FilterSelect>
         </label>
         {frExpensive ? null : mode === 'expensive' ? (
           <div className="bubbles-seg" role="group" aria-label="Prix">
