@@ -7,7 +7,7 @@
  *   updated, source,
  *   sets: [{ id, name }],
  *   cards: [[tcgdexId, nom, setIndex, numéro, tendance €, moyenne 30 j €, prix bas €, moyenne 7 j €, image,
- *            reverse tendance, reverse moyenne 30 j, rareté]]
+ *            reverse tendance, reverse moyenne 30 j, rareté, produit TCGplayer]]
  * }
  * Lancé chaque matin par le workflow de publication. ~20 000 cartes : une
  * requête par carte, en parallèle limité, avec reprises en cas d'erreur.
@@ -135,7 +135,22 @@ async function main() {
   })
   console.log(`+ ${extra} cartes prises dans la version anglaise (absentes en français)`)
 
-  const rows = []
+  /** Identifiant du produit TCGplayer d'une fiche TCGdex (taille standard), ou null. */
+function tcgplayerId(card) {
+  for (const v of card?.variants_detailed ?? []) {
+    if (v?.size && v.size !== 'Standard') continue
+    const id = v?.thirdParty?.tcgplayer
+    if (Number.isFinite(id) && id > 0) return id
+  }
+  const tp = card?.pricing?.tcgplayer
+  for (const k of Object.keys(tp ?? {})) {
+    const id = tp[k]?.productId
+    if (Number.isFinite(id) && id > 0) return id
+  }
+  return null
+}
+
+const rows = []
   let failed = 0
   const retry = []
   const priceJob = async (job) => {
@@ -180,6 +195,8 @@ async function main() {
       revAvg30,
       // Rareté (inventaire : distinguer communes, peu communes et holos).
       card.rarity ?? null,
+      // Produit TCGplayer : son image sert de secours quand TCGdex n'a pas de visuel.
+      tcgplayerId(card),
     ])
   }
   await pool(jobs, priceJob)
@@ -231,6 +248,7 @@ async function main() {
         num(p.trendPrice) != null ? num(p.reverseHoloTrend) : null,
         num(p.avg30) != null ? num(p.reverseHoloAvg30) : null,
         card.rarity ?? null,
+        null,
       ])
       ptcg += 1
     }

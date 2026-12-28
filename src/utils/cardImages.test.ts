@@ -8,10 +8,15 @@ const card = (over: Partial<PokemonCard>) =>
 describe('ordre des images', () => {
   it('met la photo du catalogue (souvent un dos de carte) en dernier', () => {
     const chain = cardImageChain(
-      card({ tcgdexId: 'svp-176', imageSmall: 'https://api.cardprice.com/images/cards/a.png' }),
+      card({
+        tcgdexId: 'svp-176',
+        imageSmall: 'https://api.cardprice.com/images/cards/a.png',
+        altImage: 'https://tcgplayer-cdn.tcgplayer.com/product/1_in_400x400.jpg',
+      }),
     )
     expect(chain[0]).toBe('https://assets.tcgdex.net/en/sv/svp/176/low.webp')
-    expect(chain[1]).toBe('https://images.pokemontcg.io/svp/176.png')
+    expect(chain[1]).toContain('tcgplayer-cdn')
+    expect(chain.join()).not.toContain('pokemontcg.io')
     expect(chain.at(-1)).toContain('api.cardprice.com')
   })
   it('garde la photo d’une variante en premier', () => {

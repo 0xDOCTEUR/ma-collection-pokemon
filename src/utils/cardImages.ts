@@ -5,8 +5,7 @@ const isCatalogImage = (url: string | undefined) => !!url && url.includes('api.c
 
 /**
  * Images d'une carte, dans l'ordre où les essayer : image française, version anglaise TCGdex,
- * pokemontcg.io (promos Écarlate et Violet), et en dernier la photo du catalogue, qui peut être
- * un simple dos de carte. `large` : grandes images (fiche) plutôt que vignettes (tuiles).
+ * photo TCGplayer, et en dernier la photo du catalogue, qui peut être un simple dos de carte. `large` : grandes images (fiche) plutôt que vignettes (tuiles).
  */
 export function cardImageChain(card: PokemonCard, large = false): string[] {
   const main = (large ? card.imageLarge : card.imageSmall) || card.imageSmall || ''
@@ -31,11 +30,10 @@ export function cardImageChain(card: PokemonCard, large = false): string[] {
     const local = id.slice(cut + 1)
     const serie = set.match(/^(swsh|sv|sm|xy|me|bw|hgss|dp|pl)/)?.[1]
     if (serie) push(`https://assets.tcgdex.net/en/${serie}/${set}/${local}/${size}.webp`)
-    if (set === 'svp' && /^\d+$/.test(local)) {
-      const n = Number.parseInt(local, 10)
-      push(`https://images.pokemontcg.io/svp/${n}${large ? '_hires' : ''}.png`)
-    }
   }
+  // TCGplayer : vraie photo de la carte (pokemontcg.io et le catalogue renvoient un dos de
+  // carte quand ils n'ont pas l'image, on ne peut donc pas s'y fier).
+  push(card.altImage)
   push(card.imageFallback)
   return [...new Set([...out, ...catalog])]
 }

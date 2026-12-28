@@ -13,6 +13,8 @@ export interface FrPriceLookup {
   setValues: Map<string, SetValue>
   /** Rareté française (TCGdex), même clé que bySetNumber. */
   rarityBySetNumber?: Map<string, string>
+  /** Produit TCGplayer de la carte : son image sert quand TCGdex n'en a pas. */
+  tcgplayerBySetNumber?: Map<string, number>
   /** Cote des reverses, même clé que bySetNumber. */
   reverseBySetNumber?: Map<string, number>
   /** Toutes les cartes françaises, pour la recherche (inventaire). */
@@ -78,6 +80,8 @@ type Row = [
   (number | null)?,
   /** Rareté TCGdex (absente des anciens fichiers). */
   (string | null)?,
+  /** Produit TCGplayer (image de secours). */
+  (number | null)?,
 ]
 
 function numKey(number: string): string {
@@ -200,6 +204,7 @@ async function readFrPrices(): Promise<FrPriceLookup | null> {
     const reverseBySetNumber = new Map<string, number>()
     const catalog: FrCatalogEntry[] = []
     const rarityBySetNumber = new Map<string, string>()
+    const tcgplayerBySetNumber = new Map<string, number>()
     for (const row of data.cards) {
       const set = data.sets[row[2]]
       if (!set?.id) continue
@@ -227,6 +232,7 @@ async function readFrPrices(): Promise<FrPriceLookup | null> {
         rarity: row[11] ?? null,
       })
       if (row[11]) rarityBySetNumber.set(key, row[11])
+      if (row[12]) tcgplayerBySetNumber.set(key, row[12])
     }
     const logos = new Map<string, string>()
     for (const set of data.sets) if (set.logo) logos.set(set.id, `${set.logo}.webp`)
@@ -242,6 +248,7 @@ async function readFrPrices(): Promise<FrPriceLookup | null> {
       reverseBySetNumber,
       catalog,
       rarityBySetNumber,
+      tcgplayerBySetNumber,
     }
   } catch {
     return null
@@ -265,14 +272,18 @@ export function withFrPrices(cards: PokemonCard[], lookup: FrPriceLookup): Pokem
     const num = numKey(card.localId ?? card.number)
     let eur: number | undefined
     let rarity: string | undefined
+    let tcgplayer: number | undefined
     for (const candidate of [set, ...(FALLBACK_SETS[set] ?? [])]) {
       rarity ??= lookup.rarityBySetNumber?.get(`${candidate}|${num}`)
+      tcgplayer ??= lookup.tcgplayerBySetNumber?.get(`${candidate}|${num}`)
       eur = lookup.bySetNumber.get(`${candidate}|${num}`)
       if (eur != null) break
     }
     // Rareté manquante (catalogue PSA : souvent « Autre ») : celle de la fiche française.
-    const withRarity =
+    let withRarity =
       rarity && (!card.rarity || card.rarity === 'Autre') ? { ...card, rarity } : card
+    if (tcgplayer && !withRarity.altImage)
+      withRarity = { ...withRarity, altImage: tcgplayerImageUrl(tcgplayer) }
     if (eur == null) return withRarity
     return {
       ...withRarity,
@@ -312,4 +323,9 @@ export function frCardValue(
   const key = `${set}|${numKey(number)}`
   if (variant === 'reverse') return lookup.reverseBySetNumber?.get(key) ?? null
   return lookup.bySetNumber.get(key) ?? null
+}
+
+/** Image d'un produit TCGplayer (CDN public). */
+export function tcgplayerImageUrl(productId: number, size: 200 | 400 = 400): string {
+  return `https://tcgplayer-cdn.tcgplayer.com/product/${productId}_in_${size}x${size}.jpg`
 }

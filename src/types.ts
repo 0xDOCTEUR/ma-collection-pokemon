@@ -47,6 +47,8 @@ export interface PokemonCard {
   imageSmall: string
   imageLarge: string
   imageFallback?: string
+  /** Image d'une autre source (TCGplayer) quand TCGdex n'a pas de visuel. */
+  altImage?: string
   hasReverse: boolean
   hasNormal: boolean
   prices: CardPrices
