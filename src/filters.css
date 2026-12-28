@@ -405,15 +405,22 @@
   padding-right: 6.5rem;
 }
 
-/* Tuiles de série : l'évolution 30 jours à droite du prix de la série complète. */
+/* Tuiles de série : l'évolution 30 jours à droite du prix ; elle passe à la ligne s'il n'y a pas la place. */
 .series-worth {
-  grid-template-columns: auto 1fr auto !important;
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.25rem;
+  row-gap: 0.1rem;
+  min-width: 0;
+}
+
+.series-worth > span:empty {
+  display: none;
 }
 
 .series-worth > .series-change {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
+  margin-left: auto;
   font-style: normal;
   font-weight: 700;
   font-size: 0.8rem;
