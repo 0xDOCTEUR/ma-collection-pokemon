@@ -65,3 +65,16 @@ describe('master set', () => {
     expect(masterSetValue([badReverse])).toBe(92)
   })
 })
+
+describe('set de base', () => {
+  it('garde les cartes jusqu’au total imprimé, sans les secrètes', async () => {
+    const { isBaseCard, baseSetTotals } = await import('./pokemon')
+    const card = (number: string, eur: number) =>
+      ({ number, printedTotal: 165, hasNormal: true, hasReverse: false, prices: { eur } }) as never
+    expect(isBaseCard(card('165', 1))).toBe(true)
+    expect(isBaseCard(card('199', 1))).toBe(false)
+    expect(isBaseCard(card('SV69', 1))).toBe(false)
+    expect(baseSetTotals([card('1', 1), card('199', 300)])?.baseCount).toBe(1)
+    expect(baseSetTotals([card('1', 1), card('2', 1)])).toBeNull()
+  })
+})

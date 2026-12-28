@@ -721,6 +721,15 @@ export function SeriesBrowser({
                           : 'Coût du master set : normales et reverse, marché américain converti en euros'
                       }
                     >
+                      {seriesValues[set.id]!.baseCount ? (
+                        <span className="series-set-line" title="Set de base : sans les cartes secrètes">
+                          <span>Set de base</span>
+                          <small className={(seriesValues[set.id]!.baseOwned ?? 0) > 0 ? 'is-owned' : ''}>
+                            {seriesValues[set.id]!.baseOwned ?? 0}/{seriesValues[set.id]!.baseCount}
+                          </small>
+                          <b>{formatSeriesEuro(seriesValues[set.id]!.baseValue ?? 0)}</b>
+                        </span>
+                      ) : null}
                       {seriesValues[set.id]!.fullValue ? (
                         <span className="series-set-line">
                           <span>Full set</span>

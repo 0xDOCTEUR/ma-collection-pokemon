@@ -167,6 +167,28 @@ export function setTotals(cards: PokemonCard[]): {
   return { fullCount: cards.length, fullValue, masterCount }
 }
 
+/** Carte du set de base : numéro simple, au plus le total imprimé (159/165 oui, 170/165 non). */
+export function isBaseCard(card: PokemonCard): boolean {
+  const total = card.printedTotal
+  const n = /^\d+$/.test(String(card.number).split('/')[0].trim())
+    ? Number.parseInt(String(card.number), 10)
+    : NaN
+  return total > 0 && n > 0 && n <= total
+}
+
+/** Set de base : une carte de chaque, secrètes exclues. Null si le total imprimé est inconnu. */
+export function baseSetTotals(cards: PokemonCard[]): { baseCount: number; baseValue: number } | null {
+  const base = cards.filter(isBaseCard)
+  // Pas de secrètes (ou total inconnu) : le set de base ferait doublon avec le full set.
+  if (!base.length || base.length === cards.length) return null
+  let baseValue = 0
+  for (const card of base) {
+    const normal = card.hasNormal === false ? 0 : euroValue(card, 'normal')
+    baseValue += normal > 0 ? normal : card.hasReverse ? euroValue(card, 'reverse') : 0
+  }
+  return { baseCount: base.length, baseValue }
+}
+
 export function masterSetValue(cards: PokemonCard[]): number {
   let total = 0
   for (const card of cards) {

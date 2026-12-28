@@ -51,6 +51,11 @@ export interface SetValue {
   fullValue?: number
   /** Master set : full set + toutes les reverse. */
   masterCount?: number
+  /** Set de base : cartes numérotées jusqu'au total imprimé (sans les secrètes). */
+  baseCount?: number
+  baseValue?: number
+  /** Cartes du set de base possédées (normale ou reverse). */
+  baseOwned?: number
 }
 
 export type FrPriceRow = Row

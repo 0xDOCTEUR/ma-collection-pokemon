@@ -2,7 +2,7 @@ import { SearchSlotContext, TopSearch } from './components/TopSearch'
 import { japaneseSetFrenchEquivalent } from './utils/psaHunt'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { cheapestValue, missingForFullSet } from './utils/fullSet'
-import { euroValue, fetchPopulation, fetchSetCards, masterSetValue, setTotals } from './api/pokemon'
+import { euroValue, fetchPopulation, fetchSetCards, masterSetValue, setTotals, baseSetTotals, isBaseCard } from './api/pokemon'
 import { handleOverlayPop, pushPage } from './utils/overlayHistory'
 import { CardDetailSheet } from './components/CardDetailSheet'
 import { SeriesBrowser } from './components/SeriesBrowser'
@@ -933,7 +933,16 @@ export default function App() {
         const frChange = frPrices.setValues.get(FRENCH_SETS[set.id]?.tcgdexId || set.id)?.change30
         if (frChange != null) change30 = frChange
       }
-      out[set.id] = { value, change30, ...setTotals(list) }
+      const base = baseSetTotals(list)
+      let baseOwned = 0
+      if (base) {
+        const owned = collections[set.id] ?? {}
+        for (const card of list) {
+          if (!isBaseCard(card)) continue
+          if (cardCount(owned[card.id]) > 0 || cardCount(owned[`${card.id}:reverse`]) > 0) baseOwned++
+        }
+      }
+      out[set.id] = { value, change30, ...setTotals(list), ...(base ?? {}), ...(base ? { baseOwned } : {}) }
     }
     return out
   }, [
@@ -945,6 +954,7 @@ export default function App() {
     tcgdexFrBySet,
     tcgdexJaBySet,
     frPrices,
+    collections,
   ])
 
   useEffect(() => {
