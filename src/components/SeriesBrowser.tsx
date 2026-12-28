@@ -172,9 +172,9 @@ function SeriesGauge({
   const fullOwned = Math.min(owned, full)
   const masterOwned = master > full ? Math.min(ownedMaster, master) : fullOwned
   const steps = [
-    base ? { key: 'base', label: 'Base', at: base, done: Math.min(v?.baseOwned ?? 0, base) } : null,
-    { key: 'full', label: 'Full', at: full, done: fullOwned },
-    master > full ? { key: 'master', label: 'Master', at: master, done: masterOwned } : null,
+    base ? { key: 'base', label: 'Set de base', at: base, done: Math.min(v?.baseOwned ?? 0, base) } : null,
+    { key: 'full', label: 'Full set', at: full, done: fullOwned },
+    master > full ? { key: 'master', label: 'Master set', at: master, done: masterOwned } : null,
   ].filter((x): x is { key: string; label: string; at: number; done: number } => !!x)
   // Chaque tronçon entre deux paliers se remplit avec ses propres cartes : on n'atteint le
   // repère « Base » qu'une fois le set de base complet, même si l'on a déjà des secrètes.
@@ -215,8 +215,13 @@ function SeriesGauge({
           const reached = st.done >= goal
           return (
             <span key={st.key} className={reached ? 'is-reached' : undefined}>
-              {reached ? '✓ ' : ''}
-              {st.label} <b>{st.done}/{goal}</b>
+              <span>
+                {reached ? '✓ ' : ''}
+                {st.label}
+              </span>
+              <b>
+                {st.done}/{goal}
+              </b>
             </span>
           )
         })}
@@ -824,7 +829,6 @@ export function SeriesBrowser({
                                 {'\u00a0'}% <span className="price-period">30 j</span>
                               </em>
                             ) : null}
-                            <small>{v.left ? 'ta collection / série complète' : 'série complète'}</small>
                           </span>
                         )
                       })()}

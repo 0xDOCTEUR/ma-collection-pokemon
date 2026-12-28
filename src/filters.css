@@ -425,3 +425,20 @@
   font-weight: 600;
   opacity: 0.85;
 }
+
+/* Paliers de la tuile : une ligne chacun, libellé à gauche, compte aligné à droite. */
+.series-gauge-steps {
+  display: grid !important;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.6rem !important;
+  font-size: 0.72rem !important;
+}
+
+.series-gauge-steps > span {
+  display: contents;
+}
+
+.series-gauge-steps > span > b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
