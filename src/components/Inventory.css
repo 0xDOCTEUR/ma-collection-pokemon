@@ -107,6 +107,15 @@
   cursor: pointer;
 }
 
+.inv-share-status {
+  font-size: var(--fs-small, 0.85rem);
+  color: var(--muted);
+}
+
+.inv-share-status.is-error {
+  color: #ff7a7a;
+}
+
 .inv-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

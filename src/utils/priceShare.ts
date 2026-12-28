@@ -129,17 +129,28 @@ export async function reportsOf(p: InvPurchase): Promise<PriceReport[]> {
   return out
 }
 
-/** Envoie les prix des achats si le partage est accepté. N'échoue jamais bruyamment. */
-export async function sharePurchases(purchases: InvPurchase[]): Promise<number> {
-  if (readShareChoice() !== 'yes' || !purchases.length) return 0
+export interface ShareResult {
+  /** Achats d'une seule carte reliée, donc partageables. */
+  eligible: number
+  /** Prix envoyés (achats et ventes). */
+  sent: number
+  error?: string
+}
+
+/** Envoie les prix des achats si le partage est accepté. Ne lève jamais d'exception. */
+export async function sharePurchases(purchases: InvPurchase[]): Promise<ShareResult> {
+  if (readShareChoice() !== 'yes' || !purchases.length) return { eligible: 0, sent: 0 }
   try {
-    const rows = (await Promise.all(purchases.map(reportsOf))).flat()
-    if (!rows.length) return 0
+    const perPurchase = await Promise.all(purchases.map(reportsOf))
+    const eligible = perPurchase.filter((r) => r.length > 0).length
+    const rows = perPurchase.flat()
+    if (!rows.length) return { eligible, sent: 0 }
     const { error } = await supabase()
       .from(TABLE)
       .upsert(rows, { onConflict: 'id', ignoreDuplicates: true })
-    return error ? 0 : rows.length
-  } catch {
-    return 0
+    if (error) return { eligible, sent: 0, error: `${error.code ?? ''} ${error.message}`.trim() }
+    return { eligible, sent: rows.length }
+  } catch (e) {
+    return { eligible: 0, sent: 0, error: e instanceof Error ? e.message : String(e) }
   }
 }

@@ -29,6 +29,7 @@ import {
   unassignedCards,
   type OwnedCard,
   platformFee,
+  readInventory,
   searchCatalog,
   summarize,
   uid,
@@ -43,7 +44,7 @@ import { fetchPsaPrices } from '../utils/advicePrice'
 import { GradeChooser } from './GradeChooser'
 import { useFrGraded, type FrGradedFile } from '../utils/frGraded'
 import { cancelPick, startPick, usePickSession } from '../utils/inventoryPick'
-import { setShareChoice, sharePurchases, useShareChoice } from '../utils/priceShare'
+import { setShareChoice, sharePurchases, useShareChoice, type ShareResult } from '../utils/priceShare'
 
 const euro = (v: number) =>
   v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })
@@ -116,6 +117,16 @@ export function Inventory({
   const [data, save] = useInventory()
   const pick = usePickSession()
   const share = useShareChoice()
+  const [shareStatus, setShareStatus] = useState<ShareResult | null>(null)
+  const runShare = (purchases: InvPurchase[]) =>
+    void sharePurchases(purchases).then((r) => setShareStatus(r))
+
+  // À chaque ouverture : on renvoie tout (les doublons sont ignorés côté serveur),
+  // pour rattraper les envois qui auraient échoué.
+  useEffect(() => {
+    if (share === 'yes') runShare(readInventory().purchases)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [share])
   const [view, setView] = useState<View>('achats')
   const [filter, setFilter] = useState<Filter>('all')
   const [editing, setEditing] = useState<InvPurchase | null>(null)
@@ -259,12 +270,12 @@ export function Inventory({
     const clean = cleanPurchase(p)
     save(withPurchases(data, mergePurchases(others, [clean])))
     setEditing(null)
-    void sharePurchases([clean])
+    runShare([clean])
   }
 
   const acceptShare = (yes: boolean) => {
     setShareChoice(yes ? 'yes' : 'no')
-    if (yes) void sharePurchases(data.purchases)
+    if (!yes) setShareStatus(null)
   }
 
   const removePurchase = (id: string) => {
@@ -329,6 +340,15 @@ export function Inventory({
               />
               Partager mes prix (anonyme)
             </label>
+          ) : null}
+          {share === 'yes' && shareStatus ? (
+            <span className={shareStatus.error ? 'inv-share-status is-error' : 'inv-share-status'}>
+              {shareStatus.error
+                ? `Partage impossible : ${shareStatus.error}`
+                : shareStatus.eligible === 0
+                  ? 'Aucun achat d’une seule carte reliée à partager'
+                  : `${shareStatus.eligible} achat(s) partagé(s)`}
+            </span>
           ) : null}
         </div>
       </header>
@@ -564,7 +584,7 @@ export function Inventory({
             }))
             save(withPurchases(data, mergePurchases(data.purchases, withSnapshot)))
             setImporting(false)
-            void sharePurchases(withSnapshot)
+            runShare(withSnapshot)
           }}
         />
       ) : null}
