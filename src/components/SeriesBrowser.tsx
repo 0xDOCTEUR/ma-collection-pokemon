@@ -164,7 +164,7 @@ export function SeriesBrowser({
 }: Props) {
   const [logosReady, setLogosReady] = useState(false)
   const hasMine = useMemo(
-    () => sets.some((s) => s.featured || (ownedCountBySet[s.id] ?? 0) > 0),
+    () => sets.some((s) => (ownedCountBySet[s.id] ?? 0) > 0),
     [sets, ownedCountBySet],
   )
   const [lang, setLangState] = useState<'all' | 'fr' | 'en' | 'ja'>(lastView.lang)
@@ -189,7 +189,9 @@ export function SeriesBrowser({
       if (!showSpecialProducts && isSpecialProductSet(set)) return false
       // Un numéro de carte (« 169 ») cherche des cartes, pas des séries de 169 cartes.
       if (q) return setMatchesQuery(set, q)
-      if (mineOnly && !(set.featured || (ownedCountBySet[set.id] ?? 0) > 0)) return false
+      // « Mes séries » : seulement celles où l'on possède au moins une carte (les séries mises
+      // en avant par le site n'y entrent plus d'office).
+      if (mineOnly && !((ownedCountBySet[set.id] ?? 0) > 0)) return false
       if (lang === 'all') return true
       if (lang === 'fr') return set.language === 'fr' || Boolean(FRENCH_SETS[set.id])
       return set.language === lang
