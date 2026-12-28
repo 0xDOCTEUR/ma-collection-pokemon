@@ -129,7 +129,8 @@ function yearSpan(items: CollectionSetInfo[]): string | null {
   if (years.length === 0) return null
   const min = Math.min(...years)
   const max = Math.max(...years)
-  return min === max ? String(min) : `${min} – ${max}`
+  // Plus récente d'abord, comme l'ordre des tuiles.
+  return min === max ? String(min) : `${max} – ${min}`
 }
 
 function blocId(series: string): string {

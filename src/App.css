@@ -15617,6 +15617,22 @@ a.price-chip:hover {
     column-gap: 0.25rem;
   }
 }
+/* Bande sans flèches (peu de tuiles) : même marge que les bandes avec flèches, pour que toutes
+   les tuiles commencent au même endroit. */
+.scroll-row:not(.has-arrows) {
+  padding-inline: calc(2.5rem + 0.4rem);
+}
+@media (hover: none) {
+  .scroll-row:not(.has-arrows) {
+    padding-inline: calc(2.1rem + 0.25rem);
+  }
+}
+/* Téléphone : les flèches passent sur la ligne du titre, aucune marge sur les côtés. */
+@media (max-width: 720px) {
+  .scroll-row:not(.has-arrows) {
+    padding-inline: 0;
+  }
+}
 
 /* Liste affichée · Versions · Format */
 @media (min-width: 721px) {
