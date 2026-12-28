@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CardStatus, CardVariant, PokemonCard } from '../types'
+import type { CardStatus, CardVariant, FilterStatus, PokemonCard } from '../types'
+import { GOAL_LABEL, goalsFor, type CollectionGoal } from '../utils/collectionGoal'
 import {
-  buildEntries,
   downloadText,
   formatList,
-  fullSetEntries,
+  goalEntries,
   slugify,
   type ListEntry,
   type ListFormat,
@@ -14,63 +14,56 @@ interface Props {
   setName: string
   cards: PokemonCard[]
   getStatus: (cardId: string, variant: CardVariant) => CardStatus
+  /** Choix de la grille au moment d'ouvrir le panneau : la liste part de ce qu'on regardait. */
+  initialShow?: FilterStatus
+  initialGoal?: CollectionGoal
 }
 
-type ListKind = 'complete' | 'owned' | 'missing' | 'fullset'
-/** Versions gardées dans la liste : normales, reverse ou les deux. */
-type Versions = 'both' | 'normal' | 'reverse'
+const SHOW: [FilterStatus, string][] = [
+  ['owned', 'Possédées'],
+  ['missing', 'Manquantes'],
+  ['all', 'Toutes'],
+]
 
-const KIND_LABEL: Record<ListKind, string> = {
-  complete: 'Liste complète',
-  owned: 'Cartes possédées',
-  missing: 'Cartes manquantes',
-  fullset: 'Full set : version la moins chère de chaque carte manquante',
+const FORMATS: [ListFormat, string][] = [
+  ['numbers', 'Numéros'],
+  ['numbers-names', 'Numéro + nom'],
+  ['csv', 'Tableau CSV'],
+]
+
+const FILE_SHOW: Record<FilterStatus, string> = {
+  owned: 'possedees',
+  missing: 'manquantes',
+  all: 'toutes',
 }
 
-function filterEntries(all: ListEntry[], kind: ListKind, versions: Versions = 'both'): ListEntry[] {
-  if (versions !== 'both') all = all.filter((e) => e.variant === versions)
-  if (kind === 'complete') return all
-  if (kind === 'owned') return all.filter((e) => e.status === 'owned')
-  return all.filter((e) => e.status !== 'owned')
-}
-
-export function ExportPanel({ setName, cards, getStatus }: Props) {
+export function ExportPanel({ setName, cards, getStatus, initialShow, initialGoal }: Props) {
+  const goals = useMemo(() => goalsFor(cards), [cards])
+  const [show, setShow] = useState<FilterStatus>(initialShow ?? 'owned')
+  const [goalPick, setGoal] = useState<CollectionGoal>(initialGoal ?? 'full')
+  const goal = goals.includes(goalPick) ? goalPick : 'full'
   const [format, setFormat] = useState<ListFormat>('numbers-names')
-  const [kind, setKind] = useState<ListKind>('owned')
-  const [versions, setVersions] = useState<Versions>('both')
+  const [copied, setCopied] = useState(false)
   const panelRef = useRef<HTMLElement>(null)
   // Ouvert depuis « Exporter la liste » : on l'amène au centre de l'écran.
   useEffect(() => {
     panelRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [])
-  const [copied, setCopied] = useState(false)
 
-  const allEntries = useMemo(() => buildEntries(cards, getStatus), [cards, getStatus])
-  const fullSet = useMemo(() => fullSetEntries(cards, getStatus), [cards, getStatus])
-  const hasReverse = useMemo(() => cards.some((c) => c.hasReverse), [cards])
-  /** Le full set choisit lui-même la version : le réglage « Versions » ne s'applique pas. */
-  const pick = (target: ListKind) =>
-    target === 'fullset' ? fullSet : filterEntries(allEntries, target, versions)
-
-  const counts = useMemo(
-    () => ({
-      complete: filterEntries(allEntries, 'complete', versions).length,
-      owned: filterEntries(allEntries, 'owned', versions).length,
-      missing: filterEntries(allEntries, 'missing', versions).length,
-      fullset: fullSet.length,
-    }),
-    [allEntries, versions, fullSet],
-  )
+  const counts = useMemo(() => {
+    const out = {} as Record<FilterStatus, number>
+    for (const [id] of SHOW) out[id] = goalEntries(cards, getStatus, goal, id).length
+    return out
+  }, [cards, getStatus, goal])
 
   const entries = useMemo(
-    () => (kind === 'fullset' ? fullSet : filterEntries(allEntries, kind, versions)),
-    [allEntries, kind, versions, fullSet],
+    () => goalEntries(cards, getStatus, goal, show),
+    [cards, getStatus, goal, show],
   )
   const text = useMemo(() => formatList(entries, format), [entries, format])
+  const perVersion = goal === 'master' || goal === 'reverse'
 
-  const versionSuffix = versions === 'both' ? '' : versions === 'normal' ? '-normales' : '-reverse'
-  const filenameBase = `${slugify(setName) || 'collection'}-${kind}${kind === 'fullset' ? '' : versionSuffix}`
-  const filename = `${filenameBase}.${format === 'csv' ? 'csv' : 'txt'}`
+  const filename = `${slugify(setName) || 'collection'}-${FILE_SHOW[show]}-${goal}.${format === 'csv' ? 'csv' : 'txt'}`
 
   async function copy() {
     if (!text) return
@@ -79,22 +72,10 @@ export function ExportPanel({ setName, cards, getStatus }: Props) {
     window.setTimeout(() => setCopied(false), 1600)
   }
 
-  function download() {
-    if (!text) return
-    downloadText(text, filename)
-  }
-
-  function downloadQuick(target: ListKind) {
-    const list = pick(target)
-    const body = formatList(list, 'numbers-names')
-    const suffix = target === 'fullset' || versions === 'both' ? '' : versionSuffix
-    downloadText(body, `${slugify(setName)}-${target}${suffix}.txt`)
-  }
-
   const emptyMessage =
-    kind === 'owned'
+    show === 'owned'
       ? 'Aucune carte possédée pour le moment. Coche « J’ai » sur tes cartes.'
-      : kind === 'missing' || kind === 'fullset'
+      : show === 'missing'
         ? 'Bravo, tu as tout ! Aucune carte manquante.'
         : 'Aucune carte dans cette série.'
 
@@ -103,65 +84,52 @@ export function ExportPanel({ setName, cards, getStatus }: Props) {
       <div className="export-head">
         <div>
           <h2>Voir et télécharger les listes</h2>
-          <p className="muted">
-            Possédées, manquantes ou complète · reverse notées avec un R (ex. 25R)
-          </p>
+          <p className="muted">Les reverses sont notées avec un R (ex. 25R).</p>
         </div>
       </div>
 
-      <div className="export-quick">
-        <button type="button" className="btn primary" onClick={() => setKind('owned')}>
-          Voir les possédées ({counts.owned})
-        </button>
-        <button type="button" className="btn ghost" onClick={() => downloadQuick('owned')}>
-          Télécharger les possédées
-        </button>
-        <button type="button" className="btn ghost" onClick={() => downloadQuick('missing')}>
-          Télécharger les manquantes
-        </button>
-        {hasReverse ? (
-          <button type="button" className="btn ghost" onClick={() => downloadQuick('fullset')}>
-            Télécharger le full set manquant
-          </button>
-        ) : null}
-        <button type="button" className="btn ghost" onClick={() => downloadQuick('complete')}>
-          Télécharger la liste complète
-        </button>
-      </div>
-
-      <div className="export-filters">
-        <label>
-          Liste affichée
-          <select value={kind} onChange={(e) => setKind(e.target.value as ListKind)}>
-            <option value="owned">Possédées ({counts.owned})</option>
-            <option value="missing">Manquantes ({counts.missing})</option>
-            {hasReverse ? (
-              <option value="fullset">Full set manquant ({counts.fullset})</option>
-            ) : null}
-            <option value="complete">Complète ({counts.complete})</option>
-          </select>
-        </label>
-        <label>
-          Versions
-          <select
-            value={kind === 'fullset' ? 'cheapest' : versions}
-            disabled={kind === 'fullset'}
-            onChange={(e) => setVersions(e.target.value as Versions)}
-          >
-            {kind === 'fullset' ? <option value="cheapest">La moins chère</option> : null}
-            <option value="both">Normales + reverse</option>
-            <option value="normal">Normales seulement</option>
-            <option value="reverse">Reverse seulement</option>
-          </select>
-        </label>
-        <label>
-          Format
-          <select value={format} onChange={(e) => setFormat(e.target.value as ListFormat)}>
-            <option value="numbers">Numéros (1, 4, 25R…)</option>
-            <option value="numbers-names">Numéro + nom</option>
-            <option value="csv">Tableau CSV</option>
-          </select>
-        </label>
+      <div className="bubbles-controls export-controls">
+        <div className="bubbles-seg" role="group" aria-label="Afficher">
+          {SHOW.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={show === id ? 'is-on' : undefined}
+              aria-pressed={show === id}
+              onClick={() => setShow(id)}
+            >
+              {label} <small>{counts[id]}</small>
+            </button>
+          ))}
+        </div>
+        {goals.length > 1 && (
+          <div className="bubbles-seg" role="group" aria-label="Objectif">
+            {goals.map((g) => (
+              <button
+                key={g}
+                type="button"
+                className={goal === g ? 'is-on' : undefined}
+                aria-pressed={goal === g}
+                onClick={() => setGoal(g)}
+              >
+                {GOAL_LABEL[g]}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="bubbles-seg" role="group" aria-label="Format">
+          {FORMATS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={format === id ? 'is-on' : undefined}
+              aria-pressed={format === id}
+              onClick={() => setFormat(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {entries.length === 0 ? (
@@ -169,14 +137,16 @@ export function ExportPanel({ setName, cards, getStatus }: Props) {
       ) : (
         <>
           <p className="muted export-count">
-            {KIND_LABEL[kind]} · {entries.length} version(s)
+            {entries.length} {perVersion ? 'version' : 'carte'}
+            {entries.length > 1 ? 's' : ''}
+            {!perVersion && show !== 'owned' ? ' · manquantes dans leur version la moins chère' : ''}
           </p>
           <textarea className="export-box" readOnly value={text} rows={8} />
           <div className="export-actions">
             <button type="button" className="btn primary" onClick={copy}>
               {copied ? 'Copié !' : 'Copier la liste'}
             </button>
-            <button type="button" className="btn ghost" onClick={download}>
+            <button type="button" className="btn ghost" onClick={() => downloadText(text, filename)}>
               Télécharger ({filename})
             </button>
           </div>

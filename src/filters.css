@@ -8,12 +8,18 @@
 }
 
 .controls-stack .set-filter-row,
-.controls-stack .filters-panel {
+.controls-stack .filters-panel,
+.export-controls {
   padding: 0.5rem;
   gap: 0.5rem;
 }
 
-.controls-stack .bubbles-seg {
+.export-controls {
+  --filtre-h: 2.5rem;
+  margin-bottom: 0.85rem;
+}
+
+:is(.controls-stack, .export-controls) .bubbles-seg {
   box-sizing: border-box;
   height: var(--filtre-h);
   flex-wrap: nowrap;
@@ -21,7 +27,7 @@
   padding: 3px;
 }
 
-.controls-stack .bubbles-seg button {
+:is(.controls-stack, .export-controls) .bubbles-seg button {
   box-sizing: border-box;
   height: calc(var(--filtre-h) - 8px);
   min-height: 0;
@@ -33,7 +39,7 @@
   white-space: nowrap;
 }
 
-.controls-stack .bubbles-seg button small {
+:is(.controls-stack, .export-controls) .bubbles-seg button small {
   font-size: 0.72rem;
   font-weight: 600;
   padding: 0.05rem 0.4rem;
@@ -249,14 +255,29 @@
 }
 
 @media (max-width: 720px) {
-  .controls-stack .set-filter-row .bubbles-seg {
+  .controls-stack .set-filter-row .bubbles-seg,
+  .export-controls .bubbles-seg {
     width: 100%;
   }
 
-  .controls-stack .set-filter-row .bubbles-seg button {
-    flex: 1 1 0;
+  .controls-stack .set-filter-row .bubbles-seg button,
+  .export-controls .bubbles-seg button {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0.25rem;
     padding: 0 0.3rem;
     font-size: 0.84rem;
+  }
+
+  :is(.controls-stack, .export-controls) .bubbles-seg button small {
+    padding: 0.05rem 0.3rem;
+  }
+
+  /* Dans le panneau des listes, pas de deuxième cadre autour des sélecteurs. */
+  .export-controls {
+    padding: 0;
+    border: 0;
+    background: none;
   }
 
   .controls-stack .controls-row .bubbles-select {

@@ -2208,6 +2208,8 @@ export default function App() {
                   {openTool === 'export' && activeSet && (
                     <ExportPanel
                       setName={activeSet.name}
+                      initialShow={filter === 'all' ? 'owned' : filter}
+                      initialGoal={activeGoal}
                       cards={cards}
                       getStatus={getActiveStatus}
                     />

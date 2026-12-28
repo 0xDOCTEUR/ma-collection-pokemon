@@ -1,6 +1,7 @@
 import type { CardStatus, CardVariant, PokemonCard } from '../types'
 import { cardmarketPricesFor, pricesFor } from '../types'
 import { cheapestVariant, missingForFullSet } from './fullSet'
+import { inGoal, ownedForGoal, type CollectionGoal } from './collectionGoal'
 
 export interface ListEntry {
   card: PokemonCard
@@ -10,6 +11,46 @@ export interface ListEntry {
 }
 
 export type ListFormat = 'numbers' | 'numbers-names' | 'csv'
+
+/**
+ * Liste d'une série selon les mêmes choix que la grille : Afficher (toutes, possédées,
+ * manquantes) et Objectif (Base / Full : une ligne par carte ; Master / Reverses : une ligne
+ * par version). Une carte manquante du full set est notée dans sa version la moins chère.
+ */
+export function goalEntries(
+  cards: PokemonCard[],
+  getStatus: (cardId: string, variant: CardVariant) => CardStatus,
+  goal: CollectionGoal,
+  show: 'all' | 'owned' | 'missing',
+): ListEntry[] {
+  const out: ListEntry[] = []
+  const keep = (owned: boolean) =>
+    show === 'all' || (show === 'owned' ? owned : !owned)
+  for (const card of cards) {
+    if (!inGoal(card, goal)) continue
+    const normalStatus: CardStatus = card.hasNormal === false ? 'missing' : getStatus(card.id, 'normal')
+    const reverseStatus: CardStatus = card.hasReverse ? getStatus(card.id, 'reverse') : 'missing'
+    if (goal === 'master' || goal === 'reverse') {
+      const versions: CardVariant[] = []
+      if (goal === 'master' && card.hasNormal !== false) versions.push('normal')
+      if (card.hasReverse) versions.push('reverse')
+      for (const variant of versions) {
+        const status = variant === 'normal' ? normalStatus : reverseStatus
+        if (keep(status === 'owned')) out.push({ card, variant, status })
+      }
+      continue
+    }
+    const owned = ownedForGoal({ card, normalStatus, reverseStatus }, 'full')
+    if (!keep(owned)) continue
+    const variant: CardVariant = owned
+      ? normalStatus === 'owned'
+        ? 'normal'
+        : 'reverse'
+      : cheapestVariant(card)
+    out.push({ card, variant, status: owned ? 'owned' : 'missing' })
+  }
+  return sortEntries(out)
+}
 
 export function buildEntries(
   cards: PokemonCard[],
