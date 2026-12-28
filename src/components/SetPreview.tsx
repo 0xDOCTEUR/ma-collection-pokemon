@@ -146,7 +146,14 @@ export function SetPreviewPopover({
   cards: PreviewCard[] | null
 }) {
   const narrow = useNarrow()
-  const width = narrow ? window.innerWidth - 16 : Math.min(520, window.innerWidth - 24)
+  // Zone réellement visible : sur téléphone en « version ordinateur » (ou après un zoom), elle
+  // est plus petite que la page, et l'aperçu doit y tenir, pas seulement dans la page.
+  const vv = window.visualViewport
+  const ox = vv?.offsetLeft ?? 0
+  const oy = vv?.offsetTop ?? 0
+  const vw = vv?.width ?? window.innerWidth
+  const vh = vv?.height ?? window.innerHeight
+  const width = narrow ? vw - 16 : Math.min(520, vw - 24)
   const ref = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(400)
   useLayoutEffect(() => {
@@ -155,8 +162,8 @@ export function SetPreviewPopover({
   }, [cards])
   // Jamais par-dessus la tuile survolée : dessous, sinon dessus, sinon à côté,
   // sinon du côté le plus grand en hauteur réduite (on fait défiler l'aperçu).
-  const vw = window.innerWidth
-  const vh = window.innerHeight
+  // Tuile ramenée dans le repère de la zone visible.
+  rect = new DOMRect(rect.left - ox, rect.top - oy, rect.width, rect.height)
   const gap = 8
   const centeredLeft = Math.max(
     12,
@@ -193,9 +200,9 @@ export function SetPreviewPopover({
     maxHeight = undefined
   }
   const style = {
-    left,
+    left: left + ox,
     width,
-    top,
+    top: top + oy,
     maxHeight,
     overflowY: maxHeight ? ('auto' as const) : undefined,
   }
