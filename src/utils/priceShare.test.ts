@@ -5,7 +5,7 @@ import { cleanPurchase } from './inventory'
 const ref = { set: 'sv03.5', num: '150', variant: 'normal' as const, name: 'Mewtwo' }
 
 describe('partage des prix', () => {
-  it('donne le prix unitaire port et frais compris pour une seule carte', async () => {
+  it('donne le prix de la carte seule, hors port et frais', async () => {
     const p = cleanPurchase({
       id: 'A001',
       date: '2026-12-28',
@@ -17,7 +17,7 @@ describe('partage des prix', () => {
     })
     const [r] = await reportsOf(p)
     expect(r.type).toBe('achat')
-    expect(r.price_eur).toBe(78.2)
+    expect(r.price_eur).toBe(70)
     expect(r.month).toBe('2026-12')
     expect(r).not.toHaveProperty('seller')
   })
@@ -36,7 +36,7 @@ describe('partage des prix', () => {
     expect(await reportsOf(free)).toEqual([])
   })
 
-  it('ajoute la vente, frais déduits', async () => {
+  it('ajoute la vente au prix affiché', async () => {
     const p = cleanPurchase({
       id: 'A004',
       date: '2026-10-01',
@@ -46,7 +46,7 @@ describe('partage des prix', () => {
     const rows = await reportsOf(p)
     expect(rows.map((r) => [r.type, r.price_eur])).toEqual([
       ['achat', 50],
-      ['vente', 75],
+      ['vente', 80],
     ])
     expect(rows[0].id).not.toBe(rows[1].id)
   })

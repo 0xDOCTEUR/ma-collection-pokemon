@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './cloudSync'
-import { purchaseTotal, type InvPurchase } from './inventory'
+import type { InvPurchase } from './inventory'
 
 /**
  * Cote communautaire : partage anonyme des prix d'achat et de vente de l'inventaire.
@@ -76,7 +76,7 @@ export interface PriceReport {
   variant: 'normal' | 'reverse'
   condition: string
   grade: string | null
-  /** Prix unitaire, port et frais compris pour un achat, frais déduits pour une vente. */
+  /** Prix unitaire de la carte seule, hors port et frais de plateforme. */
   price_eur: number
   platform: string
   /** Mois seulement (AAAA-MM). */
@@ -108,22 +108,25 @@ export async function reportsOf(p: InvPurchase): Promise<PriceReport[]> {
     platform: p.platform || 'Autre',
   }
   const s = salt()
-  const unit = item.costOverride != null ? item.costOverride / item.qty : purchaseTotal(p) / item.qty
+  // Prix de la carte seule : sans port ni frais de plateforme, qui varient d'un achat à
+  // l'autre et fausseraient la cote.
+  const unit = p.price / item.qty
   if (unit > 0 && p.date) {
     out.push({
       ...base,
-      id: await reportId(s, p.id, item.id, 'achat'),
+      id: await reportId(s, p.id, item.id, 'achat-v2'),
       type: 'achat',
       price_eur: round2(unit),
       month: p.date.slice(0, 7),
     })
   }
   if (item.sold && item.sold.price > 0 && item.sold.date) {
-    const net = (item.sold.price - item.sold.fees) / item.qty
+    // Prix de vente affiché, sans retirer les frais du vendeur.
+    const net = item.sold.price / item.qty
     if (net > 0)
       out.push({
         ...base,
-        id: await reportId(s, p.id, item.id, 'vente'),
+        id: await reportId(s, p.id, item.id, 'vente-v2'),
         type: 'vente',
         price_eur: round2(net),
         month: item.sold.date.slice(0, 7),

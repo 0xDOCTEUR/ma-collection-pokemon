@@ -336,7 +336,7 @@ export function Inventory({
         <div className="inv-share" role="region" aria-label="Cote communautaire">
           <p>
             <strong>Aide à construire la cote française.</strong> Partage anonymement le prix de tes
-            achats et ventes d’une seule carte : carte, prix, plateforme, état et mois. Jamais ton
+            achats et ventes d’une seule carte : carte, prix (hors port et frais), plateforme, état et mois. Jamais ton
             nom, le vendeur ni le lien de l’annonce.
           </p>
           <div className="inv-share-actions">
