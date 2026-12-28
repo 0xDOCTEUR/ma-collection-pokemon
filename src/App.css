@@ -15817,3 +15817,46 @@ a.price-chip:hover {
   font-size: 0.88rem;
   font-weight: 700;
 }
+
+/* Sélection multiple des listes (suppression groupée). */
+.lists-pick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0.6rem;
+}
+
+.lists-pick-bar .btn {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.lists-nav-item:has(.lists-pick-box) {
+  grid-template-columns: auto 1fr;
+  column-gap: 0.65rem;
+}
+
+.lists-nav-item .lists-pick-box {
+  grid-row: span 2;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.lists-nav-item.is-picked {
+  border-color: rgba(255, 90, 90, 0.7);
+  background: rgba(255, 60, 60, 0.12);
+}
+
+.lists-nav-item.is-picked .lists-pick-box {
+  background: #e5484d;
+  border-color: #e5484d;
+}

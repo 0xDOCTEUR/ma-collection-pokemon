@@ -94,6 +94,9 @@ export function CustomLists({
 }: Props) {
   const [activeId, setActiveId] = useState<string | null>(lists[0]?.id ?? null)
   const [newName, setNewName] = useState('')
+  // Sélection multiple pour supprimer plusieurs listes d'un coup.
+  const [picking, setPicking] = useState(false)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
   const [format, setFormat] = useState<ListFormat>('numbers-names')
   const [copied, setCopied] = useState(false)
   const [imageBusy, setImageBusy] = useState(false)
@@ -349,17 +352,91 @@ export function CustomLists({
             Aucune liste. Crée-en une, puis ajoute des cartes depuis Collection.
           </p>
         ) : (
+          <>
+          <div className="lists-pick-bar">
+            {picking ? (
+              <>
+                <span className="muted">
+                  {picked.size} sélectionnée{picked.size > 1 ? 's' : ''}
+                </span>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() =>
+                    setPicked(picked.size === lists.length ? new Set() : new Set(lists.map((l) => l.id)))
+                  }
+                >
+                  {picked.size === lists.length ? 'Aucune' : 'Toutes'}
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() =>
+                    // Les listes sans carte : souvent des doublons créés par erreur.
+                    setPicked(new Set(lists.filter((l) => !(listValues.get(l.id)?.count ?? 0)).map((l) => l.id)))
+                  }
+                >
+                  Vides
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost danger"
+                  disabled={!picked.size}
+                  onClick={() => {
+                    const names = lists.filter((l) => picked.has(l.id)).map((l) => `« ${l.name} »`)
+                    if (
+                      window.confirm(
+                        `Supprimer ${picked.size} liste${picked.size > 1 ? 's' : ''} ?\n${names.slice(0, 12).join(', ')}${names.length > 12 ? '…' : ''}\n\nC'est définitif.`,
+                      )
+                    ) {
+                      for (const id of picked) deleteList(id)
+                      setPicked(new Set())
+                      setPicking(false)
+                    }
+                  }}
+                >
+                  Supprimer ({picked.size})
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => {
+                    setPicking(false)
+                    setPicked(new Set())
+                  }}
+                >
+                  Annuler
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn ghost" onClick={() => setPicking(true)}>
+                Sélectionner
+              </button>
+            )}
+          </div>
           <ul className="lists-nav">
             {lists.map((list) => {
               const values = listValues.get(list.id)
               const activeList = active?.id === list.id
+              const isPicked = picked.has(list.id)
               return (
                 <li key={list.id}>
                   <button
                     type="button"
-                    className={activeList ? 'lists-nav-item active' : 'lists-nav-item'}
-                    onClick={() => openList(list.id)}
+                    className={`lists-nav-item${activeList && !picking ? ' active' : ''}${isPicked ? ' is-picked' : ''}`}
+                    aria-pressed={picking ? isPicked : undefined}
+                    onClick={() =>
+                      picking
+                        ? setPicked((prev) => {
+                            const next = new Set(prev)
+                            if (next.has(list.id)) next.delete(list.id)
+                            else next.add(list.id)
+                            return next
+                          })
+                        : openList(list.id)
+                    }
                   >
+                    {picking ? <span className="lists-pick-box" aria-hidden="true">{isPicked ? '✓' : ''}</span> : null}
                     <span className="lists-nav-name">{list.name}</span>
                     <span className="lists-nav-meta">
                       {values?.count ?? 0} carte{(values?.count ?? 0) > 1 ? 's' : ''}
@@ -370,6 +447,7 @@ export function CustomLists({
               )
             })}
           </ul>
+          </>
         )}
       </aside>
 
