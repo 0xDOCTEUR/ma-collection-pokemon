@@ -145,10 +145,11 @@ export async function sharePurchases(purchases: InvPurchase[]): Promise<ShareRes
     const eligible = perPurchase.filter((r) => r.length > 0).length
     const rows = perPurchase.flat()
     if (!rows.length) return { eligible, sent: 0 }
-    const { error } = await supabase()
-      .from(TABLE)
-      .upsert(rows, { onConflict: 'id', ignoreDuplicates: true })
-    if (error) return { eligible, sent: 0, error: `${error.code ?? ''} ${error.message}`.trim() }
+    // Insertion simple, ligne par ligne : la table n'autorise que l'ajout (pas la lecture),
+    // et un « upsert » a besoin de lire. Un prix déjà envoyé répond « doublon » (23505) : ignoré.
+    const results = await Promise.all(rows.map((row) => supabase().from(TABLE).insert(row)))
+    const failed = results.map((r) => r.error).find((e) => e && e.code !== '23505')
+    if (failed) return { eligible, sent: 0, error: `${failed.code ?? ''} ${failed.message}`.trim() }
     return { eligible, sent: rows.length }
   } catch (e) {
     return { eligible: 0, sent: 0, error: e instanceof Error ? e.message : String(e) }
