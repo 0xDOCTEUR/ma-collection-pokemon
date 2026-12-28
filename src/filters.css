@@ -405,7 +405,7 @@
   padding-right: 6.5rem;
 }
 
-/* Tuiles de série : l'évolution 30 jours à droite du prix ; elle passe à la ligne s'il n'y a pas la place. */
+/* Tuiles de série : l'évolution 30 jours sur sa propre ligne, juste sous le prix. */
 .series-worth {
   display: flex !important;
   flex-wrap: wrap;
@@ -420,7 +420,8 @@
 }
 
 .series-worth > .series-change {
-  margin-left: auto;
+  flex-basis: 100%;
+  margin-left: 0;
   font-style: normal;
   font-weight: 700;
   font-size: 0.8rem;
