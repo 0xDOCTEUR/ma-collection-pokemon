@@ -798,6 +798,7 @@ export function SeriesBrowser({
                         const v = seriesValues[set.id]!
                         // Valeur des cartes possédées (à la cote) / prix du master set complet.
                         const mine = v.left ? Math.max(0, v.value - v.left.master) : 0
+                        const change = v.change30
                         return (
                           <span className="series-worth">
                             {v.left ? (
@@ -806,28 +807,27 @@ export function SeriesBrowser({
                                 <span> / {formatSeriesEuro(v.value)}</span>
                               </>
                             ) : (
-                              <b>{formatSeriesEuro(v.value)}</b>
+                              <>
+                                <b>{formatSeriesEuro(v.value)}</b>
+                                <span />
+                              </>
                             )}
+                            {change != null ? (
+                              <em
+                                className={`series-change ${change >= 0 ? 'is-up' : 'is-down'}`}
+                                title="Évolution du prix de la série complète sur 30 jours"
+                              >
+                                {change >= 0 ? '▲' : '▼'}{' '}
+                                {Math.abs(change).toLocaleString('fr-FR', {
+                                  maximumFractionDigits: 1,
+                                })}
+                                {'\u00a0'}% <span className="price-period">30 j</span>
+                              </em>
+                            ) : null}
                             <small>{v.left ? 'ta collection / série complète' : 'série complète'}</small>
                           </span>
                         )
                       })()}
-                      {seriesValues[set.id]!.change30 != null ? (
-                        <em
-                          className={seriesValues[set.id]!.change30! >= 0 ? 'is-up' : 'is-down'}
-                          title="Variation sur 30 jours"
-                        >
-                          {seriesValues[set.id]!.change30! >= 0 ? '▲' : '▼'}{' '}
-                          {Math.abs(seriesValues[set.id]!.change30!).toLocaleString('fr-FR', {
-                            maximumFractionDigits: 1,
-                          })}{' '}
-                          % <span className="price-period">30 jours</span>
-                        </em>
-                      ) : (
-                        <em className="is-empty" aria-hidden="true">
-                          {'\u00a0'}
-                        </em>
-                      )}
                     </span>
                   ) : (
                     <span className="series-value is-empty" aria-hidden="true">

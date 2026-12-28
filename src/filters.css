@@ -404,3 +404,24 @@
 .export.panel .export-head h2 {
   padding-right: 6.5rem;
 }
+
+/* Tuiles de série : l'évolution 30 jours à droite du prix de la série complète. */
+.series-worth {
+  grid-template-columns: auto 1fr auto !important;
+}
+
+.series-worth > .series-change {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.series-worth > .series-change .price-period {
+  font-size: 0.72em;
+  font-weight: 600;
+  opacity: 0.85;
+}
