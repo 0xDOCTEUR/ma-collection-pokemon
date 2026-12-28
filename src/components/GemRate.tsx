@@ -125,14 +125,14 @@ export function GemRate({ hunt, onOpenCard, viewControl }: Props) {
             className={sort === 'hard' ? 'is-on' : undefined}
             onClick={() => setSort('hard')}
           >
-            10 les plus rares
+            Taux de PSA 10 : le plus faible
           </button>
           <button
             type="button"
             className={sort === 'easy' ? 'is-on' : undefined}
             onClick={() => setSort('easy')}
           >
-            10 les plus faciles
+            Taux de PSA 10 : le plus élevé
           </button>
         </div>
         {!setFilter ? (

@@ -61,8 +61,8 @@ const BANDS: Array<{ id: Band; label: string; test: (eur: number) => boolean }> 
 ]
 
 const SORTS: Array<{ id: Sort; label: string }> = [
-  { id: 'rise', label: 'Plus forte hausse' },
-  { id: 'price', label: 'Prix' },
+  { id: 'rise', label: 'Hausse : la plus forte' },
+  { id: 'price', label: 'Cote : la plus élevée' },
 ]
 
 function money(value: number): string {

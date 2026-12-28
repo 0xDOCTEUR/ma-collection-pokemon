@@ -241,10 +241,10 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
         <label className="bubbles-select">
           Trier
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="demand">Plus envoyées chez PSA</option>
-            <option value="recent">Plus notées récemment</option>
-            <option value="gain">Plus gros gain (si PSA 10)</option>
-            <option value="expected">Meilleur gain moyen</option>
+            <option value="demand">Envois chez PSA : les plus nombreux</option>
+            <option value="recent">Notations : les plus récentes</option>
+            <option value="gain">Gain si PSA 10 : le plus élevé</option>
+            <option value="expected">Gain moyen : le plus élevé</option>
           </select>
         </label>
         <label className="bubbles-check">

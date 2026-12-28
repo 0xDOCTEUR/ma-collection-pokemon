@@ -688,15 +688,15 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
             </select>
           </label>
           <label>
-            <span>Ordre</span>
+            <span>Trier</span>
             <select
               value={activeSort}
               onChange={(event) => setSort(event.target.value as SortMode)}
             >
-              <option value="number">Numéro dans la série</option>
-              <option value="upside">Les plus intéressantes</option>
-              <option value="price">Note 10 la moins chère</option>
-              <option value="pop">Le moins de notes 10</option>
+              <option value="number">Numéro</option>
+              <option value="upside">Potentiel : le plus élevé</option>
+              <option value="price">Prix PSA 10 : le plus bas</option>
+              <option value="pop">Population PSA 10 : la plus faible</option>
             </select>
           </label>
         </div>

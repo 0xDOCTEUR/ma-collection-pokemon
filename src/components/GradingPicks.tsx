@@ -180,9 +180,9 @@ export function GradingPicks({ hunt, onOpenCard }: Props) {
         <label className="bubbles-select">
           Trier
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="multiple">Plus gros multiplicateur</option>
-            <option value="gain">Plus gros gain</option>
-            <option value="rate">Meilleur taux de 10</option>
+            <option value="multiple">Multiplicateur : le plus élevé</option>
+            <option value="gain">Gain : le plus élevé</option>
+            <option value="rate">Taux de PSA 10 : le plus élevé</option>
           </select>
         </label>
         <label className="bubbles-select grading-fee">

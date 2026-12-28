@@ -2328,11 +2328,11 @@ export default function App() {
                         Trier
                         <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
                           <option value="number">Numéro</option>
-                          <option value="name">Nom</option>
-                          <option value="price-desc">Cote décroissante</option>
-                          <option value="price-asc">Cote croissante</option>
-                          <option value="pop-asc">PSA 10 : les plus dures à obtenir</option>
-                          <option value="pop-desc">PSA 10 : plus courantes d’abord</option>
+                          <option value="name">Nom (A à Z)</option>
+                          <option value="price-desc">Cote : la plus élevée</option>
+                          <option value="price-asc">Cote : la plus basse</option>
+                          <option value="pop-asc">Population PSA 10 : la plus faible</option>
+                          <option value="pop-desc">Population PSA 10 : la plus élevée</option>
                         </select>
                       </label>
 

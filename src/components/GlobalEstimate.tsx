@@ -525,9 +525,9 @@ export function GlobalEstimate({
           <label className="binder-filter">
             <span className="sr-only">Trier</span>
             <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-              <option value="value-desc">Prix décroissant</option>
-              <option value="value-asc">Prix croissant</option>
-              <option value="name">Nom</option>
+              <option value="value-desc">Cote : la plus élevée</option>
+              <option value="value-asc">Cote : la plus basse</option>
+              <option value="name">Nom (A à Z)</option>
               <option value="set">Série</option>
               <option value="number">Numéro</option>
             </select>
