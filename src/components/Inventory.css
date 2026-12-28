@@ -788,20 +788,11 @@ button.inv-item-open:hover strong {
   font-size: var(--fs-small);
 }
 
-.inv-lang button {
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: none;
-  color: var(--muted);
-  font: inherit;
+/* Pastilles : même sélecteur que les autres onglets (.bubbles-seg), en plus compact. */
+.inventory .bubbles-seg button {
+  min-height: 30px;
+  padding: 0 10px;
   font-size: var(--fs-small);
-  cursor: pointer;
-}
-
-.inv-lang button.is-on {
-  border-color: var(--gold);
-  color: var(--gold);
 }
 
 .inv-lang-tag {
@@ -827,7 +818,7 @@ button.inv-item-open:hover strong {
   color: #ccd;
 }
 
-.inv-fromcol .inv-lang {
+.inv-fromcol .bubbles-seg {
   align-self: flex-end;
 }
 

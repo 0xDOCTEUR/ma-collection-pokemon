@@ -1127,16 +1127,18 @@ function ItemEditor({
               {query || (!item.ref && item.label) ? (
                 <div className="inv-lang" role="group" aria-label="Langue">
                   <small>{query ? 'Résultats' : 'Suggestions d’après la description'} :</small>
-                  {LANGS.map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className={lang === id ? 'is-on' : undefined}
-                      onClick={() => setLang(id)}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                  <div className="bubbles-seg">
+                    {LANGS.map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={lang === id ? 'is-on' : undefined}
+                        onClick={() => setLang(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               ) : null}
               {results.length ? (
@@ -1534,7 +1536,7 @@ function FromCollection({
             ))}
           </select>
         </label>
-        <div className="inv-lang" role="group" aria-label="Version">
+        <div className="bubbles-seg" role="group" aria-label="Version">
           {(
             [
               ['normal', 'Normales'],
@@ -1547,7 +1549,7 @@ function FromCollection({
             </button>
           ))}
         </div>
-        <div className="inv-lang" role="group" aria-label="Rareté">
+        <div className="bubbles-seg" role="group" aria-label="Rareté">
           {RARITY_LABELS.map(([id, label]) => (
             <button
               key={id}

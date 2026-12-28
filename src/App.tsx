@@ -1,7 +1,7 @@
 import { SearchSlotContext, TopSearch } from './components/TopSearch'
 import { japaneseSetFrenchEquivalent } from './utils/psaHunt'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { cheapestValue, missingForFullSet } from './utils/fullSet'
+import { cheapestValue } from './utils/fullSet'
 import { euroValue, fetchPopulation, fetchSetCards, masterSetValue, setTotals, baseSetTotals, isBaseCard } from './api/pokemon'
 import { handleOverlayPop, pushPage } from './utils/overlayHistory'
 import { CardDetailSheet } from './components/CardDetailSheet'
@@ -16,6 +16,17 @@ import { GlobalEstimate } from './components/GlobalEstimate'
 import { GradedSlabs } from './components/GradedSlabs'
 import { Duplicates } from './components/Duplicates'
 import { RaritySelect } from './components/RaritySelect'
+import { RarityProgress } from './components/RarityProgress'
+import {
+  GOAL_LABEL,
+  goalsFor,
+  inGoal,
+  missingValueForGoal,
+  ownedForGoal,
+  ownedValueForGoal,
+  rarityProgress,
+  type CollectionGoal,
+} from './utils/collectionGoal'
 import { CARD_TYPES, cardTypeOf } from './utils/cardType'
 import { HomePage } from './components/HomePage'
 import { PreGradePartner } from './components/PreGradePartner'
@@ -84,6 +95,7 @@ import {
 } from './utils/psaHunt'
 import './App.css'
 import './mobile.css'
+import './filters.css'
 
 function money(n: number) {
   return new Intl.NumberFormat('fr-FR', {
@@ -111,15 +123,6 @@ function trackSlot(
     acc.missing += 1
     acc.missingValue += value
   }
-}
-
-const FILTER_STATUS_LABEL: Record<FilterStatus, string> = {
-  all: 'Toutes',
-  owned: 'Possédées',
-  missing: 'Manquantes',
-  'reverse-missing': 'Reverse manquantes',
-  'reverse-owned': 'Reverse possédées',
-  'fullset-missing': 'Full set',
 }
 
 const COLLECTION_HUNT_SET: Record<string, string> = {
@@ -265,6 +268,9 @@ export default function App() {
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
   const [filter, setFilter] = useState<FilterStatus>('all')
+  const [goal, setGoal] = useState<CollectionGoal>('full')
+  const [showFilters, setShowFilters] = useState(false)
+  const [showProgress, setShowProgress] = useState(false)
   const [rarity, setRarity] = useState('all')
   const [cardKind, setCardKind] = useState<string>('all')
   const [sort, setSort] = useState<SortKey>('price-desc')
@@ -1043,6 +1049,10 @@ export default function App() {
     return sortRarities([...set])
   }, [cards])
 
+  // Objectif (Base / Full / Master / Reverses) : seulement ceux qui ont un sens pour la série.
+  const goals = useMemo(() => goalsFor(cards), [cards])
+  const activeGoal: CollectionGoal = isAllSets ? 'full' : goals.includes(goal) ? goal : 'full'
+
   const activeCatalogPopulation = useMemo(() => {
     if (!activeSet || activeSet.featured || !hunt) return null
     return buildCatalogSetPopulation(activeSet.id, hunt)
@@ -1225,19 +1235,10 @@ export default function App() {
     const runFilter = (searchText: string) => {
       const q = searchText.trim().toLowerCase()
       return enriched.filter(({ card, normalStatus, reverseStatus }) => {
-        if (filter === 'owned') {
-          if (!(normalStatus === 'owned' || reverseStatus === 'owned')) return false
-        } else if (filter === 'missing') {
-          if (!(normalStatus === 'missing' || (card.hasReverse && reverseStatus === 'missing'))) {
-            return false
-          }
-        } else if (filter === 'reverse-missing') {
-          if (!(card.hasReverse && reverseStatus === 'missing')) return false
-        } else if (filter === 'reverse-owned') {
-          if (!(card.hasReverse && reverseStatus === 'owned')) return false
-        } else if (filter === 'fullset-missing') {
-          if (!missingForFullSet(card, normalStatus, reverseStatus)) return false
-        }
+        const row = { card, normalStatus, reverseStatus }
+        if (!inGoal(card, activeGoal)) return false
+        if (filter === 'owned' && !ownedForGoal(row, activeGoal)) return false
+        if (filter === 'missing' && ownedForGoal(row, activeGoal)) return false
 
         if (rarity !== 'all' && card.rarity !== rarity) return false
         if (cardKind !== 'all' && cardTypeOf(card.name) !== cardKind) return false
@@ -1263,8 +1264,13 @@ export default function App() {
 
     const activePop = populationFile
     // Full set : on trie sur la version la moins chère, celle qu'on achètera.
+    // Reverses : la cote de la reverse ; Full/Base manquantes : la version la moins chère.
     const price = (c: PokemonCard) =>
-      filter === 'fullset-missing' ? cheapestValue(c) : euroValue(c)
+      activeGoal === 'reverse'
+        ? euroValue(c, 'reverse')
+        : filter === 'missing' && (activeGoal === 'full' || activeGoal === 'base')
+          ? cheapestValue(c)
+          : euroValue(c)
     list = [...list].sort((a, b) => {
       if (sort === 'name') return a.card.name.localeCompare(b.card.name, 'fr')
       if (sort === 'price-asc') return price(a.card) - price(b.card)
@@ -1285,6 +1291,7 @@ export default function App() {
     globalSearch.query,
     globalSearch.corrected,
     filter,
+    activeGoal,
     rarity,
     cardKind,
     sort,
@@ -1292,31 +1299,22 @@ export default function App() {
   ])
   const visible = visibleResult.list
 
-  // Valeur des cartes affichées, selon le filtre choisi (manquantes = ce qu'il reste à payer…).
+  // Valeur des cartes affichées pour l'objectif : ce qu'on a, et ce qu'il reste à payer.
   const shownValue = useMemo(() => {
     let owned = 0
     let missing = 0
-    let reverseOwned = 0
-    let reverseMissing = 0
-    let fullSet = 0
-    for (const { card, normalStatus, reverseStatus } of visible) {
-      if (missingForFullSet(card, normalStatus, reverseStatus)) fullSet += cheapestValue(card)
-      if (card.hasNormal !== false) {
-        const v = euroValue(card, 'normal')
-        if (normalStatus === 'owned') owned += v
-        else missing += v
-      }
-      if (card.hasReverse) {
-        const v = euroValue(card, 'reverse')
-        if (reverseStatus === 'owned') reverseOwned += v
-        else reverseMissing += v
-      }
+    for (const row of visible) {
+      owned += ownedValueForGoal(row, activeGoal)
+      missing += missingValueForGoal(row, activeGoal)
     }
-    return { owned, missing, reverseOwned, reverseMissing, fullSet }
-  }, [visible])
+    return { owned, missing }
+  }, [visible, activeGoal])
 
   useEffect(() => {
     setFilter('all')
+    setGoal('full')
+    setShowFilters(false)
+    setShowProgress(false)
     setRarity('all')
     setCardKind('all')
     setSort('price-desc')
@@ -1370,35 +1368,37 @@ export default function App() {
     setSelectedSetId('all')
   }
 
-  const setHasAnyReverse = useMemo(() => cards.some((c) => c.hasReverse), [cards])
 
   const statusCounts = useMemo(() => {
+    let all = 0
     let owned = 0
-    let missing = 0
-    let reverseMissing = 0
-    let reverseOwned = 0
-    let fullSet = 0
-    for (const { card, normalStatus, reverseStatus } of enriched) {
-      if (missingForFullSet(card, normalStatus, reverseStatus)) fullSet += 1
-      if (normalStatus === 'owned' || (card.hasReverse && reverseStatus === 'owned')) owned += 1
-      if (normalStatus === 'missing' || (card.hasReverse && reverseStatus === 'missing'))
-        missing += 1
-      if (card.hasReverse && reverseStatus === 'missing') reverseMissing += 1
-      if (card.hasReverse && reverseStatus === 'owned') reverseOwned += 1
+    for (const row of enriched) {
+      if (!inGoal(row.card, activeGoal)) continue
+      all += 1
+      if (ownedForGoal(row, activeGoal)) owned += 1
     }
-    return { all: enriched.length, owned, missing, reverseMissing, reverseOwned, fullSet }
-  }, [enriched])
+    return { all, owned, missing: all - owned }
+  }, [enriched, activeGoal])
+
+  const progressRows = useMemo(
+    () => (isAllSets ? [] : rarityProgress(enriched, rarities)),
+    [isAllSets, enriched, rarities],
+  )
 
   const hasActiveCollectionFilters =
     query.trim() !== '' ||
     filter !== 'all' ||
+    activeGoal !== 'full' ||
     rarity !== 'all' ||
     cardKind !== 'all' ||
     sort !== 'price-desc'
 
+  const activeFilterCount = (rarity !== 'all' ? 1 : 0) + (cardKind !== 'all' ? 1 : 0)
+
   function clearCollectionFilters() {
     setQuery('')
     setFilter('all')
+    setGoal('full')
     setRarity('all')
     setCardKind('all')
     setSort('price-desc')
@@ -2215,41 +2215,41 @@ export default function App() {
 
                   <section className="controls-stack panel" id="grille">
                     {!isAllSets && (
-                      <div className="status-pills" role="group" aria-label="Filtrer par statut">
-                        {(
-                          [
-                            ['all', 'Toutes', statusCounts.all],
-                            ['owned', 'Possédées', statusCounts.owned],
-                            ['missing', 'Manquantes', statusCounts.missing],
-                            ...(setHasAnyReverse
-                              ? ([['fullset-missing', 'Full set', statusCounts.fullSet]] as [
-                                  FilterStatus,
-                                  string,
-                                  number,
-                                ][])
-                              : []),
-                            ...(setHasAnyReverse
-                              ? ([
-                                  ['reverse-owned', 'Reverse possédées', statusCounts.reverseOwned],
-                                  [
-                                    'reverse-missing',
-                                    'Reverse manquantes',
-                                    statusCounts.reverseMissing,
-                                  ],
-                                ] as [FilterStatus, string, number][])
-                              : []),
-                          ] as [FilterStatus, string, number][]
-                        ).map(([id, label, count]) => (
-                          <button
-                            key={id}
-                            type="button"
-                            className={filter === id ? 'status-pill active' : 'status-pill'}
-                            onClick={() => setFilter(id)}
-                          >
-                            <span>{label}</span>
-                            <small>{count}</small>
-                          </button>
-                        ))}
+                      <div className="bubbles-controls set-filter-row">
+                        <div className="bubbles-seg" role="group" aria-label="Afficher">
+                          {(
+                            [
+                              ['all', 'Toutes', statusCounts.all],
+                              ['owned', 'Possédées', statusCounts.owned],
+                              ['missing', 'Manquantes', statusCounts.missing],
+                            ] as [FilterStatus, string, number][]
+                          ).map(([id, label, count]) => (
+                            <button
+                              key={id}
+                              type="button"
+                              className={filter === id ? 'is-on' : undefined}
+                              aria-pressed={filter === id}
+                              onClick={() => setFilter(id)}
+                            >
+                              {label} <small>{count}</small>
+                            </button>
+                          ))}
+                        </div>
+                        {goals.length > 1 && (
+                          <div className="bubbles-seg" role="group" aria-label="Objectif">
+                            {goals.map((g) => (
+                              <button
+                                key={g}
+                                type="button"
+                                className={activeGoal === g ? 'is-on' : undefined}
+                                aria-pressed={activeGoal === g}
+                                onClick={() => setGoal(g)}
+                              >
+                                {GOAL_LABEL[g]}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -2286,24 +2286,32 @@ export default function App() {
                         )}
                       </div>
 
-                      <RaritySelect value={rarity} options={rarities} onChange={setRarity} />
+                      <button
+                        type="button"
+                        className={
+                          'filters-btn' + (showFilters || activeFilterCount ? ' is-active' : '')
+                        }
+                        aria-expanded={showFilters}
+                        onClick={() => setShowFilters((v) => !v)}
+                      >
+                        Filtres
+                        {activeFilterCount ? <small>{activeFilterCount}</small> : null}
+                        <span aria-hidden="true">{showFilters ? '▴' : '▾'}</span>
+                      </button>
 
-                      {cardKinds.length > 0 ? (
-                        <label>
-                          <span className="sr-only">Type de carte</span>
-                          <select value={cardKind} onChange={(e) => setCardKind(e.target.value)}>
-                            <option value="all">Tous les types</option>
-                            {cardKinds.map((k) => (
-                              <option key={k} value={k}>
-                                {k}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ) : null}
+                      {!isAllSets && progressRows.length > 0 && (
+                        <button
+                          type="button"
+                          className={'filters-btn' + (showProgress ? ' is-active' : '')}
+                          aria-expanded={showProgress}
+                          onClick={() => setShowProgress((v) => !v)}
+                        >
+                          Ma progression
+                        </button>
+                      )}
 
-                      <label>
-                        <span className="sr-only">Tri</span>
+                      <label className="bubbles-select">
+                        Trier
                         <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
                           <option value="number">Numéro</option>
                           <option value="name">Nom</option>
@@ -2387,62 +2395,55 @@ export default function App() {
                       )}
                     </div>
 
-                    {hasActiveCollectionFilters && (
-                      <div className="active-filters-bar" aria-label="Filtres actifs">
-                        {filter !== 'all' && (
-                          <button
-                            type="button"
-                            className="filter-tag"
-                            onClick={() => setFilter('all')}
-                          >
-                            <span>Statut : {FILTER_STATUS_LABEL[filter]}</span>
-                            <span aria-hidden="true">×</span>
-                          </button>
-                        )}
-                        {query.trim() && (
-                          <button type="button" className="filter-tag" onClick={() => setQuery('')}>
-                            <span>Recherche : « {query.trim()} »</span>
-                            <span aria-hidden="true">×</span>
-                          </button>
-                        )}
-                        {cardKind !== 'all' && (
-                          <button
-                            type="button"
-                            className="filter-tag"
-                            onClick={() => setCardKind('all')}
-                          >
-                            <span>Type : {cardKind}</span>
-                            <span aria-hidden="true">×</span>
-                          </button>
-                        )}
-                        {rarity !== 'all' && (
-                          <button
-                            type="button"
-                            className="filter-tag"
-                            onClick={() => setRarity('all')}
-                          >
-                            <span>Rareté : {rarity}</span>
-                            <span aria-hidden="true">×</span>
-                          </button>
-                        )}
-                        {sort !== 'price-desc' && (
-                          <button
-                            type="button"
-                            className="filter-tag"
-                            onClick={() => setSort('price-desc')}
-                          >
-                            <span>Tri modifié</span>
-                            <span aria-hidden="true">×</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="filter-clear-link"
-                          onClick={clearCollectionFilters}
-                        >
-                          Effacer les filtres
-                        </button>
+                    {showFilters && (
+                      <div className="bubbles-controls filters-panel">
+                        <label className="bubbles-select">
+                          Rareté
+                          <RaritySelect value={rarity} options={rarities} onChange={setRarity} />
+                        </label>
+                        {cardKinds.length > 0 ? (
+                          <label className="bubbles-select">
+                            Type
+                            <select value={cardKind} onChange={(e) => setCardKind(e.target.value)}>
+                              <option value="all">Tous les types</option>
+                              {cardKinds.map((k) => (
+                                <option key={k} value={k}>
+                                  {k}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ) : null}
                       </div>
+                    )}
+
+                    {hasActiveCollectionFilters && (
+                      <button
+                        type="button"
+                        className="filter-clear-link"
+                        onClick={clearCollectionFilters}
+                      >
+                        Effacer les filtres
+                      </button>
+                    )}
+
+                    {showProgress && !isAllSets && (
+                      <RarityProgress
+                        rows={progressRows}
+                        onClose={() => setShowProgress(false)}
+                        onPick={(key) => {
+                          setShowProgress(false)
+                          setFilter('missing')
+                          if (key === 'reverse') {
+                            setGoal('reverse')
+                            setRarity('all')
+                          } else {
+                            setGoal('full')
+                            setRarity(key)
+                          }
+                          setShowFilters(true)
+                        }}
+                      />
                     )}
                   </section>
 
@@ -2477,44 +2478,19 @@ export default function App() {
                           {' · '}
                           {filter === 'missing' ? (
                             <>
-                              il te manque pour{' '}
-                              <b>{money(shownValue.missing + shownValue.reverseMissing)}</b>
+                              il te manque pour <b>{money(shownValue.missing)}</b>
+                              {activeGoal === 'full' || activeGoal === 'base' ? (
+                                <> (version la moins chère)</>
+                              ) : null}
                             </>
                           ) : filter === 'owned' ? (
                             <>
-                              valeur de tes cartes :{' '}
-                              <b>{money(shownValue.owned + shownValue.reverseOwned)}</b>
-                            </>
-                          ) : filter === 'fullset-missing' ? (
-                            <>
-                              full set, version la moins chère : <b>{money(shownValue.fullSet)}</b>
-                            </>
-                          ) : filter === 'reverse-missing' ? (
-                            <>
-                              reverse manquantes : <b>{money(shownValue.reverseMissing)}</b>
-                            </>
-                          ) : filter === 'reverse-owned' ? (
-                            <>
-                              valeur de tes reverse : <b>{money(shownValue.reverseOwned)}</b>
+                              valeur de tes cartes : <b>{money(shownValue.owned)}</b>
                             </>
                           ) : (
                             <>
-                              valeur :{' '}
-                              <b>
-                                {money(
-                                  shownValue.owned +
-                                    shownValue.missing +
-                                    shownValue.reverseOwned +
-                                    shownValue.reverseMissing,
-                                )}
-                              </b>
-                              {shownValue.owned + shownValue.reverseOwned > 0 ? (
-                                <>
-                                  {' '}
-                                  · ta collection :{' '}
-                                  <b>{money(shownValue.owned + shownValue.reverseOwned)}</b>
-                                </>
-                              ) : null}
+                              ta collection : <b>{money(shownValue.owned)}</b> · reste{' '}
+                              <b>{money(shownValue.missing)}</b>
                             </>
                           )}
                         </p>
