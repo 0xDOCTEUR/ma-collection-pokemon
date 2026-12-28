@@ -715,19 +715,24 @@ export function SeriesBrowser({
                   {seriesValues[set.id] ? (
                     <span
                       className="series-value"
-                      title={
-                        set.language === 'fr'
-                          ? 'Coût du master set : normales et reverse, même cote que les cartes'
-                          : 'Coût du master set : normales et reverse, marché américain converti en euros'
-                      }
+                      title={`Somme des cotes des cartes${
+                        set.language === 'fr' ? '' : ' (marché américain converti en euros)'
+                      }. Si tu as déjà des cartes de la série, seules les manquantes sont comptées.`}
                     >
+                      <span className="series-value-caption">
+                        {seriesValues[set.id]!.left ? 'Il te reste à payer' : 'Prix pour tout acheter'}
+                      </span>
                       {seriesValues[set.id]!.baseCount ? (
                         <span className="series-set-line" title="Set de base : sans les cartes secrètes">
                           <span>Set de base</span>
                           <small className={(seriesValues[set.id]!.baseOwned ?? 0) > 0 ? 'is-owned' : ''}>
                             {seriesValues[set.id]!.baseOwned ?? 0}/{seriesValues[set.id]!.baseCount}
                           </small>
-                          <b>{formatSeriesEuro(seriesValues[set.id]!.baseValue ?? 0)}</b>
+                          <b>
+                            {formatSeriesEuro(
+                              seriesValues[set.id]!.left?.base ?? seriesValues[set.id]!.baseValue ?? 0,
+                            )}
+                          </b>
                         </span>
                       ) : null}
                       {seriesValues[set.id]!.fullValue ? (
@@ -737,7 +742,11 @@ export function SeriesBrowser({
                             {Math.min(owned, seriesValues[set.id]!.fullCount ?? 0)}/
                             {seriesValues[set.id]!.fullCount}
                           </small>
-                          <b>{formatSeriesEuro(seriesValues[set.id]!.fullValue!)}</b>
+                          <b>
+                            {formatSeriesEuro(
+                              seriesValues[set.id]!.left?.full ?? seriesValues[set.id]!.fullValue!,
+                            )}
+                          </b>
                         </span>
                       ) : null}
                       {/* Série sans reverses : le master set serait identique au full set. */}
@@ -754,7 +763,9 @@ export function SeriesBrowser({
                             /{seriesValues[set.id]!.masterCount}
                           </small>
                         ) : null}
-                        <b>{formatSeriesEuro(seriesValues[set.id]!.value)}</b>
+                        <b>
+                          {formatSeriesEuro(seriesValues[set.id]!.left?.master ?? seriesValues[set.id]!.value)}
+                        </b>
                       </span>
                       ) : null}
                       {seriesValues[set.id]!.change30 != null ? (

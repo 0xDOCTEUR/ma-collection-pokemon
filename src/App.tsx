@@ -934,15 +934,35 @@ export default function App() {
         if (frChange != null) change30 = frChange
       }
       const base = baseSetTotals(list)
+      // Ce qu'il reste à payer pour chaque objectif, d'après les cartes déjà possédées.
+      const owned = collections[set.id] ?? {}
       let baseOwned = 0
-      if (base) {
-        const owned = collections[set.id] ?? {}
-        for (const card of list) {
-          if (!isBaseCard(card)) continue
-          if (cardCount(owned[card.id]) > 0 || cardCount(owned[`${card.id}:reverse`]) > 0) baseOwned++
-        }
+      let baseLeft = 0
+      let fullLeft = 0
+      let masterLeft = 0
+      let ownsAny = false
+      for (const card of list) {
+        const hasN = cardCount(owned[card.id]) > 0
+        const hasR = cardCount(owned[`${card.id}:reverse`]) > 0
+        if (hasN || hasR) ownsAny = true
+        const n = card.hasNormal === false ? 0 : euroValue(card, 'normal')
+        const r = card.hasReverse ? euroValue(card, 'reverse') : 0
+        const one = n > 0 ? n : r
+        if (!hasN && !hasR) {
+          fullLeft += one
+          if (base && isBaseCard(card)) baseLeft += one
+        } else if (base && isBaseCard(card)) baseOwned++
+        if (card.hasNormal !== false && !hasN) masterLeft += n
+        if (card.hasReverse && !hasR) masterLeft += r
       }
-      out[set.id] = { value, change30, ...setTotals(list), ...(base ?? {}), ...(base ? { baseOwned } : {}) }
+      out[set.id] = {
+        value,
+        change30,
+        ...setTotals(list),
+        ...(base ?? {}),
+        ...(base ? { baseOwned } : {}),
+        ...(ownsAny ? { left: { base: baseLeft, full: fullLeft, master: masterLeft } } : {}),
+      }
     }
     return out
   }, [

@@ -15876,3 +15876,14 @@ a.price-chip:hover {
   background: #e5484d;
   border-color: #e5484d;
 }
+
+/* Intitulé au-dessus des prix des tuiles Séries : total de la série ou reste à payer. */
+.series-value-caption {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}

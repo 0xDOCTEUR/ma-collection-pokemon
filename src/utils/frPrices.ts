@@ -56,6 +56,8 @@ export interface SetValue {
   baseValue?: number
   /** Cartes du set de base possédées (normale ou reverse). */
   baseOwned?: number
+  /** Reste à payer pour chaque objectif (seulement si l'on possède des cartes de la série). */
+  left?: { base: number; full: number; master: number }
 }
 
 export type FrPriceRow = Row
