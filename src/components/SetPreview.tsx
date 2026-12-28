@@ -1,5 +1,5 @@
 import { DATA_VERSION } from '../api/pokemon'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNarrow } from '../hooks/useNarrow'
 import { createPortal } from 'react-dom'
 import { SETS } from '../sets'
@@ -78,7 +78,8 @@ export function useSetTopCards(
       alive = false
     }
   }, [setId])
-  const fromIndex = (() => {
+  // Calcul mémorisé : sans ça, tout l'index était reparcouru à chaque survol de tuile.
+  const fromIndex = useMemo(() => {
     if (!setId || !index) return []
     // Une ligne par impression recherchée : la normale, et les motifs Master Ball / Poké Ball
     // (bien plus chers sur 151, Évolutions Prismatiques…). Les reverses simples et les
@@ -117,7 +118,7 @@ export function useSetTopCards(
       .filter((c) => (seen.has(c.key) ? false : (seen.add(c.key), true)))
       .slice(0, count)
       .map(({ key: _key, ...c }) => c)
-  })()
+  }, [setId, index, fr, count])
   const needLocal = Boolean(setId) && fromIndex.length === 0
   useEffect(() => {
     if (!setId || !needLocal) return
@@ -210,7 +211,16 @@ export function SetPreviewPopover({
     <div ref={ref} className="set-preview" style={style} role="tooltip">
       <strong className="set-preview-title">Cartes phares · {title}</strong>
       {cards == null ? (
-        <p className="set-preview-empty">Chargement…</p>
+        // Emplacements vides de la taille finale : l'aperçu ne saute plus quand les cartes arrivent.
+        <ul className="set-preview-grid is-loading" aria-label="Chargement…">
+          {Array.from({ length: 10 }, (_, i) => (
+            <li key={i}>
+              <span className="ph" />
+              <span className="set-preview-name">&nbsp;</span>
+              <span className="set-preview-price">&nbsp;</span>
+            </li>
+          ))}
+        </ul>
       ) : cards.length === 0 ? (
         <p className="set-preview-empty">Pas encore de prix pour cette série.</p>
       ) : (
