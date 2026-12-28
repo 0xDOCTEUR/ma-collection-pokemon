@@ -1,4 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { CompactGradeSelect } from './GradeChooser'
+import { gradeNumber } from '../utils/graded'
+import { parseGrade } from '../utils/inventory'
 import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import { formatEuro } from '../api/pokemon'
 import { cardmarketEuroValue, tcgEuroValue } from '../api/pokemon'
@@ -152,8 +155,11 @@ function gradedFairValue(
   grade: string,
   quote: PsaPriceQuote,
 ): { value: number; why: string; psaLabel: string } | null {
-  const [company, rawNote] = grade.split(' ')
-  const note = Number((rawNote ?? '').replace(',', '.'))
+  const parsed = parseGrade(grade)
+  if (!parsed) return null
+  const company = parsed.company
+  // Pristine, Black Label, 10+ … : comparés au PSA 10 (PSA n'a rien au-dessus).
+  const note = Math.min(10, gradeNumber(parsed.note))
   const rule = COMPANY_VS_PSA[company]
   if (!rule || !Number.isFinite(note)) return null
   const psa = (n: number) => quote.rows.find((r) => r.label === `PSA ${n}`)?.eur ?? null
@@ -178,23 +184,6 @@ function gradedFairValue(
 }
 
 const FOUND_KEY = 'bubbledex-found-raw-v1'
-/** Grades qu'on peut saisir : PSA remplace la cote du tableau, les autres s'y ajoutent. */
-const FOUND_GRADES = [
-  'PSA 10',
-  'PSA 9',
-  'PSA 8',
-  'PSA 7',
-  'PCA 10',
-  'PCA 9',
-  'PCA 8',
-  'CGC 10',
-  'CGC 9,5',
-  'CGC 9',
-  'BGS 9,5',
-  'BGS 9',
-  'CCC 10',
-  'CCC 9',
-]
 const FOUND_PSA_KEY = 'bubbledex-found-psa-v1'
 
 function readStore<T>(key: string): Record<string, T> {
@@ -346,17 +335,7 @@ function LooseVsGraded({
       </label>
       <label>
         <span className="loose-vs-grade">
-          <select
-            value={found.psaGrade}
-            onChange={(e) => found.setPsa(e.target.value, found.psaText)}
-            aria-label="Note trouvée"
-          >
-            {FOUND_GRADES.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
+          <CompactGradeSelect value={found.psaGrade} onChange={(g) => found.setPsa(g, found.psaText)} />
           trouvée
         </span>
         <span className="loose-vs-input">

@@ -1,4 +1,6 @@
-import { closestGrade, GRADING_COMPANIES, ORIGIN_LABEL, scaleFor, type GraderOrigin } from '../utils/graded'
+import { closestGrade, GRADING_COMPANIES, ORIGIN_LABEL, scaleFor, type GradeStep, type GraderOrigin } from '../utils/graded'
+import { gradeText, parseGrade } from '../utils/inventory'
+import { FilterSelect } from './FilterSelect'
 
 const ORIGINS: GraderOrigin[] = ['us', 'fr', 'other']
 
@@ -49,7 +51,7 @@ export function GradeChooser({
               className={s.code === grade ? 'is-on' : undefined}
               onClick={() => onChange(company, s.code)}
             >
-              <b>{s.code === '10+' ? '10+' : /^10[A-Z]+$/.test(s.code) ? '10' : s.code.replace('.', ',')}</b>
+              <b>{stepLabel({ code: s.code })}</b>
               {s.name ? <small>{s.name}</small> : null}
             </button>
           ))}
@@ -57,4 +59,41 @@ export function GradeChooser({
       </div>
     </div>
   )
+}
+
+/** Version compacte (deux menus) : société, puis note de son échelle. Valeur : « BGS 10 Black Label ». */
+export function CompactGradeSelect({ value, onChange }: { value: string; onChange: (grade: string) => void }) {
+  const g = parseGrade(value) ?? { company: 'PSA', note: '9' }
+  return (
+    <span className="compact-grade">
+      <FilterSelect
+        value={g.company}
+        onChange={(e) => onChange(gradeText(e.target.value, closestGrade(e.target.value, g.note)))}
+        aria-label="Société de gradation"
+      >
+        {ORIGINS.map((origin) => (
+          <optgroup key={origin} label={ORIGIN_LABEL[origin]}>
+            {GRADING_COMPANIES.filter((c) => c.origin === origin).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.short}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </FilterSelect>
+      <FilterSelect value={g.note} onChange={(e) => onChange(gradeText(g.company, e.target.value))} aria-label="Note">
+        {scaleFor(g.company).map((s) => (
+          <option key={s.code} value={s.code}>
+            {stepLabel(s)}
+          </option>
+        ))}
+      </FilterSelect>
+    </span>
+  )
+}
+
+/** « 10 Black Label », « 9,5 Mint+ », « 8,5 ». */
+export function stepLabel(s: GradeStep): string {
+  const num = s.code === '10+' ? '10+' : /^10[A-Z]+$/.test(s.code) ? '10' : s.code.replace('.', ',')
+  return s.name ? `${num} ${s.name}` : num
 }

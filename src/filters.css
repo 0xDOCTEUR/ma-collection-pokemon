@@ -658,3 +658,9 @@ label:has(> .ui-select .rarity-select-list) {
     padding-top: 0;
   }
 }
+
+.compact-grade {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
