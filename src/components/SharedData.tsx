@@ -16,6 +16,15 @@ function median(values: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
 }
 
+/** Note de gradation (« PSA 10 ») ou état de la carte brute (« NM »). */
+function gradeKey(r: { grade: string | null; condition: string }): string {
+  return r.grade ? `g:${r.grade.trim().toUpperCase()}` : `c:${(r.condition || 'nm').toLowerCase()}`
+}
+
+function gradeLabel(r: { grade: string | null; condition: string }): string {
+  return r.grade ? r.grade.trim().toUpperCase() : `Brute · ${(r.condition || 'nm').toUpperCase()}`
+}
+
 /** Noms des cartes connues de l'inventaire local, pour rendre « sv03.5 · 150 » lisible. */
 function localNames(): Map<string, string> {
   const m = new Map<string, string>()
@@ -79,7 +88,9 @@ export function SharedData({ onClose }: { onClose: () => void }) {
   const groups = useMemo(() => {
     const m = new Map<string, Row[]>()
     for (const r of rows ?? []) {
-      const k = `${r.card_set}|${r.card_num}|${r.variant}|${r.type}`
+      // Une carte gradée et la même carte brute n'ont pas le même prix : groupes séparés
+      // par note (gradée) ou par état (brute).
+      const k = `${r.card_set}|${r.card_num}|${r.variant}|${r.type}|${gradeKey(r)}`
       m.set(k, [...(m.get(k) ?? []), r])
     }
     return [...m.values()]
@@ -203,9 +214,14 @@ export function SharedData({ onClose }: { onClose: () => void }) {
           {view === 'cartes' ? (
             <ul className="shared-data-list">
               {groups.map((g) => (
-                <li key={`${g.first.card_set}|${g.first.card_num}|${g.first.variant}|${g.first.type}`}>
+                <li key={`${g.first.card_set}|${g.first.card_num}|${g.first.variant}|${g.first.type}|${gradeKey(g.first)}`}>
                   <div className="shared-data-main">
-                    <span className="shared-data-name">{label(g.first)}</span>
+                    <span className="shared-data-name">
+                      {label(g.first)}
+                      <span className={g.first.grade ? 'shared-data-tag is-graded' : 'shared-data-tag'}>
+                        {gradeLabel(g.first)}
+                      </span>
+                    </span>
                     <span className="muted">
                       {g.first.type === 'vente' ? 'Vente' : 'Achat'} · {g.count} prix · {g.last}
                     </span>
@@ -227,7 +243,7 @@ export function SharedData({ onClose }: { onClose: () => void }) {
                     <span className="shared-data-name">{label(r)}</span>
                     <span className="muted">
                       {r.type === 'vente' ? 'Vente' : 'Achat'} · {r.platform} · {r.month}
-                      {r.grade ? ` · ${r.grade}` : r.condition !== 'nm' ? ` · ${r.condition.toUpperCase()}` : ''}
+                      {` · ${gradeLabel(r)}`}
                     </span>
                   </div>
                   <div className="shared-data-price">
