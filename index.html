@@ -4,7 +4,16 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" title="BubbleDex" />
     <link rel="preload" as="image" href="/logos/regne-delta.webp" type="image/webp" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta id="viewport" name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Téléphone : même mise en page que sur ordinateur, comme la « version ordinateur »
+      // du navigateur (980 px de large, réduite pour tenir dans l'écran, zoom possible).
+      ;(function () {
+        var short = Math.min(screen.width, screen.height)
+        if (short < 900)
+          document.getElementById('viewport').setAttribute('content', 'width=980')
+      })()
+    </script>
     <meta
       name="description"
       content="BubbleDex — suivi de collection Pokémon : cartes possédées, manquantes, recherchées et côtes."
