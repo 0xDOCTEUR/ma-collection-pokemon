@@ -161,12 +161,37 @@ function OwnControl({
   )
 }
 
-/** Image de secours : celle prévue, sinon la version anglaise TCGdex d'une image française. */
-function tileImageFallback(card: PokemonCard): string | undefined {
-  if (card.imageFallback) return card.imageFallback
-  return card.imageSmall?.includes('assets.tcgdex.net/fr/')
-    ? card.imageSmall.replace('/fr/', '/en/')
-    : undefined
+/**
+ * Images de secours, essayées dans l'ordre : celle prévue, la version anglaise TCGdex d'une
+ * image française, puis l'image anglaise TCGdex et pokemontcg.io reconstruites depuis
+ * l'identifiant de la carte (promos récentes sans visuel français).
+ */
+function tileImageFallbacks(card: PokemonCard): string[] {
+  const out: string[] = []
+  if (card.imageFallback) out.push(card.imageFallback)
+  if (card.imageSmall?.includes('assets.tcgdex.net/fr/')) out.push(card.imageSmall.replace('/fr/', '/en/'))
+  const id = card.tcgdexId ?? ''
+  const cut = id.lastIndexOf('-')
+  if (cut > 0) {
+    const set = id.slice(0, cut)
+    const local = id.slice(cut + 1)
+    const serie = set.match(/^(swsh|sv|sm|xy|me|bw|hgss|dp|pl)/)?.[1]
+    if (serie) out.push(`https://assets.tcgdex.net/en/${serie}/${set}/${local}/low.webp`)
+    // Promos Écarlate et Violet : même numéro chez pokemontcg.io (sans les zéros).
+    if (set === 'svp' && /^\d+$/.test(local))
+      out.push(`https://images.pokemontcg.io/svp/${Number.parseInt(local, 10)}.png`)
+  }
+  return [...new Set(out)].filter((u) => u && u !== card.imageSmall)
+}
+
+/** Passe à l'image de secours suivante ; false quand il n'y en a plus. */
+function nextFallback(img: HTMLImageElement, card: PokemonCard): boolean {
+  const chain = tileImageFallbacks(card)
+  const step = Number(img.dataset.fallbackStep ?? '0')
+  if (step >= chain.length) return false
+  img.dataset.fallbackStep = String(step + 1)
+  img.src = chain[step]
+  return true
 }
 
 export function CheckIcon() {
@@ -300,7 +325,9 @@ function TileInner({
         {!imgBroken ? (
           <img
             key={card.imageSmall || card.id}
-            src={card.imageSmall}
+            // Pas d'image prévue : on part directement de la première image de secours.
+            src={card.imageSmall || tileImageFallbacks(card)[0]}
+            data-fallback-step={card.imageSmall ? undefined : 1}
             alt={card.name}
             loading="lazy"
             width={245}
@@ -309,24 +336,11 @@ function TileInner({
               // Certaines sources renvoient une image vide (1 px) : on la traite comme absente.
               const img = e.currentTarget
               if (img.naturalWidth < 40 || img.naturalHeight < 40) {
-                const fb = tileImageFallback(card)
-                if (fb && img.dataset.fallbackTried !== '1') {
-                  img.dataset.fallbackTried = '1'
-                  img.src = fb
-                  return
-                }
-                setImgBroken(true)
+                if (!nextFallback(img, card)) setImgBroken(true)
               }
             }}
             onError={(e) => {
-              const img = e.currentTarget
-              const fb = tileImageFallback(card)
-              if (fb && img.dataset.fallbackTried !== '1') {
-                img.dataset.fallbackTried = '1'
-                img.src = fb
-                return
-              }
-              setImgBroken(true)
+              if (!nextFallback(e.currentTarget, card)) setImgBroken(true)
             }}
           />
         ) : (
