@@ -1,4 +1,5 @@
 import type { PokemonCard } from '../types'
+import { tcgplayerImageUrl } from './frPrices'
 
 /** Image du catalogue des cartes gradées : renvoie parfois un dos de carte quand il n'a pas la photo. */
 const isCatalogImage = (url: string | undefined) => !!url && url.includes('api.cardprice.com')
@@ -18,8 +19,13 @@ export function cardImageChain(card: PokemonCard, large = false): string[] {
   const catalog: string[] = []
   const push = (u: string | undefined) => {
     if (!u) return
-    if (isCatalogImage(u)) catalog.push(u)
-    else out.push(u)
+    if (isCatalogImage(u)) {
+      // Identifiant « tcg-123456 » = produit TCGplayer : sa photo passe avant celle du catalogue,
+      // qui affiche « NO IMAGE » ou une image vide quand il n'a pas la carte.
+      const tcg = u.match(/\/cards\/tcg-(\d+)\.png/)?.[1]
+      if (tcg) out.push(tcgplayerImageUrl(Number(tcg), large ? 400 : 200))
+      catalog.push(u)
+    } else out.push(u)
   }
   push(main)
   if (main.includes('assets.tcgdex.net/fr/')) push(main.replace('/fr/', '/en/'))

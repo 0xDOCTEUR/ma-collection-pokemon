@@ -29,4 +29,11 @@ describe('ordre des images', () => {
     )
     expect(chain[0]).toContain('api.cardprice.com')
   })
+  it('essaie la photo TCGplayer avant le catalogue pour les cartes « tcg- »', () => {
+    const chain = cardImageChain(
+      card({ name: 'Pikachu', imageSmall: 'https://api.cardprice.com/images/cards/tcg-680962.png' }),
+    )
+    expect(chain[0]).toBe('https://tcgplayer-cdn.tcgplayer.com/product/680962_in_200x200.jpg')
+    expect(chain[1]).toContain('api.cardprice.com')
+  })
 })
