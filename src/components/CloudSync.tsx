@@ -1,5 +1,7 @@
 import { BackupPanel } from './BackupPanel'
 import { useEffect, useRef, useState } from 'react'
+import { isAdmin } from '../utils/priceShare'
+import { SharedData } from './SharedData'
 import type { Session } from '@supabase/supabase-js'
 import {
   sendLoginLink,
@@ -22,6 +24,17 @@ export function CloudSync({ owned = 0 }: { owned?: number }) {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [admin, setAdmin] = useState(false)
+  const [showData, setShowData] = useState(false)
+
+  useEffect(() => {
+    if (!session) return
+    let alive = true
+    void isAdmin().then((yes) => alive && setAdmin(yes))
+    return () => {
+      alive = false
+    }
+  }, [session])
   const busy = useRef(false)
 
   useEffect(() => {
@@ -123,6 +136,18 @@ export function CloudSync({ owned = 0 }: { owned?: number }) {
                 </p>
               ) : null}
               {status.state === 'error' ? <p className="cloud-sync-err">{status.message}</p> : null}
+              {admin && session ? (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    setOpen(false)
+                    setShowData(true)
+                  }}
+                >
+                  Données partagées et visites
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="btn ghost"
@@ -193,6 +218,7 @@ export function CloudSync({ owned = 0 }: { owned?: number }) {
           <BackupPanel />
         </div>
       ) : null}
+      {showData ? <SharedData onClose={() => setShowData(false)} /> : null}
     </div>
   )
 }

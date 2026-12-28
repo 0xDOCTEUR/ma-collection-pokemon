@@ -158,3 +158,29 @@ export async function sharePurchases(purchases: InvPurchase[]): Promise<ShareRes
     return { eligible: 0, sent: 0, error: e instanceof Error ? e.message : String(e) }
   }
 }
+
+/** Vrai si le compte connecté est administrateur de BubbleDex (fonction côté Supabase). */
+export async function isAdmin(): Promise<boolean> {
+  try {
+    const { data, error } = await supabase().rpc('is_bubbledex_admin')
+    return !error && data === true
+  } catch {
+    return false
+  }
+}
+
+/** Tous les prix partagés (lisibles par l'administrateur seulement). */
+export async function fetchSharedPrices(): Promise<Array<PriceReport & { created_at?: string }>> {
+  const out: Array<PriceReport & { created_at?: string }> = []
+  for (let from = 0; from < 50000; from += 1000) {
+    const { data, error } = await supabase()
+      .from(TABLE)
+      .select('*')
+      .order('created_at', { ascending: false })
+      .range(from, from + 999)
+    if (error) throw new Error(`${error.code ?? ''} ${error.message}`.trim())
+    out.push(...(data as Array<PriceReport & { created_at?: string }>))
+    if (!data || data.length < 1000) break
+  }
+  return out
+}
