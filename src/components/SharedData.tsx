@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useBackClose } from '../utils/overlayHistory'
-import { readInventory } from '../utils/inventory'
+import { cardNumKey, readInventory } from '../utils/inventory'
+import { loadFrPrices } from '../utils/frPrices'
 import { fetchSharedPrices, type PriceReport } from '../utils/priceShare'
 import { fetchVisits, type VisitDay } from '../utils/visits'
 import './SharedData.css'
@@ -20,7 +21,7 @@ function localNames(): Map<string, string> {
   const m = new Map<string, string>()
   for (const p of readInventory().purchases)
     for (const it of p.items)
-      if (it.ref?.name) m.set(`${it.ref.set}|${it.ref.num}`, it.ref.name)
+      if (it.ref?.name) m.set(`${it.ref.set}|${cardNumKey(it.ref.num)}`, it.ref.name)
   return m
 }
 
@@ -42,13 +43,23 @@ export function SharedData({ onClose }: { onClose: () => void }) {
   const [view, setView] = useState<'cartes' | 'prix'>('cartes')
   const [visits, setVisits] = useState<VisitDay[] | null>(null)
   const [visitError, setVisitError] = useState<string | null>(null)
-  const names = useMemo(() => localNames(), [])
+  const local = useMemo(() => localNames(), [])
+  const [catalogNames, setCatalogNames] = useState<Map<string, string>>(new Map())
+  const names = useMemo(() => new Map([...catalogNames, ...local]), [catalogNames, local])
 
   useEffect(() => {
     fetchSharedPrices().then(
       (r) => setRows(r),
       (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
     )
+    // Noms des cartes depuis le catalogue français du site (« sv03.5 · 200 » → « Tortank-ex 200 »).
+    void loadFrPrices().then((lookup) => {
+      const m = new Map<string, string>()
+      for (const c of lookup?.catalog ?? []) {
+        m.set(`${c.set}|${cardNumKey(c.num)}`, c.name)
+      }
+      setCatalogNames(m)
+    })
     fetchVisits(30).then(
       (v) => setVisits(v),
       (e: unknown) => setVisitError(e instanceof Error ? e.message : String(e)),
@@ -60,7 +71,7 @@ export function SharedData({ onClose }: { onClose: () => void }) {
   const maxDay = Math.max(1, ...(visits ?? []).map((d) => d.visits))
 
   const label = (r: { card_set: string; card_num: string; variant: string }) => {
-    const name = names.get(`${r.card_set}|${r.card_num}`)
+    const name = names.get(`${r.card_set}|${cardNumKey(r.card_num)}`)
     const rev = r.variant === 'reverse' ? ' reverse' : ''
     return name ? `${name} ${r.card_num}${rev}` : `${r.card_set} · ${r.card_num}${rev}`
   }
@@ -133,7 +144,10 @@ export function SharedData({ onClose }: { onClose: () => void }) {
               </div>
             </div>
             <p className="muted">
-              Dont {visits.reduce((s, d) => s + d.newVisitors, 0)} nouveaux visiteurs sur 30 jours. Une
+              {(() => {
+                const n = visits.reduce((s, d) => s + d.newVisitors, 0)
+                return `Dont ${n} nouveau${n > 1 ? 'x' : ''} visiteur${n > 1 ? 's' : ''} sur 30 jours.`
+              })()} Une
               visite = une ouverture du site (les rechargements ne comptent pas).
             </p>
             <div className="shared-data-chart" aria-label="Visites par jour, 30 derniers jours">
@@ -199,7 +213,7 @@ export function SharedData({ onClose }: { onClose: () => void }) {
                   <div className="shared-data-price">
                     <b>{euro(g.median)}</b>
                     <span className="muted">
-                      {g.count > 1 ? `${euro(g.min)} – ${euro(g.max)}` : 'médiane'}
+                      {g.count > 1 ? `médiane · ${euro(g.min)} – ${euro(g.max)}` : 'prix unique'}
                     </span>
                   </div>
                 </li>
