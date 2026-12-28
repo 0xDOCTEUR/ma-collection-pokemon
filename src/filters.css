@@ -346,3 +346,61 @@
     grid-row: 2;
   }
 }
+
+/* ===== Outils ouverts (Cocher par numéros, Exporter la liste) : on voit comment en sortir ===== */
+.tool-close {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-left: 0.45rem;
+  border-radius: 999px;
+  background: rgba(240, 194, 75, 0.2);
+  color: var(--gold);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.panel-close {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.25rem;
+  padding: 0 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.panel-close span {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.panel-close:hover {
+  background: var(--chip-bg-hover, rgba(255, 255, 255, 0.07));
+}
+
+/* « Fermer » toujours en haut à droite du panneau, à côté du titre. */
+.quick.panel,
+.export.panel {
+  position: relative;
+}
+
+.quick.panel .panel-close,
+.export.panel .panel-close {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+}
+
+.quick.panel .export-head h2,
+.export.panel .export-head h2 {
+  padding-right: 6.5rem;
+}

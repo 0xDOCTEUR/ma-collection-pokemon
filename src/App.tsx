@@ -2154,6 +2154,11 @@ export default function App() {
                             title="Cocher plusieurs cartes d’un coup en tapant leurs numéros (1, 4, 25…)"
                           >
                             Cocher par numéros
+                            {openTool === 'quick' ? (
+                              <span className="tool-close" aria-label="Fermer">
+                                ×
+                              </span>
+                            ) : null}
                           </button>
                           <button
                             type="button"
@@ -2165,6 +2170,11 @@ export default function App() {
                             title="Télécharger la liste de tes cartes possédées ou manquantes de cette série"
                           >
                             Exporter la liste
+                            {openTool === 'export' ? (
+                              <span className="tool-close" aria-label="Fermer">
+                                ×
+                              </span>
+                            ) : null}
                           </button>
                           <details className="series-more">
                             <summary aria-label="Plus d’options" title="Plus d’options">
@@ -2202,6 +2212,7 @@ export default function App() {
                       onApply={(ids, status, variant) =>
                         markMany(activeSet.id, ids, status, variant)
                       }
+                      onClose={() => setOpenTool(null)}
                     />
                   )}
 
@@ -2212,6 +2223,7 @@ export default function App() {
                       initialGoal={activeGoal}
                       cards={cards}
                       getStatus={getActiveStatus}
+                      onClose={() => setOpenTool(null)}
                     />
                   )}
 

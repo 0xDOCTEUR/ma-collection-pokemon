@@ -4,6 +4,7 @@ import type { CardStatus, CardVariant, PokemonCard } from '../types'
 interface Props {
   cards: PokemonCard[]
   onApply: (ids: string[], status: CardStatus, variant: CardVariant) => void
+  onClose?: () => void
 }
 
 function parseNumbers(raw: string): string[] {
@@ -15,7 +16,7 @@ function parseNumbers(raw: string): string[] {
     .filter((n) => n !== 'NaN')
 }
 
-export function QuickAdd({ cards, onApply }: Props) {
+export function QuickAdd({ cards, onApply, onClose }: Props) {
   const [text, setText] = useState('')
   const [mode, setMode] = useState<CardStatus>('owned')
   const [variant, setVariant] = useState<CardVariant>('normal')
@@ -66,6 +67,11 @@ export function QuickAdd({ cards, onApply }: Props) {
             Colle une liste (ex. 1, 4, 25). Tout est sauvegardé automatiquement.
           </p>
         </div>
+        {onClose ? (
+          <button type="button" className="panel-close" onClick={onClose}>
+            Fermer <span aria-hidden="true">×</span>
+          </button>
+        ) : null}
         <div className="quick-selects">
           <label>
             Marquer comme

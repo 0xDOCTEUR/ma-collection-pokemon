@@ -17,6 +17,7 @@ interface Props {
   /** Choix de la grille au moment d'ouvrir le panneau : la liste part de ce qu'on regardait. */
   initialShow?: FilterStatus
   initialGoal?: CollectionGoal
+  onClose?: () => void
 }
 
 const SHOW: [FilterStatus, string][] = [
@@ -37,7 +38,14 @@ const FILE_SHOW: Record<FilterStatus, string> = {
   all: 'toutes',
 }
 
-export function ExportPanel({ setName, cards, getStatus, initialShow, initialGoal }: Props) {
+export function ExportPanel({
+  setName,
+  cards,
+  getStatus,
+  initialShow,
+  initialGoal,
+  onClose,
+}: Props) {
   const goals = useMemo(() => goalsFor(cards), [cards])
   const [show, setShow] = useState<FilterStatus>(initialShow ?? 'owned')
   const [goalPick, setGoal] = useState<CollectionGoal>(initialGoal ?? 'full')
@@ -86,6 +94,11 @@ export function ExportPanel({ setName, cards, getStatus, initialShow, initialGoa
           <h2>Voir et télécharger les listes</h2>
           <p className="muted">Les reverses sont notées avec un R (ex. 25R).</p>
         </div>
+        {onClose ? (
+          <button type="button" className="panel-close" onClick={onClose}>
+            Fermer <span aria-hidden="true">×</span>
+          </button>
+        ) : null}
       </div>
 
       <div className="bubbles-controls export-controls">
