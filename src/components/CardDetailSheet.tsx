@@ -1,3 +1,4 @@
+import { cardImageChain } from '../utils/cardImages'
 import { useBackClose } from '../utils/overlayHistory'
 import { PurchaseEditor } from './PurchaseEditor'
 import type { FrPriceLookup } from '../utils/frPrices'
@@ -270,7 +271,8 @@ export function CardDetailSheet({
     soldInFrance?.median != null && (soldInFrance.sales ?? 0) >= 5 ? soldInFrance.median : null
   const american = !french && rareboxPoints.length >= cmPoints.length && rareboxPoints.length > 0
   const points = french ? frPoints : american ? rareboxPoints : cmPoints
-  const artSrc = activeVariant?.imageUrl || card.imageLarge || card.imageSmall
+  // Sans variante : la meilleure grande image (le dos de carte du catalogue passe en dernier).
+  const artSrc = activeVariant?.imageUrl || cardImageChain(card, true)[0] || card.imageSmall
   const artFallback = activeVariant?.fallbackUrl || card.imageFallback || card.imageSmall
 
   return (
@@ -352,10 +354,17 @@ export function CardDetailSheet({
                 width={245}
                 height={342}
                 onError={(e) => {
+                  // Grande image, puis toutes les images de secours de la carte, dans l'ordre.
                   const img = e.currentTarget
-                  if (artFallback && img.dataset.fallbackTried !== '1' && img.src !== artFallback) {
-                    img.dataset.fallbackTried = '1'
-                    img.src = artFallback
+                  const chain = [
+                    ...(artFallback ? [artFallback] : []),
+                    ...cardImageChain(card, true),
+                    ...cardImageChain(card),
+                  ].filter((u, i, all) => u !== artSrc && all.indexOf(u) === i)
+                  const step = Number(img.dataset.fallbackStep ?? '0')
+                  if (step < chain.length) {
+                    img.dataset.fallbackStep = String(step + 1)
+                    img.src = chain[step]
                   }
                 }}
               />
