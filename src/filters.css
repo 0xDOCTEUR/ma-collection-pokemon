@@ -457,3 +457,18 @@
   font-size: 1.05rem;
   font-weight: 700;
 }
+
+/* Tuiles de série : code et année au-dessus du nom, comme un surtitre. */
+.series-tile > .series-logo {
+  order: -2;
+}
+
+.series-tile > .series-year {
+  order: -1;
+  margin-top: 0.55rem !important;
+  margin-bottom: -0.15rem;
+}
+
+.series-tile > .series-name {
+  margin-top: 0 !important;
+}
