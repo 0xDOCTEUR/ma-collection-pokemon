@@ -90,11 +90,14 @@ const round2 = (n: number) => Math.round(n * 100) / 100
  * exemplaires) donnent un prix fiable : dans un lot, le prix par carte n'est qu'une
  * répartition, qui fausserait la cote.
  */
+export function isShareable(p: InvPurchase): boolean {
+  return p.received !== false && p.items.length === 1 && Boolean(p.items[0].ref)
+}
+
 export async function reportsOf(p: InvPurchase): Promise<PriceReport[]> {
-  if (p.received === false || p.items.length !== 1) return []
+  if (!isShareable(p)) return []
   const item = p.items[0]
-  const ref = item.ref
-  if (!ref) return []
+  const ref = item.ref!
   const out: PriceReport[] = []
   const base = {
     card_set: ref.set,

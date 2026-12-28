@@ -98,13 +98,80 @@
   gap: 8px;
 }
 
-.inv-share-toggle {
+.inv-share-card {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+  font-size: var(--fs-body);
+  color: var(--muted);
+}
+
+.inv-share-card p {
+  margin: 0;
+}
+
+.inv-share-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.inv-share-card-head strong {
+  color: var(--gold);
+}
+
+.inv-switch {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: var(--fs-small, 0.85rem);
-  color: var(--muted);
+  gap: 8px;
   cursor: pointer;
+}
+
+.inv-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.inv-switch-track {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background 0.15s;
+}
+
+.inv-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f4f1ec;
+  transition: transform 0.15s;
+}
+
+.inv-switch input:checked + .inv-switch-track {
+  background: var(--gold);
+}
+
+.inv-switch input:checked + .inv-switch-track::after {
+  transform: translateX(14px);
+}
+
+.inv-switch input:focus-visible + .inv-switch-track {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .inv-share-status {

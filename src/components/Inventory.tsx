@@ -44,7 +44,7 @@ import { fetchPsaPrices } from '../utils/advicePrice'
 import { GradeChooser } from './GradeChooser'
 import { useFrGraded, type FrGradedFile } from '../utils/frGraded'
 import { cancelPick, startPick, usePickSession } from '../utils/inventoryPick'
-import { setShareChoice, sharePurchases, useShareChoice, type ShareResult } from '../utils/priceShare'
+import { isShareable, setShareChoice, sharePurchases, useShareChoice, type ShareResult } from '../utils/priceShare'
 
 const euro = (v: number) =>
   v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })
@@ -118,6 +118,7 @@ export function Inventory({
   const pick = usePickSession()
   const share = useShareChoice()
   const [shareStatus, setShareStatus] = useState<ShareResult | null>(null)
+  const sharedCount = useMemo(() => data.purchases.filter(isShareable).length, [data.purchases])
   const runShare = (purchases: InvPurchase[]) =>
     void sharePurchases(purchases).then((r) => setShareStatus(r))
 
@@ -328,28 +329,6 @@ export function Inventory({
               Exporter CSV
             </button>
           ) : null}
-          {share !== null ? (
-            <label
-              className="inv-share-toggle"
-              title="Partage anonyme des prix pour la cote française communautaire"
-            >
-              <input
-                type="checkbox"
-                checked={share === 'yes'}
-                onChange={(e) => acceptShare(e.target.checked)}
-              />
-              Partager mes prix (anonyme)
-            </label>
-          ) : null}
-          {share === 'yes' && shareStatus ? (
-            <span className={shareStatus.error ? 'inv-share-status is-error' : 'inv-share-status'}>
-              {shareStatus.error
-                ? `Partage impossible : ${shareStatus.error}`
-                : shareStatus.eligible === 0
-                  ? 'Aucun achat d’une seule carte reliée à partager'
-                  : `${shareStatus.eligible} achat(s) partagé(s)`}
-            </span>
-          ) : null}
         </div>
       </header>
 
@@ -549,6 +528,42 @@ export function Inventory({
           </p>
         </>
       )}
+
+      {share !== null ? (
+        <aside className="inv-share-card" aria-label="Cote communautaire">
+          <div className="inv-share-card-head">
+            <strong>Cote communautaire française</strong>
+            <label className="inv-switch">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={share === 'yes'}
+                onChange={(e) => acceptShare(e.target.checked)}
+                aria-label="Partager mes prix anonymement"
+              />
+              <span className="inv-switch-track" aria-hidden="true" />
+            </label>
+          </div>
+          <p>
+            Tes prix d’achat, partagés anonymement, servent à construire une cote française fiable,
+            tirée de vraies ventes. C’est aussi ce qui permet de garder BubbleDex gratuit pour tout le
+            monde.
+          </p>
+          <p
+            className={
+              share === 'yes' && shareStatus?.error ? 'inv-share-status is-error' : 'inv-share-status'
+            }
+          >
+            {share !== 'yes'
+              ? 'Partage désactivé : tes prix restent sur ton appareil.'
+              : shareStatus?.error
+                ? `Envoi impossible pour le moment (${shareStatus.error}).`
+                : sharedCount === 0
+                  ? 'Rien à partager pour l’instant : seuls les achats d’une seule carte reliée comptent.'
+                  : `✓ ${sharedCount} achat${sharedCount > 1 ? 's' : ''} partagé${sharedCount > 1 ? 's' : ''} · jamais ton nom, le vendeur ni le lien de l’annonce.`}
+          </p>
+        </aside>
+      ) : null}
 
       {editing ? (
         <PurchaseDialog
