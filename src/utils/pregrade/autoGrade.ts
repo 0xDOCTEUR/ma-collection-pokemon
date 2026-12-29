@@ -187,14 +187,25 @@ export async function autoGradeFace(
       const gu1 = region.u1 >= 0.999 ? 1 : region.u0 <= 0.001 ? Math.min(1, iu1 + grow) : iu1
       const gv0 = region.v0 <= 0.001 ? 0 : region.v1 >= 0.999 ? Math.max(0, iv0 - grow) : iv0
       const gv1 = region.v1 >= 0.999 ? 1 : region.v0 <= 0.001 ? Math.min(1, iv1 + grow) : iv1
+      let gb = 0
+      let nb = 0
       for (let v = gv0 + 0.005; v < gv1; v += 0.012) {
         for (let u = gu0 + 0.005; u < gu1; u += 0.012) {
           const c = sampler.rgb(u, v)
-          n += 1
-          if (lum(c) > Math.max(205, refLum + 40) && sat(c) < 32) g += 1
+          const bright = lum(c) > Math.max(205, refLum + 40) && sat(c) < 32
+          if (inOuterBand(u, v)) {
+            nb += 1
+            if (bright) gb += 1
+          } else {
+            n += 1
+            if (bright) g += 1
+          }
         }
       }
-      if (n > 0 && g / n > 0.15) {
+      // Reflet = clair à la fois sur la bordure ET vers l'intérieur. Des éclats blancs seulement
+      // sur la tranche (verso abîmé), ou un dessin clair seulement à l'intérieur (tourbillon
+      // du verso), ce n'est pas un reflet : on juge le bord normalement.
+      if (n > 0 && nb > 0 && g / n > 0.15 && gb / nb > 0.15) {
         glareZones.push(region.id)
         continue
       }
@@ -204,8 +215,10 @@ export async function autoGradeFace(
     let sx = 0
     let sy = 0
     // On commence un peu à l'intérieur : le contour détecté peut mordre sur la sleeve.
-    for (let v = Math.max(region.v0, 0.004); v <= Math.min(region.v1, 0.996); v += step * (63 / 88)) {
-      for (let u = Math.max(region.u0, 0.004); u <= Math.min(region.u1, 0.996); u += step) {
+    // Jusqu'au tout dernier pixel : un éclat sur la tranche ne fait souvent que 1 ou 2 px de
+    // large (le point de contrôle « fond juste à l'extérieur » évite de prendre le fond).
+    for (let v = Math.max(region.v0, 0.001); v <= Math.min(region.v1, 0.999); v += step * (63 / 88)) {
+      for (let u = Math.max(region.u0, 0.001); u <= Math.min(region.u1, 0.999); u += step) {
         if (!inOuterBand(u, v)) continue
         const c = sampler.rgb(u, v)
         // Point qui ressemble au fond juste à l'extérieur de la carte : le contour mord un
@@ -222,8 +235,10 @@ export async function autoGradeFace(
         if (whitish(c)) {
           // Un reflet déborde vers l'intérieur de la carte ; le blanchiment, lui, reste collé
           // au bord. Si le point un peu plus à l'intérieur est aussi blanc, c'est un reflet.
-          const iu = u + (u < 0.5 ? 0.05 : -0.05)
-          const iv = v + (v < 0.5 ? 0.04 : -0.04)
+          // Juste un peu plus à l'intérieur, en restant dans la bordure (plus loin, on tombait
+          // sur un dessin clair, comme le tourbillon blanc du verso, et on ratait l'usure).
+          const iu = u + (u < 0.5 ? 0.025 : -0.025)
+          const iv = v + (v < 0.5 ? 0.02 : -0.02)
           const inward = sampler.rgb(
             u < BAND || u > 1 - BAND ? iu : u,
             v < BAND * (63 / 88) || v > 1 - BAND * (63 / 88) ? iv : v,
