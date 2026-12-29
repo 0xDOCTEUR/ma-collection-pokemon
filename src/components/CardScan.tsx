@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import {
+  cardPresent,
   conditionLabel,
   deglare,
   extractNumberHits,
@@ -376,6 +377,7 @@ export function CardScan({
     let misses = 0
     let frames = 0
     let sameTop = 0
+    let emptyFrames = 0
     /** Phases après reconnaissance : finir le recto, puis le verso. */
     let phase: 'search' | 'front' | 'back' = 'search'
     let found: Awaited<ReturnType<typeof scanCardPhoto>> | null = null
@@ -384,6 +386,7 @@ export function CardScan({
     let frontUrl = ''
     let frontCondition: ReturnType<typeof guessCondition> | null = null
     let backStarted = false
+    let uncertain = false
     skipBackRef.current = false
     setCapturePhase('search')
     setDeglareCount(0)
@@ -408,8 +411,14 @@ export function CardScan({
       setCapturePhase('search')
       applyResult(
         { ...result, previewUrl: front || result.previewUrl, condition: condition ?? result.condition },
-        true,
+        !uncertain,
       )
+      if (uncertain) {
+        setLiveFound(true)
+        setActionsLocked(true)
+        window.setTimeout(() => setActionsLocked(false), 1200)
+        setMessage('Pas sûr à 100 % : choisis la bonne carte dans la liste, ou rescanne.')
+      }
       if (back) setBackUrl(back)
       // Centrage : mesuré sur les photos redressées et sans reflet (bordures de chaque côté).
       setCentering(null)
@@ -433,6 +442,25 @@ export function CardScan({
           continue
         }
         try {
+          // Pas de carte devant la caméra : on n'analyse rien (une lecture complète prend du
+          // temps et retardait la carte suivante), on oublie la précédente et on revérifie vite.
+          if (phase === 'search' && !(await cardPresent(blob))) {
+            emptyFrames += 1
+            if (emptyFrames >= 2 && (layers.length > 0 || recent.length > 0)) {
+              layers = []
+              recent = []
+              previousTop = null
+              sameTop = 0
+              frames = 0
+              misses = 0
+              setDeglareCount(0)
+              setDeglareView(null)
+            }
+            setLiveStatus('Mode direct : montre une carte dans le rectangle jaune…')
+            await new Promise((r) => window.setTimeout(r, 120))
+            continue
+          }
+          emptyFrames = 0
           const cardImage = await normalizedCard(blob)
           const sharp = sharpness(cardImage)
           bestSharp = Math.max(bestSharp * 0.97, sharp)
@@ -463,7 +491,7 @@ export function CardScan({
             const complete = layers.length >= 3 && view.coverage >= 97
             if (phase === 'front') {
               setLiveStatus(
-                `Carte trouvée : ${frenchCardName(found.matches[0]?.target.name ?? '')}. Photo du recto : ${view.coverage} % sans reflet${complete ? ' ✓' : ', incline doucement la carte'}…`,
+                `${uncertain ? 'Carte probable' : 'Carte trouvée'} : ${frenchCardName(found.matches[0]?.target.name ?? '')}. Photo du recto : ${view.coverage} % sans reflet${complete ? ' ✓' : ', incline doucement la carte'}…`,
               )
               if (complete || phaseFrames >= 10) {
                 frontRef = composite
@@ -564,13 +592,14 @@ export function CardScan({
           // Pas de certitude au bout d'une dizaine d'images : on montre les meilleures
           // propositions plutôt que de chercher sans fin.
           if (frames >= 10 && result.matches.length > 0) {
-            scanRunRef.current += 1
-            applyResult(withClean(result), false)
-            setLiveFound(true)
-            setActionsLocked(true)
-            window.setTimeout(() => setActionsLocked(false), 1200)
-            setMessage('Pas sûr à 100 % : choisis la bonne carte dans la liste, ou rescanne.')
-            return
+            // Même sans certitude, on finit d'abord les photos sans reflet (recto, verso).
+            found = withClean(result)
+            uncertain = true
+            phase = 'front'
+            phaseFrames = 0
+            setCapturePhase('front')
+            await new Promise((r) => window.setTimeout(r, 150))
+            continue
           }
           previousTop = top?.target.id ?? null
           if (!result.reliable) misses += 1
@@ -599,7 +628,7 @@ export function CardScan({
           // Lecteur de texte indisponible (réseau) : on réessaie plus lentement.
           await new Promise((r) => window.setTimeout(r, 2500))
         }
-        await new Promise((r) => window.setTimeout(r, turbo ? 150 : 400))
+        await new Promise((r) => window.setTimeout(r, 150))
       }
     })()
     return () => {

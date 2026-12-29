@@ -1755,7 +1755,7 @@ function bestShift(
 
 /** Deux images montrent-elles la même carte, à peu près au même endroit ? */
 export function sameScene(a: HTMLCanvasElement, b: HTMLCanvasElement): boolean {
-  return bestShift(a, b).mismatch <= 0.33
+  return bestShift(a, b).mismatch <= 0.5
 }
 
 function shiftCanvas(c: HTMLCanvasElement, shift: { dx: number; dy: number }): HTMLCanvasElement {
@@ -1795,7 +1795,7 @@ export function deglare(cards: HTMLCanvasElement[]): HTMLCanvasElement {
   const aligned = current.flatMap((c) => {
     if (c === reference) return [c]
     const shift = bestShift(reference, c)
-    return shift.mismatch > 0.33 ? [] : [shiftCanvas(c, shift)]
+    return shift.mismatch > 0.5 ? [] : [shiftCanvas(c, shift)]
   })
   const base = reference
     .getContext('2d', { willReadFrequently: true })!
@@ -1936,4 +1936,14 @@ export function sharpness(source: HTMLCanvasElement): number {
   if (!n) return 0
   const mean = sum / n
   return sumSq / n - mean * mean
+}
+
+
+/**
+ * Une carte est-elle dans l'image ? Vérification rapide (contours d'un rectangle de carte),
+ * pour ne pas lancer une lecture complète, longue, sur une image vide.
+ */
+export async function cardPresent(source: Blob): Promise<boolean> {
+  const image = await loadScanCanvas(source)
+  return detectCardRect(image) !== null
 }
