@@ -16032,3 +16032,33 @@ a.price-chip:hover {
     min-height: 2.4rem;
   }
 }
+
+/* Téléphone : barre latérale repliée plus large, icônes plus grandes. */
+@media (pointer: coarse) and (min-width: 780px) {
+  .app:has(.site-top.is-collapsed) {
+    --nav-w: 108px;
+  }
+  .site-top.is-collapsed {
+    padding: 1.2rem 0.8rem;
+  }
+  .site-top.is-collapsed .tabs {
+    gap: 0.5rem;
+  }
+  .site-top.is-collapsed .tabs .tab {
+    min-height: 4.2rem;
+    padding: 0.8rem 0;
+  }
+  .site-top.is-collapsed .nav-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .site-top.is-collapsed .pokedoc-logo svg,
+  .site-top.is-collapsed .pokedoc-logo img {
+    width: 46px;
+    height: 46px;
+  }
+  .site-top.is-collapsed .nav-collapse-btn,
+  .site-top.is-collapsed .cloud-sync-btn {
+    min-height: 3.6rem;
+  }
+}
