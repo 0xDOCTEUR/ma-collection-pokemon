@@ -1221,6 +1221,105 @@ export function scoreMatches(
   }
 }
 
+interface TitleEntry {
+  name: string
+  words: string[]
+}
+const titleIndexCache = new WeakMap<ScanTarget[], { byWord: Map<string, TitleEntry[]> }>()
+
+function titleWords(text: string): string[] {
+  return foldName(text)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 4)
+}
+
+/** Index des noms qui ne sont pas des Pokémon (dresseurs, stades, objets, énergies…). */
+function titleIndex(targets: ScanTarget[]) {
+  const cached = titleIndexCache.get(targets)
+  if (cached) return cached
+  const byWord = new Map<string, TitleEntry[]>()
+  const seen = new Set<string>()
+  for (const target of targets) {
+    const name = target.name
+    if (!name || seen.has(name)) continue
+    seen.add(name)
+    if (mainSpecies(name)) continue
+    const words = titleWords(name)
+    // Un seul mot court (« Énergie Feu ») : trop courant dans le texte des attaques.
+    if (words.length === 0 || (words.length === 1 && words[0]!.length < 6)) continue
+    const entry = { name, words }
+    for (const w of new Set(words)) {
+      const list = byWord.get(w) ?? []
+      list.push(entry)
+      byWord.set(w, list)
+    }
+  }
+  const index = { byWord }
+  titleIndexCache.set(targets, index)
+  return index
+}
+
+function nearWord(a: string, b: string): boolean {
+  if (a === b) return true
+  if (a.length < 6 || Math.abs(a.length - b.length) > 1) return false
+  // Distance d'édition ≤ 1 (lettre mal lue, en trop ou manquante).
+  let i = 0
+  let j = 0
+  let edits = 0
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1
+      j += 1
+      continue
+    }
+    edits += 1
+    if (edits > 1) return false
+    if (a.length > b.length) i += 1
+    else if (b.length > a.length) j += 1
+    else {
+      i += 1
+      j += 1
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1
+}
+
+/**
+ * Nom d'une carte Dresseur / Stade / Objet / Énergie spéciale lu dans le haut de la carte :
+ * tous ses mots (4 lettres et plus) doivent y être, à une lettre près pour les longs.
+ */
+export function findTitlesInText(text: string, targets: ScanTarget[]): NameHit[] {
+  const { byWord } = titleIndex(targets)
+  const toks = titleWords(text)
+  const tokSet = new Set(toks)
+  const found = new Map<string, NameHit & { n: number }>()
+  for (const tok of tokSet) {
+    for (const entry of byWord.get(tok) ?? []) {
+      if (found.has(entry.name)) continue
+      let exact = 0
+      const ok = entry.words.every((w) => {
+        if (tokSet.has(w)) {
+          exact += 1
+          return true
+        }
+        return toks.some((t) => nearWord(w, t))
+      })
+      if (!ok) continue
+      found.set(entry.name, {
+        species: entry.name,
+        label: entry.name,
+        priority: exact === entry.words.length ? 2 : 1,
+        fuzzy: exact !== entry.words.length,
+        n: entry.words.length,
+      })
+    }
+  }
+  return [...found.values()]
+    .sort((a, b) => b.n - a.n || b.priority - a.priority)
+    .slice(0, 3)
+    .map(({ n: _n, ...hit }) => hit)
+}
+
 /**
  * Retire les propositions sous 30 % de ressemblance visuelle.
  * Si aucune n'atteint 30 % (full art à reflets, où la bonne carte peut faire 27 %),
@@ -1521,7 +1620,13 @@ async function matchReadings(
     ? bottomHits
     : extractNumberHits(ocrText, printedTotals)
   let speciesHits = findSpeciesInText(topText, extraText)
-  const nameFromTop = findSpeciesInText(bandText).some((h) => h.priority === 2 && !h.fuzzy)
+  // Dresseurs, stades, objets, énergies spéciales : leur nom n'est pas un Pokémon, on le
+  // cherche dans le haut de la carte parmi les noms du catalogue.
+  const titleHits = findTitlesInText(topText, targets)
+  speciesHits = [...speciesHits, ...titleHits]
+  const nameFromTop =
+    findSpeciesInText(bandText).some((h) => h.priority === 2 && !h.fuzzy) ||
+    titleHits.some((h) => h.priority === 2)
 
   const scored = scoreMatches(targets, numberHits, speciesHits, ocrText)
   const { visualPool } = scored

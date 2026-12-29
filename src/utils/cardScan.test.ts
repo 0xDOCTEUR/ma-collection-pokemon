@@ -163,3 +163,34 @@ describe('nom + numéro lus : une seule proposition', () => {
     expect(kept.map((x: { target: { id: string } }) => x.target.id)).toEqual(['ok'])
   })
 })
+
+describe('cartes Dresseur, Stade, Objet, Énergie spéciale', () => {
+  const target = (id: string, name: string, number: string, printedTotal: number) => ({
+    id, name, number, printedTotal, setId: 'me06', setLabel: 'Règne Delta', language: 'fr',
+    imageSmall: '', rarity: 'Uncommon',
+  })
+  const targets = [
+    target('a', 'Sommet Légendaire', '96', 103),
+    target('b', 'Fosse Légendaire', '98', 103),
+    target('c', "Confiance d'Amaryllis", '103', 103),
+    target('d', 'Kecleon', '83', 103),
+    target('e', 'Énergie Fire Nitro', '134', 103),
+  ]
+  it('reconnaît un stade par son nom (même sans numéro lu)', async () => {
+    const { scoreMatches, findTitlesInText } = await import('./cardScan')
+    const ocr = 'Stade\nSommet Legendaire\nChaque fois que...'
+    const titles = findTitlesInText(ocr, targets)
+    expect(titles.map((t) => t.label)).toEqual(['Sommet Légendaire'])
+    const { matches } = scoreMatches(targets, [], titles, ocr)
+    expect(matches[0]?.target.name).toBe('Sommet Légendaire')
+  })
+  it('nom à une lettre près (« Legendaira »)', async () => {
+    const { findTitlesInText } = await import('./cardScan')
+    expect(findTitlesInText('Sommet Legendaira', targets).map((t) => t.label)).toContain('Sommet Légendaire')
+  })
+  it("ne prend pas un Pokémon ni un mot isolé pour un dresseur", async () => {
+    const { findTitlesInText } = await import('./cardScan')
+    expect(findTitlesInText('Kecleon 90 PV Fouet Coloré', targets)).toEqual([])
+    expect(findTitlesInText('Sommet', targets)).toEqual([])
+  })
+})
