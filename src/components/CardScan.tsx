@@ -6,6 +6,7 @@ import {
   extractNumberHits,
   glareMap,
   normalizedCard,
+  sharpness,
   findSpeciesInText,
   fuseScans,
   readZone,
@@ -150,9 +151,10 @@ export function CardScan({
    */
   const precise = scanMode === 'precise'
   const [preciseStep, setPreciseStep] = useState<'name' | 'number' | 'card'>('name')
-  const preciseRef = useRef<{ nameText: string; numberText: string; skip: boolean }>({
+  const preciseRef = useRef<{ nameText: string; numberText: string; number: string; skip: boolean }>({
     nameText: '',
     numberText: '',
+    number: '',
     skip: false,
   })
   const [preciseNote, setPreciseNote] = useState('')
@@ -340,6 +342,7 @@ export function CardScan({
     let recent: Awaited<ReturnType<typeof scanCardPhoto>>[] = []
     /** Cartes des dernières images, superposées pour effacer les reflets. */
     let layers: HTMLCanvasElement[] = []
+    let bestSharp = 0
     let misses = 0
     setDeglareCount(0)
     setDeglareView(null)
@@ -358,7 +361,16 @@ export function CardScan({
           continue
         }
         try {
-          layers = [...layers, await normalizedCard(blob)].slice(-5)
+          const cardImage = await normalizedCard(blob)
+          const sharp = sharpness(cardImage)
+          bestSharp = Math.max(bestSharp * 0.97, sharp)
+          // Image floue (la carte bouge) : ni gardée pour la photo sans reflet, ni lue.
+          if (sharp < bestSharp * 0.55) {
+            setLiveStatus('Mode direct : image floue, tiens la carte immobile un instant…')
+            await new Promise((r) => window.setTimeout(r, 120))
+            continue
+          }
+          layers = [...layers, cardImage].slice(-5)
           setDeglareCount(layers.length)
           // Dès 3 images : on lit la photo sans reflet plutôt que l'image brute.
           let source: Blob = blob
@@ -433,6 +445,7 @@ export function CardScan({
     const totals = new Set(targets.map((t) => String(t.printedTotal)).filter((v) => v && v !== '0'))
     const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
     let numberMisses = 0
+    let cardShots: { blob: Blob; sharp: number }[] = []
     ;(async () => {
       let stage = preciseStep
       while (!stopped && run === scanRunRef.current) {
@@ -463,12 +476,15 @@ export function CardScan({
             // Numéro toujours illisible : on passe à l'illustration au lieu de bloquer.
             if (!hit && numberMisses >= 8) state.skip = true
             if (hit || state.skip) {
-              state.numberText = hit ? text : ''
+              // On garde le numéro lu tel quel (« 115/122 »), sans le reste du texte (PV, dégâts…).
+              state.numberText = hit ? `${hit.number}/${hit.total}` : ''
+              state.number = hit ? hit.number : ''
               state.skip = false
               // Nom + numéro suffisent souvent : on ne demande l'illustration que si ça hésite.
               const quick = await scanFromZones(targets, {
                 nameText: state.nameText,
                 numberText: state.numberText,
+                number: state.number,
               })
               if (stopped || run !== scanRunRef.current) return
               if (quick.reliable && quick.matches.length === 1) {
@@ -484,10 +500,22 @@ export function CardScan({
               await wait(700)
             }
           } else {
+            // Illustration : on prend 3 images et on garde la plus nette (pas la dernière,
+            // souvent floue au moment où l'on baisse le téléphone).
+            const cardImage = await normalizedCard(blob)
+            cardShots = [...cardShots, { blob, sharp: sharpness(cardImage) }]
+            setPreciseNote(`Photo ${Math.min(cardShots.length, 3)}/3, ne bouge pas`)
+            if (cardShots.length < 3 && !state.skip) {
+              await wait(200)
+              continue
+            }
+            const best = cardShots.reduce((a, b) => (b.sharp > a.sharp ? b : a))
+            cardShots = []
             const result = await scanFromZones(targets, {
               nameText: state.nameText,
               numberText: state.numberText,
-              card: blob,
+              number: state.number,
+              card: best.blob,
             })
             if (stopped || run !== scanRunRef.current) return
             if (result.matches.length > 0 || state.skip) {
@@ -510,7 +538,7 @@ export function CardScan({
   }, [precise, preciseStep, step, cameraReady, cropSrc, targets])
 
   function restartPrecise() {
-    preciseRef.current = { nameText: '', numberText: '', skip: false }
+    preciseRef.current = { nameText: '', numberText: '', number: '', skip: false }
     setPreciseStep('name')
     setPreciseNote('')
   }

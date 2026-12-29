@@ -1608,7 +1608,7 @@ export async function readZone(source: Blob): Promise<string> {
 /** Mode précis : le nom lu, le numéro lu, et si besoin une image de toute la carte. */
 export async function scanFromZones(
   targets: ScanTarget[],
-  zones: { nameText: string; numberText: string; card?: Blob | null },
+  zones: { nameText: string; numberText: string; number?: string; card?: Blob | null },
 ): Promise<ScanResult> {
   let visualSignature: VisualSignature | null = null
   let previewUrl = ''
@@ -1630,6 +1630,16 @@ export async function scanFromZones(
     { topText: zones.nameText, bottomText: zones.numberText, fallbackText: '' },
     visualSignature,
   )
+  // Numéro visé exprès : il fait foi. On ne garde que les cartes qui portent ce numéro
+  // (s'il y en a), au lieu de laisser la ressemblance d'image proposer d'autres numéros.
+  if (zones.number) {
+    const keys = new Set(numberLookupKeys(zones.number))
+    const withNumber = read.matches.filter((m) =>
+      numberLookupKeys(m.target.number).some((k) => keys.has(k)),
+    )
+    if (withNumber.length > 0) read.matches = withNumber
+    read.reliable = true
+  }
   return { ...read, condition, previewUrl, visualSignature }
 }
 
@@ -1726,4 +1736,38 @@ export function glareMap(clean: HTMLCanvasElement, width = 150): { preview: stri
     preview: small.toDataURL('image/jpeg', 0.7),
     coverage: Math.round(100 - (glare * 100) / (w * h)),
   }
+}
+
+
+/**
+ * Netteté d'une image (variance du laplacien, sur une version réduite en gris).
+ * Plus c'est haut, plus c'est net : sert à écarter les images floues (carte qui bouge).
+ */
+export function sharpness(source: HTMLCanvasElement): number {
+  const w = 240
+  const h = Math.max(1, Math.round((w * source.height) / Math.max(1, source.width)))
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const ctx = c.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return 0
+  ctx.drawImage(source, 0, 0, w, h)
+  const d = ctx.getImageData(0, 0, w, h).data
+  const gray = new Float32Array(w * h)
+  for (let i = 0; i < w * h; i += 1) gray[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11
+  let sum = 0
+  let sumSq = 0
+  let n = 0
+  for (let y = 1; y < h - 1; y += 1) {
+    for (let x = 1; x < w - 1; x += 1) {
+      const i = y * w + x
+      const lap = 4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - w] - gray[i + w]
+      sum += lap
+      sumSq += lap * lap
+      n += 1
+    }
+  }
+  if (!n) return 0
+  const mean = sum / n
+  return sumSq / n - mean * mean
 }
