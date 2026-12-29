@@ -163,6 +163,8 @@ export function CardScan({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   /** Verso choisi en même temps que le recto (sert au pré-grade). */
   const [backUrl, setBackUrl] = useState<string | null>(null)
+  /** Photos du pré-grade : une seule vraie image par face (pas de reconstruction). */
+  const [pregradeUrls, setPregradeUrls] = useState<{ front: string | null; back: string | null } | null>(null)
   const [matches, setMatches] = useState<ScanMatch[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [conditionId, setConditionId] = useState<LooseConditionId>('nm')
@@ -196,6 +198,12 @@ export function CardScan({
   const [wantCorners, setWantCorners] = useState(true)
   const skipCornerRef = useRef<'one' | 'all' | null>(null)
   const [cornerStep, setCornerStep] = useState(0)
+  /** Guide de cadrage des faces : contour vu, et conseil (téléphone à plat, reflet…). */
+  const [faceGuide, setFaceGuide] = useState<{
+    quad: { x: number; y: number }[]
+    ok: boolean
+    hint: string
+  } | null>(null)
   /** Guide du gros plan : coin visé, et coin vu (position dans l'image) ou non. */
   const [cornerGuide, setCornerGuide] = useState<{
     key: CornerKey
@@ -528,7 +536,19 @@ export function CardScan({
     let phase: CapturePhase | 'done' = 'search'
     let found: Awaited<ReturnType<typeof scanCardPhoto>> | null = null
     let phaseFrames = 0
-    type Shot = { photo: HTMLCanvasElement; card: HTMLCanvasElement; coverage: number; score: number }
+    /**
+     * photo : la VRAIE photo (une seule image), celle du pré-grade ; rebuilt : la photo
+     * reconstruite sans reflet (plusieurs images), pour l'affichage du résultat seulement.
+     * align : écart des 4 coins par rapport au cadre idéal (0 = parfait).
+     */
+    type Shot = {
+      photo: HTMLCanvasElement
+      card: HTMLCanvasElement
+      coverage: number
+      score: number
+      align?: number
+      rebuilt?: HTMLCanvasElement | null
+    }
     const photos: {
       front?: Shot | null
       frontFlash?: Shot | null
@@ -558,10 +578,11 @@ export function CardScan({
     const shots: { best: Shot | null } = { best: null }
     /** Images redressées de la face en cours (pour la photo reconstruite). */
     let phaseWarps: HTMLCanvasElement[] = []
-    const considerShot = (photo: HTMLCanvasElement, card: HTMLCanvasElement) => {
+    const considerShot = (photo: HTMLCanvasElement, card: HTMLCanvasElement, align = 0) => {
       const coverage = glareMap(card, 80).coverage
-      const score = coverage * 4 + Math.min(100, sharpness(card) / 4)
-      if (!shots.best || score > shots.best.score) shots.best = { photo, card, coverage, score }
+      // Sans reflet d'abord, puis coins bien alignés, puis netteté.
+      const score = coverage * 4 - align * 3000 + Math.min(100, sharpness(card) / 4)
+      if (!shots.best || score > shots.best.score) shots.best = { photo, card, coverage, score, align }
     }
     let uncertain = false
     skipBackRef.current = false
@@ -589,6 +610,7 @@ export function CardScan({
       setCapturePhase('search')
       setFlashProgress(null)
       setCornerGuide(null)
+      setFaceGuide(null)
       applyResult(
         { ...result, previewUrl: front || result.previewUrl, condition: condition ?? result.condition },
         !uncertain,
@@ -620,10 +642,17 @@ export function CardScan({
       const backShot = photos.back?.photo ?? null
       let condition: ReturnType<typeof guessCondition> | null = frontShot ? guessCondition(frontShot) : null
       if (backShot) condition = worse(condition, guessCondition(backShot))
+      // Affichage : photo reconstruite (plus jolie) ; pré-grade : la vraie photo unique.
+      const frontView = photos.front?.rebuilt ?? frontShot
+      const backView = photos.back?.rebuilt ?? backShot
+      setPregradeUrls({
+        front: frontShot ? frontShot.toDataURL('image/jpeg', 0.95) : null,
+        back: backShot ? backShot.toDataURL('image/jpeg', 0.95) : null,
+      })
       finish(
         found,
-        frontShot ? frontShot.toDataURL('image/jpeg', 0.92) : '',
-        backShot ? backShot.toDataURL('image/jpeg', 0.92) : null,
+        frontView ? frontView.toDataURL('image/jpeg', 0.92) : '',
+        backView ? backView.toDataURL('image/jpeg', 0.92) : null,
         condition,
       )
       const surface: SurfaceAuto = {}
@@ -873,6 +902,7 @@ export function CardScan({
               }
             }
             if (!fr) {
+              setFaceGuide(null)
               setLiveStatus(
                 flashPhase
                   ? 'Photo avec flash : recule ou dézoome pour revoir la carte entière, sans bouger ensuite.'
@@ -881,7 +911,31 @@ export function CardScan({
               await new Promise((r) => window.setTimeout(r, 150))
               continue
             }
-            const warped = warpCard(fc, fr)
+            let warped = warpCard(fc, fr)
+            let alignErr = 0
+            // Téléphone parallèle à la carte ? Vue de biais, la carte est un trapèze : le côté
+            // le plus loin paraît plus court. On le mesure et on dit comment redresser.
+            const P = (p: { x: number; y: number }) => ({ x: p.x * fc.width, y: p.y * fc.height })
+            const [qtl, qtr, qbr, qbl] = [P(fr.tl), P(fr.tr), P(fr.br), P(fr.bl)]
+            const len = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+            const topW = len(qtl, qtr)
+            const botW = len(qbl, qbr)
+            const leftH = len(qtl, qbl)
+            const rightH = len(qtr, qbr)
+            const kv = (topW - botW) / ((topW + botW) / 2)
+            const kh = (leftH - rightH) / ((leftH + rightH) / 2)
+            const keystone = Math.max(Math.abs(kv), Math.abs(kh))
+            let levelHint = ''
+            if (!flashPhase && keystone > 0.03) {
+              levelHint =
+                Math.abs(kv) >= Math.abs(kh)
+                  ? kv < 0
+                    ? 'Téléphone penché : le haut de la carte est plus loin, mets le téléphone bien à plat au-dessus (abaisse un peu le haut du téléphone).'
+                    : 'Téléphone penché : le bas de la carte est plus loin, mets le téléphone bien à plat au-dessus (abaisse un peu le bas du téléphone).'
+                  : kh < 0
+                    ? 'Téléphone penché : le côté gauche est plus loin, mets le téléphone bien à plat (abaisse un peu son côté gauche).'
+                    : 'Téléphone penché : le côté droit est plus loin, mets le téléphone bien à plat (abaisse un peu son côté droit).'
+            }
             // Contrôle du redressement : sur la carte redressée, on doit retrouver la carte
             // pile entre les marges. Sinon le contour était faux (bord d'un tapis, de
             // l'illustration…) et la photo serait de travers : on en prend une autre.
@@ -894,6 +948,18 @@ export function CardScan({
                 bl: { x: m, y: 1 - m },
               }
               const check = detectCardFrame(warped, faceKey)
+              if (check && framesClose(check, expectedFrame, 0.025)) {
+                // Second redressement sur la carte déjà redressée : les 4 coins tombent pile
+                // sur le cadre (alignement au pixel près pour le pré-grade).
+                alignErr = Math.max(
+                  ...(['tl', 'tr', 'br', 'bl'] as const).map((k) =>
+                    Math.max(Math.abs(check[k].x - expectedFrame[k].x), Math.abs(check[k].y - expectedFrame[k].y)),
+                  ),
+                )
+                if (alignErr > 0.003) warped = warpCard(warped, check)
+              } else {
+                alignErr = 0.03
+              }
               if (!check || !framesClose(check, expectedFrame, 0.025)) {
                 badWarps += 1
                 if (badWarps < 15) {
@@ -921,7 +987,8 @@ export function CardScan({
             }
             phaseFrames += 1
             phaseWarps = [...phaseWarps, warped].slice(-6)
-            considerShot(warped, warped)
+            // Photo de biais : moins de détails sur le côté éloigné, comptée comme moins bien cadrée.
+            considerShot(warped, warped, Math.max(alignErr, Math.max(0, keystone - 0.02) * 0.4))
             // Part sans reflet : la meilleure image seule, ou la photo reconstruite si mieux.
             let bestCoverage = shots.best?.coverage ?? 0
             if (flashPhase) {
@@ -951,24 +1018,45 @@ export function CardScan({
               )[phase] ?? ''
             // Sans flash, la photo gardée doit être vraiment sans reflet (sinon un reflet
             // passe pour du blanchiment au pré-grade) : on insiste jusqu'à l'obtenir.
-            const clean = flashPhase || bestCoverage >= 98
+            // Le pré-grade prend UNE vraie photo : c'est elle qui doit être sans reflet et
+            // bien cadrée (la reconstruction ne sert qu'à l'affichage et à la lecture).
+            const single = shots.best?.coverage ?? 0
+            const clean = flashPhase || (single >= 97 && (shots.best?.align ?? 1) <= 0.012)
+            bestCoverage = single
+            // Guide à l'écran : contour de la carte vu par le scanner, vert quand tout est bon.
+            {
+              const thisOk = !levelHint && glareMap(warped, 80).coverage >= 97 && alignErr <= 0.012
+              setFaceGuide({
+                quad: [fr.tl, fr.tr, fr.br, fr.bl],
+                ok: clean || thisOk,
+                hint: flashPhase
+                  ? 'Ne bouge pas (flash)'
+                  : clean
+                    ? 'Parfait ✓'
+                    : levelHint
+                      ? levelHint.replace(/^Téléphone penché : /, '').replace(/,.*$/, '') + ' : mets le téléphone à plat'
+                      : alignErr > 0.012
+                        ? 'Garde la carte bien à plat, immobile'
+                        : 'Reflet : incline doucement la carte',
+              })
+            }
             setLiveStatus(
               flashPhase
                 ? `Photo du ${label}… ne bouge pas.`
-                : `Photo du ${label} : ${bestCoverage} % sans reflet${clean ? ' ✓' : ' — incline doucement la carte jusqu’à faire disparaître le reflet'}…`,
+                : levelHint && !clean
+                  ? `Photo du ${label} : ${levelHint}`
+                  : `Photo du ${label} : ${bestCoverage} % sans reflet${clean ? ' ✓' : ' — incline doucement la carte jusqu’à faire disparaître le reflet'}…`,
             )
             const enough = phaseFrames >= (flashPhase ? 5 : 4)
-            if (enough && (clean || phaseFrames >= 24)) {
-              // Sans flash : photo reconstruite à partir des images redressées (reflets
-              // remplacés par les autres images) ; avec flash : la meilleure vraie image.
-              const best: Shot | null =
-                !flashPhase && phaseWarps.length >= 3
-                  ? (() => {
-                      const photo = deglare(phaseWarps)
-                      return { photo, card: photo, coverage: glareMap(photo, 80).coverage, score: 0 }
-                    })()
-                  : shots.best
-              const cleanFinal = flashPhase || (best?.coverage ?? 0) >= 98
+            if (enough && (clean || phaseFrames >= 40)) {
+              // Pré-grade : la meilleure VRAIE image. Affichage : la photo reconstruite.
+              const best: Shot | null = shots.best
+                ? {
+                    ...shots.best,
+                    rebuilt: !flashPhase && phaseWarps.length >= 3 ? deglare(phaseWarps) : null,
+                  }
+                : null
+              const cleanFinal = flashPhase || (best?.coverage ?? 0) >= 97
               shots.best = null
               phaseWarps = []
               phaseFrames = 0
@@ -1390,7 +1478,19 @@ export function CardScan({
                   ...(previewFilter ? { filter: previewFilter } : {}),
                 }}
               />
-              {(capturePhase === 'front-corners' || capturePhase === 'back-corners') && cornerGuide ? (
+              {(capturePhase === 'front' || capturePhase === 'back' || capturePhase === 'front-flash' || capturePhase === 'back-flash') &&
+              faceGuide ? (
+                <FaceGuide
+                  quad={faceGuide.quad}
+                  ok={faceGuide.ok}
+                  hint={faceGuide.hint}
+                  videoRatio={
+                    videoRef.current?.videoWidth && videoRef.current.videoHeight
+                      ? videoRef.current.videoWidth / videoRef.current.videoHeight
+                      : 3 / 4
+                  }
+                />
+              ) : (capturePhase === 'front-corners' || capturePhase === 'back-corners') && cornerGuide ? (
                 <CornerGuide
                   corner={cornerGuide.key}
                   seen={cornerGuide.at}
@@ -1839,8 +1939,8 @@ export function CardScan({
                 onClick={() => {
                   if (!selected) return
                   const key = `${Date.now()}-${selected.id}`
-                  const front = previewUrl
-                  const back = backUrl
+                  const front = pregradeUrls?.front ?? previewUrl
+                  const back = pregradeUrls?.back ?? backUrl
                   const surface = surfaceAuto
                   setTray((list) => [
                     ...list,
@@ -1877,7 +1977,12 @@ export function CardScan({
                   className="btn"
                   disabled={!selected}
                   onClick={() =>
-                    selected && secondaryAction.onClick(selected, { previewUrl, backUrl, surface: surfaceAuto })
+                    selected &&
+                    secondaryAction.onClick(selected, {
+                      previewUrl: pregradeUrls?.front ?? previewUrl,
+                      backUrl: pregradeUrls?.back ?? backUrl,
+                      surface: surfaceAuto,
+                    })
                   }
                 >
                   {secondaryAction.label}
@@ -2182,6 +2287,46 @@ function CornerGuide({
     >
       {hint}
     </div>
+    </>
+  )
+}
+
+/** Guide de cadrage d'une face : le contour de la carte vu par le scanner, et le conseil. */
+function FaceGuide({
+  quad,
+  ok,
+  hint,
+  videoRatio,
+}: {
+  quad: { x: number; y: number }[]
+  ok: boolean
+  hint: string
+  videoRatio: number
+}) {
+  const box = 3 / 4
+  const toView = (p: { x: number; y: number }) =>
+    videoRatio > box
+      ? { x: 0.5 + (p.x - 0.5) * (videoRatio / box), y: p.y }
+      : { x: p.x, y: 0.5 + (p.y - 0.5) * (box / videoRatio) }
+  const pts = quad.map(toView).map((p) => `${(p.x * 100).toFixed(1)},${(p.y * 100).toFixed(1)}`).join(' ')
+  const color = ok ? '#4ade80' : '#ffd56a'
+  return (
+    <>
+      <svg className="scan-corner-guide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polygon
+          points={pts}
+          fill="none"
+          stroke={color}
+          vectorEffect="non-scaling-stroke"
+          style={{ strokeWidth: 3 }}
+        />
+        {quad.map(toView).map((p, i) => (
+          <circle key={i} cx={p.x * 100} cy={p.y * 100} r={1.6} fill={color} />
+        ))}
+      </svg>
+      <div className={ok ? 'scan-corner-hint is-ok' : 'scan-corner-hint is-near'} style={{ top: '4%' }}>
+        {hint}
+      </div>
     </>
   )
 }
