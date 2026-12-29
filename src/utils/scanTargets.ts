@@ -37,8 +37,10 @@ const KNOWN_PRINTED_TOTAL: Record<string, number> = {
   'jp-23645': 172,
 }
 
+// Jusqu'à Épée et Bouclier, les full arts (« Rare Ultra », EX, BREAK, GX, V…) sont numérotées
+// DANS le total imprimé (ex. M-Florizarre EX 100/108) : on les compte avec les cartes de base.
 const BASE_RARITY =
-  /^(common|uncommon|rare|double rare|holo rare|rare holo|commune|peu commune|promo)$/i
+  /^(common|uncommon|rare|double rare|holo rare|rare holo|commune|peu commune|promo|rare ultra|rare holo ex|rare break|rare holo gx|rare holo v|rare holo vmax|rare holo vstar|rare holo lv\.x|rare prime)$/i
 const POST_SET_RARITY =
   /illustration rare|special illustration|hyper rare|mega hyper|shiny secret|classic collection/i
 

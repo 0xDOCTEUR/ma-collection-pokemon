@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractNumberHits } from './cardScan'
+import { extractNumberHits, findSpeciesInText } from './cardScan'
 
 describe('numéro mal lu', () => {
   it('ignore un total à 0 ou à un chiffre (« 7/0 »)', () => {
@@ -10,5 +10,51 @@ describe('numéro mal lu', () => {
   it('garde un vrai numéro avec son total', () => {
     const hits = extractNumberHits('101/108', new Set(['108']))
     expect(hits[0]).toMatchObject({ number: '101', total: '108', trusted: true })
+  })
+})
+
+describe('M-Florizarre EX 100/108 (full art dorée)', () => {
+  it('lit le total coupé par un espace (« 100/1 08 »)', () => {
+    const hits = extractNumberHits('RE ime\n100/1 08%', new Set(['108']))
+    expect(hits[0]).toMatchObject({ number: '100', total: '108', trusted: true })
+  })
+  it('ne prend pas les PV pour un total (« 3/230 PV »)', () => {
+    const hits = extractNumberHits('MFlorizarre EX 3/230 PV', new Set(['108', '230']))
+    expect(hits.some((h) => h.total === '230')).toBe(false)
+  })
+  it('reconnaît un nom à moitié lu (« Fifloriza »)', () => {
+    const hits = findSpeciesInText('> Fifloriza E> 23 08M')
+    expect(hits.map((h) => h.species)).toContain('venusaur')
+  })
+})
+
+describe('la bonne carte figure dans la liste', () => {
+  it('propose M-Florizarre EX malgré un numéro fantôme', async () => {
+    const { scoreMatches } = await import('./cardScan')
+    const target = (id: string, name: string, number: string, printedTotal: number) => ({
+      id, name, number, printedTotal, setId: id, setLabel: id, language: 'en',
+      imageSmall: '', rarity: 'Rare Ultra',
+    })
+    const targets = [
+      target('xy12', 'M Venusaur-EX', '100', 108),
+      target('ex11', 'Dragonite δ', '3', 113),
+    ]
+    const ocr = '; Ney pitincon de Horizacres EX Pacer\n> Fifloriza E> 23 08M\nRE ime\n100/1 08%'
+    const { matches } = scoreMatches(
+      targets,
+      extractNumberHits(ocr, new Set(['108', '113'])),
+      findSpeciesInText(ocr),
+      ocr,
+    )
+    expect(matches[0]?.target.name).toBe('M Venusaur-EX')
+  })
+})
+
+describe('pas de faux nom sur le texte courant', () => {
+  it.each([
+    "Lorsqu'un de vos Pokémon devient un Pokémon Méga-Évolution, votre tour se termine.",
+    'Faiblesse Résistance Coût de Retraite Illus. 5ban Graphics',
+  ])('%s', (text) => {
+    expect(findSpeciesInText(text)).toEqual([])
   })
 })

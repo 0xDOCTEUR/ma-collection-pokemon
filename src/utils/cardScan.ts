@@ -584,9 +584,14 @@ export function extractNumberHits(text: string, printedTotals: Set<string>): Num
   }
 
   // Formats usuels : 199/165, 107/094, 29/110
-  for (const match of text.matchAll(/\b(\d{1,3})\s*[/|Il\\]\s*(\d{2,3})\b/gi)) {
+  // Le total peut être coupé par un espace parasite (« 100/1 08 »).
+  // « 3/230 PV » n'est pas un numéro : le nombre suivi de PV/HP, ce sont les points de vie.
+  for (const match of text.matchAll(
+    /\b(\d{1,3})\s*[/|Il\\]\s*(\d(?: ?\d){1,2})\b(?!\s*(?:pv|hp)\b)/gi,
+  )) {
+    const total = match[2].replace(/ /g, '')
     // Numéro de confiance seulement si le total est plausible (au moins 10).
-    push(match[1], match[2], Number(match[2]) >= 10)
+    push(match[1], total, Number(total) >= 10)
   }
 
   // « No. 150 », « N°150 »
@@ -772,6 +777,21 @@ export function findSpeciesInText(topText: string, extraText = ''): NameHit[] {
             if (dist === 1) {
               if (!bestFuzzy || targetWord.length > bestFuzzy.candidate.frenchCompact.length) {
                 bestFuzzy = { candidate, dist }
+              }
+            }
+          }
+        }
+      }
+      // Nom à moitié lu sur une full art (« Fifloriza » → Florizarre) : un mot qui contient
+      // les 7 premières lettres d'un nom long suffit pour le proposer (le visuel départagera).
+      if (!bestFuzzy) {
+        for (const token of fuzzyTokens) {
+          for (const candidate of SPECIES_CATALOG) {
+            for (const targetWord of [candidate.frenchCompact, candidate.englishCompact]) {
+              if (targetWord.length < 8) continue
+              if (!token.includes(targetWord.slice(0, 7))) continue
+              if (!bestFuzzy || targetWord.length > bestFuzzy.candidate.frenchCompact.length) {
+                bestFuzzy = { candidate, dist: 2 }
               }
             }
           }
@@ -1299,11 +1319,20 @@ export async function scanCardPhoto(
   let topText = topTexts.join('\n')
   let extraText = bottomTexts.join('\n')
   let ocrText = `${topText}\n${extraText}`
-  let numberHits = extractNumberHits(ocrText, printedTotals)
+  // Le numéro est imprimé en bas : s'il y est lu avec son total, on ignore les chiffres
+  // lus ailleurs (PV, dégâts…) qui donnaient des numéros fantômes comme « 3/230 ».
+  const readNumbers = (allText: string) => {
+    const bottom = extractNumberHits(extraText, printedTotals)
+    return bottom.some((hit) => hit.trusted && hit.total)
+      ? bottom
+      : extractNumberHits(allText, printedTotals)
+  }
+  let numberHits = readNumbers(ocrText)
   let speciesHits = findSpeciesInText(topText, extraText)
 
-  // 3. Relance large si rien de lu (photo mal cadrée ou très brillante)
-  if (speciesHits.length === 0 && numberHits.length === 0) {
+  // 3. Relance large si aucun nom lu (photo mal cadrée ou très brillante), même si un
+  //    numéro a été lu : il peut être faux, et le nom est ce qui retrouve la carte.
+  if (speciesHits.length === 0) {
     onProgress?.('Nouvel essai sur toute la photo…')
     const fallbackSteps = [
       () => makeCrop(card, 0, 0, 1, 0.25, 'soft', 2.4),
@@ -1318,7 +1347,7 @@ export async function scanCardPhoto(
         ocrText = `${ocrText}\n${t}`
       }
     }
-    numberHits = extractNumberHits(ocrText, printedTotals)
+    numberHits = readNumbers(ocrText)
     speciesHits = findSpeciesInText(topText, extraText)
   }
 
