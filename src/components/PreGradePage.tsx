@@ -4,7 +4,7 @@ import { autoGradeFace } from '../utils/pregrade/autoGrade'
 import type { SurfaceAuto } from './CardScan'
 import { frenchCardName } from '../utils/generations'
 import { measureCentering } from '../utils/pregrade/centering'
-import { detectCentering } from '../utils/pregrade/autoDetect'
+import { detectCentering, findEdgeNicks } from '../utils/pregrade/autoDetect'
 import { downloadPreGradePdf, downloadPreGradePng } from '../utils/pregrade/reportPdf'
 import {
   criteriaFromZones,
@@ -186,7 +186,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   ) {
     if (!image) return
     setAutoStatus((s) => ({ ...s, [side]: 'Détection des bords…' }))
-    const result = await detectCentering(image, knownFrame)
+    const result = await detectCentering(image, knownFrame, side)
     // Coins et tranches notés automatiquement (blanchiment), sans écraser une zone déjà
     // inspectée à la main. Sans contour détecté, la photo est supposée recadrée sur la carte.
     void (async () => {
@@ -196,6 +196,37 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
         for (const [id, score] of Object.entries(auto.zones)) {
           const key = id as keyof typeof merged
           if (score && !merged[key]?.inspected) merged[key] = score
+        }
+        // Éclats, entailles, déchirures : le contour de la carte n'est plus droit.
+        if (result.frame) {
+          const nicks = await findEdgeNicks(image, result.frame, side)
+          for (const nick of nicks) {
+            const key = nick.zone as keyof typeof merged
+            const zone = merged[key]
+            if (!zone || zone.note?.startsWith('Manuel')) continue
+            const kind =
+              nick.depth >= 0.012
+                ? 'Déchirure ou gros éclat probable'
+                : nick.depth >= 0.007
+                  ? 'Éclat / entaille'
+                  : 'Petit éclat'
+            // Vu sur une photo : la note ne descend pas sous 7 sans confirmation à la loupe.
+            const grade = nick.depth >= 0.012 ? 7 : nick.depth >= 0.007 ? 8 : 8.5
+            const mark = {
+              x: nick.x,
+              y: nick.y,
+              r: 0.035,
+              type: kind,
+              severity: grade >= 8.5 ? ('light' as const) : grade >= 7 ? ('medium' as const) : ('strong' as const),
+            }
+            merged[key] = {
+              ...zone,
+              inspected: true,
+              grade: Math.min(zone.inspected ? zone.grade : 10, grade),
+              note: `Auto : ${kind.toLowerCase()} sur le bord, à confirmer à la loupe`,
+              marks: [...(zone.marks ?? []), mark],
+            }
+          }
         }
         zonesRef.current = merged
         applyZones(merged)
@@ -302,7 +333,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     startFromScanner(incoming.target, incoming.previewUrl, incoming.backUrl)
     // Surface (rayures, pocs) mesurée au Scanner avec/sans flash.
     const surf = incoming.surface
-    if (surf && (surf.front || surf.back)) {
+    if (surf && (surf.front || surf.back || surf.corners)) {
       const merged = { ...zonesRef.current }
       const put = (id: 'front-surface' | 'back-surface', r?: SurfaceAuto['front']) => {
         if (!r || merged[id]?.inspected) return
@@ -311,19 +342,51 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
           inspected: true,
           note:
             r.grade >= 10
-              ? 'Auto (flash) : aucune rayure ni marque visible'
-              : `Auto (flash) : ${r.spots?.length ?? 0} marque${(r.spots?.length ?? 0) > 1 ? 's' : ''} qui ressort${(r.spots?.length ?? 0) > 1 ? 'ent' : ''} sous le flash, à confirmer à la loupe`,
-          marks: (r.spots ?? []).map((p) => ({
-            x: p.x,
-            y: p.y,
-            r: 0.035,
-            type: 'Rayure / marque',
-            severity: r.grade >= 9 ? ('light' as const) : ('medium' as const),
-          })),
+              ? 'Auto (flash) : aucune rayure, marque ni pli visible'
+              : [
+                  r.creases?.length ? `pli probable (${r.creases.length})` : '',
+                  r.spots?.length
+                    ? `${r.spots.length} marque${r.spots.length > 1 ? 's' : ''} qui ressort${r.spots.length > 1 ? 'ent' : ''} sous le flash`
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join(', ')
+                  .replace(/^/, 'Auto (flash) : ') + ', à confirmer à la loupe',
+          marks: [
+            ...(r.creases ?? []).map((p) => ({
+              x: p.x,
+              y: p.y,
+              r: 0.08,
+              type: 'Pli',
+              severity: 'strong' as const,
+            })),
+            ...(r.spots ?? []).map((p) => ({
+              x: p.x,
+              y: p.y,
+              r: 0.035,
+              type: 'Rayure / marque',
+              severity: r.grade >= 9 ? ('light' as const) : ('medium' as const),
+            })),
+          ],
         }
       }
       put('front-surface', surf.front)
       put('back-surface', surf.back)
+      // Coins vus en gros plan au Scanner : plus fiables que la photo entière, ils
+      // passent avant l'analyse automatique de la photo.
+      for (const [id, r] of Object.entries(surf.corners ?? {})) {
+        const key = id as keyof typeof merged
+        if (!(key in merged)) continue
+        merged[key] = {
+          grade: r.grade,
+          inspected: true,
+          note:
+            r.grade >= 10
+              ? 'Auto (gros plan) : aucun blanchiment visible'
+              : `Auto (gros plan) : blanchiment probable (~${(r.share * 100).toFixed(1)} % du bord), à confirmer à la loupe`,
+          marks: [],
+        }
+      }
       zonesRef.current = merged
       applyZones(merged)
     }

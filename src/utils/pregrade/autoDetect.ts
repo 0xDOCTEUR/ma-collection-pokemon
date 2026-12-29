@@ -1,3 +1,4 @@
+import { gradeFromWhitening } from './autoGrade'
 import { clampInset, clampFramePoint } from './centering'
 import type { BorderInsets, FrameCorners, FramePoint } from './types'
 
@@ -237,8 +238,40 @@ function linspace(from: number, to: number, n: number): number[] {
   return Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1))
 }
 
+/** Bleu de la bordure du verso (même foncé, même sur fond noir). */
+function isBackBlue(c: RGB): boolean {
+  return c[2] > 40 && c[2] > c[0] + 22 && c[2] > c[1] + 4
+}
+
+/**
+ * Bord d'un VERSO le long d'une ligne : premier pixel du bleu de la bordure. Bien plus
+ * sûr que le contraste quand la bordure bleu marine se confond avec un fond sombre.
+ * null si le fond lui-même est bleu (on retombe alors sur la détection générale).
+ */
+function backEdge(profile: RGB[], refCount: number): number | null {
+  if (profile.slice(0, refCount).some(isBackBlue)) return null
+  for (let i = refCount; i < profile.length - 3; i += 1) {
+    if (isBackBlue(profile[i]!) && isBackBlue(profile[i + 1]!) && isBackBlue(profile[i + 2]!)) {
+      // Le bleu doit tenir sur la largeur de la bordure (sinon : objet bleu isolé).
+      let blue = 0
+      const span = Math.min(profile.length, i + 8)
+      for (let j = i; j < span; j += 1) if (isBackBlue(profile[j]!)) blue += 1
+      if (blue >= (span - i) * 0.75) return i
+    }
+  }
+  return null
+}
+
+/** Contour du verso, repéré par sa bordure bleue. */
+function detectBackOuterFrame(px: Pixels): FrameCorners | null {
+  return detectOuterFrame(px, backEdge)
+}
+
 /** Contour de la carte (photo avec un peu de fond autour). */
-function detectOuterFrame(px: Pixels): FrameCorners | null {
+function detectOuterFrame(
+  px: Pixels,
+  edgeOf: (profile: RGB[], refCount: number) => number | null = cardEdge,
+): FrameCorners | null {
   const { w, h } = px
   const ref = Math.max(2, Math.round(Math.min(w, h) * 0.012))
   const rows = linspace(h * 0.22, h * 0.78, 21)
@@ -251,21 +284,21 @@ function detectOuterFrame(px: Pixels): FrameCorners | null {
   for (const y of rows) {
     const left: RGB[] = []
     for (let x = 0; x < w * 0.4; x += 1) left.push(px.at(x, y))
-    const l = cardEdge(left, ref)
+    const l = edgeOf(left, ref)
     if (l != null) leftPts.push([y, l])
     const right: RGB[] = []
     for (let x = w - 1; x > w * 0.6; x -= 1) right.push(px.at(x, y))
-    const r = cardEdge(right, ref)
+    const r = edgeOf(right, ref)
     if (r != null) rightPts.push([y, w - 1 - r])
   }
   for (const x of cols) {
     const top: RGB[] = []
     for (let y = 0; y < h * 0.4; y += 1) top.push(px.at(x, y))
-    const t = cardEdge(top, ref)
+    const t = edgeOf(top, ref)
     if (t != null) topPts.push([x, t])
     const bottom: RGB[] = []
     for (let y = h - 1; y > h * 0.6; y -= 1) bottom.push(px.at(x, y))
-    const b = cardEdge(bottom, ref)
+    const b = edgeOf(bottom, ref)
     if (b != null) bottomPts.push([x, h - 1 - b])
   }
 
@@ -358,6 +391,52 @@ function detectInset(
   return clampInset(value)
 }
 
+/**
+ * Largeur de la bordure bleue du verso, d'un côté : on part du bord de la carte et on
+ * cherche où le bleu foncé uni laisse place à l'illustration (tourbillon plus clair).
+ */
+function detectBackInset(px: Pixels, frame: FrameCorners, side: keyof BorderInsets): number | null {
+  const steps = 140
+  const maxDepth = 0.13
+  const start = 0.006
+  const found: number[] = []
+  for (const lane of linspace(0.25, 0.75, 21)) {
+    const profile: RGB[] = []
+    for (let i = 0; i <= steps; i += 1) {
+      const depth = start + ((maxDepth - start) * i) / steps
+      let u = 0
+      let v = 0
+      if (side === 'left') [u, v] = [depth, lane]
+      else if (side === 'right') [u, v] = [1 - depth, lane]
+      else if (side === 'top') [u, v] = [lane, depth]
+      else [u, v] = [lane, 1 - depth]
+      const p = bilinear(frame, u, v)
+      profile.push(px.at(p.x * px.w, p.y * px.h))
+    }
+    // Couleur de la bordure : là où le bleu est franc, près du bord.
+    const borderPart = profile.slice(2, 16).filter(isBackBlue)
+    if (borderPart.length < 6) continue
+    const border = medianColor(borderPart)
+    const lum = (c: RGB) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11
+    const bl = lum(border)
+    for (let i = 6; i < profile.length - 3; i += 1) {
+      const out = (c: RGB) => dist(c, border) > 60 || lum(c) > bl + 30
+      if (out(profile[i]!) && out(profile[i + 1]!) && out(profile[i + 2]!)) {
+        found.push(start + ((maxDepth - start) * i) / steps)
+        break
+      }
+    }
+  }
+  if (found.length < 9) return null
+  const sorted = [...found].sort((a, b) => a - b)
+  const q1 = sorted[Math.floor(sorted.length * 0.25)]!
+  const q3 = sorted[Math.floor(sorted.length * 0.75)]!
+  if (q3 - q1 > 0.025) return null
+  const value = median(found)
+  if (value < 0.015 || value > 0.12) return null
+  return clampInset(value)
+}
+
 export interface CardOutline {
   /** Inclinaison de la carte en degrés (positif = penchée dans le sens horaire). */
   tiltDeg: number
@@ -408,10 +487,28 @@ export async function detectCardOutline(imageSrc: string): Promise<CardOutline |
 export async function detectCentering(
   imageSrc: string,
   knownFrame?: FrameCorners | null,
+  side?: 'front' | 'back',
 ): Promise<AutoDetectResult> {
   try {
     const img = await loadImage(imageSrc)
     const px = new Pixels(img)
+    const backFrame = side === 'back' ? detectBackOuterFrame(px) : null
+    if (backFrame) {
+      const insets = {
+        left: detectBackInset(px, backFrame, 'left'),
+        right: detectBackInset(px, backFrame, 'right'),
+        top: detectBackInset(px, backFrame, 'top'),
+        bottom: detectBackInset(px, backFrame, 'bottom'),
+      }
+      const ok = (a: number | null, b: number | null) => a != null && b != null && Math.max(a, b) / (a + b) <= 0.8
+      return {
+        frame: backFrame,
+        insets:
+          ok(insets.left, insets.right) && ok(insets.top, insets.bottom)
+            ? (insets as BorderInsets)
+            : null,
+      }
+    }
     const detected = detectOuterFrame(px)
     const area = (f: FrameCorners) => (f.tr.x - f.tl.x + f.br.x - f.bl.x) * (f.bl.y - f.tl.y + f.br.y - f.tr.y)
     const frame =
@@ -443,11 +540,245 @@ export async function detectCentering(
 }
 
 
-/** Contour de la carte (4 coins, en fraction de l'image) sur une image déjà chargée. */
-export function detectCardFrame(image: HTMLCanvasElement | HTMLImageElement): FrameCorners | null {
+/**
+ * Contour de la carte (4 coins, en fraction de l'image) sur une image déjà chargée.
+ * `side` = 'back' : on cherche d'abord la bordure bleue du verso.
+ */
+export function detectCardFrame(
+  image: HTMLCanvasElement | HTMLImageElement,
+  side?: 'front' | 'back',
+): FrameCorners | null {
   try {
-    return detectOuterFrame(new Pixels(image))
+    const px = new Pixels(image)
+    return (side === 'back' ? detectBackOuterFrame(px) : null) ?? detectOuterFrame(px)
   } catch {
     return null
+  }
+}
+
+export type CornerKey = 'tl' | 'tr' | 'br' | 'bl'
+
+export interface CornerCloseup {
+  /** Coin trouvé sur l'image (deux bords de la carte qui se croisent). */
+  found: boolean
+  /** Part de points blanchis le long des deux bords, près du coin. */
+  share?: number
+  grade?: number
+}
+
+/**
+ * Gros plan d'un coin : on retourne l'image pour que le coin visé soit toujours « en
+ * haut à gauche », on retrouve les deux bords de la carte, puis on cherche le
+ * blanchiment le long de ces bords près du coin. Un coin vu de près fait des
+ * centaines de pixels, contre une dizaine sur une photo de la carte entière.
+ */
+export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey): CornerCloseup {
+  const iw = image.width
+  const ih = image.height
+  const scale = Math.min(1, MAX_SIDE / Math.max(iw, ih))
+  const flipped = document.createElement('canvas')
+  flipped.width = Math.max(1, Math.round(iw * scale))
+  flipped.height = Math.max(1, Math.round(ih * scale))
+  const fctx = flipped.getContext('2d')
+  if (!fctx) return { found: false }
+  const fx = corner === 'tr' || corner === 'br' ? -1 : 1
+  const fy = corner === 'bl' || corner === 'br' ? -1 : 1
+  fctx.translate(fx < 0 ? flipped.width : 0, fy < 0 ? flipped.height : 0)
+  fctx.scale(fx, fy)
+  fctx.drawImage(image, 0, 0, flipped.width, flipped.height)
+  const px = new Pixels(flipped)
+  const { w, h } = px
+  const s = Math.min(w, h)
+  const ref = Math.max(2, Math.round(s * 0.012))
+
+  const leftPts: Array<[number, number]> = []
+  for (const y of linspace(h * 0.6, h * 0.95, 17)) {
+    const row: RGB[] = []
+    for (let x = 0; x < w * 0.85; x += 1) row.push(px.at(x, y))
+    const e = cardEdge(row, ref)
+    if (e != null) leftPts.push([y, e])
+  }
+  const topPts: Array<[number, number]> = []
+  for (const x of linspace(w * 0.6, w * 0.95, 17)) {
+    const col: RGB[] = []
+    for (let y = 0; y < h * 0.85; y += 1) col.push(px.at(x, y))
+    const e = cardEdge(col, ref)
+    if (e != null) topPts.push([x, e])
+  }
+  const L = robustLine(leftPts)
+  const T = robustLine(topPts)
+  if (!L || !T) return { found: false }
+  const c = intersect(L, T)
+  if (!c) return { found: false }
+  if (c.x < w * 0.03 || c.x > w * 0.62 || c.y < h * 0.03 || c.y > h * 0.62) return { found: false }
+
+  const norm = (x: number, y: number) => {
+    const n = Math.hypot(x, y) || 1
+    return { x: x / n, y: y / n }
+  }
+  // Bord du haut : y = aT·x + bT ; bord gauche : x = aL·y + bL.
+  const dirTop = norm(1, T.a)
+  const inTop = norm(-T.a, 1)
+  const dirLeft = norm(L.a, 1)
+  const inLeft = norm(1, -L.a)
+  const at = (o: { x: number; y: number }, d: { x: number; y: number }, t: number, n: { x: number; y: number }, depth: number) =>
+    px.at(o.x + d.x * t + n.x * depth, o.y + d.y * t + n.y * depth)
+
+  // Fond : au-dessus du bord du haut et à gauche du bord gauche.
+  const bgSamples: RGB[] = []
+  for (const t of linspace(s * 0.15, s * 0.35, 8)) {
+    bgSamples.push(at(c, dirTop, t, inTop, -Math.min(c.y * 0.5, s * 0.04)))
+    bgSamples.push(at(c, dirLeft, t, inLeft, -Math.min(c.x * 0.5, s * 0.04)))
+  }
+  const bg = medianColor(bgSamples)
+
+  // Couleur de la bordure, plus loin du coin (là où l'usure est rare).
+  const refSamples: RGB[] = []
+  for (const t of linspace(s * 0.32, s * 0.5, 10)) {
+    for (const depth of [s * 0.01, s * 0.016]) {
+      refSamples.push(at(c, dirTop, t, inTop, depth), at(c, dirLeft, t, inLeft, depth))
+    }
+  }
+  const lum = (k: RGB) => k[0] * 0.3 + k[1] * 0.59 + k[2] * 0.11
+  const sat = (k: RGB) => Math.max(...k) - Math.min(...k)
+  const refLum = median(refSamples.map(lum))
+  const refSat = median(refSamples.map(sat))
+  const pale = refSat < 28 || (refLum > 190 && refSat < 35)
+  // Bordure presque blanche : le blanchiment ne se voit pas.
+  if (pale && refLum > 200) return { found: true }
+  const whitish = (k: RGB) =>
+    lum(k) > refLum + (pale ? 55 : 38) && sat(k) < Math.max(pale ? 14 : 20, refSat * 0.55)
+
+  let total = 0
+  let white = 0
+  const R = s * 0.3
+  const band = s * 0.022
+  for (const [o, d, n] of [
+    [c, dirTop, inTop],
+    [c, dirLeft, inLeft],
+  ] as const) {
+    for (let t = 0; t <= R; t += 1.5) {
+      for (let depth = 1.5; depth <= band; depth += 1.5) {
+        const k = at(o, d, t, n, depth)
+        // Arrondi du coin : ces points sont du fond, pas de la carte.
+        if (dist(k, bg) < 45 && !whitish(k)) continue
+        total += 1
+        if (!whitish(k)) continue
+        // Reflet : il déborde vers l'intérieur ; le blanchiment reste collé au bord.
+        if (whitish(at(o, d, t, n, depth + s * 0.028))) continue
+        white += 1
+      }
+    }
+  }
+  if (total < 50) return { found: false }
+  const share = white / total
+  return { found: true, share, grade: Math.max(8, gradeFromWhitening(share)) }
+}
+
+export interface EdgeNick {
+  /** Zone du pré-grade (ex. back-edge-t, front-corner-tl). */
+  zone: string
+  /** Position dans la photo (0..1). */
+  x: number
+  y: number
+  /** Profondeur de l'entaille, en part de la largeur de la carte. */
+  depth: number
+}
+
+/**
+ * Éclats, entailles et déchirures sur les tranches : le bord de la carte, suivi sur
+ * une centaine de lignes par côté, doit être droit. Un creux net vers l'intérieur
+ * sur quelques lignes de suite = un morceau de carton manquant.
+ */
+export async function findEdgeNicks(
+  imageSrc: string,
+  frame: FrameCorners,
+  face: 'front' | 'back',
+): Promise<EdgeNick[]> {
+  try {
+    const img = await loadImage(imageSrc)
+    const px = new Pixels(img)
+    const nicks: EdgeNick[] = []
+    // Hors des coins arrondis (leur courbe passerait pour un creux).
+    const lanes = linspace(0.07, 0.93, 131)
+    const reach = 0.035
+    const steps = 90
+    for (const side of ['top', 'bottom', 'left', 'right'] as const) {
+      const pos: Array<number | null> = []
+      for (const lane of lanes) {
+        const profile: RGB[] = []
+        for (let i = 0; i <= steps; i += 1) {
+          // De l'extérieur (fond) vers l'intérieur de la carte.
+          const d = -reach + (2 * reach * i) / steps
+          const [u, v] =
+            side === 'top' ? [lane, d] : side === 'bottom' ? [lane, 1 - d] : side === 'left' ? [d, lane] : [1 - d, lane]
+          const p = bilinear(frame, u, v)
+          profile.push(px.at(p.x * px.w, p.y * px.h))
+        }
+        const e = (face === 'back' ? backEdge(profile, 4) : null) ?? cardEdge(profile, 4)
+        pos.push(e == null ? null : -reach + (2 * reach * e) / steps)
+      }
+      const pts = pos
+        .map((d, i) => (d == null ? null : ([lanes[i]!, d] as [number, number])))
+        .filter((p): p is [number, number] => p != null)
+      if (pts.length < 60) continue
+      // Droite de référence (le bord sain) : médiane locale, robuste aux creux.
+      const window = 15
+      let run: number[] = []
+      const flush = () => {
+        if (run.length >= 2 && run.length <= 12) {
+          const mid = run[Math.floor(run.length / 2)]!
+          const lane = lanes[mid]!
+          const depth = Math.max(...run.map((i) => (pos[i] ?? 0) - localMedian(i)))
+          // Zone : coin si près d'un bout de la tranche, sinon la tranche.
+          const end = lane < 0.12 ? 'start' : lane > 0.88 ? 'end' : null
+          const sideKey = side === 'top' ? 't' : side === 'bottom' ? 'b' : side === 'left' ? 'l' : 'r'
+          const corner =
+            end == null
+              ? null
+              : side === 'top'
+                ? end === 'start' ? 'tl' : 'tr'
+                : side === 'bottom'
+                  ? end === 'start' ? 'bl' : 'br'
+                  : side === 'left'
+                    ? end === 'start' ? 'tl' : 'bl'
+                    : end === 'start' ? 'tr' : 'br'
+          const [u, v] =
+            side === 'top' ? [lane, 0] : side === 'bottom' ? [lane, 1] : side === 'left' ? [0, lane] : [1, lane]
+          const p = bilinear(frame, u, v)
+          nicks.push({
+            zone: corner ? `${face}-corner-${corner}` : `${face}-edge-${sideKey}`,
+            x: p.x,
+            y: p.y,
+            depth,
+          })
+        }
+        run = []
+      }
+      const localMedian = (i: number) => {
+        const vals: number[] = []
+        for (let j = Math.max(0, i - window); j <= Math.min(pos.length - 1, i + window); j += 1) {
+          if (pos[j] != null) vals.push(pos[j]!)
+        }
+        return median(vals)
+      }
+      // Bord mal suivi (fond chargé, main, sleeve) : mesures trop dispersées, on ne
+      // conclut rien sur ce côté plutôt que d'inventer des éclats.
+      const residuals: number[] = []
+      for (let i = 0; i < pos.length; i += 1) {
+        if (pos[i] != null) residuals.push(Math.abs(pos[i]! - localMedian(i)))
+      }
+      if (median(residuals) > 0.0015 || pts.length < lanes.length * 0.8) continue
+      for (let i = 0; i < pos.length; i += 1) {
+        const d = pos[i]
+        // Creux vers l'intérieur d'au moins 0,5 % de la carte (≈ 0,3 mm).
+        if (d != null && d - localMedian(i) > 0.005) run.push(i)
+        else flush()
+      }
+      flush()
+    }
+    return nicks.slice(0, 8)
+  } catch {
+    return []
   }
 }

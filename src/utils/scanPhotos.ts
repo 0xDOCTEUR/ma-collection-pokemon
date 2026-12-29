@@ -8,6 +8,12 @@ const STORE = 'photos'
 export interface ScanPhoto {
   front: string
   back?: string | null
+  /** Surface mesurée avec / sans flash (positions en fraction de la photo). */
+  surface?: {
+    front?: { grade: number; share: number; spots?: { x: number; y: number }[]; creases?: { x: number; y: number }[] }
+    back?: { grade: number; share: number; spots?: { x: number; y: number }[]; creases?: { x: number; y: number }[] }
+    corners?: Record<string, { grade: number; share: number }>
+  } | null
 }
 
 function openDb(): Promise<IDBDatabase> {

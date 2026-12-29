@@ -29,7 +29,12 @@ import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
 import { deleteScanPhotos, loadScanPhoto, saveScanPhoto, shrinkPhoto } from '../utils/scanPhotos'
 import { ZoomViewer } from './ZoomViewer'
-import { detectCardFrame, detectCentering } from '../utils/pregrade/autoDetect'
+import {
+  analyzeCornerCloseup,
+  detectCardFrame,
+  detectCentering,
+  type CornerKey,
+} from '../utils/pregrade/autoDetect'
 import { measureCentering } from '../utils/pregrade/centering'
 import type { CenteringMeasure } from '../utils/pregrade/types'
 import { PhotoCropEditor } from './pregrade/PhotoCropEditor'
@@ -75,13 +80,22 @@ type Step = 'capture' | 'reading' | 'result' | 'error'
 
 type ScanMode = 'direct' | 'precise' | 'photo'
 
-type CapturePhase = 'search' | 'front' | 'front-flash' | 'back' | 'back-flash'
+type CapturePhase = 'search' | 'front' | 'front-corners' | 'front-flash' | 'back' | 'back-corners' | 'back-flash'
 
 export interface SurfaceAuto {
   /** spots : marques repérées (position dans la photo redressée, 0..1). */
-  front?: { grade: number; share: number; spots?: { x: number; y: number }[] }
-  back?: { grade: number; share: number; spots?: { x: number; y: number }[] }
+  front?: { grade: number; share: number; spots?: { x: number; y: number }[]; creases?: { x: number; y: number }[] }
+  back?: { grade: number; share: number; spots?: { x: number; y: number }[]; creases?: { x: number; y: number }[] }
+  /** Coins vus en gros plan (zone du pré-grade → blanchiment mesuré). */
+  corners?: Record<string, { grade: number; share: number }>
 }
+
+const CORNER_ORDER: { key: CornerKey; label: string }[] = [
+  { key: 'tl', label: 'HAUT GAUCHE' },
+  { key: 'tr', label: 'HAUT DROIT' },
+  { key: 'br', label: 'BAS DROIT' },
+  { key: 'bl', label: 'BAS GAUCHE' },
+]
 
 const SCAN_MODES: { id: ScanMode; label: string; hint: string }[] = [
   { id: 'direct', label: 'Direct', hint: 'La caméra lit la carte en continu.' },
@@ -174,6 +188,10 @@ export function CardScan({
   const readyBackRef = useRef(false)
   /** Flash : recto et verso photographiés aussi avec la lampe, pour faire ressortir rayures et pocs. */
   const [wantFlash, setWantFlash] = useState(true)
+  /** Gros plan des 4 coins de chaque face (pris en compte par le pré-grade). */
+  const [wantCorners, setWantCorners] = useState(true)
+  const skipCornerRef = useRef<'one' | 'all' | null>(null)
+  const [cornerStep, setCornerStep] = useState(0)
   const [torchOk, setTorchOk] = useState(false)
   /** Surface notée en comparant avec/sans flash (transmise au pré-grade). */
   const [surfaceAuto, setSurfaceAuto] = useState<SurfaceAuto | null>(null)
@@ -427,8 +445,13 @@ export function CardScan({
       frontFlash?: Shot | null
       back?: Shot | null
       backFlash?: Shot | null
+      corners: Record<string, { grade: number; share: number }>
       notes: string[]
-    } = { notes: [] }
+    } = { notes: [], corners: {} }
+    let cornerIdx = 0
+    let cornerTries: { share: number; grade: number; sharp: number }[] = []
+    let cornerFrames = 0
+    skipCornerRef.current = null
     readyBackRef.current = false
     /**
      * Meilleure VRAIE image de la face en cours (la moins éblouie, puis la plus nette).
@@ -508,13 +531,14 @@ export function CardScan({
       const surface: SurfaceAuto = {}
       if (photos.front && photos.frontFlash) {
         const r = surfaceFromFlash(photos.front.card, photos.frontFlash.card)
-        surface.front = { grade: Math.max(8, r.grade), share: r.share, spots: r.spots }
+        surface.front = { grade: r.creases.length ? r.grade : Math.max(8, r.grade), share: r.share, spots: r.spots, creases: r.creases }
       }
       if (photos.back && photos.backFlash) {
         const r = surfaceFromFlash(photos.back.card, photos.backFlash.card)
-        surface.back = { grade: Math.max(8, r.grade), share: r.share, spots: r.spots }
+        surface.back = { grade: r.creases.length ? r.grade : Math.max(8, r.grade), share: r.share, spots: r.spots, creases: r.creases }
       }
-      setSurfaceAuto(surface.front || surface.back ? surface : null)
+      if (Object.keys(photos.corners).length) surface.corners = photos.corners
+      setSurfaceAuto(surface.front || surface.back || surface.corners ? surface : null)
       if (photos.notes.length) setMessage(photos.notes.join(' '))
     }
     const run = ++scanRunRef.current
@@ -549,7 +573,7 @@ export function CardScan({
           // Le verso montré pendant la recherche : inutile de lire, on le signale.
           if (phase === 'search') {
             const fc0 = await frameCanvas(blob)
-            const fr0 = detectCardFrame(fc0)
+            const fr0 = detectCardFrame(fc0, 'back')
             if (fr0 && cardSide(warpCard(fc0, fr0)) === 'back') {
               setLiveStatus('C’est le verso : montre d’abord le RECTO de la carte.')
               await new Promise((r) => window.setTimeout(r, 200))
@@ -558,15 +582,16 @@ export function CardScan({
           }
           const cardImage = await normalizedCard(blob)
           const sharp = sharpness(cardImage)
-          bestSharp = Math.max(bestSharp * 0.97, sharp)
+          if (phase !== 'front-corners' && phase !== 'back-corners') bestSharp = Math.max(bestSharp * 0.97, sharp)
           // Image floue (la carte bouge) : ni gardée pour la photo sans reflet, ni lue.
-          if (sharp < bestSharp * 0.55) {
+          const cornerPhase = phase === 'front-corners' || phase === 'back-corners'
+          if (!cornerPhase && sharp < bestSharp * 0.55) {
             setLiveStatus('Mode direct : image floue, tiens la carte immobile un instant…')
             await new Promise((r) => window.setTimeout(r, 120))
             continue
           }
           // Autre carte (ou carte perdue de vue) : on repart de zéro pour la photo sans reflet.
-          if (layers.length > 0 && !sameScene(layers[layers.length - 1], cardImage)) {
+          if (!cornerPhase && layers.length > 0 && !sameScene(layers[layers.length - 1], cardImage)) {
             layers = []
             recent = []
             previousTop = null
@@ -583,7 +608,7 @@ export function CardScan({
           // Carte reconnue : photos des deux faces, sans reflet, puis (option) avec flash.
           if (phase !== 'search' && found) {
             const flashPhase = phase === 'front-flash' || phase === 'back-flash'
-            const backPhase = phase === 'back' || phase === 'back-flash'
+            const backPhase = phase === 'back' || phase === 'back-flash' || phase === 'back-corners'
             if (skipBackRef.current && backPhase) {
               await setTorch(false)
               finishAll()
@@ -596,10 +621,73 @@ export function CardScan({
               await new Promise((r) => window.setTimeout(r, 250))
               continue
             }
+            // Gros plan des coins : un coin à la fois, téléphone approché (ou zoom).
+            if (phase === 'front-corners' || phase === 'back-corners') {
+              const faceKey = phase === 'front-corners' ? 'front' : 'back'
+              const faceLabel = faceKey === 'front' ? 'recto' : 'verso'
+              const nextCorner = () => {
+                cornerIdx += 1
+                cornerTries = []
+                cornerFrames = 0
+                setCornerStep(cornerIdx)
+                if (navigator.vibrate) navigator.vibrate(30)
+              }
+              if (skipCornerRef.current === 'all') cornerIdx = CORNER_ORDER.length
+              else if (skipCornerRef.current === 'one') nextCorner()
+              skipCornerRef.current = null
+              if (cornerIdx >= CORNER_ORDER.length) {
+                cornerIdx = 0
+                cornerTries = []
+                setCornerStep(0)
+                if (phase === 'front-corners') {
+                  phase = wantFlash && torchOk ? 'front-flash' : wantBack ? 'back' : 'done'
+                } else {
+                  phase = wantFlash && torchOk ? 'back-flash' : 'done'
+                }
+                await setTorch(phase === 'front-flash' || phase === 'back-flash')
+                if (phase === 'back') {
+                  readyBackRef.current = false
+                  setCapturePhase('back')
+                  if (navigator.vibrate) navigator.vibrate([40, 60, 40])
+                } else if (phase === 'done') {
+                  finishAll()
+                  return
+                } else {
+                  setCapturePhase(phase)
+                }
+                continue
+              }
+              const target = CORNER_ORDER[cornerIdx]!
+              const fcc = await frameCanvas(blob)
+              const r = analyzeCornerCloseup(fcc, target.key)
+              cornerFrames += 1
+              if (r.found && r.grade != null && r.share != null) {
+                cornerTries.push({ share: r.share, grade: r.grade, sharp: sharpness(fcc) })
+              }
+              setLiveStatus(
+                `Gros plan ${cornerIdx + 1}/4 du ${faceLabel} : place le coin ${target.label} au centre de l’écran, tout près (ou zoome), sur fond sombre${
+                  cornerTries.length ? ` — vu ${cornerTries.length}/3, ne bouge plus` : r.found ? ' — bordure trop claire, coin passé' : ''
+                }.`,
+              )
+              if (r.found && r.grade == null) {
+                // Bordure presque blanche : rien à mesurer sur ce coin.
+                nextCorner()
+              } else if (cornerTries.length >= 3) {
+                // La plus nette des trois vues.
+                const best = [...cornerTries].sort((a, b) => b.sharp - a.sharp)[0]!
+                photos.corners[`${faceKey}-corner-${target.key}`] = { grade: best.grade, share: best.share }
+                nextCorner()
+              } else if (cornerFrames >= 45) {
+                photos.notes.push(`Coin ${target.label.toLowerCase()} du ${faceLabel} non vu en gros plan.`)
+                nextCorner()
+              }
+              await new Promise((r2) => window.setTimeout(r2, 150))
+              continue
+            }
             // Carte repérée par ses 4 coins, puis redressée (perspective corrigée, marge autour) :
             // toutes les images tombent au même endroit, bords compris.
             const fc = await frameCanvas(blob)
-            const fr = detectCardFrame(fc)
+            const fr = detectCardFrame(fc, backPhase ? 'back' : 'front')
             if (!fr) {
               setLiveStatus('Cadre la carte entière, avec un peu de fond autour (les 4 coins visibles).')
               await new Promise((r) => window.setTimeout(r, 150))
@@ -673,14 +761,20 @@ export function CardScan({
               if (phase === 'front') {
                 photos.front = best
                 if (!cleanFinal) photos.notes.push('Un reflet reste visible sur le recto.')
-                phase = wantFlash && torchOk ? 'front-flash' : wantBack ? 'back' : 'done'
+                phase = wantCorners
+                  ? 'front-corners'
+                  : wantFlash && torchOk
+                    ? 'front-flash'
+                    : wantBack
+                      ? 'back'
+                      : 'done'
               } else if (phase === 'front-flash') {
                 photos.frontFlash = best
                 phase = wantBack ? 'back' : 'done'
               } else if (phase === 'back') {
                 photos.back = best
                 if (!cleanFinal) photos.notes.push('Un reflet reste visible sur le verso.')
-                phase = wantFlash && torchOk ? 'back-flash' : 'done'
+                phase = wantCorners ? 'back-corners' : wantFlash && torchOk ? 'back-flash' : 'done'
               } else {
                 photos.backFlash = best
                 phase = 'done'
@@ -804,7 +898,7 @@ export function CardScan({
       void setTorch(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveOn, precise, step, cameraReady, cropSrc, targets, turbo, wantBack, wantFlash, torchOk])
+  }, [liveOn, precise, step, cameraReady, cropSrc, targets, turbo, wantBack, wantFlash, torchOk, wantCorners])
 
   // Mode précis : chaque étape avance seule dès que sa zone est lue.
   useEffect(() => {
@@ -1211,6 +1305,19 @@ export function CardScan({
               <label className="scan-back-opt">
                 <input
                   type="checkbox"
+                  checked={wantCorners}
+                  onChange={(e) => {
+                    scanRunRef.current += 1
+                    setWantCorners(e.target.checked)
+                  }}
+                />
+                Gros plan des 4 coins de chaque face (blanchiment mesuré de près pour le pré-grade)
+              </label>
+            ) : null}
+            {liveOn && !precise ? (
+              <label className="scan-back-opt">
+                <input
+                  type="checkbox"
                   checked={wantFlash && torchOk}
                   disabled={!torchOk}
                   onChange={(e) => {
@@ -1234,6 +1341,28 @@ export function CardScan({
                 >
                   Verso prêt, scanner
                 </button>
+              ) : null}
+              {capturePhase === 'front-corners' || capturePhase === 'back-corners' ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      skipCornerRef.current = 'one'
+                    }}
+                  >
+                    Passer ce coin ({cornerStep + 1}/4)
+                  </button>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => {
+                      skipCornerRef.current = 'all'
+                    }}
+                  >
+                    Passer les gros plans
+                  </button>
+                </>
               ) : null}
               {capturePhase === 'back' || capturePhase === 'back-flash' ? (
                 <button
@@ -1483,6 +1612,7 @@ export function CardScan({
                   const key = `${Date.now()}-${selected.id}`
                   const front = previewUrl
                   const back = backUrl
+                  const surface = surfaceAuto
                   setTray((list) => [
                     ...list,
                     { key, targetId: selected.id, conditionId, hasPhoto: Boolean(front) },
@@ -1492,6 +1622,7 @@ export function CardScan({
                       await saveScanPhoto(key, {
                         front: await shrinkPhoto(front),
                         back: back ? await shrinkPhoto(back) : null,
+                        surface,
                       })
                     })()
                   }
@@ -1677,6 +1808,7 @@ export function CardScan({
                       secondaryAction.onClick(target, {
                         previewUrl: photo?.front ?? null,
                         backUrl: photo?.back ?? null,
+                        surface: photo?.surface ?? null,
                       })
                     }}
                   >

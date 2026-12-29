@@ -2050,7 +2050,12 @@ export async function cardPhoto(source: Blob): Promise<HTMLCanvasElement> {
 export function surfaceFromFlash(
   noFlash: HTMLCanvasElement,
   flash: HTMLCanvasElement,
-): { share: number; grade: number; spots: { x: number; y: number }[] } {
+): {
+  share: number
+  grade: number
+  spots: { x: number; y: number }[]
+  creases: { x: number; y: number }[]
+} {
   const W = 315
   const H = 440
   const small = (c: HTMLCanvasElement) => {
@@ -2113,6 +2118,57 @@ export function surfaceFromFlash(
       if (hb[i] * k > 35 && hb[i] * k - detailA > 28) hit[i] = 1
     }
   }
+  // Pli : un long trait fin et continu qui accroche le flash (une rayure est courte).
+  const seen = new Uint8Array(W * H)
+  const inCrease = new Uint8Array(W * H)
+  const creases: { x: number; y: number }[] = []
+  for (let y = y0; y < H - y0; y += 1) {
+    for (let x = x0; x < W - x0; x += 1) {
+      const start = y * W + x
+      if (!hit[start] || seen[start]) continue
+      const stack = [start]
+      const members: number[] = []
+      seen[start] = 1
+      let n = 0
+      let minX = x
+      let maxX = x
+      let minY = y
+      let maxY = y
+      let sx = 0
+      let sy = 0
+      while (stack.length) {
+        const i = stack.pop()!
+        members.push(i)
+        const cx = i % W
+        const cy = (i - cx) / W
+        n += 1
+        sx += cx
+        sy += cy
+        minX = Math.min(minX, cx)
+        maxX = Math.max(maxX, cx)
+        minY = Math.min(minY, cy)
+        maxY = Math.max(maxY, cy)
+        // Voisins à 2 pixels près : un trait un peu haché reste d'un seul tenant.
+        for (let dy = -2; dy <= 2; dy += 1) {
+          for (let dx = -2; dx <= 2; dx += 1) {
+            const nx = cx + dx
+            const ny = cy + dy
+            if (nx < x0 || ny < y0 || nx >= W - x0 || ny >= H - y0) continue
+            const j = ny * W + nx
+            if (hit[j] && !seen[j]) {
+              seen[j] = 1
+              stack.push(j)
+            }
+          }
+        }
+      }
+      const length = Math.hypot(maxX - minX, maxY - minY)
+      if (length > W * 0.15 && n / length < 5) {
+        creases.push({ x: sx / n / W, y: sy / n / H })
+        for (const i of members) inCrease[i] = 1
+      }
+    }
+  }
   // Un vrai défaut forme un petit amas (trait, point) : les pixels isolés (bruit,
   // compression) ne comptent pas.
   let count = 0
@@ -2122,7 +2178,7 @@ export function surfaceFromFlash(
   for (let y = y0; y < H - y0; y += 1) {
     for (let x = x0; x < W - x0; x += 1) {
       const i = y * W + x
-      if (!hit[i]) continue
+      if (!hit[i] || inCrease[i]) continue
       let near = 0
       for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) near += hit[i + dy * W + dx]
       if (near < 3) continue
@@ -2135,14 +2191,17 @@ export function surfaceFromFlash(
       cells.set(c, cell)
     }
   }
+
   const share = count / Math.max(1, total)
   const spots = [...cells.values()]
     .filter((c) => c.n >= 12)
     .sort((p, q) => q.n - p.n)
     .slice(0, 6)
     .map((c) => ({ x: c.sx / c.n / W, y: c.sy / c.n / H }))
-  const grade = spots.length === 0 || share < 0.0015 ? 10 : share < 0.005 ? 9 : share < 0.012 ? 8.5 : 8
-  return { share, grade, spots: grade >= 10 ? [] : spots }
+  let grade = spots.length === 0 || share < 0.0015 ? 10 : share < 0.005 ? 9 : share < 0.012 ? 8.5 : 8
+  // Pli vu sur photo : 7 au plus, à confirmer à la loupe (un vrai pli vaut souvent moins).
+  if (creases.length) grade = Math.min(grade, 7)
+  return { share, grade, spots: grade >= 10 ? [] : spots, creases: creases.slice(0, 3) }
 }
 
 /** Marge gardée autour de la carte redressée (part de la largeur / hauteur). */
