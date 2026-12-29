@@ -97,11 +97,11 @@ export interface SurfaceAuto {
 }
 
 /** Angles des photos au flash (la carte est inclinée, le téléphone ne bouge pas). */
-const FLASH_ANGLES: { id: 'flat' | 'left' | 'right' | 'up'; label: string }[] = [
-  { id: 'flat', label: 'carte bien à plat' },
-  { id: 'left', label: 'incline la carte vers la gauche' },
-  { id: 'right', label: 'incline-la vers la droite' },
-  { id: 'up', label: 'incline-la vers le haut' },
+const FLASH_ANGLES: { id: 'left' | 'right' | 'up' | 'down'; label: string }[] = [
+  { id: 'left', label: 'incline la carte à 45° : côté gauche vers le bas' },
+  { id: 'right', label: 'côté droit vers le bas, à 45°' },
+  { id: 'up', label: 'haut de la carte vers le bas, à 45°' },
+  { id: 'down', label: 'bas de la carte vers le bas, à 45°' },
 ]
 
 const CORNER_ORDER: { key: CornerKey; label: string }[] = [
@@ -1048,14 +1048,17 @@ export function CardScan({
                 const kh = (fLeft - fRight) / ((fLeft + fRight) / 2)
                 const keystone = Math.max(Math.abs(kv), Math.abs(kh))
                 const series = (faceKey === 'front' ? (photos.frontFlashes ??= []) : (photos.backFlashes ??= []))
+                // Côté qui s'éloigne = côté qui paraît plus court. À 45°, l'écart est net.
+                const tilt = 0.08
                 const matches =
-                  step.id === 'flat'
-                    ? keystone <= 0.03
-                    : step.id === 'left'
-                      ? kh < -0.03
-                      : step.id === 'right'
-                        ? kh > 0.03
-                        : kv < -0.03
+                  step.id === 'left'
+                    ? kh < -tilt
+                    : step.id === 'right'
+                      ? kh > tilt
+                      : step.id === 'up'
+                        ? kv < -tilt
+                        : kv > tilt
+                void keystone
                 flashFrames += 1
                 if (matches) {
                   series.push(warped)
@@ -1775,13 +1778,22 @@ export function CardScan({
                   <span>×{zoomLevel.toFixed(2)}</span>
                   <input
                     type="range"
-                    min={zoomRange.min}
-                    max={zoomRange.max}
-                    // Pas fin : le téléphone arrondit lui-même à ce qu'il accepte.
-                    step={zoomRange.native ? Math.min(zoomRange.step || 0.1, 0.05) : 0.02}
-                    value={zoomLevel}
+                    min={0}
+                    max={1000}
+                    step={1}
+                    // Courbe douce : beaucoup de course pour les petits zooms, réglage fin.
+                    value={Math.round(
+                      Math.sqrt(
+                        Math.max(0, zoomLevel - zoomRange.min) /
+                          Math.max(0.01, Math.min(zoomRange.max, 5) - zoomRange.min),
+                      ) * 1000,
+                    )}
                     aria-label="Zoom de la caméra"
-                    onChange={(e) => changeZoom(Number(e.target.value))}
+                    onChange={(e) => {
+                      const t = Number(e.target.value) / 1000
+                      const top = Math.min(zoomRange.max, 5)
+                      changeZoom(zoomRange.min + (top - zoomRange.min) * t * t)
+                    }}
                   />
                   <span aria-hidden="true">🔍</span>
                 </label>
@@ -1794,9 +1806,9 @@ export function CardScan({
                   <span aria-hidden="true">☀</span>
                   <input
                     type="range"
-                    min={-2}
-                    max={2}
-                    step={0.05}
+                    min={-1}
+                    max={1}
+                    step={0.01}
                     value={lightAdjust}
                     aria-label="Luminosité"
                     onChange={(e) => setLightAdjust(Number(e.target.value))}
@@ -2560,12 +2572,24 @@ export function CornerGuide({
 }) {
   // Position vue dans l'image caméra → position dans l'aperçu rogné.
   const toView = (p: { x: number; y: number }) => cropToView(p, videoRatio)
-  const seen = seenRaw ? toView(seenRaw) : null
   const lines = edges.map((e) => {
     const a = toView({ x: e.x1, y: e.y1 })
     const b = toView({ x: e.x2, y: e.y2 })
     return { x1: a.x * 100, y1: a.y * 100, x2: b.x * 100, y2: b.y * 100 }
   })
+  // Le vrai coin = croisement des deux bords détectés, quand on les a.
+  const cross = (() => {
+    if (lines.length < 2) return null
+    const [l1, l2] = lines as [(typeof lines)[0], (typeof lines)[0]]
+    const d = (l1.x1 - l1.x2) * (l2.y1 - l2.y2) - (l1.y1 - l1.y2) * (l2.x1 - l2.x2)
+    if (Math.abs(d) < 1e-6) return null
+    const a = l1.x1 * l1.y2 - l1.y1 * l1.x2
+    const b = l2.x1 * l2.y2 - l2.y1 * l2.x2
+    const x = (a * (l2.x1 - l2.x2) - (l1.x1 - l1.x2) * b) / d / 100
+    const y = (a * (l2.y1 - l2.y2) - (l1.y1 - l1.y2) * b) / d / 100
+    return x > -0.1 && x < 1.1 && y > -0.1 && y < 1.1 ? { x, y } : null
+  })()
+  const seen = cross ?? (seenRaw ? toView(seenRaw) : null)
   const right = corner === 'tl' || corner === 'bl'
   const down = corner === 'tl' || corner === 'tr'
   const near = ok || (seen != null && Math.abs(seen.x - 0.5) <= 0.12 && Math.abs(seen.y - 0.5) <= 0.12)

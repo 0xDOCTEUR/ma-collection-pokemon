@@ -16489,3 +16489,69 @@ a.price-chip:hover {
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* Curseurs zoom + luminosité : tous deux à droite (côté pouce), courts et épais. */
+.scan-zoom.scan-zoom-v,
+.scan-zoom.scan-light {
+  left: auto !important;
+  right: 0.4rem !important;
+  bottom: auto !important;
+  width: 3.4rem !important;
+  height: 30% !important;
+  flex-direction: column !important;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.45rem 0.2rem !important;
+  font-size: 0.7rem;
+  z-index: 3;
+}
+.scan-zoom.scan-zoom-v { top: 10% !important; }
+.scan-zoom.scan-light { top: 44% !important; }
+.scan-zoom.scan-zoom-v input[type='range'],
+.scan-zoom.scan-light input[type='range'] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  flex: 1;
+  width: 2.2rem;
+  min-height: 0;
+  margin: 0.3rem 0;
+  accent-color: #ffd56a;
+}
+.scan-zoom.scan-zoom-v input[type='range']::-webkit-slider-thumb,
+.scan-zoom.scan-light input[type='range']::-webkit-slider-thumb {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.scan-zoom.scan-zoom-v input[type='range']::-moz-range-thumb,
+.scan-zoom.scan-light input[type='range']::-moz-range-thumb {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.scan-zoom.scan-light .scan-light-ok,
+.scan-zoom.scan-light .scan-light-bad {
+  white-space: normal;
+  text-align: center;
+  font-size: 0.62rem;
+  line-height: 1.1;
+}
+.scan-zoom.scan-zoom-v input[type='range'],
+.scan-zoom.scan-light input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+.scan-zoom.scan-zoom-v input[type='range']::-webkit-slider-runnable-track,
+.scan-zoom.scan-light input[type='range']::-webkit-slider-runnable-track {
+  width: 0.5rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.45);
+}
+.scan-zoom.scan-zoom-v input[type='range']::-webkit-slider-thumb,
+.scan-zoom.scan-light input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 50%;
+  background: #ffd56a;
+  border: 2px solid #fff;
+  margin-left: -0.65rem;
+}
