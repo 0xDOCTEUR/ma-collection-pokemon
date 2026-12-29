@@ -16616,3 +16616,18 @@ a.price-chip:hover {
 .scan-zoom.scan-zoom-v, .scan-zoom.scan-light { height: 34% !important; width: 3.2rem !important; }
 .scan-zoom.scan-light { top: 46% !important; }
 .scan-back-opt { font-size: 0.95rem; }
+
+/* Jauge d'angle (passage lumière) : zone verte = bon angle. */
+.scan-angle-gauge {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 6.4rem;
+  width: 62%; z-index: 5; padding: 0.4rem 0.6rem; border-radius: 12px; background: rgba(0,0,0,0.75);
+}
+.scan-angle-track { position: relative; height: 0.9rem; border-radius: 999px; background: rgba(255,255,255,0.25); }
+.scan-angle-zone { position: absolute; top: 0; bottom: 0; left: 41%; width: 31%; border-radius: 999px; background: rgba(74,222,128,0.55); }
+.scan-angle-mark {
+  position: absolute; top: 50%; width: 1.3rem; height: 1.3rem; border-radius: 50%;
+  transform: translate(-50%, -50%); background: #ffd56a; border: 2px solid #fff; transition: left 0.15s;
+}
+.scan-angle-mark.is-ok { background: #4ade80; }
+.scan-angle-legend { display: flex; justify-content: space-between; font-size: 0.72rem; color: #ddd; margin-top: 0.25rem; }
+.scan-angle-legend strong { color: #fff; font-size: 0.9rem; }
