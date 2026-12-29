@@ -448,6 +448,10 @@ export function CardScan({
       corners: Record<string, { grade: number; share: number }>
       notes: string[]
     } = { notes: [], corners: {} }
+    /** Dernier contour trouvé sans flash, par face (repris si le flash gêne la détection). */
+    const lastFrames: { front?: ReturnType<typeof detectCardFrame>; back?: ReturnType<typeof detectCardFrame> } = {}
+    let missPhase: string = ''
+    let phaseMisses = 0
     let cornerIdx = 0
     let cornerTries: { share: number; grade: number; sharp: number }[] = []
     let cornerFrames = 0
@@ -687,15 +691,51 @@ export function CardScan({
             // Carte repérée par ses 4 coins, puis redressée (perspective corrigée, marge autour) :
             // toutes les images tombent au même endroit, bords compris.
             const fc = await frameCanvas(blob)
-            const fr = detectCardFrame(fc, backPhase ? 'back' : 'front')
+            if (missPhase !== phase) {
+              missPhase = phase
+              phaseMisses = 0
+            }
+            const faceKey = backPhase ? 'back' : 'front'
+            let fr = detectCardFrame(fc, faceKey)
+            if (fr && !flashPhase) lastFrames[faceKey] = fr
+            if (!fr && flashPhase) {
+              // Sous le flash, le point brillant gêne souvent la détection des bords : la carte
+              // n'a pas bougé depuis la photo sans flash, on reprend son contour.
+              phaseMisses += 1
+              if (phaseMisses >= 3 && lastFrames[faceKey]) fr = lastFrames[faceKey]!
+              if (phaseMisses >= 30) {
+                // Toujours rien : on passe le flash plutôt que de rester bloqué.
+                photos.notes.push(`Passage avec flash du ${faceKey === 'front' ? 'recto' : 'verso'} impossible (carte non repérée).`)
+                if (phase === 'front-flash') phase = wantBack ? 'back' : 'done'
+                else phase = 'done'
+                phaseFrames = 0
+                phaseWarps = []
+                shots.best = null
+                await setTorch(false)
+                setFlashProgress(null)
+                if (phase === 'back') {
+                  readyBackRef.current = false
+                  setCapturePhase('back')
+                } else {
+                  finishAll()
+                  return
+                }
+                continue
+              }
+            }
             if (!fr) {
-              setLiveStatus('Cadre la carte entière, avec un peu de fond autour (les 4 coins visibles).')
+              setLiveStatus(
+                flashPhase
+                  ? 'Photo avec flash : recule ou dézoome pour revoir la carte entière, sans bouger ensuite.'
+                  : 'Cadre la carte entière, avec un peu de fond autour (les 4 coins visibles). Si tu as zoomé pour les coins, dézoome.',
+              )
               await new Promise((r) => window.setTimeout(r, 150))
               continue
             }
             const warped = warpCard(fc, fr)
             const expected = backPhase ? 'back' : 'front'
-            if (cardSide(warped) !== expected) {
+            // Sous le flash, la couleur de la bordure peut être faussée : pas de contrôle de face.
+            if (!flashPhase && cardSide(warped) !== expected) {
               setLiveStatus(
                 expected === 'front'
                   ? 'C’est le verso : montre le RECTO de la carte.'
