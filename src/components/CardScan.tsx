@@ -596,7 +596,6 @@ export function CardScan({
     let lastComposite: HTMLCanvasElement | null = null
     let lastView: ReturnType<typeof glareMap> | null = null
     let cornerIdx = 0
-    let cornerTries: { share: number; grade: number; sharp: number; at: { x: number; y: number } }[] = []
     let cornerFrames = 0
     skipCornerRef.current = null
     readyBackRef.current = false
@@ -827,7 +826,6 @@ export function CardScan({
               const faceLabel = faceKey === 'front' ? 'recto' : 'verso'
               const nextCorner = () => {
                 cornerIdx += 1
-                cornerTries = []
                 cornerFrames = 0
                 setCornerStep(cornerIdx)
                 if (navigator.vibrate) navigator.vibrate(30)
@@ -837,7 +835,6 @@ export function CardScan({
               skipCornerRef.current = null
               if (cornerIdx >= CORNER_ORDER.length) {
                 cornerIdx = 0
-                cornerTries = []
                 setCornerStep(0)
                 setCornerGuide(null)
                 if (phase === 'front-corners') {
@@ -862,69 +859,58 @@ export function CardScan({
               const fcc = await frameCanvas(blob)
               const r = analyzeCornerCloseup(fcc, target.key)
               cornerFrames += 1
-              // Une vue ne compte que si le coin est sur la croix, avec des bords bien suivis, et
-              // au même endroit que la vue précédente (téléphone immobile).
-              const onCross = r.at != null && Math.abs(r.at.x - 0.5) <= 0.12 && Math.abs(r.at.y - 0.5) <= 0.12
-              let waiting = 0
-              if (r.found && !r.unsure && onCross && r.at) {
-                waiting = cornerTries.length === 0 ? countdown({ x: r.at.x, y: r.at.y, s: 0 }) : 0
-              } else {
-                resetCountdown()
-              }
-              if (waiting === 0 && r.found && !r.unsure && onCross && r.grade != null && r.share != null && r.at) {
-                const prev = cornerTries[cornerTries.length - 1]
-                const steady = !prev || (Math.abs(prev.at.x - r.at.x) <= 0.04 && Math.abs(prev.at.y - r.at.y) <= 0.04)
-                if (!steady) cornerTries = []
-                cornerTries.push({ share: r.share, grade: r.grade, sharp: sharpness(fcc), at: r.at })
-              } else if (cornerTries.length && !(r.found && onCross)) {
-                cornerTries = []
-              }
-              // Où déplacer le téléphone pour amener le coin sur la croix du guide.
-              let move = ''
+              // Décompte 3-2-1 dès que le coin est près de la croix ; à la fin, la vue est
+              // gardée si les bords sont nets (sinon on recommence le décompte).
+              const near = r.at != null && Math.abs(r.at.x - 0.5) <= 0.15 && Math.abs(r.at.y - 0.5) <= 0.15
+              const reliable = r.found && !r.unsure
               let hint = ''
               let ok = false
-              if (r.at) {
-                const dx = r.at.x - 0.5
-                const dy = r.at.y - 0.5
-                const parts: string[] = []
-                if (dx < -0.12) parts.push('à gauche')
-                else if (dx > 0.12) parts.push('à droite')
-                if (dy < -0.12) parts.push('vers le haut')
-                else if (dy > 0.12) parts.push('vers le bas')
-                if (parts.length) {
-                  move = ` — coin vu, décale le téléphone ${parts.join(' et ')}`
-                  hint = `Décale ${parts.join(' et ')} : amène les pointillés bleus sur les traits blancs`
-                } else if (r.unsure) {
-                  hint = 'Pointillés pas sur les bords de la carte : rapproche-toi, fond uni, carte bien à plat'
-                } else if (r.found) {
+              if (near && r.at) {
+                const waiting = countdown({ x: r.at.x, y: r.at.y, s: 0 })
+                if (waiting > 0) {
+                  hint = `Ne bouge plus… ${Math.ceil(waiting / 1000)}`
+                  ok = reliable
+                } else if (reliable && r.grade == null) {
+                  // Bordure presque blanche : rien à mesurer sur ce coin.
+                  hint = '✓'
                   ok = true
-                  hint = waiting > 0 ? `Ne bouge plus… ${Math.ceil(waiting / 1000)}` : 'Photo ✓ ne bouge pas'
+                  resetCountdown()
+                  nextCorner()
+                } else if (reliable && r.grade != null && r.share != null) {
+                  photos.corners[`${faceKey}-corner-${target.key}`] = { grade: r.grade, share: r.share }
+                  hint = '✓ Photo prise'
+                  ok = true
+                  resetCountdown()
+                  nextCorner()
                 } else {
-                  hint = 'Coin sur la croix ✓ — approche un peu, fond sombre'
+                  hint = 'Bords pas nets : rapproche-toi'
+                  resetCountdown()
                 }
               } else {
-                hint = `Approche le téléphone du coin ${target.label.toLowerCase()}`
+                resetCountdown()
+                if (r.at) {
+                  const dx = r.at.x - 0.5
+                  const dy = r.at.y - 0.5
+                  // Une seule direction à la fois, la plus urgente.
+                  hint =
+                    Math.abs(dx) >= Math.abs(dy)
+                      ? dx < 0
+                        ? '← Décale à gauche'
+                        : 'Décale à droite →'
+                      : dy < 0
+                        ? '↑ Décale vers le haut'
+                        : '↓ Décale vers le bas'
+                } else {
+                  hint = `Coin ${target.label.toLowerCase()} sur la croix`
+                }
               }
-              setCornerGuide({ key: target.key, at: r.at ?? null, edges: r.edges ?? [], hint, ok })
-              setLiveStatus(
-                `Gros plan ${cornerIdx + 1}/4 du ${faceLabel} : coin ${target.label} sur la croix, la carte dans la zone éclairée, tout près (ou zoome), fond sombre${
-                  cornerTries.length
-                    ? ` — vu ${cornerTries.length}/2, ne bouge plus ✓`
-                    : r.found && r.grade == null
-                      ? ' — bordure trop claire, coin passé'
-                      : move || (r.found ? '' : ' — coin pas encore repéré : rapproche-toi, les deux bords bien visibles')
-                }.`,
-              )
-              if (r.found && !r.unsure && onCross && r.grade == null) {
-                // Bordure presque blanche : rien à mesurer sur ce coin.
-                nextCorner()
-              } else if (cornerTries.length >= 2) {
-                // La plus nette des deux vues.
-                const best = [...cornerTries].sort((a, b) => b.sharp - a.sharp)[0]!
-                photos.corners[`${faceKey}-corner-${target.key}`] = { grade: best.grade, share: best.share }
-                nextCorner()
-              } else if (cornerFrames >= 45) {
+              // Pointillés bleus seulement quand les bords sont vraiment repérés (sinon ils
+              // partaient n'importe où et embrouillaient).
+              setCornerGuide({ key: target.key, at: r.at ?? null, edges: reliable ? (r.edges ?? []) : [], hint, ok })
+              setLiveStatus(`Coin ${cornerIdx + 1}/4 du ${faceLabel} : ${hint}`)
+              if (cornerFrames >= 80 && !near) {
                 photos.notes.push(`Coin ${target.label.toLowerCase()} du ${faceLabel} non vu en gros plan.`)
+                resetCountdown()
                 nextCorner()
               }
               await new Promise((r2) => window.setTimeout(r2, 150))
@@ -1016,25 +1002,30 @@ export function CardScan({
             const qcx = (fr.tl.x + fr.tr.x + fr.br.x + fr.bl.x) / 4
             const qcy = (fr.tl.y + fr.tr.y + fr.br.y + fr.bl.y) / 4
             const qsize = (leftH + rightH) / 2 / fc.height
-            const moves: string[] = []
-            if (qcx < 0.46) moves.push('à gauche')
-            else if (qcx > 0.54) moves.push('à droite')
-            if (qcy < 0.46) moves.push('vers le haut')
-            else if (qcy > 0.54) moves.push('vers le bas')
-            const framingHint = moves.length
-              ? `Carte pas centrée : décale le téléphone ${moves.join(' et ')}`
-              : qsize < 0.55
-                ? 'Carte trop petite : rapproche le téléphone'
-                : qsize > 0.9
-                  ? 'Carte trop grande : recule un peu'
-                  : keystone > 0.05
-                    ? 'Téléphone penché : mets-le bien à plat au-dessus de la carte'
-                    : ''
+            // Un seul conseil court à la fois, le plus urgent.
+            const offX = qcx - 0.5
+            const offY = qcy - 0.5
+            const framingHint =
+              Math.max(Math.abs(offX), Math.abs(offY)) > 0.04
+                ? Math.abs(offX) >= Math.abs(offY)
+                  ? offX < 0
+                    ? '← Décale à gauche'
+                    : 'Décale à droite →'
+                  : offY < 0
+                    ? '↑ Décale vers le haut'
+                    : '↓ Décale vers le bas'
+                : qsize < 0.55
+                  ? 'Rapproche-toi'
+                  : qsize > 0.9
+                    ? 'Recule un peu'
+                    : keystone > 0.05
+                      ? 'Mets le téléphone à plat'
+                      : ''
             if (framingHint) {
               notReady += 1
               if (notReady < 80) {
                 setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: false, hint: framingHint })
-                setLiveStatus(`${flashPhase ? 'Photo avec flash' : 'Photo'} : ${framingHint}.`)
+                setLiveStatus(framingHint)
                 await new Promise((r) => window.setTimeout(r, 120))
                 continue
               }
@@ -1048,7 +1039,7 @@ export function CardScan({
               if (left > 0) {
                 const n = Math.ceil(left / 1000)
                 setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: true, hint: `Ne bouge plus… ${n}` })
-                setLiveStatus(`${flashPhase ? 'Photo avec flash' : 'Photo'} dans ${n}… ne bouge plus.`)
+                setLiveStatus(`Ne bouge plus… ${n}`)
                 await new Promise((r) => window.setTimeout(r, 150))
                 continue
               }
@@ -1156,10 +1147,10 @@ export function CardScan({
                   : clean
                     ? 'Parfait ✓'
                     : levelHint
-                      ? levelHint.replace(/^Téléphone penché : /, '').replace(/,.*$/, '') + ' : mets le téléphone à plat'
+                      ? 'Mets le téléphone à plat'
                       : alignErr > 0.012
-                        ? 'Garde la carte bien à plat, immobile'
-                        : 'Reflet : incline doucement la carte',
+                        ? 'Ne bouge pas'
+                        : 'Reflet : incline un peu la carte',
               })
             }
             setLiveStatus(
@@ -1702,7 +1693,18 @@ export function CardScan({
                       : 'Étape 3/3 : montre TOUTE la carte pour comparer l’illustration.'}
                   {preciseNote ? ` (${preciseNote})` : ''}
                 </p>
-              ) : liveOn && cameraReady ? (
+              ) : liveOn &&
+                cameraReady &&
+                // Un seul message à la fois : pendant les photos du pré-grade, c'est le conseil en
+                // gros sur l'image qui parle, la barre du bas se tait.
+                !(
+                  (faceGuide &&
+                    (capturePhase === 'front' ||
+                      capturePhase === 'back' ||
+                      capturePhase === 'front-flash' ||
+                      capturePhase === 'back-flash')) ||
+                  (cornerGuide && (capturePhase === 'front-corners' || capturePhase === 'back-corners'))
+                ) ? (
                 <p className="scan-live-status" aria-live="polite">
                   <span
                     className="scan-deglare"
