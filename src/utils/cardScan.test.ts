@@ -103,3 +103,17 @@ describe('cartes japonaises', () => {
     expect(hits[0]).toMatchObject({ number: '285', total: null, trusted: false })
   })
 })
+
+describe('propositions trop faibles', () => {
+  const m = (id: string, visualPct: number) =>
+    ({ target: { id }, number: '1', score: 100, why: '', visualPct }) as never
+  it('retire celles sous 30 %', async () => {
+    const { trimWeakMatches } = await import('./cardScan')
+    const kept = trimWeakMatches([m('a', 64), m('b', 42), m('c', 28), m('d', 26)])
+    expect(kept.map((x: { target: { id: string } }) => x.target.id)).toEqual(['a', 'b'])
+  })
+  it('garde la liste si aucune n’atteint 30 % (full art)', async () => {
+    const { trimWeakMatches } = await import('./cardScan')
+    expect(trimWeakMatches([m('a', 27), m('b', 14)])).toHaveLength(2)
+  })
+})

@@ -1153,6 +1153,16 @@ export function scoreMatches(
   }
 }
 
+/**
+ * Retire les propositions sous 30 % de ressemblance visuelle.
+ * Si aucune n'atteint 30 % (full art à reflets, où la bonne carte peut faire 27 %),
+ * on garde la liste : sinon le scan n'afficherait plus rien.
+ */
+export function trimWeakMatches(matches: ScanMatch[]): ScanMatch[] {
+  const strong = matches.filter((m) => (m.visualPct ?? 0) >= 30)
+  return strong.length > 0 ? strong : matches
+}
+
 function finalizeMatches(matches: ScanMatch[]): ScanMatch[] {
   const sorted = [...matches].sort(
     (a, b) =>
@@ -1418,7 +1428,7 @@ export async function scanCardPhoto(
   return {
     numbers: numberHits.map((hit) => hit.number),
     names: speciesHits.map((hit) => hit.label),
-    matches: finalMatches.slice(0, 8),
+    matches: trimWeakMatches(finalMatches).slice(0, 8),
     condition,
     previewUrl,
     ocrText,
