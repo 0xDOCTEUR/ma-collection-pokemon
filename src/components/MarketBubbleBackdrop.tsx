@@ -24,6 +24,7 @@ import {
   backdropSpawnFromEdge,
   type BackdropEdge,
 } from '../utils/backdropBubbles'
+import { layoutWidth } from '../utils/layoutWidth'
 
 /**
  * Fond animé de toute l'application : bulles en dérive lente et continue.
@@ -289,7 +290,7 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
     }
 
     const resize = () => {
-      const w = window.innerWidth
+      const w = layoutWidth()
       const h = window.innerHeight
       const dpr = Math.min(2, Math.min(1.5, window.devicePixelRatio || 1))
       const nextW = Math.round(w * dpr)

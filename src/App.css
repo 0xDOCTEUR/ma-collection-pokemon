@@ -16146,3 +16146,18 @@ a.price-chip:hover {
     overflow-x: clip;
   }
 }
+
+/* Bouton plein écran : seulement sur écran tactile (sur ordinateur, F11 suffit). */
+.nav-fullscreen-btn {
+  display: none;
+}
+@media (pointer: coarse) {
+  .nav-fullscreen-btn {
+    display: flex;
+  }
+}
+@media (pointer: coarse) and (min-width: 780px) {
+  .site-top .nav-fullscreen-btn {
+    margin-top: 0.5rem;
+  }
+}

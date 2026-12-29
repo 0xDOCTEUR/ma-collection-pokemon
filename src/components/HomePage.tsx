@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PokedocLogo } from './PokedocLogo'
+import { layoutWidth } from '../utils/layoutWidth'
 
 /**
  * Cartes les plus chères du catalogue (prix brut psa-hunt.json, dollars × 0,92).
@@ -48,7 +49,7 @@ export function HomePage({
 }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const [visibleCount, setVisibleCount] = useState(() =>
-    typeof window === 'undefined' ? 5 : heroVisibleCount(window.innerWidth),
+    typeof window === 'undefined' ? 5 : heroVisibleCount(layoutWidth()),
   )
   const [slotWidth, setSlotWidth] = useState(0)
   const [offset, setOffset] = useState(0)
@@ -61,7 +62,7 @@ export function HomePage({
     if (!viewport) return
 
     const update = () => {
-      const nextVisible = heroVisibleCount(window.innerWidth)
+      const nextVisible = heroVisibleCount(layoutWidth())
       setVisibleCount(nextVisible)
       setSlotWidth(viewport.clientWidth / nextVisible)
     }

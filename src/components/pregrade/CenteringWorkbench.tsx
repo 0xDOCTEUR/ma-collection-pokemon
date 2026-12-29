@@ -24,6 +24,7 @@ import type {
   PreGradeSide,
 } from '../../utils/pregrade/types'
 import { DEFAULT_FRAME } from '../../utils/pregrade/types'
+import { layoutZoom } from '../../utils/layoutWidth'
 
 interface Props {
   side: PreGradeSide
@@ -337,8 +338,8 @@ export function CenteringWorkbench({
 
       if (drag.kind === 'pan') {
         setPan({
-          x: Math.round(drag.panX + (e.clientX - drag.x)),
-          y: Math.round(drag.panY + (e.clientY - drag.y)),
+          x: Math.round(drag.panX + (e.clientX - drag.x) / layoutZoom()),
+          y: Math.round(drag.panY + (e.clientY - drag.y) / layoutZoom()),
         })
         return
       }

@@ -1,17 +1,13 @@
 import { useEffect, useState } from 'react'
+import { layoutWidth, onLayoutChange } from '../utils/layoutWidth'
 
-/** Vrai sur un écran de téléphone (largeur ≤ `maxWidth` px). */
+/** Vrai sur un écran de téléphone (largeur de mise en page ≤ `maxWidth` px). */
 export function useNarrow(maxWidth = 720): boolean {
-  const query = `(max-width: ${maxWidth}px)`
-  const [narrow, setNarrow] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia(query).matches,
-  )
+  const [narrow, setNarrow] = useState(() => layoutWidth() <= maxWidth)
   useEffect(() => {
-    const mq = window.matchMedia(query)
-    const onChange = () => setNarrow(mq.matches)
-    onChange()
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [query])
+    const update = () => setNarrow(layoutWidth() <= maxWidth)
+    update()
+    return onLayoutChange(update)
+  }, [maxWidth])
   return narrow
 }

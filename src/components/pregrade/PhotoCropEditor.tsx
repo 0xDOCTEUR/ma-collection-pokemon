@@ -5,6 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { detectCardOutline } from '../../utils/pregrade/autoDetect'
+import { layoutZoom } from '../../utils/layoutWidth'
 
 interface Props {
   source: string
@@ -113,8 +114,8 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
     const drag = dragRef.current
     if (!drag || drag.id !== e.pointerId) return
     setPan({
-      x: Math.round(drag.panX + (e.clientX - drag.x)),
-      y: Math.round(drag.panY + (e.clientY - drag.y)),
+      x: Math.round(drag.panX + (e.clientX - drag.x) / layoutZoom()),
+      y: Math.round(drag.panY + (e.clientY - drag.y) / layoutZoom()),
     })
   }
 

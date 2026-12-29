@@ -13,6 +13,7 @@ import {
 import { BACKDROP_MIN_RADIUS, backdropChangeVisible } from '../utils/backdropBubbles'
 import { marketPeriodLabel } from '../utils/pricePeriod'
 import { FilterSelect } from './FilterSelect'
+import { layoutZoom } from '../utils/layoutWidth'
 
 /**
  * Vue Bulles du marché : un cadre dédié avec les bulles, plus les filtres et les listes.
@@ -689,7 +690,9 @@ function BubbleCanvas({
 
   function localPoint(e: PointerEvent<HTMLCanvasElement>) {
     const rect = e.currentTarget.getBoundingClientRect()
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
+    // Mode ordinateur réduit : mesures de l'écran ramenées dans les unités de la page.
+    const z = layoutZoom()
+    return { x: (e.clientX - rect.left) / z, y: (e.clientY - rect.top) / z }
   }
 
   return (

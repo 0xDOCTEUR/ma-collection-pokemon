@@ -32,6 +32,7 @@ import { buildCollectionTrendFromRarebox, loadRareboxSeriesForSlots } from '../u
 import type { PriceHistoryPoint } from '../types'
 import { PriceTrendChart } from './PriceTrendChart'
 import { FilterSelect } from './FilterSelect'
+import { layoutWidth } from '../utils/layoutWidth'
 
 export interface OwnedSlot {
   card: PokemonCard
@@ -645,7 +646,7 @@ export function GlobalEstimate({
     setQuery('')
     setSpreadIndex(0)
     // Sur petit écran, les cartes sont sous la liste : on y descend.
-    if (window.innerWidth < 1100) {
+    if (layoutWidth() < 1100) {
       window.setTimeout(
         () =>
           document

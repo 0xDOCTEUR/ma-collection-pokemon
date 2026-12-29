@@ -11,6 +11,7 @@ import {
   normalizeCardNum,
   type TcgdexFrenchCardInfo,
 } from '../utils/frenchSets'
+import { layoutZoom } from '../utils/layoutWidth'
 
 export interface PreviewCard {
   name: string
@@ -149,11 +150,14 @@ export function SetPreviewPopover({
   const narrow = useNarrow()
   // Zone réellement visible : sur téléphone en « version ordinateur » (ou après un zoom), elle
   // est plus petite que la page, et l'aperçu doit y tenir, pas seulement dans la page.
+  // Mode ordinateur réduit (plein écran sur téléphone) : les mesures de l'écran sont réduites
+  // par le zoom de la page, on les ramène dans les unités de la page.
+  const z = layoutZoom()
   const vv = window.visualViewport
-  const ox = vv?.offsetLeft ?? 0
-  const oy = vv?.offsetTop ?? 0
-  const vw = vv?.width ?? window.innerWidth
-  const vh = vv?.height ?? window.innerHeight
+  const ox = (vv?.offsetLeft ?? 0) / z
+  const oy = (vv?.offsetTop ?? 0) / z
+  const vw = (vv?.width ?? window.innerWidth) / z
+  const vh = (vv?.height ?? window.innerHeight) / z
   const width = narrow ? vw - 16 : Math.min(520, vw - 24)
   const ref = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(400)
@@ -164,7 +168,7 @@ export function SetPreviewPopover({
   // Jamais par-dessus la tuile survolée : dessous, sinon dessus, sinon à côté,
   // sinon du côté le plus grand en hauteur réduite (on fait défiler l'aperçu).
   // Tuile ramenée dans le repère de la zone visible.
-  rect = new DOMRect(rect.left - ox, rect.top - oy, rect.width, rect.height)
+  rect = new DOMRect(rect.left / z - ox, rect.top / z - oy, rect.width / z, rect.height / z)
   const gap = 8
   const centeredLeft = Math.max(
     12,

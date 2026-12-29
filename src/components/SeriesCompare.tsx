@@ -7,6 +7,7 @@ import type { PsaHuntData } from '../utils/psaHunt'
 import { buildCurve, ERAS, type Curve, type SeriesIndexFile } from '../utils/seriesIndex'
 import { indexItems, KINDS, loadIndex, type Kind } from '../utils/seriesItems'
 import './SeriesCompare.css'
+import { layoutZoom } from '../utils/layoutWidth'
 
 type Period = '13' | '26' | '52' | 'all' | 'release'
 const PERIODS: Array<{ id: Period; label: string }> = [
@@ -447,13 +448,13 @@ function CompareChart({
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect()
             const v =
-              x0 + ((e.clientX - r.left - pad.l) / (width - pad.l - pad.r)) * Math.max(1, x1 - x0)
+              x0 + (((e.clientX - r.left) / layoutZoom() - pad.l) / (width - pad.l - pad.r)) * Math.max(1, x1 - x0)
             setHover(snap(v))
           }}
           onPointerDown={(e) => {
             const r = e.currentTarget.getBoundingClientRect()
             setHover(
-              snap(x0 + ((e.clientX - r.left - pad.l) / (width - pad.l - pad.r)) * (x1 - x0)),
+              snap(x0 + (((e.clientX - r.left) / layoutZoom() - pad.l) / (width - pad.l - pad.r)) * (x1 - x0)),
             )
           }}
           onPointerLeave={(e) => {

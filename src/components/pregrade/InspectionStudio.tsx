@@ -25,6 +25,7 @@ import {
   type ZoneId,
   type ZoneScoreMap,
 } from '../../utils/pregrade/zones'
+import { layoutZoom } from '../../utils/layoutWidth'
 
 interface Props {
   frontImage: string | null
@@ -164,7 +165,9 @@ function ZoneCrop({
 
   function localPoint(e: ReactPointerEvent) {
     const rect = rootRef.current!.getBoundingClientRect()
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
+    // Mode ordinateur réduit : mesures de l'écran ramenées dans les unités de la page.
+    const z = layoutZoom()
+    return { x: (e.clientX - rect.left) / z, y: (e.clientY - rect.top) / z }
   }
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {

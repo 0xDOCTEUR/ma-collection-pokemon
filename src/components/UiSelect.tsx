@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { layoutZoom } from '../utils/layoutWidth'
 
 export interface UiOption<T extends string> {
   value: T
@@ -45,12 +46,14 @@ export function UiSelect<T extends string>({ value, options, onChange, ariaLabel
   // La liste s'ouvre vers la droite ; si elle sortirait de l'écran, elle s'aligne sur le bord droit.
   useLayoutEffect(() => {
     if (!open || !listRef.current || !ref.current) return
-    const box = ref.current.getBoundingClientRect()
+    const z = layoutZoom()
+    const r = ref.current.getBoundingClientRect()
+    const box = { top: r.top / z, bottom: r.bottom / z, left: r.left / z }
     const width = listRef.current.offsetWidth
-    setAlignRight(box.left + width > window.innerWidth - 8)
+    setAlignRight(box.left + width > window.innerWidth / z - 8)
     // Pas la place en dessous (barre de navigation du téléphone comprise) : la liste s'ouvre vers le haut.
     const height = listRef.current.offsetHeight
-    const below = window.innerHeight - box.bottom - 90
+    const below = window.innerHeight / z - box.bottom - 90
     setOpenUp(below < height && box.top > below)
     listRef.current.querySelector<HTMLElement>('.is-on')?.scrollIntoView({ block: 'nearest' })
   }, [open])

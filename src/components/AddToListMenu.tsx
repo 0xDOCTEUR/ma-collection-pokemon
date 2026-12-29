@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { CardVariant } from '../types'
 import type { CustomList } from '../hooks/useCustomLists'
 import { listItemKey } from '../hooks/useCustomLists'
+import { layoutZoom } from '../utils/layoutWidth'
 
 interface Props {
   lists: CustomList[]
@@ -37,14 +38,19 @@ export function AddToListMenu({
   function placeMenu() {
     const btn = triggerRef.current
     if (!btn) return
-    const rect = btn.getBoundingClientRect()
+    // Mode ordinateur réduit : mesures de l'écran ramenées dans les unités de la page.
+    const z = layoutZoom()
+    const r = btn.getBoundingClientRect()
+    const rect = { top: r.top / z, bottom: r.bottom / z, left: r.left / z, right: r.right / z }
+    const innerW = window.innerWidth / z
+    const innerH = window.innerHeight / z
     const menuWidth = 260
     const gap = 6
-    const left = Math.min(Math.max(8, rect.right - menuWidth), window.innerWidth - menuWidth - 8)
+    const left = Math.min(Math.max(8, rect.right - menuWidth), innerW - menuWidth - 8)
     const below = rect.bottom + gap
     const estimatedHeight = 220
     const top =
-      below + estimatedHeight > window.innerHeight - 8
+      below + estimatedHeight > innerH - 8
         ? Math.max(8, rect.top - estimatedHeight - gap)
         : below
     setCoords({ top, left })
