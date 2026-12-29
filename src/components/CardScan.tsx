@@ -24,6 +24,9 @@ import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
 import { deleteScanPhotos, loadScanPhoto, saveScanPhoto, shrinkPhoto } from '../utils/scanPhotos'
 import { ZoomViewer } from './ZoomViewer'
+import { detectCentering } from '../utils/pregrade/autoDetect'
+import { measureCentering } from '../utils/pregrade/centering'
+import type { CenteringMeasure } from '../utils/pregrade/types'
 import { PhotoCropEditor } from './pregrade/PhotoCropEditor'
 
 /** Version grande de la vignette TCGdex (low → high) pour le zoom. */
@@ -151,6 +154,8 @@ export function CardScan({
   const [wantBack, setWantBack] = useState(true)
   const skipBackRef = useRef(false)
   const [capturePhase, setCapturePhase] = useState<'search' | 'front' | 'back'>('search')
+  /** Centrage mesuré sur les photos complètes du recto et du verso (estimation). */
+  const [centering, setCentering] = useState<{ front?: CenteringMeasure; back?: CenteringMeasure } | null>(null)
   /** Aperçu de la photo sans reflet (rouge = encore un reflet) et part de carte propre. */
   const [deglareView, setDeglareView] = useState<{ preview: string; coverage: number } | null>(null)
   /** Turbo : lecture allégée à chaque image, les images suivantes se complètent. */
@@ -406,6 +411,17 @@ export function CardScan({
         true,
       )
       if (back) setBackUrl(back)
+      // Centrage : mesuré sur les photos redressées et sans reflet (bordures de chaque côté).
+      setCentering(null)
+      void (async () => {
+        const measure = async (url: string | null, side: 'front' | 'back') => {
+          if (!url) return undefined
+          const { insets } = await detectCentering(url)
+          return insets ? measureCentering(insets, side) : undefined
+        }
+        const [f, b] = await Promise.all([measure(front, 'front'), measure(back, 'back')])
+        if (f || b) setCentering({ front: f, back: b })
+      })()
     }
     const run = ++scanRunRef.current
     setLiveStatus('Mode direct : cadre la carte dans le rectangle jaune…')
@@ -723,6 +739,7 @@ export function CardScan({
   }
 
   function backToCamera() {
+    setCentering(null)
     setStep('capture')
     setMatches([])
     setSelectedId(null)
@@ -1176,6 +1193,22 @@ export function CardScan({
               <div className="scan-condition">
                 <p className="stat-label">État estimé — à confirmer</p>
                 {conditionReason && <p className="muted">{conditionReason}</p>}
+                {centering ? (
+                  <p className="muted scan-centering">
+                    Centrage (estimation) :{' '}
+                    {centering.front ? `recto ${centering.front.label}` : 'recto non mesuré'}
+                    {' · '}
+                    {centering.back ? `verso ${centering.back.label}` : 'verso non mesuré'}
+                    {(() => {
+                      const grades = [centering.front?.suggestedGrade, centering.back?.suggestedGrade].filter(
+                        (g): g is number => g != null,
+                      )
+                      return grades.length
+                        ? ` → pas mieux que ${Math.min(...grades)} sur le centrage`
+                        : ''
+                    })()}
+                  </p>
+                ) : null}
                 <div className="scan-condition-list">
                   {LOOSE_CONDITIONS.map((condition) => (
                     <button
