@@ -213,6 +213,9 @@ export function CardScan({
   capturePhaseRef.current = capturePhase
   /** Le verso ne se photographie qu'après « Verso prêt » (le temps de retourner la carte). */
   const readyBackRef = useRef(false)
+  /** Passage lumière rasante : photo prise à la main (bouton), ou angle passé. */
+  const angleShotRef = useRef<'shoot' | 'skip' | null>(null)
+  const [angleOk, setAngleOk] = useState(false)
   /** Flash : recto et verso photographiés aussi avec la lampe, pour faire ressortir rayures et pocs. */
   // Flash : seulement pour repérer rayures et plis (plusieurs angles) ; la photo du rapport,
   // elle, est toujours prise sans flash.
@@ -607,7 +610,6 @@ export function CardScan({
     let badWarps = 0
     let notSame = 0
     let flashStep = 0
-    let flashFrames = 0
     let notReady = 0
     let flashSettled = ''
     let searchTick = 0
@@ -986,11 +988,9 @@ export function CardScan({
             if (!fr && flashPhase) {
               // Carte brûlée par le flash à plat : en la penchant, la tache part. On guide
               // quand même, et on passe à l'angle suivant si rien ne vient.
-              flashFrames += 1
-              if (flashFrames > 60) {
-                flashStep += 1
-                flashFrames = 0
-              }
+              setAngleOk(false)
+              if (angleShotRef.current === 'skip') flashStep += 1
+              angleShotRef.current = null
               const next = FLASH_ANGLES[flashStep]
               if (next) {
                 const hint = `${flashStep + 1}/${FLASH_ANGLES.length} ${next.label}`
@@ -1000,7 +1000,6 @@ export function CardScan({
                 continue
               }
               flashStep = 0
-              flashFrames = 0
               phaseFrames = 0
               phaseWarps = []
               shots.best = null
@@ -1081,36 +1080,36 @@ export function CardScan({
                 const kh = (fLeft - fRight) / ((fLeft + fRight) / 2)
                 const keystone = Math.max(Math.abs(kv), Math.abs(kh))
                 const series = (faceKey === 'front' ? (photos.frontFlashes ??= []) : (photos.backFlashes ??= []))
-                // Côté qui s'éloigne = côté qui paraît plus court. À 45°, l'écart est net.
-                const tilt = 0.08
-                const matches =
-                  step.id === 'left'
-                    ? kh < -tilt
-                    : step.id === 'right'
-                      ? kh > tilt
-                      : step.id === 'up'
-                        ? kv < -tilt
-                        : kv > tilt
+                // Angle de la carte, estimé à sa forme : le côté qui s'éloigne paraît plus
+                // court. Écart relatif k ≈ 2·(w/D)·sin θ, w/D tiré de la taille de la carte.
+                const signed =
+                  step.id === 'left' ? -kh : step.id === 'right' ? kh : step.id === 'up' ? -kv : kv
+                const along = step.id === 'left' || step.id === 'right' ? (fTop + fBot) / 2 / fc.width : (fLeft + fRight) / 2 / fc.height
+                const wOverD = Math.max(0.08, along * 0.47)
+                const deg = signed <= 0 ? 0 : Math.round((Math.asin(Math.min(1, signed / (2 * wOverD))) * 180) / Math.PI)
+                const good = deg >= 33 && deg <= 58
                 void keystone
-                flashFrames += 1
-                if (matches) {
+                setAngleOk(good)
+                const press = angleShotRef.current
+                angleShotRef.current = null
+                if (press === 'shoot') {
                   series.push(warped)
                   flashStep += 1
-                  flashFrames = 0
                   if (navigator.vibrate) navigator.vibrate(30)
-                } else if (flashFrames > 45) {
-                  // Angle pas obtenu : on passe au suivant.
+                } else if (press === 'skip') {
                   flashStep += 1
-                  flashFrames = 0
                 }
                 setFlashProgress(Math.round((flashStep / FLASH_ANGLES.length) * 100))
                 const next = FLASH_ANGLES[flashStep]
-                const hint = next ? `${flashStep + 1}/${FLASH_ANGLES.length} ${next.label}` : 'Flash ✓'
-                setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: matches, hint })
+                const hint = next
+                  ? press
+                    ? `${flashStep + 1}/${FLASH_ANGLES.length} ${next.label}`
+                    : `${flashStep + 1}/${FLASH_ANGLES.length} ${step.label.replace(/ ?\(45°\)/, '')} · ${deg}°${good ? ' ✓ Prends' : deg > 58 ? ' (trop)' : ' / 45°'}`
+                  : 'Flash ✓'
+                setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: good, hint })
                 setLiveStatus(hint)
                 if (flashStep >= FLASH_ANGLES.length) {
                   flashStep = 0
-                  flashFrames = 0
                   phaseFrames = 0
                   phaseWarps = []
                   shots.best = null
@@ -1126,7 +1125,7 @@ export function CardScan({
                     return
                   }
                 }
-                await new Promise((r) => window.setTimeout(r, 200))
+                await new Promise((r) => window.setTimeout(r, 120))
                 continue
               }
             }
@@ -1777,6 +1776,28 @@ export function CardScan({
                   ...(previewFilter ? { filter: previewFilter } : {}),
                 }}
               />
+              {capturePhase === 'front-flash' || capturePhase === 'back-flash' ? (
+                <div className="scan-angle-btns">
+                  <button
+                    type="button"
+                    className={angleOk ? 'scan-angle-shoot is-ok' : 'scan-angle-shoot'}
+                    onClick={() => {
+                      angleShotRef.current = 'shoot'
+                    }}
+                  >
+                    📸
+                  </button>
+                  <button
+                    type="button"
+                    className="scan-angle-skip"
+                    onClick={() => {
+                      angleShotRef.current = 'skip'
+                    }}
+                  >
+                    Passer
+                  </button>
+                </div>
+              ) : null}
               {(capturePhase === 'front' || capturePhase === 'back' || capturePhase === 'front-flash' || capturePhase === 'back-flash') &&
               faceGuide ? (
                 <FaceGuide
