@@ -2,7 +2,10 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import {
   conditionLabel,
+  deglare,
   extractNumberHits,
+  glareMap,
+  normalizedCard,
   findSpeciesInText,
   fuseScans,
   readZone,
@@ -120,6 +123,10 @@ export function CardScan({
   /** Mode direct : la caméra est analysée en continu, sans appuyer sur « Prendre la photo ». */
   const [liveOn, setLiveOn] = useState(true)
   const [liveStatus, setLiveStatus] = useState('')
+  /** Photo sans reflet : nombre d'images réunies (0 à 5). */
+  const [deglareCount, setDeglareCount] = useState(0)
+  /** Aperçu de la photo sans reflet (rouge = encore un reflet) et part de carte propre. */
+  const [deglareView, setDeglareView] = useState<{ preview: string; coverage: number } | null>(null)
   /** Turbo : lecture allégée à chaque image, les images suivantes se complètent. */
   const [turbo, setTurbo] = useState(true)
   /**
@@ -316,7 +323,11 @@ export function CardScan({
     let previousTop: string | null = null
     /** Dernières images de la même carte : on réunit ce que chacune a pu lire. */
     let recent: Awaited<ReturnType<typeof scanCardPhoto>>[] = []
+    /** Cartes des dernières images, superposées pour effacer les reflets. */
+    let layers: HTMLCanvasElement[] = []
     let misses = 0
+    setDeglareCount(0)
+    setDeglareView(null)
     const TILTS = [
       'incline un peu la carte vers la gauche',
       'incline-la un peu vers la droite',
@@ -332,7 +343,19 @@ export function CardScan({
           continue
         }
         try {
-          const frame = await scanCardPhoto(blob, targets, undefined, { fast: turbo })
+          layers = [...layers, await normalizedCard(blob)].slice(-5)
+          setDeglareCount(layers.length)
+          // Dès 3 images : on lit la photo sans reflet plutôt que l'image brute.
+          let source: Blob = blob
+          const composite = deglare(layers)
+          setDeglareView(glareMap(composite))
+          if (layers.length >= 3) {
+            const clean = await new Promise<Blob | null>((resolve) =>
+              composite.toBlob(resolve, 'image/jpeg', 0.92),
+            )
+            if (clean) source = clean
+          }
+          const frame = await scanCardPhoto(source, targets, undefined, { fast: turbo })
           if (stopped || run !== scanRunRef.current) return
           // Nouvelle carte devant la caméra (autre nom lu) : on repart de zéro.
           const frameNames = new Set(frame.names)
@@ -343,17 +366,22 @@ export function CardScan({
           ) {
             recent = []
             previousTop = null
+            layers = layers.slice(-1)
+            setDeglareCount(layers.length)
           }
           recent = [...recent, frame].slice(-4)
           const result =
-            recent.length > 1 ? await fuseScans(targets, recent, turbo ? 60 : 160) : frame
+            recent.length > 1 ? await fuseScans(targets, recent, turbo ? 100 : 160) : frame
           if (stopped || run !== scanRunRef.current) return
           const top = result.matches[0]
           const visual = top?.visualPct ?? 0
           // Proposée seulement si la lecture est fiable ET la même carte sort deux fois de suite :
           // la ressemblance seule trompe (un Psykokwak sous sleeve « ressemblait » à 59 % à un Évoli).
           const sure =
-            Boolean(top) && result.reliable && top.target.id === previousTop && visual >= 35
+            Boolean(top) &&
+            result.reliable &&
+            visual >= 30 &&
+            (top.target.id === previousTop || visual >= 50)
           if (sure) {
             scanRunRef.current += 1
             applyResult(result, true)
@@ -362,7 +390,7 @@ export function CardScan({
           previousTop = top?.target.id ?? null
           if (!result.reliable) misses += 1
           // Reflet : on demande de changer d'angle, chaque image cache un endroit différent.
-          const tilt = misses >= 2 ? ` Reflet ? ${TILTS[misses % TILTS.length]}.` : ''
+          const tilt = misses >= 2 ? ` Reflet : ${TILTS[misses % TILTS.length]} (zones en rouge).` : ''
           setLiveStatus(
             top
               ? `Mode direct : ça ressemble à ${frenchCardName(top.target.name)}…${tilt || ' garde la carte immobile.'}`
@@ -389,6 +417,7 @@ export function CardScan({
     const run = ++scanRunRef.current
     const totals = new Set(targets.map((t) => String(t.printedTotal)).filter((v) => v && v !== '0'))
     const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
+    let numberMisses = 0
     ;(async () => {
       let stage = preciseStep
       while (!stopped && run === scanRunRef.current) {
@@ -414,7 +443,10 @@ export function CardScan({
           } else if (stage === 'number') {
             const text = await readZone(blob)
             if (stopped || run !== scanRunRef.current) return
-            const hit = extractNumberHits(text, totals).find((h) => h.trusted && h.total)
+            const hit = extractNumberHits(text, totals).find((h) => Boolean(h.total))
+            numberMisses += 1
+            // Numéro toujours illisible : on passe à l'illustration au lieu de bloquer.
+            if (!hit && numberMisses >= 8) state.skip = true
             if (hit || state.skip) {
               state.numberText = hit ? text : ''
               state.skip = false
@@ -652,18 +684,37 @@ export function CardScan({
                   <span>×{zoomLevel.toFixed(1)}</span>
                 </label>
               ) : null}
+              {liveOn && !precise && cameraReady && deglareView?.preview ? (
+                <figure className="scan-deglare-view" aria-label="Photo sans reflet en cours">
+                  <img src={deglareView.preview} alt="" />
+                  <figcaption>
+                    {deglareView.coverage >= 97
+                      ? 'Sans reflet ✓'
+                      : `Propre à ${deglareView.coverage} % · bouge la carte sur le rouge`}
+                  </figcaption>
+                </figure>
+              ) : null}
               {precise && cameraReady ? (
                 <p className="scan-live-status" aria-live="polite">
                   <span className="scan-live-dot" aria-hidden="true" />
                   {preciseStep === 'name'
                     ? 'Étape 1/3 : vise le NOM du Pokémon, en gros dans le cadre.'
                     : preciseStep === 'number'
-                      ? 'Étape 2/3 : vise le NUMÉRO en bas de la carte (ex. 100/108).'
+                      ? 'Étape 2/3 : vise le bas de la carte, NUMÉRO et illustrateur (ex. 100/108, Illus. 5ban Graphics).'
                       : 'Étape 3/3 : montre TOUTE la carte pour comparer l’illustration.'}
                   {preciseNote ? ` (${preciseNote})` : ''}
                 </p>
               ) : liveOn && cameraReady ? (
                 <p className="scan-live-status" aria-live="polite">
+                  <span
+                    className="scan-deglare"
+                    title="Photo sans reflet : images réunies"
+                    aria-label={`Photo sans reflet : ${deglareCount} images sur 5`}
+                  >
+                    {[0, 1, 2, 3, 4].map((i) => (
+                      <span key={i} className={i < deglareCount ? 'on' : ''} />
+                    ))}
+                  </span>
                   <span className="scan-live-dot" aria-hidden="true" />
                   {liveStatus}
                 </p>

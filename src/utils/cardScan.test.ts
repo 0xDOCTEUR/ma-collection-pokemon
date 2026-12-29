@@ -129,3 +129,10 @@ describe('nom fantôme au milieu du texte', () => {
     expect(findSpeciesInText('MDracaufeu EX').map((h) => h.species)).toContain('charizard')
   })
 })
+
+describe('illustrateur', () => {
+  it('repère « Illus. 5ban Graphics » même collé', async () => {
+    const { artistsInText } = await import('./cardScan')
+    expect(artistsInText('Illus.5banGraphics ©2016', ['5ban Graphics', 'Mitsuhiro Arita'])).toEqual(['5ban Graphics'])
+  })
+})

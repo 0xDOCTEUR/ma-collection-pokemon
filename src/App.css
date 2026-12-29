@@ -16301,3 +16301,38 @@ a.price-chip:hover {
   flex: 1;
   accent-color: #ffd56a;
 }
+.scan-deglare {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+}
+.scan-deglare span {
+  width: 6px;
+  height: 14px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.scan-deglare span.on {
+  background: #ffd56a;
+}
+.scan-deglare-view {
+  position: absolute;
+  top: 3.2rem;
+  right: 0.6rem;
+  width: 30%;
+  max-width: 150px;
+  margin: 0;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.3rem;
+  border-radius: 10px;
+  background: rgba(7, 10, 15, 0.78);
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  text-align: center;
+}
+.scan-deglare-view img {
+  width: 100%;
+  border-radius: 6px;
+}

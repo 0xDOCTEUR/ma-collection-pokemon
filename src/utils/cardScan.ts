@@ -53,6 +53,44 @@ export interface VisualSignature {
 let workerPromise: Promise<Worker> | null = null
 const imageSignatureCache = new Map<string, VisualSignature | null>()
 
+/** Illustrateurs (public/data/artists.json) : « xy12-100 » → « 5ban Graphics ». */
+let artistsPromise: Promise<Map<string, string>> | null = null
+function loadArtists(): Promise<Map<string, string>> {
+  if (!artistsPromise) {
+    artistsPromise = fetch(`${import.meta.env.BASE_URL}data/artists.json`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { artists: string[]; cards: Record<string, number> } | null) => {
+        const map = new Map<string, string>()
+        if (!data) return map
+        for (const [id, i] of Object.entries(data.cards)) {
+          const name = data.artists[i]
+          if (name) map.set(id, name)
+        }
+        return map
+      })
+      .catch(() => new Map<string, string>())
+  }
+  return artistsPromise
+}
+
+function targetArtist(target: ScanTarget, artists: Map<string, string>): string {
+  return (target.collectionCard?.artist || (target.hunt ? artists.get(target.hunt.cardId) : '') || '').trim()
+}
+
+const compactName = (text: string) => foldName(text).replace(/[^a-z0-9]+/g, '')
+
+/**
+ * Illustrateurs lus sur la carte (« Illus. 5ban Graphics »), parmi ceux des cartes candidates.
+ * Comparaison sans espaces ni accents : l'OCR colle ou coupe souvent les mots.
+ */
+export function artistsInText(text: string, candidates: string[]): string[] {
+  const compact = compactName(text)
+  return [...new Set(candidates)].filter((name) => {
+    const key = compactName(name)
+    return key.length >= 5 && compact.includes(key)
+  })
+}
+
 async function getWorker(): Promise<Worker> {
   if (!workerPromise) {
     // Un seul modèle léger (eng) : 2× plus rapide, lit aussi les noms français sans accent.
@@ -1449,12 +1487,28 @@ async function matchReadings(
   let speciesHits = findSpeciesInText(topText, extraText)
   const nameFromTop = findSpeciesInText(bandText).some((h) => h.priority === 2 && !h.fuzzy)
 
-  const { matches: rawMatches, visualPool } = scoreMatches(
-    targets,
-    numberHits,
-    speciesHits,
+  const scored = scoreMatches(targets, numberHits, speciesHits, ocrText)
+  const { visualPool } = scored
+  let rawMatches = scored.matches
+
+  // Illustrateur lu (« Illus. 5ban Graphics ») : départage les cartes d'un même Pokémon.
+  const artists = await loadArtists()
+  const readArtists = artistsInText(
     ocrText,
+    visualPool.map((t) => targetArtist(t, artists)).filter(Boolean),
   )
+  if (readArtists.length > 0) {
+    const read = new Set(readArtists)
+    rawMatches = rawMatches.map((m) =>
+      read.has(targetArtist(m.target, artists))
+        ? {
+            ...m,
+            score: m.score + 22,
+            why: `${m.why} · Illus. lu : ${targetArtist(m.target, artists)}`,
+          }
+        : m,
+    )
+  }
 
   let finalMatches: ScanMatch[]
   // 4. Comparaison visuelle dès qu’on a plusieurs candidats (retrouve LA bonne carte même sans numéro !)
@@ -1540,9 +1594,10 @@ export async function readZone(source: Blob): Promise<string> {
   const worker = await getWorker()
   await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT })
   const texts: string[] = []
-  for (const mode of ['soft', 'softinv'] as const) {
+  // Le numéro est écrit tout petit : on agrandit davantage et on essaie aussi l'image brute.
+  for (const mode of ['soft', 'softinv', 'raw'] as const) {
     await yieldToBrowser()
-    const { data } = await worker.recognize(makeCrop(image, 0, 0, 1, 1, mode, 1.6), undefined, {
+    const { data } = await worker.recognize(makeCrop(image, 0, 0, 1, 1, mode, 2.6), undefined, {
       text: true,
     })
     if (data.text?.trim()) texts.push(data.text.trim())
@@ -1576,4 +1631,99 @@ export async function scanFromZones(
     visualSignature,
   )
   return { ...read, condition, previewUrl, visualSignature }
+}
+
+
+/** Taille commune des cartes réunies pour la photo sans reflet. */
+const DEGLARE_W = 630
+const DEGLARE_H = 880
+
+/** La carte repérée dans une image de la caméra, ramenée à une taille fixe (pour les superposer). */
+export async function normalizedCard(source: Blob): Promise<HTMLCanvasElement> {
+  const image = await loadScanCanvas(source)
+  const card = extractCardCanvas(image)
+  const canvas = document.createElement('canvas')
+  canvas.width = DEGLARE_W
+  canvas.height = DEGLARE_H
+  canvas.getContext('2d')?.drawImage(card, 0, 0, DEGLARE_W, DEGLARE_H)
+  return canvas
+}
+
+/**
+ * Photo sans reflet : plusieurs images de la même carte, prises sous des angles un peu
+ * différents. Pour chaque point, on garde l'image où il est le moins « reflet »
+ * (un reflet est très clair et sans couleur) : le reflet bouge, la carte non.
+ */
+export function deglare(cards: HTMLCanvasElement[]): HTMLCanvasElement {
+  const out = document.createElement('canvas')
+  out.width = DEGLARE_W
+  out.height = DEGLARE_H
+  const ctx = out.getContext('2d')
+  if (!ctx || cards.length === 0) return out
+  const layers = cards.map(
+    (c) => c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, DEGLARE_W, DEGLARE_H).data,
+  )
+  const result = ctx.createImageData(DEGLARE_W, DEGLARE_H)
+  const px = result.data
+  for (let i = 0; i < px.length; i += 4) {
+    let best = 0
+    let bestGlare = Infinity
+    for (let k = 0; k < layers.length; k += 1) {
+      const d = layers[k]
+      const r = d[i]
+      const g = d[i + 1]
+      const b = d[i + 2]
+      const max = Math.max(r, g, b)
+      const min = Math.min(r, g, b)
+      // Très clair et peu coloré = reflet probable.
+      const glare = max + (255 - (max - min)) * 0.6
+      if (glare < bestGlare) {
+        bestGlare = glare
+        best = k
+      }
+    }
+    const d = layers[best]
+    px[i] = d[i]
+    px[i + 1] = d[i + 1]
+    px[i + 2] = d[i + 2]
+    px[i + 3] = 255
+  }
+  ctx.putImageData(result, 0, 0)
+  return out
+}
+
+
+/**
+ * Ce que l'utilisateur voit pendant le scan : la photo sans reflet en petit, avec en rouge
+ * les endroits encore cachés par un reflet, et la part de carte déjà propre.
+ */
+export function glareMap(clean: HTMLCanvasElement, width = 150): { preview: string; coverage: number } {
+  const ctx = clean.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return { preview: '', coverage: 0 }
+  const { width: w, height: h } = clean
+  const data = ctx.getImageData(0, 0, w, h)
+  const px = data.data
+  let glare = 0
+  for (let i = 0; i < px.length; i += 4) {
+    const max = Math.max(px[i], px[i + 1], px[i + 2])
+    const min = Math.min(px[i], px[i + 1], px[i + 2])
+    if (max > 232 && max - min < 28) {
+      glare += 1
+      px[i] = 255
+      px[i + 1] = 60
+      px[i + 2] = 80
+    }
+  }
+  const tinted = document.createElement('canvas')
+  tinted.width = w
+  tinted.height = h
+  tinted.getContext('2d')?.putImageData(data, 0, 0)
+  const small = document.createElement('canvas')
+  small.width = width
+  small.height = Math.round((width * h) / w)
+  small.getContext('2d')?.drawImage(tinted, 0, 0, small.width, small.height)
+  return {
+    preview: small.toDataURL('image/jpeg', 0.7),
+    coverage: Math.round(100 - (glare * 100) / (w * h)),
+  }
 }
