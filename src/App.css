@@ -7841,7 +7841,7 @@ button.rank-row {
   background: rgba(255, 255, 255, 0.08);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 780px) {
   .app {
     --nav-w: 236px;
     width: min(1200px, calc(100vw - var(--nav-w) - 3rem));
@@ -7972,7 +7972,7 @@ button.rank-row {
   }
 }
 
-@media (max-width: 899.98px) {
+@media (max-width: 779.98px) {
   .app {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
@@ -8087,7 +8087,7 @@ button.rank-row {
   cursor: pointer;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 780px) {
   .tabs .tab .tab-value {
     margin-left: auto;
   }
@@ -8114,7 +8114,7 @@ button.rank-row {
 }
 
 /* Le bouton pour replier le menu reste toujours visible, même si le logo est large. */
-@media (min-width: 900px) {
+@media (min-width: 780px) {
   .site-top-head .pokedoc-logo {
     flex-shrink: 1;
     min-width: 0;
@@ -8136,7 +8136,7 @@ button.rank-row {
 }
 
 /* Bouton replier/déplier : en bas de la barre, pleine largeur. */
-@media (min-width: 900px) {
+@media (min-width: 780px) {
   .site-top .nav-collapse-btn {
     margin-top: auto;
     width: 100%;
@@ -8455,7 +8455,7 @@ button.rank-row {
   color: #0b0f15;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 780px) {
   .site-top.is-collapsed .lang-pref {
     grid-template-columns: 1fr;
   }
@@ -8465,7 +8465,7 @@ button.rank-row {
   }
 }
 
-@media (max-width: 899.98px) {
+@media (max-width: 779.98px) {
   .site-top {
     display: flex;
     align-items: center;
@@ -8571,7 +8571,7 @@ button.rank-row {
   color: var(--down);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 780px) {
   .site-top .cloud-sync {
     margin-top: auto;
   }
@@ -8586,7 +8586,7 @@ button.rank-row {
   }
 }
 
-@media (max-width: 899.98px) {
+@media (max-width: 779.98px) {
   .site-top .cloud-sync-btn {
     width: auto;
     padding: 0.45rem 0.6rem;
@@ -8814,7 +8814,7 @@ button.rank-row {
   }
 }
 
-@media (max-width: 899.98px) {
+@media (max-width: 779.98px) {
   .site-top {
     flex-wrap: nowrap;
   }
@@ -11153,7 +11153,7 @@ main select,
   text-underline-offset: 2px;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 780px) {
   .nav-foot {
     margin-top: auto;
     flex-direction: column;
@@ -11170,7 +11170,7 @@ main select,
   }
 }
 
-@media (max-width: 899.98px) {
+@media (max-width: 779.98px) {
   .nav-foot {
     margin-left: auto;
     min-width: 0;
@@ -12618,7 +12618,7 @@ input.site-search-input {
   accent-color: var(--gold);
 }
 
-@media (max-width: 899.98px) {
+@media (max-width: 779.98px) {
   .bg-music {
     right: 0.85rem;
     bottom: calc(5.6rem + env(safe-area-inset-bottom));
@@ -16008,5 +16008,27 @@ a.price-chip:hover {
   .set-preview,
   .set-preview-grid.is-loading .ph {
     animation: none;
+  }
+}
+
+/* Téléphone (écran tactile, vue ordinateur réduite) : zones à toucher un peu plus grandes,
+   sans changer la disposition. */
+@media (pointer: coarse) and (min-width: 780px) {
+  .tile-actions .chip,
+  .tile-extra-row .chip,
+  .copy-stepper {
+    min-height: 2.6rem;
+  }
+  .copy-stepper-btn {
+    min-width: 2.6rem;
+    min-height: 2.6rem;
+  }
+  .site-top .tabs .tab {
+    min-height: 3rem;
+  }
+  .chip,
+  .inv-btn,
+  .bubbles-seg button {
+    min-height: 2.4rem;
   }
 }

@@ -5,20 +5,20 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" title="BubbleDex" />
     <link rel="preload" as="image" href="/logos/regne-delta.webp" type="image/webp" />
     <!-- Téléphone et tablette : même mise en page que sur ordinateur, comme la « version
-         ordinateur » du navigateur (980 px de large, réduite pour tenir dans l'écran, zoom
+         ordinateur » du navigateur (800 px de large, réduite pour tenir dans l'écran, zoom
          possible). Les navigateurs d'ordinateur ignorent cette balise. -->
-    <meta id="viewport" name="viewport" content="width=980" />
+    <meta id="viewport" name="viewport" content="width=800" />
     <script>
       // Si le navigateur applique un zoom (réglage d'accessibilité Android, par ex. 115 %),
-      // la largeur utile tombe sous 900 px et la mise en page téléphone revient : on
+      // la largeur utile tombe sous 780 px et la mise en page téléphone revient : on
       // élargit la vue d'autant pour garder la version ordinateur.
       ;(function () {
         function fit() {
           var w = document.documentElement.clientWidth
-          if (w && w < 900) {
+          if (w && w < 780) {
             var vp = document.getElementById('viewport')
-            var cur = Number((vp.getAttribute('content').match(/width=(\d+)/) || [])[1]) || 980
-            vp.setAttribute('content', 'width=' + Math.ceil((cur * 940) / w))
+            var cur = Number((vp.getAttribute('content').match(/width=(\d+)/) || [])[1]) || 800
+            vp.setAttribute('content', 'width=' + Math.ceil((cur * 800) / w))
           }
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fit)

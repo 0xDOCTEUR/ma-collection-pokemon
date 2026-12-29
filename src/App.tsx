@@ -255,7 +255,10 @@ export default function App() {
   const [tab, setTab] = useState<AppTab>(() => readInitialTab())
   const [navCollapsed, setNavCollapsed] = useState(() => {
     try {
-      return localStorage.getItem('pokedoc-nav-collapsed') === '1'
+      const saved = localStorage.getItem('pokedoc-nav-collapsed')
+      // Téléphone (écran tactile étroit) : menu replié par défaut, pour laisser la place aux cartes.
+      if (saved == null) return window.matchMedia('(pointer: coarse)').matches && screen.width < 900
+      return saved === '1'
     } catch {
       return false
     }
