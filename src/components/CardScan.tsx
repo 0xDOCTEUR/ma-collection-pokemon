@@ -8,6 +8,7 @@ import {
   extractNumberHits,
   glareMap,
   guessCondition,
+  surfaceFromFlash,
   normalizedCard,
   sameScene,
   sharpness,
@@ -50,7 +51,10 @@ interface Props {
   /** Second bouton d'action (ex. « Pré-grader cette carte » depuis le Scanner). */
   secondaryAction?: {
     label: string
-    onClick: (target: ScanTarget, meta: { previewUrl: string | null; backUrl?: string | null }) => void
+    onClick: (
+      target: ScanTarget,
+      meta: { previewUrl: string | null; backUrl?: string | null; surface?: SurfaceAuto | null },
+    ) => void
   }
   /** Ajoute une carte scannée à la collection (depuis la liste « Cartes scannées »). */
   onAddToCollection?: (target: ScanTarget) => void
@@ -68,6 +72,13 @@ interface Props {
 type Step = 'capture' | 'reading' | 'result' | 'error'
 
 type ScanMode = 'direct' | 'precise' | 'photo'
+
+type CapturePhase = 'search' | 'front' | 'front-flash' | 'back' | 'back-flash'
+
+export interface SurfaceAuto {
+  front?: { grade: number; share: number }
+  back?: { grade: number; share: number }
+}
 
 const SCAN_MODES: { id: ScanMode; label: string; hint: string }[] = [
   { id: 'direct', label: 'Direct', hint: 'La caméra lit la carte en continu.' },
@@ -155,7 +166,25 @@ export function CardScan({
    */
   const [wantBack, setWantBack] = useState(true)
   const skipBackRef = useRef(false)
-  const [capturePhase, setCapturePhase] = useState<'search' | 'front' | 'back'>('search')
+  const [capturePhase, setCapturePhase] = useState<CapturePhase>('search')
+  /** Le verso ne se photographie qu'après « Verso prêt » (le temps de retourner la carte). */
+  const readyBackRef = useRef(false)
+  /** Flash : recto et verso photographiés aussi avec la lampe, pour faire ressortir rayures et pocs. */
+  const [wantFlash, setWantFlash] = useState(true)
+  const [torchOk, setTorchOk] = useState(false)
+  /** Surface notée en comparant avec/sans flash (transmise au pré-grade). */
+  const [surfaceAuto, setSurfaceAuto] = useState<SurfaceAuto | null>(null)
+  async function setTorch(on: boolean) {
+    const track = streamRef.current?.getVideoTracks()[0]
+    if (!track || !torchOk) return
+    try {
+      await track.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] })
+      // Laisse le temps à l'exposition de s'adapter.
+      await new Promise((r) => window.setTimeout(r, on ? 500 : 250))
+    } catch {
+      /* lampe indisponible */
+    }
+  }
   /** Centrage mesuré sur les photos complètes du recto et du verso (estimation). */
   const [centering, setCentering] = useState<{ front?: CenteringMeasure; back?: CenteringMeasure } | null>(null)
   /** Aperçu de la photo sans reflet (rouge = encore un reflet) et part de carte propre. */
@@ -247,7 +276,11 @@ export function CardScan({
         streamRef.current = stream
         // Zoom de la caméra (Android Chrome surtout) : on récupère ses limites si elle le propose.
         const track = stream.getVideoTracks()[0]
-        const caps = (track?.getCapabilities?.() ?? {}) as { zoom?: { min: number; max: number; step?: number } }
+        const caps = (track?.getCapabilities?.() ?? {}) as {
+          zoom?: { min: number; max: number; step?: number }
+          torch?: boolean
+        }
+        setTorchOk(Boolean(caps.torch))
         if (caps.zoom && caps.zoom.max > caps.zoom.min) {
           setZoomRange({
             min: caps.zoom.min,
@@ -380,22 +413,28 @@ export function CardScan({
     let sameTop = 0
     let emptyFrames = 0
     /** Phases après reconnaissance : finir le recto, puis le verso. */
-    let phase: 'search' | 'front' | 'back' = 'search'
+    let phase: CapturePhase | 'done' = 'search'
     let found: Awaited<ReturnType<typeof scanCardPhoto>> | null = null
     let phaseFrames = 0
-    let frontRef: HTMLCanvasElement | null = null
-    let frontUrl = ''
-    let frontCondition: ReturnType<typeof guessCondition> | null = null
-    let backStarted = false
+    type Shot = { photo: HTMLCanvasElement; card: HTMLCanvasElement; coverage: number; score: number }
+    const photos: {
+      front?: Shot | null
+      frontFlash?: Shot | null
+      back?: Shot | null
+      backFlash?: Shot | null
+      notes: string[]
+    } = { notes: [] }
+    readyBackRef.current = false
     /**
      * Meilleure VRAIE image de la face en cours (la moins éblouie, puis la plus nette).
      * C'est elle qui est gardée pour le résultat et le pré-grade : la photo reconstruite
      * sert à lire la carte, mais un montage peut masquer ou inventer un défaut.
      */
-    const shots: { best: { canvas: HTMLCanvasElement; score: number } | null } = { best: null }
-    const considerShot = (canvas: HTMLCanvasElement) => {
-      const score = glareMap(canvas, 60).coverage * 4 + Math.min(100, sharpness(canvas) / 4)
-      if (!shots.best || score > shots.best.score) shots.best = { canvas, score }
+    const shots: { best: Shot | null } = { best: null }
+    const considerShot = (photo: HTMLCanvasElement, card: HTMLCanvasElement) => {
+      const coverage = glareMap(card, 80).coverage
+      const score = coverage * 4 + Math.min(100, sharpness(card) / 4)
+      if (!shots.best || score > shots.best.score) shots.best = { photo, card, coverage, score }
     }
     let uncertain = false
     skipBackRef.current = false
@@ -442,6 +481,32 @@ export function CardScan({
         const [f, b] = await Promise.all([measure(front, 'front'), measure(back, 'back')])
         if (f || b) setCentering({ front: f, back: b })
       })()
+    }
+    // Fin : photos recto/verso sans reflet, état estimé sur les deux, et surface comparée
+    // avec/sans flash quand ces photos existent.
+    const finishAll = () => {
+      if (!found) return
+      const frontShot = photos.front?.photo ?? null
+      const backShot = photos.back?.photo ?? null
+      let condition: ReturnType<typeof guessCondition> | null = frontShot ? guessCondition(frontShot) : null
+      if (backShot) condition = worse(condition, guessCondition(backShot))
+      finish(
+        found,
+        frontShot ? frontShot.toDataURL('image/jpeg', 0.92) : '',
+        backShot ? backShot.toDataURL('image/jpeg', 0.92) : null,
+        condition,
+      )
+      const surface: SurfaceAuto = {}
+      if (photos.front && photos.frontFlash) {
+        const r = surfaceFromFlash(photos.front.card, photos.frontFlash.card)
+        surface.front = { grade: Math.max(8, r.grade), share: r.share }
+      }
+      if (photos.back && photos.backFlash) {
+        const r = surfaceFromFlash(photos.back.card, photos.backFlash.card)
+        surface.back = { grade: Math.max(8, r.grade), share: r.share }
+      }
+      setSurfaceAuto(surface.front || surface.back ? surface : null)
+      if (photos.notes.length) setMessage(photos.notes.join(' '))
     }
     const run = ++scanRunRef.current
     setLiveStatus('Mode direct : cadre la carte dans le rectangle jaune…')
@@ -496,63 +561,78 @@ export function CardScan({
           const view = glareMap(composite)
           setDeglareView(view)
 
-          // Carte reconnue : on termine la photo du recto (sans reflet), puis le verso.
+          // Carte reconnue : photos des deux faces, sans reflet, puis (option) avec flash.
           if (phase !== 'search' && found) {
+            const flashPhase = phase === 'front-flash' || phase === 'back-flash'
+            const backPhase = phase === 'back' || phase === 'back-flash'
+            if (skipBackRef.current && backPhase) {
+              await setTorch(false)
+              finishAll()
+              return
+            }
+            // Verso : on attend que tu aies retourné la carte et appuyé sur « Verso prêt ».
+            if (phase === 'back' && !readyBackRef.current) {
+              layers = []
+              setLiveStatus('Retourne la carte, cadre-la, puis appuie sur « Verso prêt ».')
+              await new Promise((r) => window.setTimeout(r, 250))
+              continue
+            }
             phaseFrames += 1
-            // Photo gardée : la carte entière avec une marge (bords jamais coupés).
-            if (phase === 'front' || backStarted) considerShot(await cardPhoto(blob))
-            const complete = layers.length >= 3 && view.coverage >= 97
-            if (phase === 'front') {
-              setLiveStatus(
-                `${uncertain ? 'Carte probable' : 'Carte trouvée'} : ${frenchCardName(found.matches[0]?.target.name ?? '')}. Photo du recto : ${view.coverage} % sans reflet${complete ? ' ✓' : ', incline doucement la carte'}…`,
-              )
-              if (complete || phaseFrames >= 10) {
-                frontRef = composite
-                const frontShot = shots.best?.canvas ?? composite
-                frontUrl = frontShot.toDataURL('image/jpeg', 0.92)
-                frontCondition = guessCondition(frontShot)
-                shots.best = null
-                if (!wantBack) {
-                  finish(found, frontUrl, null, frontCondition)
-                  return
-                }
-                phase = 'back'
-                phaseFrames = 0
-                layers = []
+            // Photo gardée : vraie image de la carte entière, avec marge (bords jamais coupés).
+            considerShot(await cardPhoto(blob), cardImage)
+            const bestCoverage = shots.best?.coverage ?? 0
+            const label =
+              (
+                {
+                  front: 'recto',
+                  back: 'verso',
+                  'front-flash': 'recto AVEC flash',
+                  'back-flash': 'verso AVEC flash',
+                } as Record<string, string>
+              )[phase] ?? ''
+            // Sans flash, la photo gardée doit être vraiment sans reflet (sinon un reflet
+            // passe pour du blanchiment au pré-grade) : on insiste jusqu'à l'obtenir.
+            const clean = flashPhase || bestCoverage >= 98
+            setLiveStatus(
+              flashPhase
+                ? `Photo du ${label}… ne bouge pas.`
+                : `Photo du ${label} : ${bestCoverage} % sans reflet${clean ? ' ✓' : ' — incline doucement la carte jusqu’à faire disparaître le reflet'}…`,
+            )
+            const enough = phaseFrames >= (flashPhase ? 5 : 4)
+            if (enough && (clean || phaseFrames >= 24)) {
+              const best = shots.best
+              shots.best = null
+              phaseFrames = 0
+              layers = []
+              if (phase === 'front') {
+                photos.front = best
+                if (!clean) photos.notes.push('Un reflet reste visible sur le recto.')
+                phase = wantFlash && torchOk ? 'front-flash' : wantBack ? 'back' : 'done'
+              } else if (phase === 'front-flash') {
+                photos.frontFlash = best
+                phase = wantBack ? 'back' : 'done'
+              } else if (phase === 'back') {
+                photos.back = best
+                if (!clean) photos.notes.push('Un reflet reste visible sur le verso.')
+                phase = wantFlash && torchOk ? 'back-flash' : 'done'
+              } else {
+                photos.backFlash = best
+                phase = 'done'
+              }
+              await setTorch(phase === 'front-flash' || phase === 'back-flash')
+              if (phase === 'back') {
+                readyBackRef.current = false
                 setCapturePhase('back')
                 if (navigator.vibrate) navigator.vibrate([40, 60, 40])
-              }
-            } else {
-              if (skipBackRef.current) {
-                finish(found, frontUrl, null, frontCondition)
+              } else if (phase === 'done') {
+                finishAll()
                 return
-              }
-              // On attend que la carte soit retournée (image différente du recto).
-              if (!backStarted) {
-                if (frontRef && sameScene(frontRef, cardImage)) {
-                  layers = []
-                  setLiveStatus('Retourne la carte pour photographier le VERSO (ou « Passer le verso »).')
-                  await new Promise((r) => window.setTimeout(r, 250))
-                  continue
-                }
-                backStarted = true
-                phaseFrames = 0
-              }
-              setLiveStatus(
-                `Photo du verso : ${view.coverage} % sans reflet${complete ? ' ✓' : ', incline doucement la carte'}…`,
-              )
-              if (backStarted && (complete || phaseFrames >= 10)) {
-                const backShot = shots.best?.canvas ?? composite
-                finish(
-                  found,
-                  frontUrl,
-                  backShot.toDataURL('image/jpeg', 0.92),
-                  worse(frontCondition, guessCondition(backShot)),
-                )
-                return
+              } else {
+                setCapturePhase(phase)
+                if (navigator.vibrate) navigator.vibrate(40)
               }
             }
-            await new Promise((r) => window.setTimeout(r, 200))
+            await new Promise((r) => window.setTimeout(r, 180))
             continue
           }
 
@@ -654,9 +734,11 @@ export function CardScan({
     })()
     return () => {
       stopped = true
+      // Ne jamais laisser la lampe allumée en quittant le scan.
+      void setTorch(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveOn, precise, step, cameraReady, cropSrc, targets, turbo, wantBack])
+  }, [liveOn, precise, step, cameraReady, cropSrc, targets, turbo, wantBack, wantFlash, torchOk])
 
   // Mode précis : chaque étape avance seule dès que sa zone est lue.
   useEffect(() => {
@@ -790,6 +872,7 @@ export function CardScan({
 
   function backToCamera() {
     setCentering(null)
+    setSurfaceAuto(null)
     setStep('capture')
     setMatches([])
     setSelectedId(null)
@@ -1046,8 +1129,35 @@ export function CardScan({
                 Photographier aussi le verso (pour estimer l’état et pré-grader)
               </label>
             ) : null}
+            {liveOn && !precise ? (
+              <label className="scan-back-opt">
+                <input
+                  type="checkbox"
+                  checked={wantFlash && torchOk}
+                  disabled={!torchOk}
+                  onChange={(e) => {
+                    scanRunRef.current += 1
+                    setWantFlash(e.target.checked)
+                  }}
+                />
+                {torchOk
+                  ? 'Passage avec flash en plus (fait ressortir rayures et pocs pour le pré-grade)'
+                  : 'Flash : non pilotable sur ce téléphone/navigateur'}
+              </label>
+            ) : null}
             <div className="scan-actions">
               {capturePhase === 'back' ? (
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => {
+                    readyBackRef.current = true
+                  }}
+                >
+                  Verso prêt, scanner
+                </button>
+              ) : null}
+              {capturePhase === 'back' || capturePhase === 'back-flash' ? (
                 <button
                   type="button"
                   className="btn"
@@ -1259,6 +1369,17 @@ export function CardScan({
                     })()}
                   </p>
                 ) : null}
+                {surfaceAuto ? (
+                  <p className="muted scan-centering">
+                    Surface (flash, estimation) :{' '}
+                    {[
+                      surfaceAuto.front ? `recto ${surfaceAuto.front.grade}` : '',
+                      surfaceAuto.back ? `verso ${surfaceAuto.back.grade}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                ) : null}
                 <div className="scan-condition-list">
                   {LOOSE_CONDITIONS.map((condition) => (
                     <button
@@ -1317,7 +1438,9 @@ export function CardScan({
                   type="button"
                   className="btn"
                   disabled={!selected}
-                  onClick={() => selected && secondaryAction.onClick(selected, { previewUrl, backUrl })}
+                  onClick={() =>
+                    selected && secondaryAction.onClick(selected, { previewUrl, backUrl, surface: surfaceAuto })
+                  }
                 >
                   {secondaryAction.label}
                 </button>

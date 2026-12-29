@@ -2040,3 +2040,62 @@ export async function cardPhoto(source: Blob): Promise<HTMLCanvasElement> {
   canvas.getContext('2d')?.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
   return canvas
 }
+
+/**
+ * Surface (rayures, pocs) : on compare la même face sans flash et avec flash.
+ * Une rayure ou un creux renvoie la lumière du flash en un trait ou un point fin ;
+ * on garde ce qui ressort localement (pas l'éclairage général) et qui n'est pas déjà
+ * clair sans flash. Les cartes holo scintillent aussi au flash : estimation prudente.
+ */
+export function surfaceFromFlash(
+  noFlash: HTMLCanvasElement,
+  flash: HTMLCanvasElement,
+): { share: number; grade: number } {
+  const W = 315
+  const H = 440
+  const small = (c: HTMLCanvasElement) => {
+    const t = document.createElement('canvas')
+    t.width = W
+    t.height = H
+    const ctx = t.getContext('2d', { willReadFrequently: true })!
+    ctx.drawImage(c, 0, 0, W, H)
+    const d = ctx.getImageData(0, 0, W, H).data
+    const g = new Float32Array(W * H)
+    for (let i = 0; i < W * H; i += 1) g[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11
+    return g
+  }
+  const shift = bestShift(noFlash, flash)
+  const a = small(noFlash)
+  const b = small(shiftCanvas(flash, shift))
+  const med = (g: Float32Array) => {
+    const s = Array.from(g).sort((x, y) => x - y)
+    return s[Math.floor(s.length / 2)] || 1
+  }
+  const k = med(a) / med(b)
+  const diff = new Float32Array(W * H)
+  for (let i = 0; i < W * H; i += 1) diff[i] = b[i] * k - a[i]
+  // Moyenne locale (boîte 9×9) pour ne garder que ce qui ressort finement.
+  const R = 4
+  let count = 0
+  let total = 0
+  const x0 = Math.round(W * 0.07)
+  const y0 = Math.round(H * 0.06)
+  for (let y = y0; y < H - y0; y += 1) {
+    for (let x = x0; x < W - x0; x += 1) {
+      let s = 0
+      let n = 0
+      for (let dy = -R; dy <= R; dy += 2) {
+        for (let dx = -R; dx <= R; dx += 2) {
+          s += diff[(y + dy) * W + (x + dx)]
+          n += 1
+        }
+      }
+      const i = y * W + x
+      total += 1
+      if (a[i] < 225 && diff[i] - s / n > 40) count += 1
+    }
+  }
+  const share = count / Math.max(1, total)
+  const grade = share < 0.002 ? 10 : share < 0.006 ? 9 : share < 0.015 ? 8.5 : 8
+  return { share, grade }
+}

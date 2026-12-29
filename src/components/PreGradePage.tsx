@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePreGradeDraft } from '../hooks/usePreGradeDraft'
 import { autoGradeFace } from '../utils/pregrade/autoGrade'
+import type { SurfaceAuto } from './CardScan'
 import { frenchCardName } from '../utils/generations'
 import { measureCentering } from '../utils/pregrade/centering'
 import { detectCentering } from '../utils/pregrade/autoDetect'
@@ -36,7 +37,13 @@ interface Props {
   scanTargets: ScanTarget[]
   scanReady: boolean
   /** Carte envoyée depuis le Scanner (« Pré-grader cette carte ») : remplit l'identité et les photos. */
-  incoming?: { target: ScanTarget; previewUrl: string | null; backUrl: string | null } | null
+  incoming?: {
+    target: ScanTarget
+    previewUrl: string | null
+    backUrl: string | null
+    /** Surface notée au Scanner en comparant avec et sans flash. */
+    surface?: SurfaceAuto | null
+  } | null
   onIncomingUsed?: () => void
 }
 
@@ -253,6 +260,27 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     if (!incoming || incomingDone.current === incoming) return
     incomingDone.current = incoming
     applyScanResult(incoming.target, incoming.previewUrl, incoming.backUrl)
+    // Surface (rayures, pocs) mesurée au Scanner avec/sans flash.
+    const surf = incoming.surface
+    if (surf && (surf.front || surf.back)) {
+      const merged = { ...zonesRef.current }
+      const put = (id: 'front-surface' | 'back-surface', r?: { grade: number; share: number }) => {
+        if (!r || merged[id]?.inspected) return
+        merged[id] = {
+          grade: r.grade,
+          inspected: true,
+          note:
+            r.grade >= 10
+              ? 'Auto (flash) : aucune rayure visible'
+              : `Auto (flash) : traces possibles (~${(r.share * 100).toFixed(1)} % de la surface), à confirmer à la loupe`,
+          marks: [],
+        }
+      }
+      put('front-surface', surf.front)
+      put('back-surface', surf.back)
+      zonesRef.current = merged
+      applyZones(merged)
+    }
     onIncomingUsed?.()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incoming])

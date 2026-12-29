@@ -39,7 +39,7 @@ import { BackgroundMusic } from './components/BackgroundMusic'
 import { isSpecialProductSet, SPECIAL_PRODUCT_SET_IDS } from './utils/specialProducts'
 import { LangProvider } from './components/LangPref'
 import { NavLinksProvider, type NavLinksApi } from './components/NavLinks'
-import { CardScan } from './components/CardScan'
+import { CardScan, type SurfaceAuto } from './components/CardScan'
 import { CatalogCardSheet } from './components/CatalogCardSheet'
 import { Pepites } from './components/Pepites'
 import { MarketBubbleBackdrop } from './components/MarketBubbleBackdrop'
@@ -1176,6 +1176,7 @@ export default function App() {
     target: ScanTarget
     previewUrl: string | null
     backUrl: string | null
+    surface?: SurfaceAuto | null
   } | null>(null)
   const needsScanTargets = tab === 'scan' || tab === 'pregrade'
   const scanTargets = useMemo(
@@ -2040,6 +2041,7 @@ export default function App() {
                           target,
                           previewUrl: meta.previewUrl,
                           backUrl: meta.backUrl ?? null,
+                          surface: meta.surface ?? null,
                         })
                         setTab('pregrade')
                         window.scrollTo({ top: 0 })
