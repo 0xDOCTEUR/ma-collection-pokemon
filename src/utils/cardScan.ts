@@ -1734,38 +1734,84 @@ export function deglare(cards: HTMLCanvasElement[]): HTMLCanvasElement {
   out.height = DEGLARE_H
   const ctx = out.getContext('2d')
   if (!ctx || cards.length === 0) return out
+  // Base : l'image la plus nette, gardée telle quelle partout où elle n'a pas de reflet.
+  // (Mélanger toutes les images point par point créait des taches et du flou.)
+  const reference = cards.reduce((a, b) => (sharpness(b) > sharpness(a) ? b : a))
   // Alignement : la main bouge, la carte n'est jamais au même pixel d'une image à l'autre.
-  // On recale chaque image sur la dernière (décalage cherché en petit), sinon le texte
-  // se dédouble (« MFlorizarre » écrit deux fois) et devient illisible.
-  const reference = cards[cards.length - 1]
+  // On recale chaque image sur la base, sinon le texte se dédouble.
   const aligned = cards.map((c) => (c === reference ? c : shiftCanvas(c, bestShift(reference, c))))
-  const layers = aligned.map(
-    (c) => c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, DEGLARE_W, DEGLARE_H).data,
-  )
+  const base = reference
+    .getContext('2d', { willReadFrequently: true })!
+    .getImageData(0, 0, DEGLARE_W, DEGLARE_H)
+  const others = aligned
+    .filter((c) => c !== reference)
+    .map((c) => c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, DEGLARE_W, DEGLARE_H).data)
+  if (others.length === 0) {
+    ctx.putImageData(base, 0, 0)
+    return out
+  }
+  const glareScore = (d: Uint8ClampedArray, i: number) => {
+    const max = Math.max(d[i], d[i + 1], d[i + 2])
+    const min = Math.min(d[i], d[i + 1], d[i + 2])
+    return max + (255 - (max - min)) * 0.6
+  }
+  // Masque des reflets de la base, calculé en petit puis adouci : on ne remplace que
+  // les zones de reflet (un peu élargies), avec un fondu sur les bords.
+  const S = 4
+  const mw = Math.ceil(DEGLARE_W / S)
+  const mh = Math.ceil(DEGLARE_H / S)
+  const mask = new Float32Array(mw * mh)
+  const bd = base.data
+  for (let y = 0; y < DEGLARE_H; y += 1) {
+    for (let x = 0; x < DEGLARE_W; x += 1) {
+      const i = (y * DEGLARE_W + x) * 4
+      const max = Math.max(bd[i], bd[i + 1], bd[i + 2])
+      const min = Math.min(bd[i], bd[i + 1], bd[i + 2])
+      if (max > 222 && max - min < 45) mask[Math.floor(y / S) * mw + Math.floor(x / S)] += 1 / (S * S)
+    }
+  }
+  const soft = new Float32Array(mw * mh)
+  const R = 2
+  for (let y = 0; y < mh; y += 1) {
+    for (let x = 0; x < mw; x += 1) {
+      let m = 0
+      for (let dy = -R; dy <= R; dy += 1) {
+        for (let dx = -R; dx <= R; dx += 1) {
+          const yy = Math.min(mh - 1, Math.max(0, y + dy))
+          const xx = Math.min(mw - 1, Math.max(0, x + dx))
+          m = Math.max(m, mask[yy * mw + xx])
+        }
+      }
+      soft[y * mw + x] = Math.min(1, m * 3)
+    }
+  }
   const result = ctx.createImageData(DEGLARE_W, DEGLARE_H)
   const px = result.data
-  for (let i = 0; i < px.length; i += 4) {
-    let best = 0
-    let bestGlare = Infinity
-    for (let k = 0; k < layers.length; k += 1) {
-      const d = layers[k]
-      const r = d[i]
-      const g = d[i + 1]
-      const b = d[i + 2]
-      const max = Math.max(r, g, b)
-      const min = Math.min(r, g, b)
-      // Très clair et peu coloré = reflet probable.
-      const glare = max + (255 - (max - min)) * 0.6
-      if (glare < bestGlare) {
-        bestGlare = glare
-        best = k
+  for (let y = 0; y < DEGLARE_H; y += 1) {
+    for (let x = 0; x < DEGLARE_W; x += 1) {
+      const i = (y * DEGLARE_W + x) * 4
+      const a = soft[Math.floor(y / S) * mw + Math.floor(x / S)]
+      if (a <= 0.01) {
+        px[i] = bd[i]
+        px[i + 1] = bd[i + 1]
+        px[i + 2] = bd[i + 2]
+      } else {
+        // Dans le reflet : l'image où ce point est le moins « reflet ».
+        let best = bd
+        let bestGlare = glareScore(bd, i)
+        for (const d of others) {
+          const g = glareScore(d, i)
+          if (g < bestGlare) {
+            bestGlare = g
+            best = d
+          }
+        }
+        px[i] = bd[i] * (1 - a) + best[i] * a
+        px[i + 1] = bd[i + 1] * (1 - a) + best[i + 1] * a
+        px[i + 2] = bd[i + 2] * (1 - a) + best[i + 2] * a
       }
+      px[i + 3] = 255
     }
-    const d = layers[best]
-    px[i] = d[i]
-    px[i + 1] = d[i + 1]
-    px[i + 2] = d[i + 2]
-    px[i + 3] = 255
   }
   ctx.putImageData(result, 0, 0)
   return out
@@ -1786,7 +1832,8 @@ export function glareMap(clean: HTMLCanvasElement, width = 150): { preview: stri
   for (let i = 0; i < px.length; i += 4) {
     const max = Math.max(px[i], px[i + 1], px[i + 2])
     const min = Math.min(px[i], px[i + 1], px[i + 2])
-    if (max > 232 && max - min < 28) {
+    // Même seuil que le masque de reflets de deglare (avant, plus strict : la jauge restait pleine).
+    if (max > 222 && max - min < 45) {
       glare += 1
       px[i] = 255
       px[i + 1] = 60

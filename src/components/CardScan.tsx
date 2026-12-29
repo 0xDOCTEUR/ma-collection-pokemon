@@ -808,14 +808,23 @@ export function CardScan({
                 )}
                 <figcaption>
                   <strong>Photo sans reflet</strong>
+                  {/* La jauge avance avec les images réunies (3 au moins), puis avec la part sans reflet. */}
                   <span className="scan-deglare-bar" aria-hidden="true">
-                    <span style={{ width: `${deglareView?.coverage ?? 0}%` }} />
+                    <span
+                      style={{
+                        width: `${Math.round(
+                          (deglareView?.coverage ?? 0) * Math.min(1, deglareCount / 3),
+                        )}%`,
+                      }}
+                    />
                   </span>
                   {!deglareView
                     ? 'Montre la carte : l’image sans reflet se construit ici.'
-                    : deglareView.coverage >= 97
-                      ? 'Propre ✓ aucun reflet restant'
-                      : `Propre à ${deglareView.coverage} % : incline la carte pour faire disparaître le rouge`}
+                    : deglareCount < 3
+                      ? `Images réunies : ${deglareCount}/3 — tiens la carte, incline-la un peu`
+                      : deglareView.coverage >= 97
+                        ? `Propre ✓ (${deglareCount} images réunies)`
+                        : `Propre à ${deglareView.coverage} % : incline la carte pour faire disparaître le rouge`}
                 </figcaption>
               </figure>
             ) : null}
