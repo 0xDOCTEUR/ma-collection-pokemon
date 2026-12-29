@@ -1159,11 +1159,19 @@ export function scoreMatches(
     for (const target of candidates) {
       const nameHit = speciesHits.find((species) => speciesMatchesTarget(species, target))
       const base = hit.trusted ? 82 : 60
-      const nameBoost = nameHit ? 40 : 0
+      // Nom ET numéro qui concordent sur la même carte : même sans total lu, c'est presque sûr.
+      // (Sinon « Dracaufeu » + « 101 » donnait un autre M-Dracaufeu EX, le n° 12, devant le 101.)
+      const nameBoost = nameHit ? (hit.trusted ? 40 : 70) : 0
       const totalBoost =
         hit.total && target.printedTotal > 0 && String(target.printedTotal) === hit.total ? 18 : 0
       const galleryBoost = /^[A-Z]{2,}\d+$/.test(hit.number) ? 10 : 0
-      const score = base + nameBoost + totalBoost + galleryBoost + setHintBoost(ocrText, target)
+      const score =
+        base +
+        nameBoost +
+        totalBoost +
+        galleryBoost +
+        setHintBoost(ocrText, target) +
+        (nameHit ? variantHintBoost(ocrText, target) : 0)
       keep({
         target,
         number: hit.number,

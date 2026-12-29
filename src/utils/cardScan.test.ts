@@ -136,3 +136,17 @@ describe('illustrateur', () => {
     expect(artistsInText('Illus.5banGraphics ©2016', ['5ban Graphics', 'Mitsuhiro Arita'])).toEqual(['5ban Graphics'])
   })
 })
+
+describe('nom + numéro sans total', () => {
+  it('« Dracaufeu » + « 101 » donne le 101, pas un autre M-Dracaufeu EX', async () => {
+    const { scoreMatches } = await import('./cardScan')
+    const t = (id: string, number: string) => ({
+      id, name: 'M Charizard-EX', number, printedTotal: 108, setId: id, setLabel: id, language: 'en', imageSmall: '', rarity: '',
+    })
+    const ocr = 'MDracaufeu EX\n101/10'
+    const targets = [t('gen', '12'), t('evo', '101'), ...Array.from({ length: 8 }, (_, i) => ({ ...t(`x${i}`, '101'), name: 'Pikachu' }))]
+    const { matches } = scoreMatches(targets, extractNumberHits(ocr, new Set(['108'])), findSpeciesInText(ocr), ocr)
+    const sorted = [...matches].sort((a, b) => b.score - a.score)
+    expect(sorted[0].target.id).toBe('evo')
+  })
+})

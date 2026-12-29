@@ -727,16 +727,6 @@ export function CardScan({
                   <span>×{zoomLevel.toFixed(1)}</span>
                 </label>
               ) : null}
-              {liveOn && !precise && cameraReady && deglareView?.preview ? (
-                <figure className="scan-deglare-view" aria-label="Photo sans reflet en cours">
-                  <img src={deglareView.preview} alt="" />
-                  <figcaption>
-                    {deglareView.coverage >= 97
-                      ? 'Sans reflet ✓'
-                      : `Propre à ${deglareView.coverage} % · bouge la carte sur le rouge`}
-                  </figcaption>
-                </figure>
-              ) : null}
               {precise && cameraReady ? (
                 <p className="scan-live-status" aria-live="polite">
                   <span className="scan-live-dot" aria-hidden="true" />
@@ -763,6 +753,20 @@ export function CardScan({
                 </p>
               ) : null}
             </div>
+            {liveOn && !precise && cameraReady && deglareView?.preview ? (
+              <figure className="scan-deglare-view" aria-label="Photo sans reflet en cours">
+                <img src={deglareView.preview} alt="" />
+                <figcaption>
+                  <strong>Photo sans reflet</strong>
+                  <span className="scan-deglare-bar" aria-hidden="true">
+                    <span style={{ width: `${deglareView.coverage}%` }} />
+                  </span>
+                  {deglareView.coverage >= 97
+                    ? 'Propre ✓ aucun reflet restant'
+                    : `Propre à ${deglareView.coverage} % : incline la carte pour faire disparaître le rouge`}
+                </figcaption>
+              </figure>
+            ) : null}
             <div className="scan-modes" role="radiogroup" aria-label="Mode de scan">
               {SCAN_MODES.map((mode) => (
                 <button
