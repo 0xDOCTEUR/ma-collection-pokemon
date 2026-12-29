@@ -10,18 +10,18 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preload" as="image" href="/logos/regne-delta.webp" type="image/webp" />
-    <!-- Téléphone et tablette : même mise en page que sur ordinateur (960 px de large, réduite
+    <!-- Téléphone et tablette : même mise en page que sur ordinateur (880 px de large, réduite
          pour tenir dans l'écran, zoom possible). Les navigateurs d'ordinateur ignorent cette balise. -->
-    <meta id="viewport" name="viewport" content="width=960" />
+    <meta id="viewport" name="viewport" content="width=880" />
     <script>
-      // La largeur (960 px) est donnée deux fois : « width » et une échelle de départ calculée
+      // La largeur (880 px) est donnée deux fois : « width » et une échelle de départ calculée
       // d'après l'écran. Certains modes (plein écran, appli installée) ignorent la première ;
       // la seconde force quand même la vue large.
       // Si Chrome applique un zoom (réglage d'accessibilité Android), la largeur utile tombe
-      // sous 960 px : on élargit la vue d'autant. Jamais l'inverse, pour ne pas boucler.
+      // sous 880 px : on élargit la vue d'autant. Jamais l'inverse, pour ne pas boucler.
       ;(function () {
         var vp = document.getElementById('viewport')
-        var target = 960
+        var target = 880
         function apply(width) {
           var scale = Math.min(1, (screen.width || width) / width)
           vp.setAttribute(
@@ -30,18 +30,18 @@
           )
           target = width
         }
-        apply(960)
+        apply(880)
         function fit() {
           var w = document.documentElement.clientWidth
           // Entre 580 et 950 px : c'est un zoom du navigateur, on compense. En dessous, la
           // vue large n'a pas été appliquée du tout : élargir encore ne servirait à rien.
-          if (w && w < 950 && w > 580) apply(Math.ceil((target * 960) / w))
+          if (w && w < 870 && w > 560) apply(Math.ceil((target * 880) / w))
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fit)
         else fit()
         window.addEventListener('resize', fit)
         document.addEventListener('fullscreenchange', function () {
-          apply(960)
+          apply(880)
           setTimeout(fit, 300)
         })
       })()
