@@ -43,7 +43,7 @@ export function PreGradePartner() {
         </a>
         <p className="pregrade-partner-note">
           Lien de parrainage : t’inscrire par ce lien me fait gagner des cadeaux sur leur boutique,
-          sans rien te coûter.
+          que je remets en jeu pour la communauté BubbleDex. Ça ne te coûte rien.
         </p>
       </div>
     </section>
@@ -74,7 +74,7 @@ export function MintYourCardBanner() {
       </a>
       <p className="pregrade-partner-note">
         Lien de parrainage : t’inscrire par ce lien me fait gagner des cadeaux sur leur boutique,
-        sans rien te coûter.
+        que je remets en jeu pour la communauté BubbleDex. Ça ne te coûte rien.
       </p>
     </aside>
   )
