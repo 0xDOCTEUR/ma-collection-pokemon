@@ -972,7 +972,7 @@ function variantHintBoost(ocrText: string, target: ScanTarget): number {
   const foldedOcr = foldName(ocrText)
   const foldedName = foldName(target.name)
   const isMega = /^m[ -]|\bmega\b/.test(foldedName)
-  if (megaRead(ocrText)) return isMega ? 25 : 0
+  if (megaRead(ocrText)) return isMega ? 40 : 0
   const targetVar = foldedName.match(VARIANT_TAG_RE)?.[1]?.replace('-', '') ?? ''
   const ocrHasTag = VARIANT_TAG_RE.test(foldedOcr)
   if (targetVar) {
@@ -1045,9 +1045,13 @@ export async function rankTargetsVisually(
     await Promise.all(
       batch.map(async (target) => {
         const existing = baseMatches?.get(target.id)
-        const targetSig = await fetchImageSignature(target.imageSmall)
+        // Image de référence introuvable : on essaie l'image de secours avant d'abandonner.
+        const targetSig =
+          (await fetchImageSignature(target.imageSmall)) ??
+          (target.imageFallback ? await fetchImageSignature(target.imageFallback) : null)
         const sim = targetSig ? compareSignatures(signature, targetSig) : -0.5
-        const visualPct = Math.max(0, Math.min(99, Math.round(sim * 100)))
+        // Pas d'image à comparer : ressemblance inconnue (et non « 0 % », qui la faisait écarter).
+        const visualPct = targetSig ? Math.max(0, Math.min(99, Math.round(sim * 100))) : undefined
         // Le visuel pèse lourd : un numéro mal lu ne doit pas l'emporter sur une image presque identique.
         const visualBoost = sim > 0 ? sim * 150 : 0
         const baseScore = existing?.score ?? 68
@@ -1223,7 +1227,8 @@ export function scoreMatches(
  * on garde la liste : sinon le scan n'afficherait plus rien.
  */
 export function trimWeakMatches(matches: ScanMatch[]): ScanMatch[] {
-  const strong = matches.filter((m) => (m.visualPct ?? 0) >= 30)
+  const strong = matches.filter((m) => m.visualPct == null || m.visualPct >= 30)
+  if (strong.every((m) => m.visualPct == null)) return matches
   return strong.length > 0 ? strong : matches
 }
 
