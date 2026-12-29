@@ -11,6 +11,7 @@ import {
 import { matchesSearchText } from '../utils/frenchNames'
 import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
+import { deleteScanPhotos, loadScanPhoto, saveScanPhoto, shrinkPhoto } from '../utils/scanPhotos'
 import { ZoomViewer } from './ZoomViewer'
 import { PhotoCropEditor } from './pregrade/PhotoCropEditor'
 
@@ -55,6 +56,8 @@ interface TrayItem {
   targetId: string
   conditionId: LooseConditionId
   added?: boolean
+  /** Une photo de la carte est rangée sur l'appareil (pour le Pré-grade). */
+  hasPhoto?: boolean
 }
 
 const TRAY_KEY = 'bubbledex-scan-tray'
@@ -664,10 +667,21 @@ export function CardScan({
                 disabled={!selected}
                 onClick={() => {
                   if (!selected) return
+                  const key = `${Date.now()}-${selected.id}`
+                  const front = previewUrl
+                  const back = backUrl
                   setTray((list) => [
                     ...list,
-                    { key: `${Date.now()}-${selected.id}`, targetId: selected.id, conditionId },
+                    { key, targetId: selected.id, conditionId, hasPhoto: Boolean(front) },
                   ])
+                  if (front) {
+                    void (async () => {
+                      await saveScanPhoto(key, {
+                        front: await shrinkPhoto(front),
+                        back: back ? await shrinkPhoto(back) : null,
+                      })
+                    })()
+                  }
                   // Enchaînement : retour direct à la caméra pour la carte suivante.
                   backToCamera()
                 }}
@@ -785,6 +799,7 @@ export function CardScan({
                 type="button"
                 className="btn ghost"
                 onClick={() => {
+                  void deleteScanPhotos([...traySel])
                   setTray((list) => list.filter((i) => !traySel.has(i.key)))
                   setTrayNote(
                     `${traySel.size} carte${traySel.size > 1 ? 's' : ''} retirée${traySel.size > 1 ? 's' : ''}.`,
@@ -809,7 +824,7 @@ export function CardScan({
 
           <ul className="scan-tray-list">
             {trayRows.map(({ item, target }) => (
-              <li key={item.key}>
+              <li key={item.key} className="scan-tray-item">
                 <label className={traySel.has(item.key) ? 'scan-tray-row is-picked' : 'scan-tray-row'}>
                   <input
                     type="checkbox"
@@ -838,6 +853,21 @@ export function CardScan({
                     </small>
                   </span>
                 </label>
+                {secondaryAction && item.hasPhoto ? (
+                  <button
+                    type="button"
+                    className="btn ghost scan-tray-pregrade"
+                    onClick={async () => {
+                      const photo = await loadScanPhoto(item.key)
+                      secondaryAction.onClick(target, {
+                        previewUrl: photo?.front ?? null,
+                        backUrl: photo?.back ?? null,
+                      })
+                    }}
+                  >
+                    {secondaryAction.label.replace(' cette carte', '')}
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>

@@ -16275,3 +16275,11 @@ a.price-chip:hover {
   gap: 0.3rem;
   justify-content: flex-end;
 }
+.scan-tray-item {
+  display: grid;
+  gap: 0.3rem;
+}
+.scan-tray-pregrade {
+  justify-self: end;
+  font-size: 0.85rem;
+}
