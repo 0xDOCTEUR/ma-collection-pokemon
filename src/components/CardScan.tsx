@@ -1454,7 +1454,16 @@ export function CardScan({
     if (!zoomRange.native) return
     const track = streamRef.current?.getVideoTracks()[0]
     void track
-      ?.applyConstraints({ advanced: [{ zoom: value } as MediaTrackConstraintSet] })
+      ?.applyConstraints({
+        advanced: [
+          {
+            zoom: Math.min(
+              zoomRange.max,
+              Math.max(zoomRange.min, Math.round(value / (zoomRange.step || 0.1)) * (zoomRange.step || 0.1)),
+            ),
+          } as MediaTrackConstraintSet,
+        ],
+      })
       .catch(() => undefined)
   }
 
@@ -1634,12 +1643,13 @@ export function CardScan({
               )}
               {cameraReady ? (
                 <label className="scan-zoom scan-zoom-v">
-                  <span>×{zoomLevel.toFixed(1)}</span>
+                  <span>×{zoomLevel.toFixed(2)}</span>
                   <input
                     type="range"
                     min={zoomRange.min}
                     max={zoomRange.max}
-                    step={zoomRange.step}
+                    // Pas fin : le téléphone arrondit lui-même à ce qu'il accepte.
+                    step={zoomRange.native ? Math.min(zoomRange.step || 0.1, 0.05) : 0.02}
                     value={zoomLevel}
                     aria-label="Zoom de la caméra"
                     onChange={(e) => changeZoom(Number(e.target.value))}
@@ -1657,7 +1667,7 @@ export function CardScan({
                     type="range"
                     min={-2}
                     max={2}
-                    step={0.5}
+                    step={0.05}
                     value={lightAdjust}
                     aria-label="Luminosité"
                     onChange={(e) => setLightAdjust(Number(e.target.value))}
@@ -1721,7 +1731,7 @@ export function CardScan({
               ) : null}
             </div>
             {/* Place réservée dès l'ouverture : l'aperçu qui apparaît ne décale plus les boutons. */}
-            {liveOn && !precise && cameraReady ? (
+            {liveOn && !precise && cameraReady && purpose === 'recognize' ? (
               <figure className="scan-deglare-view" aria-label="Photo sans reflet en cours">
                 {deglareView?.preview ? (
                   <img src={deglareView.preview} alt="" />

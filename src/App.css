@@ -16447,10 +16447,10 @@ a.price-chip:hover {
 .scan-zoom.scan-zoom-v {
   left: auto;
   right: 0.5rem;
-  top: 22%;
+  top: 12%;
   bottom: auto;
-  height: 46%;
-  width: 2.6rem;
+  height: 66%;
+  width: 3rem;
   flex-direction: column;
   justify-content: space-between;
   padding: 0.5rem 0.25rem;
