@@ -2050,7 +2050,7 @@ export async function cardPhoto(source: Blob): Promise<HTMLCanvasElement> {
 export function surfaceFromFlash(
   noFlash: HTMLCanvasElement,
   flash: HTMLCanvasElement,
-): { share: number; grade: number } {
+): { share: number; grade: number; spots: { x: number; y: number }[] } {
   const W = 315
   const H = 440
   const small = (c: HTMLCanvasElement) => {
@@ -2067,37 +2067,82 @@ export function surfaceFromFlash(
   const shift = bestShift(noFlash, flash)
   const a = small(noFlash)
   const b = small(shiftCanvas(flash, shift))
+  // Détail fin de chaque image : valeur moins la moyenne locale (boîte 9×9).
+  const highPass = (g: Float32Array) => {
+    const out = new Float32Array(W * H)
+    const R = 4
+    for (let y = R; y < H - R; y += 1) {
+      for (let x = R; x < W - R; x += 1) {
+        let s = 0
+        let n = 0
+        for (let dy = -R; dy <= R; dy += 2) {
+          for (let dx = -R; dx <= R; dx += 2) {
+            s += g[(y + dy) * W + (x + dx)]
+            n += 1
+          }
+        }
+        out[y * W + x] = g[y * W + x] - s / n
+      }
+    }
+    return out
+  }
   const med = (g: Float32Array) => {
     const s = Array.from(g).sort((x, y) => x - y)
     return s[Math.floor(s.length / 2)] || 1
   }
   const k = med(a) / med(b)
-  const diff = new Float32Array(W * H)
-  for (let i = 0; i < W * H; i += 1) diff[i] = b[i] * k - a[i]
-  // Moyenne locale (boîte 9×9) pour ne garder que ce qui ressort finement.
-  const R = 4
-  let count = 0
-  let total = 0
+  const ha = highPass(a)
+  const hb = highPass(b)
+  // Une rayure ou un pli accroche la lumière du flash : un trait clair qui n'existe
+  // pas sans flash. Le texte, les contours et le motif imprimé, eux, sont déjà
+  // visibles sans flash : on les ignore (avec une tolérance d'un pixel de décalage).
+  // Le point chaud du flash (zone brûlée) est ignoré aussi.
+  const hit = new Uint8Array(W * H)
   const x0 = Math.round(W * 0.07)
   const y0 = Math.round(H * 0.06)
+  let total = 0
   for (let y = y0; y < H - y0; y += 1) {
     for (let x = x0; x < W - x0; x += 1) {
-      let s = 0
-      let n = 0
-      for (let dy = -R; dy <= R; dy += 2) {
-        for (let dx = -R; dx <= R; dx += 2) {
-          s += diff[(y + dy) * W + (x + dx)]
-          n += 1
-        }
-      }
       const i = y * W + x
       total += 1
-      if (a[i] < 225 && diff[i] - s / n > 40) count += 1
+      if (b[i] * k > 235 || a[i] > 225) continue
+      let detailA = 0
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) detailA = Math.max(detailA, Math.abs(ha[i + dy * W + dx]))
+      }
+      if (hb[i] * k > 35 && hb[i] * k - detailA > 28) hit[i] = 1
+    }
+  }
+  // Un vrai défaut forme un petit amas (trait, point) : les pixels isolés (bruit,
+  // compression) ne comptent pas.
+  let count = 0
+  const cellW = Math.ceil(W / 9)
+  const cellH = Math.ceil(H / 12)
+  const cells = new Map<number, { n: number; sx: number; sy: number }>()
+  for (let y = y0; y < H - y0; y += 1) {
+    for (let x = x0; x < W - x0; x += 1) {
+      const i = y * W + x
+      if (!hit[i]) continue
+      let near = 0
+      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) near += hit[i + dy * W + dx]
+      if (near < 3) continue
+      count += 1
+      const c = Math.floor(y / cellH) * 100 + Math.floor(x / cellW)
+      const cell = cells.get(c) ?? { n: 0, sx: 0, sy: 0 }
+      cell.n += 1
+      cell.sx += x
+      cell.sy += y
+      cells.set(c, cell)
     }
   }
   const share = count / Math.max(1, total)
-  const grade = share < 0.002 ? 10 : share < 0.006 ? 9 : share < 0.015 ? 8.5 : 8
-  return { share, grade }
+  const spots = [...cells.values()]
+    .filter((c) => c.n >= 12)
+    .sort((p, q) => q.n - p.n)
+    .slice(0, 6)
+    .map((c) => ({ x: c.sx / c.n / W, y: c.sy / c.n / H }))
+  const grade = spots.length === 0 || share < 0.0015 ? 10 : share < 0.005 ? 9 : share < 0.012 ? 8.5 : 8
+  return { share, grade, spots: grade >= 10 ? [] : spots }
 }
 
 /** Marge gardée autour de la carte redressée (part de la largeur / hauteur). */

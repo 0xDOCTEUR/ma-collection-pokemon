@@ -23,8 +23,11 @@ import type { ScanTarget } from '../utils/scanTargets'
 import {
   countUninspectedZones,
   groupNotInspected,
+  mergeZoneScores,
   type ZoneScoreMap,
 } from '../utils/pregrade/zones'
+import { DEFAULT_INSETS, type FrameCorners } from '../utils/pregrade/types'
+import { WARP_MARGIN } from '../utils/cardScan'
 import { CardScan } from './CardScan'
 import { CardIdentityForm } from './pregrade/CardIdentityForm'
 import { CenteringWorkbench } from './pregrade/CenteringWorkbench'
@@ -176,10 +179,14 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     back: null,
   })
 
-  async function runAutoDetect(side: PreGradeSide, image: string | null) {
+  async function runAutoDetect(
+    side: PreGradeSide,
+    image: string | null,
+    knownFrame: FrameCorners | null = null,
+  ) {
     if (!image) return
     setAutoStatus((s) => ({ ...s, [side]: 'Détection des bords…' }))
-    const result = await detectCentering(image)
+    const result = await detectCentering(image, knownFrame)
     // Coins et tranches notés automatiquement (blanchiment), sans écraser une zone déjà
     // inspectée à la main. Sans contour détecté, la photo est supposée recadrée sur la carte.
     void (async () => {
@@ -254,26 +261,65 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     setScanOpen(false)
   }
 
+  /**
+   * Carte envoyée par le Scanner : nouveau pré-grade. Les photos, le centrage et les
+   * zones de la carte précédente sont remplacés (avant, une zone déjà notée bloquait la
+   * nouvelle analyse, et le rapport reprenait les défauts de l'ancienne carte).
+   */
+  function startFromScanner(target: ScanTarget, previewUrl: string | null, backUrl: string | null) {
+    const zones = mergeZoneScores()
+    zonesRef.current = zones
+    const m = WARP_MARGIN
+    // Photos redressées par le Scanner : la carte occupe tout sauf la marge.
+    const known: FrameCorners = {
+      tl: { x: m, y: m },
+      tr: { x: 1 - m, y: m },
+      br: { x: 1 - m, y: 1 - m },
+      bl: { x: m, y: 1 - m },
+    }
+    patch({
+      identity: identityFromScan(target, draft.identity),
+      frontImage: previewUrl,
+      backImage: backUrl,
+      frontInsets: { ...DEFAULT_INSETS },
+      backInsets: { ...DEFAULT_INSETS },
+      frontFrame: known,
+      backFrame: known,
+      zones,
+      ...criteriaFromZones(zones),
+    })
+    setAutoGradeNote({})
+    if (previewUrl) void runAutoDetect('front', previewUrl, known)
+    if (backUrl) void runAutoDetect('back', backUrl, known)
+    setScanOpen(false)
+  }
+
   // Carte arrivée du Scanner : on remplit une seule fois, puis on prévient l'appelant.
   const incomingDone = useRef<unknown>(null)
   useEffect(() => {
     if (!incoming || incomingDone.current === incoming) return
     incomingDone.current = incoming
-    applyScanResult(incoming.target, incoming.previewUrl, incoming.backUrl)
+    startFromScanner(incoming.target, incoming.previewUrl, incoming.backUrl)
     // Surface (rayures, pocs) mesurée au Scanner avec/sans flash.
     const surf = incoming.surface
     if (surf && (surf.front || surf.back)) {
       const merged = { ...zonesRef.current }
-      const put = (id: 'front-surface' | 'back-surface', r?: { grade: number; share: number }) => {
+      const put = (id: 'front-surface' | 'back-surface', r?: SurfaceAuto['front']) => {
         if (!r || merged[id]?.inspected) return
         merged[id] = {
           grade: r.grade,
           inspected: true,
           note:
             r.grade >= 10
-              ? 'Auto (flash) : aucune rayure visible'
-              : `Auto (flash) : traces possibles (~${(r.share * 100).toFixed(1)} % de la surface), à confirmer à la loupe`,
-          marks: [],
+              ? 'Auto (flash) : aucune rayure ni marque visible'
+              : `Auto (flash) : ${r.spots?.length ?? 0} marque${(r.spots?.length ?? 0) > 1 ? 's' : ''} qui ressort${(r.spots?.length ?? 0) > 1 ? 'ent' : ''} sous le flash, à confirmer à la loupe`,
+          marks: (r.spots ?? []).map((p) => ({
+            x: p.x,
+            y: p.y,
+            r: 0.035,
+            type: 'Rayure / marque',
+            severity: r.grade >= 9 ? ('light' as const) : ('medium' as const),
+          })),
         }
       }
       put('front-surface', surf.front)

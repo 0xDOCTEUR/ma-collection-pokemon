@@ -78,8 +78,9 @@ type ScanMode = 'direct' | 'precise' | 'photo'
 type CapturePhase = 'search' | 'front' | 'front-flash' | 'back' | 'back-flash'
 
 export interface SurfaceAuto {
-  front?: { grade: number; share: number }
-  back?: { grade: number; share: number }
+  /** spots : marques repérées (position dans la photo redressée, 0..1). */
+  front?: { grade: number; share: number; spots?: { x: number; y: number }[] }
+  back?: { grade: number; share: number; spots?: { x: number; y: number }[] }
 }
 
 const SCAN_MODES: { id: ScanMode; label: string; hint: string }[] = [
@@ -503,11 +504,11 @@ export function CardScan({
       const surface: SurfaceAuto = {}
       if (photos.front && photos.frontFlash) {
         const r = surfaceFromFlash(photos.front.card, photos.frontFlash.card)
-        surface.front = { grade: Math.max(8, r.grade), share: r.share }
+        surface.front = { grade: Math.max(8, r.grade), share: r.share, spots: r.spots }
       }
       if (photos.back && photos.backFlash) {
         const r = surfaceFromFlash(photos.back.card, photos.backFlash.card)
-        surface.back = { grade: Math.max(8, r.grade), share: r.share }
+        surface.back = { grade: Math.max(8, r.grade), share: r.share, spots: r.spots }
       }
       setSurfaceAuto(surface.front || surface.back ? surface : null)
       if (photos.notes.length) setMessage(photos.notes.join(' '))

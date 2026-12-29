@@ -1,8 +1,8 @@
-import { forwardRef, useEffect, useId, useRef, useState } from 'react'
+import { forwardRef, useEffect, useId, useState } from 'react'
 import { PokedocLogo } from '../PokedocLogo'
 import { formatRatio, psa10CenteringLimit } from '../../utils/pregrade/centering'
 import { severityInfo } from '../../utils/pregrade/defects'
-import { drawPhotoCrop, loadHtmlImage } from '../../utils/pregrade/photoCrop'
+import { loadHtmlImage } from '../../utils/pregrade/photoCrop'
 import {
   buildVerdictLine,
   formatGrade,
@@ -18,9 +18,6 @@ import type {
 import {
   focusForZone,
   ZONE_DEFS,
-  type ZoneDef,
-  type ZoneId,
-  type ZoneScoreMap,
 } from '../../utils/pregrade/zones'
 import './PreGradeReport.css'
 
@@ -61,119 +58,6 @@ function gaugePct(grade: number): number {
   return ((clamped - 6) / 4) * 100
 }
 
-function zoneTone(grade: number, inspected: boolean): 'todo' | 'ok' | 'warn' | 'bad' {
-  if (!inspected) return 'todo'
-  if (grade >= 10) return 'ok'
-  if (grade >= 8) return 'warn'
-  return 'bad'
-}
-
-function ZoneThumb({
-  image,
-  zone,
-  frame,
-  score,
-}: {
-  image: string | null
-  zone: ZoneDef
-  frame: FrameCorners
-  score: ZoneScoreMap[ZoneId]
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const marks = score.marks ?? []
-  // Avec des cercles : la vignette se centre sur les défauts entourés.
-  const focus = marks.length
-    ? {
-        x: marks.reduce((a, m) => a + m.x, 0) / marks.length,
-        y: marks.reduce((a, m) => a + m.y, 0) / marks.length,
-      }
-    : focusForZone(zone, frame)
-  const tone = zoneTone(score.grade, score.inspected)
-  const marksKey = JSON.stringify(marks)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas || !image) return
-    let cancelled = false
-    void loadHtmlImage(image)
-      .then((img) => {
-        if (cancelled) return
-        let tileZoom = zone.zoom * 0.8
-        if (marks.length) {
-          // Fenêtre ajustée aux cercles : ils prennent environ un tiers de la vignette.
-          const nw = img.naturalWidth
-          const nh = img.naturalHeight
-          const aspect = (canvas.clientWidth || 4) / (canvas.clientHeight || 3)
-          const spanX = Math.max(...marks.map((m) => Math.abs(m.x - focus.x) * nw + m.r * nw))
-          const spanY = Math.max(...marks.map((m) => Math.abs(m.y - focus.y) * nh + m.r * nw))
-          const srcW = Math.max(spanX * 2 * 1.6, spanY * 2 * 1.6 * aspect, nw * 0.08)
-          tileZoom = Math.max(1.2, nh / (srcW / aspect))
-        }
-        const view = drawPhotoCrop(canvas, img, focus, tileZoom)
-        const ctx = canvas.getContext('2d')
-        if (!view || !ctx) return
-        marks.forEach((m, i) => {
-          const x = (m.x * view.nw - view.sx) * view.scale
-          const y = (m.y * view.nh - view.sy) * view.scale
-          const r = Math.max(7, m.r * view.nw * view.scale)
-          const color = severityInfo(m.severity).color
-          ctx.lineWidth = 5
-          ctx.strokeStyle = 'rgba(5, 8, 12, 0.75)'
-          ctx.beginPath()
-          ctx.arc(x, y, r, 0, Math.PI * 2)
-          ctx.stroke()
-          ctx.lineWidth = 2.5
-          ctx.strokeStyle = color
-          ctx.beginPath()
-          ctx.arc(x, y, r, 0, Math.PI * 2)
-          ctx.stroke()
-          ctx.font = `700 ${Math.round(canvas.width / 11)}px "DM Sans", system-ui, sans-serif`
-          ctx.lineWidth = 3
-          ctx.strokeStyle = 'rgba(5, 8, 12, 0.85)'
-          ctx.fillStyle = color
-          const tx = x + r * 0.75
-          const ty = y - r * 0.75
-          ctx.strokeText(String(i + 1), tx, ty)
-          ctx.fillText(String(i + 1), tx, ty)
-        })
-      })
-      .catch(() => {
-        /* ignore */
-      })
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focus.x, focus.y, image, zone.zoom, marksKey])
-
-  return (
-    <div className="pgr-def">
-      <div className="pgr-zoom">
-        {image ? (
-          <canvas ref={canvasRef} className="pgr-zoom-canvas" aria-hidden="true" />
-        ) : (
-          <div className="pgr-zoom-empty">Photo manquante</div>
-        )}
-        <span className={`pgr-def-g is-${tone}`}>
-          {score.inspected ? formatGrade(score.grade) : 'À voir'}
-        </span>
-      </div>
-      <div className="pgr-def-l">{zone.label}</div>
-      <div className="pgr-def-n">
-        {[
-          marks
-            .map((m, i) => `${i + 1}. ${m.type} (${severityInfo(m.severity).label.toLowerCase()})`)
-            .join(' · '),
-          score.note,
-        ]
-          .filter(Boolean)
-          .join(' — ') ||
-          (!score.inspected ? 'Pas encore inspectée' : score.grade >= 10 ? 'Sans défaut' : '')}
-      </div>
-    </div>
-  )
-}
-
 /** Marge autour de la carte dans le visuel du rapport (fraction de sa taille). */
 const CARD_VIEW_MARGIN = 0.1
 const CARD_VIEW_RATIO = 63 / 88
@@ -182,12 +66,24 @@ const CARD_VIEW_RATIO = 63 / 88
  * Photo rognée sur la carte (cadre extérieur + petite marge) : l'arrière-plan
  * de la photo disparaît du rapport. Le cadre intérieur est tracé en pointillés.
  */
+interface Pin {
+  /** Position dans la photo (0..1). */
+  x: number
+  y: number
+  /** Rayon, en fraction de la largeur de la photo. */
+  r: number
+  n: number
+  color: string
+}
+
 function CroppedCard({
   image,
   frame,
+  pins = [],
 }: {
   image: string
   frame: FrameCorners
+  pins?: Pin[]
 }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const clipId = `pgr-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
@@ -246,6 +142,33 @@ function CroppedCard({
         height={size.h}
         clipPath={`url(#${clipId})`}
       />
+      {pins.map((p) => {
+        const cx = p.x * size.w
+        const cy = p.y * size.h
+        const r = Math.max(p.r * size.w, cardW * 0.035)
+        const fs = cardW * 0.075
+        const lx = cx + r * 0.8
+        const ly = cy - r * 0.8
+        return (
+          <g key={p.n}>
+            <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(5,8,12,0.8)" strokeWidth={cardW * 0.016} />
+            <circle cx={cx} cy={cy} r={r} fill="none" stroke={p.color} strokeWidth={cardW * 0.008} />
+            <circle cx={lx} cy={ly} r={fs * 0.72} fill={p.color} stroke="rgba(5,8,12,0.85)" strokeWidth={cardW * 0.006} />
+            <text
+              x={lx}
+              y={ly}
+              fontSize={fs}
+              fontWeight={700}
+              fill="#0a0e14"
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontFamily='"DM Sans", system-ui, sans-serif'
+            >
+              {p.n}
+            </text>
+          </g>
+        )
+      })}
     </svg>
   )
 }
@@ -257,7 +180,9 @@ function CenteringSide({
   frame,
   measure,
   side,
+  pins,
 }: {
+  pins: Pin[]
   title: string
   image: string | null
   missingLabel: string
@@ -274,7 +199,7 @@ function CenteringSide({
     <div className="pgr-side">
       <div className="pgr-card">
         {image ? (
-          <CroppedCard image={image} frame={frame} />
+          <CroppedCard image={image} frame={frame} pins={pins} />
         ) : (
           <div className="pgr-card-empty">{missingLabel}</div>
         )}
@@ -355,16 +280,22 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
       const sc = draft.zones[z.id]
       return sc.inspected && sc.grade < 10
     }).sort((a, b) => draft.zones[a.id].grade - draft.zones[b.id].grade)
-    const shownDefects = defects.slice(0, 4)
-    // Toujours 4 images : les défauts d'abord, puis des zones vérifiées sans
-    // défaut (coins en priorité), sinon les coins du recto pas encore vus.
-    const cleanZones = ZONE_DEFS.filter(
-      (z) => draft.zones[z.id].inspected && draft.zones[z.id].grade >= 10,
-    )
-    const todoCorners = ZONE_DEFS.filter(
-      (z) => z.group === 'corners' && !draft.zones[z.id].inspected,
-    )
-    const gallery = [...shownDefects, ...cleanZones, ...todoCorners].slice(0, 4)
+    // Un repère numéroté par défaut, posé sur la photo de sa face (recto ou verso).
+    const defectItems = defects.map((zone, i) => {
+      const score = draft.zones[zone.id]
+      const frame = zone.face === 'front' ? draft.frontFrame : draft.backFrame
+      const color = severityInfo(score.grade >= 9 ? 'light' : score.grade >= 8 ? 'medium' : 'strong').color
+      const marks = score.marks ?? []
+      const points = marks.length
+        ? marks.map((m) => ({ x: m.x, y: m.y, r: m.r }))
+        : [{ ...focusForZone(zone, frame), r: zone.group === 'surface' ? 0.12 : 0.05 }]
+      return { zone, score, n: i + 1, color, points }
+    })
+    const pinsFor = (face: 'front' | 'back'): Pin[] =>
+      defectItems
+        .filter((d) => d.zone.face === face)
+        .flatMap((d) => d.points.map((p) => ({ ...p, n: d.n, color: d.color })))
+    const notJudged = ZONE_DEFS.filter((z) => !draft.zones[z.id].inspected).length
     const inspectedCount = ZONE_DEFS.filter((z) => draft.zones[z.id].inspected).length
     const groupStats = (['corners', 'edges', 'surface'] as const).map((id) => {
       const zones = ZONE_DEFS.filter((z) => z.group === id)
@@ -386,16 +317,6 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
       const g = groupStats.find((x) => x.id === id)!
       return `${g.status} · ${g.inspected}/${g.total} vue${g.inspected > 1 ? 's' : ''}`
     }
-    const thumb = (zone: ZoneDef) => (
-      <ZoneThumb
-        key={zone.id}
-        image={zone.face === 'front' ? draft.frontImage : draft.backImage}
-        zone={zone}
-        frame={zone.face === 'front' ? draft.frontFrame : draft.backFrame}
-        score={draft.zones[zone.id]}
-      />
-    )
-
     const subs: Array<{
       key: typeof limitKey
       label: string
@@ -505,7 +426,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
         </div>
 
         <div className="pgr-panel">
-          <h2 className="pgr-h2">Centrage</h2>
+          <h2 className="pgr-h2">{defects.length ? 'Centrage et défauts' : 'Centrage'}</h2>
           <div className="pgr-photos">
             <CenteringSide
               title="Recto"
@@ -514,6 +435,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
               frame={draft.frontFrame}
               measure={frontMeasure}
               side="front"
+              pins={pinsFor('front')}
             />
             <CenteringSide
               title="Verso"
@@ -522,6 +444,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
               frame={draft.backFrame}
               measure={backMeasure}
               side="back"
+              pins={pinsFor('back')}
             />
           </div>
         </div>
@@ -551,14 +474,28 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
           <h2 className="pgr-h2">{defects.length ? 'Défauts relevés' : 'Zones inspectées'}</h2>
           <div className="pgr-def-t">
             {defects.length
-              ? defects.length > shownDefects.length
-                ? `Les ${shownDefects.length} défauts les plus marqués sur ${defects.length}`
-                : `${defects.length} défaut${defects.length > 1 ? 's' : ''} relevé${defects.length > 1 ? 's' : ''}`
+              ? `${defects.length} défaut${defects.length > 1 ? 's' : ''}, numéroté${defects.length > 1 ? 's' : ''} sur les photos ci-dessus`
               : inspectedCount === 0
                 ? 'Aucune zone inspectée pour l’instant : coins, bords et surface comptent 9 par défaut.'
                 : `Aucun défaut relevé sur les ${inspectedCount} zones inspectées.`}
+            {notJudged > 0 ? ` · ${notJudged} zone${notJudged > 1 ? 's' : ''} à vérifier à la loupe` : ''}
           </div>
-          <div className="pgr-defs">{gallery.map(thumb)}</div>
+          {defectItems.length ? (
+            <ol className="pgr-legend">
+              {defectItems.map((d) => (
+                <li key={d.zone.id}>
+                  <span className="pgr-legend-n" style={{ background: d.color }}>
+                    {d.n}
+                  </span>
+                  <span className="pgr-legend-txt">
+                    <b>{d.zone.label}</b>
+                    {d.score.note ? ` — ${d.score.note}` : ''}
+                  </span>
+                  <span className="pgr-legend-g">{formatGrade(d.score.grade)}</span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
         </div>
 
         <div className="pgr-foot">

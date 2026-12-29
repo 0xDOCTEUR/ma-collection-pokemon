@@ -6,9 +6,10 @@
  * Défaut recherché : le blanchiment (bord usé qui laisse voir le blanc du carton),
  * c'est-à-dire des points nettement plus clairs et moins colorés que la bordure autour.
  *
- * Limites, affichées à l'utilisateur : la surface (rayures, creux) n'est pas notée
- * automatiquement, et une bordure déjà blanche ou argentée ne permet pas de voir le
- * blanchiment (ces zones restent « à vérifier »).
+ * Limites, affichées à l'utilisateur : la surface (rayures, creux) est notée au Scanner
+ * (avec / sans flash), et une bordure presque blanche ne permet pas de voir le
+ * blanchiment (ces zones restent « à vérifier »). Une bordure argentée est jugée avec
+ * un seuil plus strict.
  */
 import type { DefectMark } from './defects'
 import { frameBilinear } from './centering'
@@ -153,7 +154,11 @@ export async function autoGradeFace(
   const zones: Partial<Record<ZoneId, ZoneScore>> = {}
   // Bordure peu colorée (argent, grise, blanche — toutes les cartes récentes au recto) :
   // le blanchiment ne se distingue pas de la bordure elle-même.
-  if (refSat < 28 || (refLum > 190 && refSat < 35)) {
+  // Bordure argentée ou grise : le carton blanc ressort quand même, mais nettement plus
+  // clair que la bordure ; on exige alors un écart plus franc. Seule une bordure
+  // presque blanche (ou brûlée par un reflet) reste impossible à juger.
+  const pale = refSat < 28 || (refLum > 190 && refSat < 35)
+  if (pale && refLum > 200) {
     return {
       zones,
       summary:
@@ -177,7 +182,7 @@ export async function autoGradeFace(
         total += 1
         const c = sampler.rgb(u, v)
         const whitish = (k: [number, number, number]) =>
-          lum(k) > refLum + 38 && sat(k) < Math.max(20, refSat * 0.55)
+          lum(k) > refLum + (pale ? 55 : 38) && sat(k) < Math.max(pale ? 14 : 20, refSat * 0.55)
         if (whitish(c)) {
           // Un reflet déborde vers l'intérieur de la carte ; le blanchiment, lui, reste collé
           // au bord. Si le point un peu plus à l'intérieur est aussi blanc, c'est un reflet.

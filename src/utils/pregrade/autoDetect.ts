@@ -139,7 +139,33 @@ function cardEdge(profile: RGB[], refCount: number): number | null {
   // Quelques pixels de transition (lissage, compression) après le remplissage.
   if (offset > 0) offset = Math.min(profile.length, offset + 3)
   const found = firstTransition(profile.slice(offset), refCount, 70, 0.22)
-  return found == null ? null : found + offset
+  if (found == null) return null
+  return growBorderOutward(profile, refCount, found + offset)
+}
+
+/**
+ * Bordure sombre (verso bleu marine sur fond sombre) : le premier changement
+ * franc est alors l'illustration, pas le bord de la carte. On regarde la
+ * couleur juste avant ce changement : si elle se distingue du fond, c'est la
+ * bordure, et on recule vers l'extérieur tant que les pixels lui ressemblent
+ * plus qu'au fond.
+ */
+function growBorderOutward(profile: RGB[], refCount: number, found: number): number {
+  const band = 4
+  if (found - band < refCount) return found
+  const bg = medianColor(profile.slice(0, refCount))
+  const border = medianColor(profile.slice(found - band, found))
+  if (dist(border, bg) < 24) return found
+  let i = found - band
+  while (i > 0) {
+    const p = profile[i - 1]!
+    if (dist(p, border) >= dist(p, bg)) break
+    i -= 1
+  }
+  // Une bordure de carte ne fait jamais plus de ~8 % de la photo : au-delà,
+  // ce n'est pas une bordure (ombre, objet posé à côté).
+  if (found - i > profile.length * 0.25) return found
+  return i
 }
 
 interface Line {
@@ -164,7 +190,29 @@ function robustLine(points: Array<[number, number]>): Line | null {
     const a = den > 0 ? num / den : 0
     return { a, b: mv - a * mt }
   }
-  let line = fit(points)
+  // Départ par consensus : la droite qui passe par le plus de mesures. Un
+  // simple ajustement global se laisse tirer par un tiers de mesures prises
+  // sur l'illustration et penche à tort.
+  const tol = Math.max(2, median(points.map((p) => Math.abs(p[1]))) * 0.012)
+  let best: Array<[number, number]> = points
+  let bestCount = 0
+  for (let i = 0; i < points.length; i += 1) {
+    for (let j = i + 1; j < points.length; j += 1) {
+      const [t1, v1] = points[i]!
+      const [t2, v2] = points[j]!
+      if (t2 === t1) continue
+      const a = (v2 - v1) / (t2 - t1)
+      if (Math.abs(a) > 0.22) continue
+      const b = v1 - a * t1
+      const inl = points.filter(([t, v]) => Math.abs(v - (a * t + b)) <= tol)
+      if (inl.length > bestCount) {
+        bestCount = inl.length
+        best = inl
+      }
+    }
+  }
+  if (bestCount < 6) return null
+  let line = fit(best)
   for (let pass = 0; pass < 2; pass += 1) {
     const res = points.map(([t, v]) => Math.abs(v - (line.a * t + line.b)))
     const mad = median(res) || 1
@@ -352,11 +400,24 @@ export async function detectCardOutline(imageSrc: string): Promise<CardOutline |
   }
 }
 
-export async function detectCentering(imageSrc: string): Promise<AutoDetectResult> {
+/**
+ * `knownFrame` : contour déjà connu (photo redressée par le Scanner, carte entre
+ * les marges). Il sert si la détection échoue, ou si elle trouve un contour
+ * nettement plus petit (l'illustration prise pour le bord de la carte).
+ */
+export async function detectCentering(
+  imageSrc: string,
+  knownFrame?: FrameCorners | null,
+): Promise<AutoDetectResult> {
   try {
     const img = await loadImage(imageSrc)
     const px = new Pixels(img)
-    const frame = detectOuterFrame(px) ?? fullPhotoFrame(px)
+    const detected = detectOuterFrame(px)
+    const area = (f: FrameCorners) => (f.tr.x - f.tl.x + f.br.x - f.bl.x) * (f.bl.y - f.tl.y + f.br.y - f.tr.y)
+    const frame =
+      knownFrame && (!detected || area(detected) < area(knownFrame) * 0.9)
+        ? knownFrame
+        : (detected ?? fullPhotoFrame(px))
     if (!frame) return { frame: null, insets: null }
 
     const left = detectInset(px, frame, 'left')
