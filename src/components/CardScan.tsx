@@ -233,7 +233,8 @@ export function CardScan({
   /** Flash : recto et verso photographiés aussi avec la lampe, pour faire ressortir rayures et pocs. */
   // Flash : seulement pour repérer rayures et plis (plusieurs angles) ; la photo du rapport,
   // elle, est toujours prise sans flash.
-  const [wantFlash, setWantFlash] = useState(true)
+  // Passage à la lampe retiré à ta demande : recto, verso et gros plans des 4 coins seulement.
+  const [wantFlash] = useState(false)
   /** Gros plan des 4 coins de chaque face (pris en compte par le pré-grade). */
   const [wantCorners, setWantCorners] = useState(true)
   const skipCornerRef = useRef<'one' | 'all' | null>(null)
@@ -2173,19 +2174,7 @@ export function CardScan({
                 Gros plans des 4 coins
               </label>
             ) : null}
-            {liveOn && !precise && purpose === 'pregrade' ? (
-              <label className="scan-back-opt">
-                <input
-                  type="checkbox"
-                  checked={wantFlash}
-                  onChange={(e) => {
-                    scanRunRef.current += 1
-                    setWantFlash(e.target.checked)
-                  }}
-                />
-                Surface à la lampe (4 photos, carte immobile)
-              </label>
-            ) : null}
+            {/* option lampe retirée */}
             {liveOn && !precise && purpose === 'pregrade' ? (
               <label className="scan-back-opt">
                 <input type="checkbox" checked={manualShot} onChange={(e) => setManualShot(e.target.checked)} />
