@@ -369,6 +369,9 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               ? 'Auto (flash) : aucune rayure, marque ni pli visible'
               : [
                   r.creases?.length ? `pli probable (${r.creases.length})` : '',
+                  r.scratches?.length
+                    ? `${r.scratches.length} rayure${r.scratches.length > 1 ? 's' : ''} vue${r.scratches.length > 1 ? 's' : ''} à plat et confirmée${r.scratches.length > 1 ? 's' : ''} sous la lumière`
+                    : '',
                   r.spots?.length
                     ? `${r.spots.length} marque${r.spots.length > 1 ? 's' : ''} qui ressort${r.spots.length > 1 ? 'ent' : ''} sous le flash`
                     : '',
@@ -377,6 +380,13 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                   .join(', ')
                   .replace(/^/, 'Auto (flash) : ') + ', à confirmer à la loupe',
           marks: [
+            ...(r.scratches ?? []).map((p) => ({
+              x: p.x,
+              y: p.y,
+              r: 0.05,
+              type: 'Rayure',
+              severity: 'medium' as const,
+            })),
             ...(r.creases ?? []).map((p) => ({
               x: p.x,
               y: p.y,

@@ -14,6 +14,7 @@ import {
   glareMap,
   guessCondition,
   surfaceFromFlash,
+  scratchCandidates,
   normalizedCard,
   sameScene,
   sharpness,
@@ -90,8 +91,8 @@ type CapturePhase = 'search' | 'front' | 'front-corners' | 'front-flash' | 'back
 
 export interface SurfaceAuto {
   /** spots : marques repérées (position dans la photo redressée, 0..1). */
-  front?: { grade: number; share: number; spots?: { x: number; y: number }[]; creases?: { x: number; y: number }[] }
-  back?: { grade: number; share: number; spots?: { x: number; y: number }[]; creases?: { x: number; y: number }[] }
+  front?: { grade: number; share: number; spots?: { x: number; y: number }[]; creases?: { x: number; y: number }[]; scratches?: { x: number; y: number }[] }
+  back?: { grade: number; share: number; spots?: { x: number; y: number }[]; creases?: { x: number; y: number }[]; scratches?: { x: number; y: number }[] }
   /** Coins vus en gros plan (zone du pré-grade → blanchiment mesuré). */
   corners?: Record<string, { grade: number; share: number }>
 }
@@ -764,9 +765,18 @@ export function CardScan({
         }
         const spots = results.flatMap((r) => r.spots).slice(0, 8)
         const creases = results.flatMap((r) => r.creases).slice(0, 3)
-        const grade = Math.min(...results.map((r) => (r.creases.length ? r.grade : Math.max(8, r.grade))))
+        // Rayures : repérées sur la photo à plat (traits fins), gardées seulement si une
+        // photo sous la lumière fait ressortir quelque chose au même endroit (sinon c'est un
+        // trait du dessin).
+        const lit = [...spots, ...creases]
+        const scratches = scratchCandidates(base.card)
+          .filter((c) => lit.some((p) => p.x >= c.x0 - 0.03 && p.x <= c.x1 + 0.03 && p.y >= c.y0 - 0.03 && p.y <= c.y1 + 0.03))
+          .slice(0, 6)
+          .map((c) => ({ x: c.x, y: c.y }))
+        let grade = Math.min(...results.map((r) => (r.creases.length ? r.grade : Math.max(8, r.grade))))
+        if (scratches.length) grade = Math.min(grade, scratches.length >= 3 ? 7 : 8)
         const share = Math.max(...results.map((r) => r.share))
-        return { grade, share, spots, creases }
+        return { grade, share, spots, creases, scratches }
       }
       surface.front = surfaceOf(photos.front, photos.frontFlashes, 'recto')
       surface.back = surfaceOf(photos.back, photos.backFlashes, 'verso')

@@ -213,3 +213,20 @@ describe('carte française, catalogue anglais', () => {
     expect(out[0]!.target.printedTotal).toBe(108)
   })
 })
+
+import { scratchesInGray, confirmScratches } from './cardScan'
+describe('rayures à plat', () => {
+  it('trouve un trait clair fin sur un fond uni, ignore une tache ronde', () => {
+    const W = 315
+    const H = 440
+    const g = new Float32Array(W * H).fill(80)
+    for (let x = 100; x < 160; x += 1) g[200 * W + x] = 160 // rayure
+    for (let y = 300; y < 308; y += 1) for (let x = 200; x < 208; x += 1) g[y * W + x] = 160 // tache
+    const found = scratchesInGray(g, W, H)
+    expect(found.length).toBe(1)
+    expect(Math.abs(found[0]!.y - 200 / H)).toBeLessThan(0.01)
+    const c = confirmScratches(found, [found])
+    expect(c[0]!.confirmed).toBe(true)
+    expect(confirmScratches(found, [[]])[0]!.confirmed).toBe(false)
+  })
+})

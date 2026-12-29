@@ -2530,3 +2530,107 @@ export function cardSide(card: HTMLCanvasElement): 'front' | 'back' {
   }
   return blue / Math.max(1, n) > 0.5 ? 'back' : 'front'
 }
+
+/**
+ * Rayures repérées sur la photo à plat : traits fins et clairs, nettement plus clairs que
+ * leur voisinage, allongés. Sur un dessin, des traits du motif peuvent passer pour des
+ * rayures : on les confirme ensuite avec les photos sous la lumière.
+ */
+export function scratchCandidates(card: HTMLCanvasElement): { x: number; y: number; x0: number; y0: number; x1: number; y1: number }[] {
+  const W = 315
+  const H = 440
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(card, 0, 0, W, H)
+  const px = ctx.getImageData(0, 0, W, H).data
+  const g = new Float32Array(W * H)
+  for (let i = 0; i < W * H; i += 1) g[i] = 0.3 * px[i * 4]! + 0.59 * px[i * 4 + 1]! + 0.11 * px[i * 4 + 2]!
+  return scratchesInGray(g, W, H)
+}
+
+export function scratchesInGray(g: Float32Array, W: number, H: number) {
+  // Moyenne locale (boîte 11×11) par image intégrale.
+  const I = new Float64Array((W + 1) * (H + 1))
+  for (let y = 0; y < H; y += 1) {
+    let row = 0
+    for (let x = 0; x < W; x += 1) {
+      row += g[y * W + x]!
+      I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1]! + row
+    }
+  }
+  const r = 5
+  const hot = new Uint8Array(W * H)
+  // Photo redressée avec 8 % de marge : on reste dans la carte (hors bord de la carte).
+  const m = Math.round(W * 0.11)
+  for (let y = m; y < H - m; y += 1) {
+    for (let x = m; x < W - m; x += 1) {
+      const x0 = x - r
+      const y0 = y - r
+      const x1 = x + r + 1
+      const y1 = y + r + 1
+      const s = I[y1 * (W + 1) + x1]! - I[y0 * (W + 1) + x1]! - I[y1 * (W + 1) + x0]! + I[y0 * (W + 1) + x0]!
+      const mean = s / ((2 * r + 1) * (2 * r + 1))
+      if (g[y * W + x]! - mean > 22) hot[y * W + x] = 1
+    }
+  }
+  const seen = new Uint8Array(W * H)
+  const out: { x: number; y: number; x0: number; y0: number; x1: number; y1: number }[] = []
+  const stack: number[] = []
+  for (let i = 0; i < W * H; i += 1) {
+    if (!hot[i] || seen[i]) continue
+    let n = 0
+    let bx0 = W
+    let by0 = H
+    let bx1 = 0
+    let by1 = 0
+    stack.push(i)
+    seen[i] = 1
+    while (stack.length) {
+      const j = stack.pop()!
+      n += 1
+      const x = j % W
+      const y = (j - x) / W
+      if (x < bx0) bx0 = x
+      if (x > bx1) bx1 = x
+      if (y < by0) by0 = y
+      if (y > by1) by1 = y
+      for (let dy = -1; dy <= 1; dy += 1)
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const k = j + dy * W + dx
+          if (k >= 0 && k < W * H && hot[k] && !seen[k]) {
+            seen[k] = 1
+            stack.push(k)
+          }
+        }
+    }
+    const long = Math.max(bx1 - bx0, by1 - by0, Math.hypot(bx1 - bx0, by1 - by0) * 0.9)
+    // Trait : assez long (≥ 4,5 % de la largeur) et fin (≤ 2,5 px d'épaisseur en moyenne).
+    if (long >= W * 0.045 && n / Math.max(1, long) <= 2.5 && n < W * 0.4) {
+      out.push({
+        x: (bx0 + bx1) / 2 / W,
+        y: (by0 + by1) / 2 / H,
+        x0: bx0 / W,
+        y0: by0 / H,
+        x1: bx1 / W,
+        y1: by1 / H,
+      })
+    }
+  }
+  return out.slice(0, 40)
+}
+
+/** Une rayure vue à plat est confirmée si une photo sous la lumière montre un trait au même endroit. */
+export function confirmScratches(
+  flat: ReturnType<typeof scratchCandidates>,
+  lit: ReturnType<typeof scratchCandidates>[],
+): { x: number; y: number; confirmed: boolean }[] {
+  return flat.map((s) => ({
+    x: s.x,
+    y: s.y,
+    confirmed: lit.some((list) =>
+      list.some((t) => t.x1 >= s.x0 - 0.03 && t.x0 <= s.x1 + 0.03 && t.y1 >= s.y0 - 0.03 && t.y0 <= s.y1 + 0.03),
+    ),
+  }))
+}
