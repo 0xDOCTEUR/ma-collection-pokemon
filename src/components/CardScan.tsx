@@ -2,7 +2,11 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import {
   conditionLabel,
+  extractNumberHits,
+  findSpeciesInText,
   fuseScans,
+  readZone,
+  scanFromZones,
   rankTargetsVisually,
   scanCardPhoto,
   type LooseConditionId,
@@ -118,6 +122,18 @@ export function CardScan({
   const [liveStatus, setLiveStatus] = useState('')
   /** Turbo : lecture allégée à chaque image, les images suivantes se complètent. */
   const [turbo, setTurbo] = useState(true)
+  /**
+   * Mode précis (3 visées) : on vise de près le nom, puis le numéro, puis si besoin toute la carte.
+   * Le texte remplit l'écran : il est bien mieux lu, même sous sleeve ou sur une full art.
+   */
+  const [precise, setPrecise] = useState(false)
+  const [preciseStep, setPreciseStep] = useState<'name' | 'number' | 'card'>('name')
+  const preciseRef = useRef<{ nameText: string; numberText: string; skip: boolean }>({
+    nameText: '',
+    numberText: '',
+    skip: false,
+  })
+  const [preciseNote, setPreciseNote] = useState('')
   /**
    * Zoom : reculer le téléphone et zoomer évite que la lumière se reflète droit dans l'objectif.
    * Zoom de la caméra quand le téléphone le permet, sinon zoom numérique (recadrage).
@@ -295,7 +311,7 @@ export function CardScan({
   // Mode direct : on analyse l'image de la caméra en boucle, une analyse à la fois.
   // La carte est proposée dès qu'elle est sûre : très ressemblante, ou la même deux fois de suite.
   useEffect(() => {
-    if (!liveOn || step !== 'capture' || !cameraReady || cropSrc) return
+    if (!liveOn || precise || step !== 'capture' || !cameraReady || cropSrc) return
     let stopped = false
     let previousTop: string | null = null
     /** Dernières images de la même carte : on réunit ce que chacune a pu lire. */
@@ -364,7 +380,93 @@ export function CardScan({
       stopped = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveOn, step, cameraReady, cropSrc, targets, turbo])
+  }, [liveOn, precise, step, cameraReady, cropSrc, targets, turbo])
+
+  // Mode précis : chaque étape avance seule dès que sa zone est lue.
+  useEffect(() => {
+    if (!precise || step !== 'capture' || !cameraReady || cropSrc) return
+    let stopped = false
+    const run = ++scanRunRef.current
+    const totals = new Set(targets.map((t) => String(t.printedTotal)).filter((v) => v && v !== '0'))
+    const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
+    ;(async () => {
+      let stage = preciseStep
+      while (!stopped && run === scanRunRef.current) {
+        const blob = await grabFrame()
+        if (!blob) {
+          await wait(400)
+          continue
+        }
+        try {
+          const state = preciseRef.current
+          if (stage === 'name') {
+            const text = await readZone(blob)
+            if (stopped || run !== scanRunRef.current) return
+            const names = findSpeciesInText(text).filter((h) => !h.fuzzy)
+            if (names.length > 0 || state.skip) {
+              state.nameText = names.length > 0 ? text : ''
+              state.skip = false
+              setPreciseNote(names[0] ? `Nom lu : ${names[0].label}` : 'Nom passé')
+              stage = 'number'
+              setPreciseStep('number')
+              await wait(700)
+            }
+          } else if (stage === 'number') {
+            const text = await readZone(blob)
+            if (stopped || run !== scanRunRef.current) return
+            const hit = extractNumberHits(text, totals).find((h) => h.trusted && h.total)
+            if (hit || state.skip) {
+              state.numberText = hit ? text : ''
+              state.skip = false
+              // Nom + numéro suffisent souvent : on ne demande l'illustration que si ça hésite.
+              const quick = await scanFromZones(targets, {
+                nameText: state.nameText,
+                numberText: state.numberText,
+              })
+              if (stopped || run !== scanRunRef.current) return
+              if (quick.reliable && quick.matches.length === 1) {
+                scanRunRef.current += 1
+                applyResult(quick, true)
+                return
+              }
+              setPreciseNote(
+                hit ? `Numéro lu : ${hit.number}/${hit.total}` : 'Numéro passé',
+              )
+              stage = 'card'
+              setPreciseStep('card')
+              await wait(700)
+            }
+          } else {
+            const result = await scanFromZones(targets, {
+              nameText: state.nameText,
+              numberText: state.numberText,
+              card: blob,
+            })
+            if (stopped || run !== scanRunRef.current) return
+            if (result.matches.length > 0 || state.skip) {
+              scanRunRef.current += 1
+              applyResult(result, true)
+              return
+            }
+          }
+        } catch {
+          if (stopped) return
+          await wait(2500)
+        }
+        await wait(250)
+      }
+    })()
+    return () => {
+      stopped = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [precise, preciseStep, step, cameraReady, cropSrc, targets])
+
+  function restartPrecise() {
+    preciseRef.current = { nameText: '', numberText: '', skip: false }
+    setPreciseStep('name')
+    setPreciseNote('')
+  }
 
   // Retour à la caméra (« Reprendre une photo ») : la vidéo est recréée, on lui rend le flux.
   useEffect(() => {
@@ -398,6 +500,7 @@ export function CardScan({
     setBackUrl(null)
     setMessage(null)
     setLiveFound(false)
+    restartPrecise()
   }
 
   async function captureFrame() {
@@ -549,7 +652,17 @@ export function CardScan({
                   <span>×{zoomLevel.toFixed(1)}</span>
                 </label>
               ) : null}
-              {liveOn && cameraReady ? (
+              {precise && cameraReady ? (
+                <p className="scan-live-status" aria-live="polite">
+                  <span className="scan-live-dot" aria-hidden="true" />
+                  {preciseStep === 'name'
+                    ? 'Étape 1/3 : vise le NOM du Pokémon, en gros dans le cadre.'
+                    : preciseStep === 'number'
+                      ? 'Étape 2/3 : vise le NUMÉRO en bas de la carte (ex. 100/108).'
+                      : 'Étape 3/3 : montre TOUTE la carte pour comparer l’illustration.'}
+                  {preciseNote ? ` (${preciseNote})` : ''}
+                </p>
+              ) : liveOn && cameraReady ? (
                 <p className="scan-live-status" aria-live="polite">
                   <span className="scan-live-dot" aria-hidden="true" />
                   {liveStatus}
@@ -569,7 +682,32 @@ export function CardScan({
               >
                 {liveOn ? 'Mode direct : activé' : 'Mode direct : en pause'}
               </button>
-              {liveOn ? (
+              <button
+                type="button"
+                className={precise ? 'btn primary' : 'btn'}
+                disabled={!cameraReady}
+                aria-pressed={precise}
+                title="Vise le nom, puis le numéro, puis si besoin toute la carte"
+                onClick={() => {
+                  scanRunRef.current += 1
+                  restartPrecise()
+                  setPrecise((on) => !on)
+                }}
+              >
+                {precise ? '🎯 Mode précis : activé' : '🎯 Mode précis (3 visées)'}
+              </button>
+              {precise ? (
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => {
+                    preciseRef.current.skip = true
+                  }}
+                >
+                  Passer cette étape
+                </button>
+              ) : null}
+              {liveOn && !precise ? (
                 <button
                   type="button"
                   className={turbo ? 'btn primary' : 'btn'}

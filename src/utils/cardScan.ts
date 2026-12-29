@@ -1530,3 +1530,50 @@ export async function fuseScans(
 export function conditionLabel(id: LooseConditionId): string {
   return LOOSE_CONDITIONS.find((row) => row.id === id)?.label ?? id
 }
+
+/**
+ * Mode précis : une zone de la carte visée de près (le nom, puis le numéro).
+ * Toute l'image est lue, en deux traitements (texte noir / texte blanc des full arts).
+ */
+export async function readZone(source: Blob): Promise<string> {
+  const image = await loadScanCanvas(source)
+  const worker = await getWorker()
+  await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT })
+  const texts: string[] = []
+  for (const mode of ['soft', 'softinv'] as const) {
+    await yieldToBrowser()
+    const { data } = await worker.recognize(makeCrop(image, 0, 0, 1, 1, mode, 1.6), undefined, {
+      text: true,
+    })
+    if (data.text?.trim()) texts.push(data.text.trim())
+  }
+  return texts.join('\n')
+}
+
+/** Mode précis : le nom lu, le numéro lu, et si besoin une image de toute la carte. */
+export async function scanFromZones(
+  targets: ScanTarget[],
+  zones: { nameText: string; numberText: string; card?: Blob | null },
+): Promise<ScanResult> {
+  let visualSignature: VisualSignature | null = null
+  let previewUrl = ''
+  let condition: ConditionGuess = {
+    id: 'nm',
+    label: conditionLabel('nm'),
+    reason: 'État non estimé : montre toute la carte pour une estimation.',
+    confidence: 'faible',
+  }
+  if (zones.card) {
+    const image = await loadScanCanvas(zones.card)
+    previewUrl = image.toDataURL('image/jpeg', 0.85)
+    const card = extractCardCanvas(image)
+    condition = guessCondition(card)
+    visualSignature = computeVisualSignature(card, true)
+  }
+  const read = await matchReadings(
+    targets,
+    { topText: zones.nameText, bottomText: zones.numberText, fallbackText: '' },
+    visualSignature,
+  )
+  return { ...read, condition, previewUrl, visualSignature }
+}
