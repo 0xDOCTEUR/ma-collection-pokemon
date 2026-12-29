@@ -192,6 +192,8 @@ export function CardScan({
   const [centering, setCentering] = useState<{ front?: CenteringMeasure; back?: CenteringMeasure } | null>(null)
   /** Aperçu de la photo sans reflet (rouge = encore un reflet) et part de carte propre. */
   const [deglareView, setDeglareView] = useState<{ preview: string; coverage: number } | null>(null)
+  /** Passage avec flash : avancement des photos (null = pas en cours). */
+  const [flashProgress, setFlashProgress] = useState<number | null>(null)
   /** Turbo : lecture allégée à chaque image, les images suivantes se complètent. */
   const turbo = false
   /**
@@ -446,6 +448,7 @@ export function CardScan({
     setCapturePhase('search')
     setDeglareCount(0)
     setDeglareView(null)
+    setFlashProgress(null)
     const TILTS = [
       'incline un peu la carte vers la gauche',
       'incline-la un peu vers la droite',
@@ -464,6 +467,7 @@ export function CardScan({
     ) => {
       scanRunRef.current += 1
       setCapturePhase('search')
+      setFlashProgress(null)
       applyResult(
         { ...result, previewUrl: front || result.previewUrl, condition: condition ?? result.condition },
         !uncertain,
@@ -569,12 +573,12 @@ export function CardScan({
             sameTop = 0
           }
           layers = [...layers, cardImage].slice(-5)
-          setDeglareCount(layers.length)
+          if (phase === 'search') setDeglareCount(layers.length)
           // Dès 3 images : on lit la photo sans reflet plutôt que l'image brute.
           let source: Blob = blob
           const composite = deglare(layers)
           const view = glareMap(composite)
-          setDeglareView(view)
+          if (phase === 'search') setDeglareView(view)
 
           // Carte reconnue : photos des deux faces, sans reflet, puis (option) avec flash.
           if (phase !== 'search' && found) {
@@ -617,9 +621,22 @@ export function CardScan({
             considerShot(warped, warped)
             // Part sans reflet : la meilleure image seule, ou la photo reconstruite si mieux.
             let bestCoverage = shots.best?.coverage ?? 0
-            if (!flashPhase && phaseWarps.length >= 3 && bestCoverage < 98) {
-              bestCoverage = Math.max(bestCoverage, glareMap(deglare(phaseWarps), 80).coverage)
+            if (flashPhase) {
+              // Avec le flash, les reflets sont normaux (c'est lui qui fait ressortir rayures et
+              // creux) : la jauge suit les images prises, pas la part sans reflet.
+              setFlashProgress(Math.round(Math.min(1, phaseFrames / 5) * 100))
+              setDeglareView({ preview: warped.toDataURL('image/jpeg', 0.7), coverage: 100 })
+            } else {
+              setFlashProgress(null)
+              let view = shots.best ? glareMap(shots.best.card, 80) : glareMap(warped, 80)
+              if (phaseWarps.length >= 3 && bestCoverage < 98) {
+                const rebuilt = glareMap(deglare(phaseWarps), 80)
+                if (rebuilt.coverage > view.coverage) view = rebuilt
+                bestCoverage = Math.max(bestCoverage, rebuilt.coverage)
+              }
+              setDeglareView(view)
             }
+            setDeglareCount(5)
             const label =
               (
                 {
@@ -1115,6 +1132,17 @@ export function CardScan({
                 ) : (
                   <span className="scan-deglare-empty" aria-hidden="true" />
                 )}
+                {flashProgress != null ? (
+                <figcaption>
+                  <strong>Photo avec flash</strong>
+                  <span className="scan-deglare-bar" aria-hidden="true">
+                    <span style={{ width: `${flashProgress}%` }} />
+                  </span>
+                  {flashProgress >= 100
+                    ? 'Photo avec flash prise ✓'
+                    : `Ne bouge pas (${flashProgress} %) : ici les reflets sont normaux, le flash sert à faire ressortir rayures et creux.`}
+                </figcaption>
+                ) : (
                 <figcaption>
                   <strong>Photo sans reflet</strong>
                   {/* La jauge avance avec les images réunies (3 au moins), puis avec la part sans reflet. */}
@@ -1135,6 +1163,7 @@ export function CardScan({
                         ? `Propre ✓ (${deglareCount} images réunies)`
                         : `Propre à ${deglareView.coverage} % : incline la carte pour faire disparaître le rouge`}
                 </figcaption>
+                )}
               </figure>
             ) : null}
             <div className="scan-modes" role="radiogroup" aria-label="Mode de scan">
