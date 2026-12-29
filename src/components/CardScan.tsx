@@ -431,16 +431,22 @@ export function CardScan({
             ((result.reliable && (sameTop >= 1 || visual >= 50)) ||
               // Sans nom ni numéro lus, mais la même carte trois fois de suite : on la propose.
               sameTop >= 2)
+          // La photo gardée (aperçu du résultat, Cartes scannées, Pré-grade) est la photo
+          // reconstruite sans reflet, pas la dernière image de la caméra.
+          const withClean = (r: typeof result) =>
+            layers.length >= 2
+              ? { ...r, previewUrl: deglare(layers).toDataURL('image/jpeg', 0.92) }
+              : r
           if (sure) {
             scanRunRef.current += 1
-            applyResult(result, true)
+            applyResult(withClean(result), true)
             return
           }
           // Pas de certitude au bout d'une dizaine d'images : on montre les meilleures
           // propositions plutôt que de chercher sans fin.
           if (frames >= 10 && result.matches.length > 0) {
             scanRunRef.current += 1
-            applyResult(result, false)
+            applyResult(withClean(result), false)
             setLiveFound(true)
             setActionsLocked(true)
             window.setTimeout(() => setActionsLocked(false), 1200)
