@@ -7841,7 +7841,7 @@ button.rank-row {
   background: rgba(255, 255, 255, 0.08);
 }
 
-@media (min-width: 780px) {
+@media (min-width: 780px) and (pointer: fine) {
   .app {
     --nav-w: 236px;
     width: min(1200px, calc(100vw - var(--nav-w) - 3rem));
@@ -7972,7 +7972,7 @@ button.rank-row {
   }
 }
 
-@media (max-width: 779.98px) {
+@media (max-width: 779.98px), (pointer: coarse) {
   .app {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
@@ -8087,7 +8087,7 @@ button.rank-row {
   cursor: pointer;
 }
 
-@media (min-width: 780px) {
+@media (min-width: 780px) and (pointer: fine) {
   .tabs .tab .tab-value {
     margin-left: auto;
   }
@@ -8114,7 +8114,7 @@ button.rank-row {
 }
 
 /* Le bouton pour replier le menu reste toujours visible, même si le logo est large. */
-@media (min-width: 780px) {
+@media (min-width: 780px) and (pointer: fine) {
   .site-top-head .pokedoc-logo {
     flex-shrink: 1;
     min-width: 0;
@@ -8136,7 +8136,7 @@ button.rank-row {
 }
 
 /* Bouton replier/déplier : en bas de la barre, pleine largeur. */
-@media (min-width: 780px) {
+@media (min-width: 780px) and (pointer: fine) {
   .site-top .nav-collapse-btn {
     margin-top: auto;
     width: 100%;
@@ -8455,7 +8455,7 @@ button.rank-row {
   color: #0b0f15;
 }
 
-@media (min-width: 780px) {
+@media (min-width: 780px) and (pointer: fine) {
   .site-top.is-collapsed .lang-pref {
     grid-template-columns: 1fr;
   }
@@ -8465,7 +8465,7 @@ button.rank-row {
   }
 }
 
-@media (max-width: 779.98px) {
+@media (max-width: 779.98px), (pointer: coarse) {
   .site-top {
     display: flex;
     align-items: center;
@@ -8571,7 +8571,7 @@ button.rank-row {
   color: var(--down);
 }
 
-@media (min-width: 780px) {
+@media (min-width: 780px) and (pointer: fine) {
   .site-top .cloud-sync {
     margin-top: auto;
   }
@@ -8586,7 +8586,7 @@ button.rank-row {
   }
 }
 
-@media (max-width: 779.98px) {
+@media (max-width: 779.98px), (pointer: coarse) {
   .site-top .cloud-sync-btn {
     width: auto;
     padding: 0.45rem 0.6rem;
@@ -8814,7 +8814,7 @@ button.rank-row {
   }
 }
 
-@media (max-width: 779.98px) {
+@media (max-width: 779.98px), (pointer: coarse) {
   .site-top {
     flex-wrap: nowrap;
   }
@@ -11153,7 +11153,7 @@ main select,
   text-underline-offset: 2px;
 }
 
-@media (min-width: 780px) {
+@media (min-width: 780px) and (pointer: fine) {
   .nav-foot {
     margin-top: auto;
     flex-direction: column;
@@ -11170,7 +11170,7 @@ main select,
   }
 }
 
-@media (max-width: 779.98px) {
+@media (max-width: 779.98px), (pointer: coarse) {
   .nav-foot {
     margin-left: auto;
     min-width: 0;
@@ -12618,7 +12618,7 @@ input.site-search-input {
   accent-color: var(--gold);
 }
 
-@media (max-width: 779.98px) {
+@media (max-width: 779.98px), (pointer: coarse) {
   .bg-music {
     right: 0.85rem;
     bottom: calc(5.6rem + env(safe-area-inset-bottom));
@@ -16033,83 +16033,7 @@ a.price-chip:hover {
   }
 }
 
-/* Téléphone : barre latérale repliée plus large, icônes plus grandes. */
-@media (pointer: coarse) and (min-width: 780px) {
-  .app:has(.site-top.is-collapsed) {
-    --nav-w: 108px;
-  }
-  .site-top.is-collapsed {
-    padding: 1.2rem 0.8rem;
-  }
-  .site-top.is-collapsed .tabs {
-    gap: 0.5rem;
-  }
-  .site-top.is-collapsed .tabs .tab {
-    min-height: 4.2rem;
-    padding: 0.8rem 0;
-  }
-  .site-top.is-collapsed .nav-icon {
-    width: 32px;
-    height: 32px;
-  }
-  .site-top.is-collapsed .pokedoc-logo svg,
-  .site-top.is-collapsed .pokedoc-logo img {
-    width: 46px;
-    height: 46px;
-  }
-  /* Synchroniser et replier : même largeur que les onglets, icône centrée, au-dessus de la
-     barre du navigateur. */
-  .site-top.is-collapsed .cloud-sync {
-    width: 100%;
-  }
-  .site-top.is-collapsed .nav-collapse-btn,
-  .site-top.is-collapsed .cloud-sync-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    min-height: 3.6rem;
-    margin-left: 0;
-    margin-right: 0;
-  }
-  .site-top.is-collapsed .nav-collapse-btn svg,
-  .site-top.is-collapsed .cloud-sync-btn svg {
-    width: 28px;
-    height: 28px;
-  }
-  .site-top.is-collapsed {
-    padding-bottom: calc(1.2rem + env(safe-area-inset-bottom));
-  }
-  /* Synchroniser et replier juste sous les onglets, plus en bas de l'écran : quand la barre
-     de Chrome se cache ou réapparaît, rien ne flotte en bas de la barre latérale. */
-  .site-top .nav-foot {
-    margin-top: 0.75rem;
-  }
-  .site-top .cloud-sync {
-    margin-top: 0;
-  }
-  .site-top .nav-collapse-btn {
-    margin-top: 0.5rem;
-  }
-}
 
-/* Téléphone : quand la barre du navigateur se cache en défilant, l'écran grandit mais la barre
-   latérale (fixée en bas de la vue d'origine) ne suit pas. Un fond fixe, de la hauteur maximale
-   de l'écran, est posé derrière elle pour qu'aucun vide n'apparaisse. */
-@media (pointer: coarse) and (min-width: 780px) {
-  .app::before {
-    content: '';
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: var(--nav-w);
-    height: 100lvh;
-    background: rgb(9, 13, 19);
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
-    pointer-events: none;
-    z-index: 0;
-  }
-}
 
 
 /* Tuiles de séries : détail de progression replié derrière une flèche. */
@@ -16156,8 +16080,31 @@ a.price-chip:hover {
     display: flex;
   }
 }
-@media (pointer: coarse) and (min-width: 780px) {
+/* Téléphone : bouton plein écran dans l'en-tête, à côté de la synchronisation. */
+@media (pointer: coarse) {
   .site-top .nav-fullscreen-btn {
-    margin-top: 0.5rem;
+    width: 2.4rem;
+    height: 2.4rem;
+    margin-left: 0.25rem;
+  }
+}
+
+/* Téléphone : barre d'onglets du bas plus grande (la page est réduite pour tenir dans
+   l'écran), bouton plein écran en icône seule dans l'en-tête. */
+@media (pointer: coarse) {
+  .site-top .nav-fullscreen-btn .tab-label {
+    display: none;
+  }
+  .tabs .tab {
+    min-height: 4.4rem;
+    font-size: 0.95rem;
+    gap: 0.3rem;
+  }
+  .tabs .tab .nav-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .app {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }
 }
