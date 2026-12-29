@@ -30,7 +30,8 @@ import {
 } from './utils/collectionGoal'
 import { CARD_TYPES, cardTypeOf } from './utils/cardType'
 import { HomePage } from './components/HomePage'
-import { PreGradePartner } from './components/PreGradePartner'
+import { MintYourCardBanner } from './components/PreGradePartner'
+import { PreGradePage } from './components/PreGradePage'
 import { PokedocLogo } from './components/PokedocLogo'
 import { NavIcon } from './components/NavIcon'
 import { CloudSync } from './components/CloudSync'
@@ -1151,7 +1152,7 @@ export default function App() {
     return map
   }, [hunt, activeSet, cards, populationFile])
 
-  const needsScanTargets = tab === 'scan'
+  const needsScanTargets = tab === 'scan' || tab === 'pregrade'
   const scanTargets = useMemo(
     () => (needsScanTargets ? buildScanTargets(cardsBySet, hunt) : []),
     [needsScanTargets, cardsBySet, hunt],
@@ -1977,7 +1978,10 @@ export default function App() {
                   ownedCardIds={ownedCardIds}
                 />
               ) : tab === 'pregrade' ? (
-                <PreGradePartner />
+                <>
+                  <MintYourCardBanner />
+                  <PreGradePage hunt={hunt} scanTargets={scanTargets} scanReady={!loading} />
+                </>
               ) : tab === 'scan' ? (
                 loading ? (
                   <p className="state-msg">Chargement des séries pour le scan…</p>

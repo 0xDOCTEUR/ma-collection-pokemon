@@ -22,7 +22,7 @@ import {
   backdropSpawnFromEdge,
   type BackdropEdge,
 } from '../utils/backdropBubbles'
-import { layoutWidth } from '../utils/layoutWidth'
+import { layoutWidth, layoutZoom } from '../utils/layoutWidth'
 
 /**
  * Fond animé de toute l'application : bulles en dérive lente et continue.
@@ -288,8 +288,10 @@ function BubbleDrift({ items }: { items: BackdropItem[] }) {
     }
 
     const resize = () => {
+      // Mode ordinateur réduit (plein écran sur téléphone) : hauteur ramenée dans les unités
+      // de la page, sinon le fond ne couvre que le haut de l'écran.
       const w = layoutWidth()
-      const h = window.innerHeight
+      const h = window.innerHeight / layoutZoom()
       const dpr = Math.min(2, Math.min(1.5, window.devicePixelRatio || 1))
       const nextW = Math.round(w * dpr)
       const nextH = Math.round(h * dpr)

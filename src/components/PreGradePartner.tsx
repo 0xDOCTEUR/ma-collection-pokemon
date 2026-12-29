@@ -49,3 +49,33 @@ export function PreGradePartner() {
     </section>
   )
 }
+
+/**
+ * Encart Mint Your Card en tête de l'outil de pré-grade : l'outil donne une estimation
+ * maison, Mint Your Card un avis de la communauté.
+ */
+export function MintYourCardBanner() {
+  return (
+    <aside className="pregrade-mint-banner" aria-label="Mint Your Card">
+      <div>
+        <strong>Un deuxième avis ? Fais pré-noter ta carte sur Mint Your Card</strong>
+        <span className="muted">
+          La communauté estime l’état de ta carte à partir de tes photos, gratuitement, avant que
+          tu paies un envoi chez PSA.
+        </span>
+      </div>
+      <a
+        className="btn primary pregrade-partner-cta"
+        href={MINT_YOUR_CARD_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Ouvrir Mint Your Card ↗
+      </a>
+      <p className="pregrade-partner-note">
+        Lien de parrainage : t’inscrire par ce lien me fait gagner des cadeaux sur leur boutique,
+        sans rien te coûter.
+      </p>
+    </aside>
+  )
+}

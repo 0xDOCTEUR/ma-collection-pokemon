@@ -201,7 +201,7 @@ export function HomePage({
           <li>
             <button type="button" className="home-path" onClick={onOpenPreGrade}>
               <span className="home-path-label">Pré-grade</span>
-              <span className="home-path-desc">Fais pré-grader ta carte avec Mint Your Card.</span>
+              <span className="home-path-desc">Estime la note de ta carte avant de l’envoyer chez PSA.</span>
             </button>
           </li>
         </ul>

@@ -11786,9 +11786,10 @@ input.site-search-input {
   font-size: var(--fs-body);
 }
 
-/* Bulles du fond plus discrètes : elles animent la page sans gêner la lecture. */
+/* Bulles du fond discrètes : elles animent la page sans gêner la lecture. Un peu plus
+   visibles depuis qu'elles n'affichent plus de pourcentages. */
 .market-bubble-backdrop {
-  opacity: 0.45 !important;
+  opacity: 0.6 !important;
 }
 
 /* Cartes : le nom de la série n'est plus un lien doré souligné, mais du texte discret qui s'éclaire au survol. */
@@ -16107,4 +16108,31 @@ a.price-chip:hover {
   .app {
     padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }
+}
+
+/* Pré-grade : encart Mint Your Card au-dessus de l'outil. */
+.pregrade-mint-banner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  background: color-mix(in srgb, var(--gold) 8%, rgba(12, 16, 24, 0.9));
+}
+.pregrade-mint-banner > div {
+  display: grid;
+  gap: 0.25rem;
+}
+.pregrade-mint-banner strong {
+  color: var(--gold);
+}
+.pregrade-mint-banner .pregrade-partner-cta {
+  margin: 0;
+}
+.pregrade-mint-banner .pregrade-partner-note {
+  grid-column: 1 / -1;
+  margin: 0;
 }
