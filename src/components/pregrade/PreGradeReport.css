@@ -2,7 +2,7 @@
 
 .pgr-page {
   width: 794px;
-  height: 1123px;
+  min-height: 1123px;
   padding: 30px 44px 18px;
   position: relative;
   overflow: hidden;

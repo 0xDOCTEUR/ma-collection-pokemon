@@ -1615,7 +1615,9 @@ export function frenchPrint(matches: ScanMatch[], ocrText: string, numberHits: N
   const fr = looksFrench(ocrText)
   return matches
     .map((m) => {
-      const hit = numberHits.find((h) => h.trusted && h.total && h.number === m.target.number)
+      const hit =
+        numberHits.find((h) => h.trusted && h.total && h.number === m.target.number) ??
+        numberHits.find((h) => h.total && h.number === m.target.number && Number(h.total) >= 10)
       let target = m.target
       if (hit?.total && String(target.printedTotal) !== hit.total) target = { ...target, printedTotal: Number(hit.total) }
       if (fr && target.language !== 'fr' && target.language !== 'ja') {
