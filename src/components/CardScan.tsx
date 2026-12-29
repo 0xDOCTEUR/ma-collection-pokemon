@@ -157,7 +157,7 @@ export function CardScan({
   onAddToList,
   onCreateList,
   onConfirm,
-  defaultPurpose = 'recognize',
+  defaultPurpose,
 }: Props) {
   const titleId = useId()
   /**
@@ -165,7 +165,9 @@ export function CardScan({
    * carte malgré les reflets, puis carte suivante) et « Pré-grader » (UNE vraie photo par
    * face, la meilleure, plus gros plans des coins et flash).
    */
-  const [purpose, setPurpose] = useState<'recognize' | 'pregrade'>(defaultPurpose)
+  const [purpose, setPurpose] = useState<'recognize' | 'pregrade'>(defaultPurpose ?? 'recognize')
+  /** Caméra éteinte tant que l'usage n'est pas choisi (sinon il reconnaissait avant le choix). */
+  const [chosen, setChosen] = useState(defaultPurpose != null)
   const purposeRef = useRef(purpose)
   purposeRef.current = purpose
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -214,7 +216,14 @@ export function CardScan({
   /** Le verso ne se photographie qu'après « Verso prêt » (le temps de retourner la carte). */
   const readyBackRef = useRef(false)
   /** Passage lumière rasante : photo prise à la main (bouton), ou angle passé. */
-  const angleShotRef = useRef<'shoot' | 'skip' | null>(null)
+  const angleShotRef = useRef<'shoot' | 'skip' | 'undo' | null>(null)
+  /** Photo de face : déclenchée à la main (bouton 📸) plutôt qu'au décompte. */
+  const [manualShot, setManualShot] = useState(true)
+  const manualShotRef = useRef(true)
+  manualShotRef.current = manualShot
+  const faceShotRef = useRef(false)
+  /** « ↩ Refaire » : revient à l'étape précédente (photo de face ou coin). */
+  const undoStepRef = useRef(false)
   const [angleOk, setAngleOk] = useState(false)
   /** Flash : recto et verso photographiés aussi avec la lampe, pour faire ressortir rayures et pocs. */
   // Flash : seulement pour repérer rayures et plis (plusieurs angles) ; la photo du rapport,
@@ -398,6 +407,7 @@ export function CardScan({
   }, [onClose])
 
   useEffect(() => {
+    if (!chosen) return
     let cancelled = false
     ;(async () => {
       try {
@@ -464,8 +474,9 @@ export function CardScan({
       cancelled = true
       streamRef.current?.getTracks().forEach((track) => track.stop())
       streamRef.current = null
+      setCameraReady(false)
     }
-  }, [])
+  }, [chosen])
 
   async function analyze(blob: Blob) {
     setStep('reading')
@@ -840,6 +851,39 @@ export function CardScan({
           if (phase !== 'search' && found) {
             const flashPhase = phase === 'front-flash' || phase === 'back-flash'
             const backPhase = phase === 'back' || phase === 'back-flash' || phase === 'back-corners'
+            if (undoStepRef.current) {
+              undoStepRef.current = false
+              faceShotRef.current = false
+              const corners = phase === 'front-corners' || phase === 'back-corners'
+              if (corners && cornerIdx > 0) {
+                // Refait le coin précédent.
+                cornerIdx -= 1
+                resetCountdown()
+              } else if (phase === 'front-corners' || phase === 'front-flash' || (phase === 'back' && !readyBackRef.current)) {
+                phase = 'front'
+                photos.front = undefined
+                for (const k of Object.keys(photos.corners)) if (k.startsWith('front-')) delete photos.corners[k]
+                photos.frontFlashes = []
+              } else if (phase === 'back-corners' || phase === 'back-flash') {
+                phase = 'back'
+                readyBackRef.current = true
+                photos.back = undefined
+                for (const k of Object.keys(photos.corners)) if (k.startsWith('back-')) delete photos.corners[k]
+                photos.backFlashes = []
+              }
+              if (!corners || cornerIdx === 0) {
+                cornerIdx = 0
+                shots.best = null
+                phaseFrames = 0
+                phaseWarps = []
+                flashStep = 0
+                await setTorch(false)
+                setFlashProgress(null)
+                resetCountdown()
+              }
+              setCapturePhase(phase as CapturePhase)
+              continue
+            }
             if (skipBackRef.current && backPhase) {
               await setTorch(false)
               finishAll()
@@ -1105,6 +1149,10 @@ export function CardScan({
                   if (navigator.vibrate) navigator.vibrate(30)
                 } else if (press === 'skip') {
                   flashStep += 1
+                } else if (press === 'undo' && flashStep > 0) {
+                  // Angle raté : on retire la dernière photo et on la refait.
+                  flashStep -= 1
+                  if (series.length > flashStep) series.length = flashStep
                 }
                 setFlashProgress(Math.round((flashStep / FLASH_ANGLES.length) * 100))
                 const next = FLASH_ANGLES[flashStep]
@@ -1194,7 +1242,7 @@ export function CardScan({
                       : ''
             if (framingHint) {
               notReady += 1
-              if (notReady < 80) {
+              if (notReady < 80 || manualShotRef.current) {
                 setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: false, hint: framingHint })
                 setLiveStatus(framingHint)
                 await new Promise((r) => window.setTimeout(r, 120))
@@ -1205,7 +1253,14 @@ export function CardScan({
               notReady = 0
             }
             if (framingHint) resetCountdown()
-            else if (phaseFrames === 0 || countdownAt === 0) {
+            else if (!flashPhase && manualShotRef.current && !faceShotRef.current) {
+              setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: true, hint: 'Bien cadré ✓ Appuie sur 📸' })
+              setLiveStatus('Bien cadré ✓ Appuie sur 📸')
+              await new Promise((r) => window.setTimeout(r, 120))
+              continue
+            } else if (manualShotRef.current) {
+              // Déclenché à la main : pas de décompte.
+            } else if (phaseFrames === 0 || countdownAt === 0) {
               const left = countdown({ x: qcx, y: qcy, s: qsize })
               if (left > 0) {
                 const n = Math.ceil(left / 1000)
@@ -1341,6 +1396,7 @@ export function CardScan({
                   }
                 : null
               const cleanFinal = flashPhase || (best?.coverage ?? 0) >= 97
+              faceShotRef.current = false
               shots.best = null
               phaseWarps = []
               phaseFrames = 0
@@ -1770,7 +1826,34 @@ export function CardScan({
         />
       ) : null}
       <div className="scan-body">
-        {step === 'capture' && (
+        {step === 'capture' && !chosen ? (
+          <div className="scan-choose">
+            <p className="scan-choose-title">Que veux-tu faire ?</p>
+            <button
+              type="button"
+              className="btn primary scan-choose-btn"
+              onClick={() => {
+                setPurpose('recognize')
+                setChosen(true)
+              }}
+            >
+              🔎 Reconnaître une carte
+              <small>Identifier la carte, l'ajouter à ta collection</small>
+            </button>
+            <button
+              type="button"
+              className="btn primary scan-choose-btn"
+              onClick={() => {
+                setPurpose('pregrade')
+                setChosen(true)
+              }}
+            >
+              🏅 Pré-grader une carte
+              <small>Photos recto/verso, coins, surface → note estimée</small>
+            </button>
+          </div>
+        ) : null}
+        {step === 'capture' && chosen && (
           <>
             <div className="scan-camera">
               <video
@@ -1783,6 +1866,19 @@ export function CardScan({
                   ...(previewFilter ? { filter: previewFilter } : {}),
                 }}
               />
+              {(capturePhase === 'front' || (capturePhase === 'back' && readyBackRef.current)) && manualShot ? (
+                <div className="scan-angle-btns">
+                  <button
+                    type="button"
+                    className={faceGuide?.ok ? 'scan-angle-shoot is-ok' : 'scan-angle-shoot'}
+                    onClick={() => {
+                      faceShotRef.current = true
+                    }}
+                  >
+                    📸
+                  </button>
+                </div>
+              ) : null}
               {capturePhase === 'front-flash' || capturePhase === 'back-flash' ? (
                 <div className="scan-angle-btns">
                   <button
@@ -1802,6 +1898,15 @@ export function CardScan({
                     }}
                   >
                     Passer
+                  </button>
+                  <button
+                    type="button"
+                    className="scan-angle-skip"
+                    onClick={() => {
+                      angleShotRef.current = 'undo'
+                    }}
+                  >
+                    ↩ Refaire
                   </button>
                 </div>
               ) : null}
@@ -1836,7 +1941,18 @@ export function CardScan({
               )}
               {cameraReady ? (
                 <label className="scan-zoom scan-zoom-v">
-                  <span>×{zoomLevel.toFixed(2)}</span>
+                  <button
+                    type="button"
+                    className="scan-step-btn"
+                    aria-label="Zoomer"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      changeZoom(Math.min(Math.min(zoomRange.max, 5), Math.round((zoomLevel + 0.1) * 10) / 10))
+                    }}
+                  >
+                    +
+                  </button>
+                  <span>×{zoomLevel.toFixed(1)}</span>
                   <input
                     type="range"
                     min={0}
@@ -1856,7 +1972,17 @@ export function CardScan({
                       changeZoom(zoomRange.min + (top - zoomRange.min) * t * t)
                     }}
                   />
-                  <span aria-hidden="true">🔍</span>
+                  <button
+                    type="button"
+                    className="scan-step-btn"
+                    aria-label="Dézoomer"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      changeZoom(Math.max(zoomRange.min, Math.round((zoomLevel - 0.1) * 10) / 10))
+                    }}
+                  >
+                    −
+                  </button>
                 </label>
               ) : null}
               {cameraReady ? (
@@ -1864,7 +1990,17 @@ export function CardScan({
                   className="scan-zoom scan-light"
                   title="Luminosité : réglée toute seule, ajustable ici"
                 >
-                  <span aria-hidden="true">☀</span>
+                  <button
+                    type="button"
+                    className="scan-step-btn"
+                    aria-label="Plus clair"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      setLightAdjust((v) => Math.min(1, Math.round((v + 0.1) * 10) / 10))
+                    }}
+                  >
+                    ☀+
+                  </button>
                   <input
                     type="range"
                     min={-1}
@@ -1874,6 +2010,17 @@ export function CardScan({
                     aria-label="Luminosité"
                     onChange={(e) => setLightAdjust(Number(e.target.value))}
                   />
+                  <button
+                    type="button"
+                    className="scan-step-btn"
+                    aria-label="Plus sombre"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      setLightAdjust((v) => Math.max(-1, Math.round((v - 0.1) * 10) / 10))
+                    }}
+                  >
+                    ☀−
+                  </button>
                   <span
                     className={
                       lightLevel == null
@@ -1974,35 +2121,20 @@ export function CardScan({
                 )}
               </figure>
             ) : null}
-            <div className="scan-purpose" role="radiogroup" aria-label="Usage du scanner">
-              {(
-                [
-                  { id: 'recognize', label: 'Reconnaître', hint: 'Identifier la carte vite (plusieurs images fusionnées contre les reflets).' },
-                  { id: 'pregrade', label: 'Pré-grader', hint: 'Une vraie photo par face, la meilleure, + gros plans des coins et flash.' },
-                ] as const
-              ).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={purpose === p.id}
-                  className={purpose === p.id ? 'btn primary' : 'btn ghost'}
-                  title={p.hint}
-                  onClick={() => {
-                    if (purpose === p.id) return
-                    scanRunRef.current += 1
-                    setPurpose(p.id)
-                  }}
-                >
-                  {p.label}
-                </button>
-              ))}
+            <div className="scan-purpose-now">
+              <strong>{purpose === 'recognize' ? '🔎 Reconnaître' : '🏅 Pré-grader'}</strong>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => {
+                  scanRunRef.current += 1
+                  setChosen(false)
+                }}
+              >
+                Changer
+              </button>
             </div>
-            <p className="muted scan-mode-hint">
-              {purpose === 'recognize'
-                ? 'Reconnaître : identifie la carte (plusieurs images fusionnées contre les reflets), puis passe à la suivante.'
-                : 'Pré-grader : une seule vraie photo par face, la meilleure (sans reflet, bien droite), puis gros plans des coins et flash.'}
-            </p>
+            {purpose === 'recognize' ? (
             <div className="scan-modes" role="radiogroup" aria-label="Mode de scan">
               {SCAN_MODES.map((mode) => (
                 <button
@@ -2028,9 +2160,10 @@ export function CardScan({
                 </button>
               ))}
             </div>
-            <p className="muted scan-mode-hint">
-              {SCAN_MODES.find((m) => m.id === scanMode)?.hint}
-            </p>
+            ) : null}
+            {purpose === 'recognize' ? (
+              <p className="muted scan-mode-hint">{SCAN_MODES.find((m) => m.id === scanMode)?.hint}</p>
+            ) : null}
             {liveOn && !precise && purpose === 'pregrade' ? (
               <label className="scan-back-opt">
                 <input
@@ -2041,7 +2174,7 @@ export function CardScan({
                     setWantBack(e.target.checked)
                   }}
                 />
-                Photographier aussi le verso (pour estimer l’état et pré-grader)
+                Verso aussi
               </label>
             ) : null}
             {liveOn && !precise && purpose === 'pregrade' ? (
@@ -2054,7 +2187,7 @@ export function CardScan({
                     setWantCorners(e.target.checked)
                   }}
                 />
-                Gros plan des 4 coins de chaque face (blanchiment mesuré de près pour le pré-grade)
+                Gros plans des 4 coins
               </label>
             ) : null}
             {liveOn && !precise && purpose === 'pregrade' ? (
@@ -2069,11 +2202,32 @@ export function CardScan({
                   }}
                 />
                 {torchOk
-                  ? 'Passage avec flash en plus (fait ressortir rayures et pocs pour le pré-grade)'
-                  : 'Flash : non pilotable sur ce téléphone/navigateur'}
+                  ? 'Surface au flash (4 angles)'
+                  : 'Flash indisponible sur ce téléphone'}
+              </label>
+            ) : null}
+            {liveOn && !precise && purpose === 'pregrade' ? (
+              <label className="scan-back-opt">
+                <input type="checkbox" checked={manualShot} onChange={(e) => setManualShot(e.target.checked)} />
+                Photo à la main (bouton 📸)
               </label>
             ) : null}
             <div className="scan-actions">
+              {capturePhase === 'front-corners' ||
+              capturePhase === 'back-corners' ||
+              capturePhase === 'front-flash' ||
+              capturePhase === 'back-flash' ||
+              (capturePhase === 'back' && !readyBackRef.current) ? (
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => {
+                    undoStepRef.current = true
+                  }}
+                >
+                  ↩ Refaire l'étape d'avant
+                </button>
+              ) : null}
               {capturePhase === 'back' ? (
                 <button
                   type="button"
