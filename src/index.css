@@ -78,17 +78,17 @@ a {
 }
 
 /* Mode ordinateur réduit (téléphone en plein écran, où Chrome impose la largeur réelle de
-   l'écran) : la page garde 880 px de large et est réduite pour tenir dans l'écran. Les
-   règles de largeur sont recalculées pour 880 px au moment de la construction du site
+   l'écran) : la page garde 800 px de large et est réduite pour tenir dans l'écran. Les
+   règles de largeur sont recalculées pour 800 px au moment de la construction du site
    (postcss-scaled-desktop.ts). La classe `fs` et --fs-zoom sont posés par index.html. */
 html.fs {
-  --vw: 8.8px;
+  --vw: 8px;
   --vh: calc(1vh / var(--fs-zoom, 1));
   overflow-x: hidden;
 }
 
 html.fs body {
-  width: 880px;
-  min-width: 880px;
+  width: 800px;
+  min-width: 800px;
   zoom: var(--fs-zoom, 1);
 }

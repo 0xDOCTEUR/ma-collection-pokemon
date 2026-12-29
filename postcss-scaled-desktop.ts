@@ -5,16 +5,16 @@ import type { AtRule as AtRuleNode, Container, Plugin } from 'postcss'
  *
  * En plein écran, Chrome Android impose la largeur réelle du téléphone et ignore la balise
  * viewport : les règles @media (max-width / min-width) passeraient en version téléphone.
- * Quand <html> porte la classe `fs`, le <body> prend une largeur fixe de 880 px, réduite avec
+ * Quand <html> porte la classe `fs`, le <body> prend une largeur fixe de 800 px, réduite avec
  * `zoom`. Ce plugin double chaque règle @media de largeur :
  *   - la version d'origine ne s'applique que hors de ce mode (`:where(html:not(.fs))`) ;
- *   - si la règle vaut pour 880 px, une copie sans condition de largeur s'applique dans ce
+ *   - si la règle vaut pour 800 px, une copie sans condition de largeur s'applique dans ce
  *     mode (`:where(html.fs)`).
  * Les unités vw / vh passent par des variables (--vw, --vh) que ce mode redéfinit.
  * Hors de ce mode, le rendu est strictement identique à avant.
  */
 /** Largeur de la page en mode ordinateur réduit (voir index.css). */
-export const FS_WIDTH = 880
+export const FS_WIDTH = 800
 
 const WIDTH_FEATURE = /\((?:max|min)-width:\s*[\d.]+px\)/g
 

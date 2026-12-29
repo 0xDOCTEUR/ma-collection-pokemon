@@ -10,18 +10,18 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preload" as="image" href="/logos/regne-delta.webp" type="image/webp" />
-    <!-- Téléphone et tablette : même mise en page que sur ordinateur (880 px de large, réduite
+    <!-- Téléphone et tablette : même mise en page que sur ordinateur (800 px de large, réduite
          pour tenir dans l'écran, zoom possible). Les navigateurs d'ordinateur ignorent cette balise. -->
-    <meta id="viewport" name="viewport" content="width=880" />
+    <meta id="viewport" name="viewport" content="width=800" />
     <script>
-      // La largeur (880 px) est donnée deux fois : « width » et une échelle de départ calculée
+      // La largeur (800 px) est donnée deux fois : « width » et une échelle de départ calculée
       // d'après l'écran. Certains modes (plein écran, appli installée) ignorent la première ;
       // la seconde force quand même la vue large.
       // Si Chrome applique un zoom (réglage d'accessibilité Android), la largeur utile tombe
-      // sous 880 px : on élargit la vue d'autant. Jamais l'inverse, pour ne pas boucler.
+      // sous 800 px : on élargit la vue d'autant. Jamais l'inverse, pour ne pas boucler.
       ;(function () {
         var vp = document.getElementById('viewport')
-        var target = 880
+        var target = 800
         function apply(width) {
           var scale = Math.min(1, (screen.width || width) / width)
           vp.setAttribute(
@@ -30,15 +30,15 @@
           )
           target = width
         }
-        apply(880)
+        apply(800)
         function fit() {
           var w = document.documentElement.clientWidth
           // Entre 580 et 950 px : c'est un zoom du navigateur, on compense. En dessous, la
           // vue large n'a pas été appliquée du tout : élargir encore ne servirait à rien.
-          if (w && w < 870 && w > 560) apply(Math.ceil((target * 880) / w))
+          if (w && w < 790 && w > 520) apply(Math.ceil((target * 800) / w))
         }
         // Plein écran : Chrome impose alors la largeur réelle du téléphone et ignore tout ce
-        // qui précède. On passe en « ordinateur réduit » : la page garde 880 px et le <body> est
+        // qui précède. On passe en « ordinateur réduit » : la page garde 800 px et le <body> est
         // réduit (zoom) pour tenir dans l'écran. Voir index.css et postcss-scaled-desktop.ts.
         var html = document.documentElement
         function mode() {
@@ -46,7 +46,7 @@
           var scaled = matchMedia('(pointer: coarse)').matches && w > 0 && w < 760
           var was = html.classList.contains('fs')
           html.classList.toggle('fs', scaled)
-          if (scaled) html.style.setProperty('--fs-zoom', (w / 880).toFixed(4))
+          if (scaled) html.style.setProperty('--fs-zoom', (w / 800).toFixed(4))
           else html.style.removeProperty('--fs-zoom')
           if (was !== scaled || scaled) window.dispatchEvent(new Event('bubbledex-layout'))
         }
@@ -59,7 +59,7 @@
         else update()
         window.addEventListener('resize', update)
         document.addEventListener('fullscreenchange', function () {
-          apply(880)
+          apply(800)
           setTimeout(update, 300)
         })
       })()

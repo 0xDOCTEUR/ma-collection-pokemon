@@ -1,9 +1,9 @@
 /**
- * Largeur de mise en page : 880 px en mode « ordinateur réduit » (téléphone en plein écran,
+ * Largeur de mise en page : 800 px en mode « ordinateur réduit » (téléphone en plein écran,
  * classe `fs` sur <html>), sinon la largeur de la fenêtre. À utiliser à la place de
  * window.innerWidth et des matchMedia de largeur.
  */
-export const FS_WIDTH = 880
+export const FS_WIDTH = 800
 export const LAYOUT_EVENT = 'bubbledex-layout'
 
 export function isScaledDesktop(): boolean {
