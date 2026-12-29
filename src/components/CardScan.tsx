@@ -98,10 +98,10 @@ export interface SurfaceAuto {
 
 /** Angles des photos au flash (la carte est inclinée, le téléphone ne bouge pas). */
 const FLASH_ANGLES: { id: 'left' | 'right' | 'up' | 'down'; label: string }[] = [
-  { id: 'left', label: '↙ Penche à gauche (45°)' },
-  { id: 'right', label: 'Penche à droite (45°) ↘' },
-  { id: 'up', label: '↑ Penche le haut (45°)' },
-  { id: 'down', label: '↓ Penche le bas (45°)' },
+  { id: 'left', label: '⬅ Soulève le bord gauche (45°)' },
+  { id: 'right', label: 'Soulève le bord droit (45°) ➡' },
+  { id: 'up', label: '⬆ Soulève le bord du haut (45°)' },
+  { id: 'down', label: '⬇ Soulève le bord du bas (45°)' },
 ]
 
 const CORNER_ORDER: { key: CornerKey; label: string }[] = [
@@ -1137,7 +1137,7 @@ export function CardScan({
                 // Angle de la carte, estimé à sa forme : le côté qui s'éloigne paraît plus
                 // court. Écart relatif k ≈ 2·(w/D)·sin θ, w/D tiré de la taille de la carte.
                 const signed =
-                  step.id === 'left' ? -kh : step.id === 'right' ? kh : step.id === 'up' ? -kv : kv
+                  step.id === 'left' ? kh : step.id === 'right' ? -kh : step.id === 'up' ? kv : -kv
                 const along = step.id === 'left' || step.id === 'right' ? (fTop + fBot) / 2 / fc.width : (fLeft + fRight) / 2 / fc.height
                 const wOverD = Math.max(0.08, along * 0.47)
                 const deg = signed <= 0 ? 0 : Math.round((Math.asin(Math.min(1, signed / (2 * wOverD))) * 180) / Math.PI)
@@ -1928,7 +1928,7 @@ export function CardScan({
                       angleShotRef.current = 'undo'
                     }}
                   >
-                    ↩ Refaire
+                    ↩ Angle d'avant
                   </button>
                 </div>
               ) : null}
@@ -2237,8 +2237,6 @@ export function CardScan({
             <div className="scan-actions">
               {capturePhase === 'front-corners' ||
               capturePhase === 'back-corners' ||
-              capturePhase === 'front-flash' ||
-              capturePhase === 'back-flash' ||
               (capturePhase === 'back' && !readyBackRef.current) ? (
                 <button
                   type="button"
