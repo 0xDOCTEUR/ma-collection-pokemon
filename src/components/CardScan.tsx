@@ -994,7 +994,7 @@ export function CardScan({
             const kh = (leftH - rightH) / ((leftH + rightH) / 2)
             const keystone = Math.max(Math.abs(kv), Math.abs(kh))
             let levelHint = ''
-            if (!flashPhase && keystone > 0.03) {
+            if (!flashPhase && keystone > 0.05) {
               levelHint =
                 Math.abs(kv) >= Math.abs(kh)
                   ? kv < 0
@@ -1027,7 +1027,7 @@ export function CardScan({
                 ? 'Carte trop petite : rapproche le téléphone'
                 : qsize > 0.9
                   ? 'Carte trop grande : recule un peu'
-                  : keystone > 0.03
+                  : keystone > 0.05
                     ? 'Téléphone penché : mets-le bien à plat au-dessus de la carte'
                     : ''
             if (framingHint) {
@@ -1642,8 +1642,8 @@ export function CardScan({
                 <div className="scan-frame" aria-hidden="true" />
               )}
               {cameraReady ? (
-                <label className="scan-zoom">
-                  <span aria-hidden="true">🔍</span>
+                <label className="scan-zoom scan-zoom-v">
+                  <span>×{zoomLevel.toFixed(1)}</span>
                   <input
                     type="range"
                     min={zoomRange.min}
@@ -1653,7 +1653,7 @@ export function CardScan({
                     aria-label="Zoom de la caméra"
                     onChange={(e) => changeZoom(Number(e.target.value))}
                   />
-                  <span>×{zoomLevel.toFixed(1)}</span>
+                  <span aria-hidden="true">🔍</span>
                 </label>
               ) : null}
               {cameraReady ? (
@@ -2418,11 +2418,7 @@ export function CornerGuide({
   videoRatio: number
 }) {
   // Position vue dans l'image caméra → position dans l'aperçu rogné.
-  const box = 3 / 4
-  const toView = (p: { x: number; y: number }) =>
-    videoRatio > box
-      ? { x: 0.5 + (p.x - 0.5) * (videoRatio / box), y: p.y }
-      : { x: p.x, y: 0.5 + (p.y - 0.5) * (box / videoRatio) }
+  const toView = (p: { x: number; y: number }) => cropToView(p, videoRatio)
   const seen = seenRaw ? toView(seenRaw) : null
   const lines = edges.map((e) => {
     const a = toView({ x: e.x1, y: e.y1 })
@@ -2546,7 +2542,7 @@ export function CornerGuide({
     <div
       className={ok ? 'scan-corner-hint is-ok' : seen ? 'scan-corner-hint is-near' : 'scan-corner-hint'}
       // Du côté opposé à la carte, pour ne pas la masquer.
-      style={down ? { top: '8%' } : { top: 'auto', bottom: '8%' }}
+      style={down ? { top: '3.6rem' } : { top: 'auto', bottom: '4.5rem' }}
     >
       {hint}
     </div>
@@ -2566,16 +2562,14 @@ function FaceGuide({
   hint: string
   videoRatio: number
 }) {
-  const box = 3 / 4
-  const toView = (p: { x: number; y: number }) =>
-    videoRatio > box
-      ? { x: 0.5 + (p.x - 0.5) * (videoRatio / box), y: p.y }
-      : { x: p.x, y: 0.5 + (p.y - 0.5) * (box / videoRatio) }
+  const toView = (p: { x: number; y: number }) => cropToView(p, videoRatio)
   const pts = quad.map(toView).map((p) => `${(p.x * 100).toFixed(1)},${(p.y * 100).toFixed(1)}`).join(' ')
   const color = ok ? '#4ade80' : '#ffd56a'
   // Emplacement idéal de la carte : au centre, 72 % de la hauteur de l'image.
+  // Dans l'image analysée : 72 % de sa hauteur ; sa largeur dépend du format de cette image.
   const th = 0.72
-  const tw = (th * (63 / 88)) / videoRatio
+  const cropRatio = (videoRatio * 0.76) / 0.84
+  const tw = (th * (63 / 88)) / cropRatio
   const target = [
     { x: 0.5 - tw / 2, y: 0.5 - th / 2 },
     { x: 0.5 + tw / 2, y: 0.5 - th / 2 },
@@ -2610,9 +2604,25 @@ function FaceGuide({
           <circle key={i} cx={p.x * 100} cy={p.y * 100} r={1.6} fill={color} />
         ))}
       </svg>
-      <div className={ok ? 'scan-corner-hint is-ok' : 'scan-corner-hint is-near'} style={{ top: '4%' }}>
+      <div className={ok ? 'scan-corner-hint is-ok' : 'scan-corner-hint is-near'} style={{ top: '3.6rem' }}>
         {hint}
       </div>
     </>
   )
+}
+
+/**
+ * Position dans l'image analysée → position dans l'aperçu. L'image analysée n'est que le
+ * centre de la caméra (76 % × 84 %, divisé par le zoom numérique) ; l'aperçu, lui, montre
+ * la caméra en entier, rognée au format 3:4 puis agrandie du zoom numérique. Sans ce
+ * calcul, le contour tracé était bien plus grand que la carte.
+ */
+function cropToView(p: { x: number; y: number }, videoRatio: number) {
+  const box = 3 / 4
+  // Image analysée → image caméra (le zoom numérique s'annule avec l'agrandissement de l'aperçu).
+  const vx = 0.5 + (p.x - 0.5) * 0.76
+  const vy = 0.5 + (p.y - 0.5) * 0.84
+  return videoRatio > box
+    ? { x: 0.5 + (vx - 0.5) * (videoRatio / box), y: vy }
+    : { x: vx, y: 0.5 + (vy - 0.5) * (box / videoRatio) }
 }

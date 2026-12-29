@@ -16443,9 +16443,39 @@ a.price-chip:hover {
   gap: 0.5rem;
 }
 
-/* Luminosité : sous le zoom. */
+/* Zoom : curseur vertical à droite (côté pouce) ; luminosité en haut. */
+.scan-zoom.scan-zoom-v {
+  left: auto;
+  right: 0.5rem;
+  top: 22%;
+  bottom: auto;
+  height: 46%;
+  width: 2.6rem;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.5rem 0.25rem;
+  font-size: 0.75rem;
+  z-index: 3;
+}
+
+.scan-zoom.scan-zoom-v input[type='range'] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  flex: 1;
+  width: 1.6rem;
+  min-height: 0;
+  margin: 0.3rem 0;
+}
+
 .scan-zoom.scan-light {
-  top: 3.2rem;
+  top: 0.6rem;
+  right: 3.6rem;
+  z-index: 3;
+}
+
+/* Conseils en gros : sous la barre de luminosité, au-dessus de tout. */
+.scan-corner-hint {
+  z-index: 4;
 }
 
 .scan-light-ok {
