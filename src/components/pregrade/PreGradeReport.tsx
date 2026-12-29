@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useId, useState } from 'react'
 import { PokedocLogo } from '../PokedocLogo'
-import { formatRatio, psa10CenteringLimit } from '../../utils/pregrade/centering'
+import { formatRatio, innerFrameCorners, psa10CenteringLimit } from '../../utils/pregrade/centering'
 import { severityInfo } from '../../utils/pregrade/defects'
 import { loadHtmlImage } from '../../utils/pregrade/photoCrop'
 import {
@@ -10,6 +10,7 @@ import {
   incompleteEstimateMessage,
 } from '../../utils/pregrade/scoring'
 import type {
+  BorderInsets,
   CenteringMeasure,
   FrameCorners,
   PreGradeDraft,
@@ -80,10 +81,13 @@ function CroppedCard({
   image,
   frame,
   pins = [],
+  insets,
 }: {
   image: string
   frame: FrameCorners
   pins?: Pin[]
+  /** Bordures mesurées : tracées sur la photo, pour voir d'où vient le centrage. */
+  insets?: BorderInsets | null
 }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const clipId = `pgr-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
@@ -142,6 +146,20 @@ function CroppedCard({
         height={size.h}
         clipPath={`url(#${clipId})`}
       />
+      {/* Centrage : bord de la carte (trait plein) et bord intérieur mesuré (pointillés). */}
+      <polygon points={outerPts} fill="none" stroke="rgba(111,231,183,0.9)" strokeWidth={cardW * 0.007} />
+      {insets ? (
+        <polygon
+          points={(() => {
+            const inner = innerFrameCorners(frame, insets)
+            return [inner.tl, inner.tr, inner.br, inner.bl].map((p) => `${p.x * size.w},${p.y * size.h}`).join(' ')
+          })()}
+          fill="none"
+          stroke="rgba(111,231,183,0.95)"
+          strokeWidth={cardW * 0.007}
+          strokeDasharray={`${cardW * 0.015} ${cardW * 0.01}`}
+        />
+      ) : null}
       {pins.map((p) => {
         const cx = p.x * size.w
         const cy = p.y * size.h
@@ -182,7 +200,9 @@ function CenteringSide({
   side,
   pins,
   measured = true,
+  insets,
 }: {
+  insets?: BorderInsets | null
   measured?: boolean
   pins: Pin[]
   title: string
@@ -201,7 +221,7 @@ function CenteringSide({
     <div className="pgr-side">
       <div className="pgr-card">
         {image ? (
-          <CroppedCard image={image} frame={frame} pins={pins} />
+          <CroppedCard image={image} frame={frame} pins={pins} insets={measured ? insets : null} />
         ) : (
           <div className="pgr-card-empty">{missingLabel}</div>
         )}
@@ -449,6 +469,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
               side="front"
               pins={pinsFor('front')}
               measured={draft.centeringMeasured?.front !== false}
+              insets={draft.frontInsets}
             />
             <CenteringSide
               title="Verso"
@@ -459,6 +480,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
               side="back"
               pins={pinsFor('back')}
               measured={draft.centeringMeasured?.back !== false}
+              insets={draft.backInsets}
             />
           </div>
         </div>

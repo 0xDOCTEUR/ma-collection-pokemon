@@ -3,6 +3,7 @@ import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import {
   cardPresent,
   cardSide,
+  sameCard,
   WARP_MARGIN,
   frameCanvas,
   warpCard,
@@ -590,6 +591,7 @@ export function CardScan({
     let missPhase: string = ''
     let phaseMisses = 0
     let badWarps = 0
+    let notSame = 0
     let notReady = 0
     let flashSettled = ''
     let searchTick = 0
@@ -632,7 +634,7 @@ export function CardScan({
     const countdown = (pos: { x: number; y: number; s: number }): number => {
       const moved =
         lastPos != null &&
-        (Math.abs(pos.x - lastPos.x) > 0.012 || Math.abs(pos.y - lastPos.y) > 0.012 || Math.abs(pos.s - lastPos.s) > 0.015)
+        (Math.abs(pos.x - lastPos.x) > 0.025 || Math.abs(pos.y - lastPos.y) > 0.025 || Math.abs(pos.s - lastPos.s) > 0.03)
       lastPos = pos
       if (moved || !countdownAt) countdownAt = Date.now()
       return Math.max(0, 3000 - (Date.now() - countdownAt))
@@ -933,7 +935,8 @@ export function CardScan({
               // Sous le flash, le point brillant gêne souvent la détection des bords : la carte
               // n'a pas bougé depuis la photo sans flash, on reprend son contour.
               phaseMisses += 1
-              if (phaseMisses >= 3 && lastFrames[faceKey]) fr = lastFrames[faceKey]!
+              // (Plus de reprise du contour sans flash : si la carte avait bougé, le contour vert
+              // restait affiché sur le fond et la photo partait quand même.)
               if (phaseMisses >= 30) {
                 // Toujours rien : on passe le flash plutôt que de rester bloqué.
                 photos.notes.push(`Passage avec flash du ${faceKey === 'front' ? 'recto' : 'verso'} impossible (carte non repérée).`)
@@ -965,6 +968,39 @@ export function CardScan({
               continue
             }
             let warped = warpCard(fc, fr)
+            // Sous flash : on vérifie que c'est bien la même carte que la photo sans flash (sinon
+            // un contour trouvé sur le fond passait pour la carte). Faute de mieux après un
+            // moment, le passage flash de cette face est sauté (jamais de photo du fond).
+            if (flashPhase) {
+              const ref = faceKey === 'front' ? photos.front?.card : photos.back?.card
+              if (ref && !sameCard(warped, ref)) {
+                notSame += 1
+                if (notSame < 40) {
+                  setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: false, hint: 'Carte entière dans le cadre' })
+                  setLiveStatus('Carte entière dans le cadre')
+                  await new Promise((r) => window.setTimeout(r, 120))
+                  continue
+                }
+                photos.notes.push(`Passage avec flash du ${faceKey === 'front' ? 'recto' : 'verso'} sauté (carte pas retrouvée).`)
+                notSame = 0
+                if (phase === 'front-flash') phase = wantBack ? 'back' : 'done'
+                else phase = 'done'
+                phaseFrames = 0
+                phaseWarps = []
+                shots.best = null
+                await setTorch(false)
+                setFlashProgress(null)
+                if (phase === 'back') {
+                  readyBackRef.current = false
+                  setCapturePhase('back')
+                } else {
+                  finishAll()
+                  return
+                }
+                continue
+              }
+              notSame = 0
+            }
             let alignErr = 0
             let lastCheck: ReturnType<typeof detectCardFrame> = null
             // Téléphone parallèle à la carte ? Vue de biais, la carte est un trapèze : le côté
@@ -1006,7 +1042,7 @@ export function CardScan({
             const offX = qcx - 0.5
             const offY = qcy - 0.5
             const framingHint =
-              Math.max(Math.abs(offX), Math.abs(offY)) > 0.04
+              Math.max(Math.abs(offX), Math.abs(offY)) > 0.07
                 ? Math.abs(offX) >= Math.abs(offY)
                   ? offX < 0
                     ? '← Décale à gauche'
@@ -1014,11 +1050,11 @@ export function CardScan({
                   : offY < 0
                     ? '↑ Décale vers le haut'
                     : '↓ Décale vers le bas'
-                : qsize < 0.55
+                : qsize < 0.48
                   ? 'Rapproche-toi'
-                  : qsize > 0.9
+                  : qsize > 0.93
                     ? 'Recule un peu'
-                    : keystone > 0.05
+                    : keystone > 0.07
                       ? 'Mets le téléphone à plat'
                       : ''
             if (framingHint) {
@@ -1056,8 +1092,8 @@ export function CardScan({
                 bl: { x: m, y: 1 - m },
               }
               const check = detectCardFrame(warped, faceKey)
-              lastCheck = check && framesClose(check, expectedFrame, 0.025) ? check : null
-              if (check && framesClose(check, expectedFrame, 0.025)) {
+              lastCheck = check && framesClose(check, expectedFrame, 0.035) ? check : null
+              if (check && framesClose(check, expectedFrame, 0.035)) {
                 // Second redressement sur la carte déjà redressée : les 4 coins tombent pile
                 // sur le cadre (alignement au pixel près pour le pré-grade).
                 alignErr = Math.max(
@@ -1069,16 +1105,14 @@ export function CardScan({
               } else {
                 alignErr = 0.03
               }
-              if (!check || !framesClose(check, expectedFrame, 0.025)) {
+              if (!check || !framesClose(check, expectedFrame, 0.035)) {
+                // Contour faux (fond, tapis, carte à moitié hors champ) : jamais de photo dans ce
+                // cas (avant, au bout de 15 essais, une photo du fond pouvait être gardée).
                 badWarps += 1
-                if (badWarps < 15) {
-                  setLiveStatus(
-                    'Contour pas net : garde la carte bien à plat, entière, sur un fond uni sombre (sans motif), téléphone bien parallèle.',
-                  )
-                  await new Promise((r) => window.setTimeout(r, 120))
-                  continue
-                }
-                if (badWarps === 15) photos.notes.push(`Contour du ${faceKey === 'front' ? 'recto' : 'verso'} incertain : centrage et bords à vérifier.`)
+                setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: false, hint: 'Carte entière dans le cadre' })
+                setLiveStatus('Carte entière dans le cadre')
+                await new Promise((r) => window.setTimeout(r, 120))
+                continue
               } else {
                 badWarps = 0
               }
@@ -1134,7 +1168,7 @@ export function CardScan({
             // Le pré-grade prend UNE vraie photo : c'est elle qui doit être sans reflet et
             // bien cadrée (la reconstruction ne sert qu'à l'affichage et à la lecture).
             const single = shots.best?.coverage ?? 0
-            const clean = flashPhase || (single >= 97 && (shots.best?.align ?? 1) <= 0.012)
+            const clean = flashPhase || (single >= 95 && (shots.best?.align ?? 1) <= 0.02)
             bestCoverage = single
             // Guide à l'écran : contour de la carte vu par le scanner, vert quand tout est bon.
             {
@@ -1161,7 +1195,9 @@ export function CardScan({
                   : `Photo du ${label} : ${bestCoverage} % sans reflet${clean ? ' ✓' : ' — incline doucement la carte jusqu’à faire disparaître le reflet'}…`,
             )
             const enough = phaseFrames >= (flashPhase ? 6 : 4)
-            if (enough && (clean || phaseFrames >= 40)) {
+            // Après une douzaine de bonnes images, on garde la meilleure (le reflet restant est
+            // signalé) : avant, il fallait jusqu'à 40 images, c'était long et pénible.
+            if (enough && (clean || phaseFrames >= 12)) {
               // Pré-grade : la meilleure VRAIE image. Affichage : la photo reconstruite.
               const best: Shot | null = shots.best
                 ? {
