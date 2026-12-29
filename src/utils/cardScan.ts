@@ -2253,9 +2253,10 @@ function quadHomography(q: { x: number; y: number }[]) {
 export function warpCard(
   source: HTMLCanvasElement,
   frame: { tl: { x: number; y: number }; tr: { x: number; y: number }; br: { x: number; y: number }; bl: { x: number; y: number } },
+  scale = 1,
 ): HTMLCanvasElement {
-  const W = DEGLARE_W
-  const H = DEGLARE_H
+  const W = Math.round(DEGLARE_W * scale)
+  const H = Math.round(DEGLARE_H * scale)
   const sw = source.width
   const sh = source.height
   const map = quadHomography([frame.tl, frame.tr, frame.br, frame.bl].map((p) => ({ x: p.x * sw, y: p.y * sh })))

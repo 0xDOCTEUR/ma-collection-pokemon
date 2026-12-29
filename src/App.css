@@ -16442,3 +16442,20 @@ a.price-chip:hover {
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
 }
+
+/* Luminosité : sous le zoom. */
+.scan-zoom.scan-light {
+  top: 3.2rem;
+}
+
+.scan-light-ok {
+  color: #4ade80;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.scan-light-bad {
+  color: #ffd56a;
+  font-weight: 700;
+  white-space: nowrap;
+}

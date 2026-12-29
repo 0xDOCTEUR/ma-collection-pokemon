@@ -231,6 +231,11 @@ export function CardScan({
   const exposureRef = useRef<{ min: number; max: number; step?: number } | null>(null)
   /** Luminosité / contraste de l'aperçu, réglés automatiquement (filtre CSS). */
   const [previewFilter, setPreviewFilter] = useState<string | undefined>(undefined)
+  /** Lumière mesurée sur la carte (0..255) et réglage manuel de l'utilisateur (-2..+2). */
+  const [lightLevel, setLightLevel] = useState<number | null>(null)
+  const [lightAdjust, setLightAdjust] = useState(0)
+  const lightAdjustRef = useRef(0)
+  lightAdjustRef.current = lightAdjust
   async function setTorch(on: boolean) {
     const track = streamRef.current?.getVideoTracks()[0]
     if (!track || !torchOk) return
@@ -302,20 +307,26 @@ export function CardScan({
       const p5 = lums[Math.floor(lums.length * 0.05)]!
       const p95 = lums[Math.floor(lums.length * 0.95)]!
       const flash = capturePhaseRef.current === 'front-flash' || capturePhaseRef.current === 'back-flash'
-      const bright = flash ? 1 : Math.min(1.8, Math.max(1, 125 / Math.max(30, mean)))
+      setLightLevel(Math.round(mean))
+      const manual = Math.pow(1.25, lightAdjustRef.current)
+      const bright = flash ? manual : Math.min(2.2, Math.max(0.6, Math.max(1, 125 / Math.max(30, mean)) * manual))
       const contrast = Math.min(1.5, Math.max(1, 170 / Math.max(40, p95 - p5)))
       setPreviewFilter(
-        bright > 1.05 || contrast > 1.05 ? `brightness(${bright.toFixed(2)}) contrast(${contrast.toFixed(2)})` : undefined,
+        Math.abs(bright - 1) > 0.05 || contrast > 1.05
+          ? `brightness(${bright.toFixed(2)}) contrast(${contrast.toFixed(2)})`
+          : undefined,
       )
       // Exposition de la caméra elle-même (meilleures photos, pas seulement l'aperçu).
       const ev = exposureRef.current
       const track = streamRef.current?.getVideoTracks()[0]
       if (ev && track && !flash) {
         const step = ev.step || 0.33
+        // Réglage manuel : décale la cible de luminosité de la caméra.
+        const target = 135 * Math.pow(1.2, lightAdjustRef.current)
         let next = evRef.current
-        if (mean < 85) next = Math.min(ev.max, Math.min(1.5, next + step))
-        else if (mean > 185) next = Math.max(ev.min, next - step)
-        else if (mean > 110 && mean < 160 && next > 0) next = Math.max(0, next - step)
+        if (mean < target - 45) next = Math.min(ev.max, Math.min(2, next + step))
+        else if (mean > target + 50) next = Math.max(ev.min, next - step)
+        else if (Math.abs(mean - target) < 20 && next > 0 && lightAdjustRef.current <= 0) next = Math.max(0, next - step)
         if (next !== evRef.current) {
           evRef.current = next
           void track
@@ -559,6 +570,12 @@ export function CardScan({
       score: number
       align?: number
       rebuilt?: HTMLCanvasElement | null
+      /** Image caméra d'origine et contours, pour refaire la photo en haute définition. */
+      src?: {
+        fc: HTMLCanvasElement
+        fr: NonNullable<ReturnType<typeof detectCardFrame>>
+        check: ReturnType<typeof detectCardFrame>
+      }
     }
     const photos: {
       front?: Shot | null
@@ -591,11 +608,39 @@ export function CardScan({
     const shots: { best: Shot | null } = { best: null }
     /** Images redressées de la face en cours (pour la photo reconstruite). */
     let phaseWarps: HTMLCanvasElement[] = []
-    const considerShot = (photo: HTMLCanvasElement, card: HTMLCanvasElement, align = 0) => {
+    const considerShot = (
+      photo: HTMLCanvasElement,
+      card: HTMLCanvasElement,
+      align = 0,
+      src?: Shot['src'],
+    ) => {
       const coverage = glareMap(card, 80).coverage
       // Sans reflet d'abord, puis coins bien alignés, puis netteté.
       const score = coverage * 4 - align * 3000 + Math.min(100, sharpness(card) / 4)
-      if (!shots.best || score > shots.best.score) shots.best = { photo, card, coverage, score, align }
+      if (!shots.best || score > shots.best.score) shots.best = { photo, card, coverage, score, align, src }
+    }
+    /** Photo du pré-grade en haute définition (2 fois plus de pixels de chaque côté). */
+    const hiRes = (shot: Shot | null): Shot | null => {
+      if (!shot?.src) return shot
+      const { fc, fr, check } = shot.src
+      let hi = warpCard(fc, fr, 2)
+      if (check) hi = warpCard(hi, check, 2)
+      return { ...shot, photo: hi }
+    }
+    // Décompte 3-2-1 avant chaque photo : on ne bouge plus, la photo part à la fin.
+    let countdownAt = 0
+    let lastPos: { x: number; y: number; s: number } | null = null
+    const countdown = (pos: { x: number; y: number; s: number }): number => {
+      const moved =
+        lastPos != null &&
+        (Math.abs(pos.x - lastPos.x) > 0.012 || Math.abs(pos.y - lastPos.y) > 0.012 || Math.abs(pos.s - lastPos.s) > 0.015)
+      lastPos = pos
+      if (moved || !countdownAt) countdownAt = Date.now()
+      return Math.max(0, 3000 - (Date.now() - countdownAt))
+    }
+    const resetCountdown = () => {
+      countdownAt = 0
+      lastPos = null
     }
     let uncertain = false
     skipBackRef.current = false
@@ -820,7 +865,13 @@ export function CardScan({
               // Une vue ne compte que si le coin est sur la croix, avec des bords bien suivis, et
               // au même endroit que la vue précédente (téléphone immobile).
               const onCross = r.at != null && Math.abs(r.at.x - 0.5) <= 0.12 && Math.abs(r.at.y - 0.5) <= 0.12
-              if (r.found && !r.unsure && onCross && r.grade != null && r.share != null && r.at) {
+              let waiting = 0
+              if (r.found && !r.unsure && onCross && r.at) {
+                waiting = cornerTries.length === 0 ? countdown({ x: r.at.x, y: r.at.y, s: 0 }) : 0
+              } else {
+                resetCountdown()
+              }
+              if (waiting === 0 && r.found && !r.unsure && onCross && r.grade != null && r.share != null && r.at) {
                 const prev = cornerTries[cornerTries.length - 1]
                 const steady = !prev || (Math.abs(prev.at.x - r.at.x) <= 0.04 && Math.abs(prev.at.y - r.at.y) <= 0.04)
                 if (!steady) cornerTries = []
@@ -847,7 +898,7 @@ export function CardScan({
                   hint = 'Pointillés pas sur les bords de la carte : rapproche-toi, fond uni, carte bien à plat'
                 } else if (r.found) {
                   ok = true
-                  hint = 'Parfait, ne bouge plus'
+                  hint = waiting > 0 ? `Ne bouge plus… ${Math.ceil(waiting / 1000)}` : 'Photo ✓ ne bouge pas'
                 } else {
                   hint = 'Coin sur la croix ✓ — approche un peu, fond sombre'
                 }
@@ -887,6 +938,7 @@ export function CardScan({
               phaseMisses = 0
               badWarps = 0
               notReady = 0
+              resetCountdown()
             }
             const faceKey = backPhase ? 'back' : 'front'
             let fr = detectCardFrame(fc, faceKey)
@@ -928,6 +980,7 @@ export function CardScan({
             }
             let warped = warpCard(fc, fr)
             let alignErr = 0
+            let lastCheck: ReturnType<typeof detectCardFrame> = null
             // Téléphone parallèle à la carte ? Vue de biais, la carte est un trapèze : le côté
             // le plus loin paraît plus court. On le mesure et on dit comment redresser.
             const P = (p: { x: number; y: number }) => ({ x: p.x * fc.width, y: p.y * fc.height })
@@ -989,6 +1042,17 @@ export function CardScan({
             } else {
               notReady = 0
             }
+            if (framingHint) resetCountdown()
+            else if (phaseFrames === 0 || countdownAt === 0) {
+              const left = countdown({ x: qcx, y: qcy, s: qsize })
+              if (left > 0) {
+                const n = Math.ceil(left / 1000)
+                setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: true, hint: `Ne bouge plus… ${n}` })
+                setLiveStatus(`${flashPhase ? 'Photo avec flash' : 'Photo'} dans ${n}… ne bouge plus.`)
+                await new Promise((r) => window.setTimeout(r, 150))
+                continue
+              }
+            }
             // Contrôle du redressement : sur la carte redressée, on doit retrouver la carte
             // pile entre les marges. Sinon le contour était faux (bord d'un tapis, de
             // l'illustration…) et la photo serait de travers : on en prend une autre.
@@ -1001,6 +1065,7 @@ export function CardScan({
                 bl: { x: m, y: 1 - m },
               }
               const check = detectCardFrame(warped, faceKey)
+              lastCheck = check && framesClose(check, expectedFrame, 0.025) ? check : null
               if (check && framesClose(check, expectedFrame, 0.025)) {
                 // Second redressement sur la carte déjà redressée : les 4 coins tombent pile
                 // sur le cadre (alignement au pixel près pour le pré-grade).
@@ -1041,7 +1106,11 @@ export function CardScan({
             phaseFrames += 1
             phaseWarps = [...phaseWarps, warped].slice(-6)
             // Photo de biais : moins de détails sur le côté éloigné, comptée comme moins bien cadrée.
-            considerShot(warped, warped, Math.max(alignErr, Math.max(0, keystone - 0.02) * 0.4))
+            considerShot(warped, warped, Math.max(alignErr, Math.max(0, keystone - 0.02) * 0.4), {
+              fc,
+              fr,
+              check: lastCheck,
+            })
             // Part sans reflet : la meilleure image seule, ou la photo reconstruite si mieux.
             let bestCoverage = shots.best?.coverage ?? 0
             if (flashPhase) {
@@ -1105,7 +1174,7 @@ export function CardScan({
               // Pré-grade : la meilleure VRAIE image. Affichage : la photo reconstruite.
               const best: Shot | null = shots.best
                 ? {
-                    ...shots.best,
+                    ...hiRes(shots.best)!,
                     rebuilt: !flashPhase && phaseWarps.length >= 3 ? deglare(phaseWarps) : null,
                   }
                 : null
@@ -1585,6 +1654,42 @@ export function CardScan({
                     onChange={(e) => changeZoom(Number(e.target.value))}
                   />
                   <span>×{zoomLevel.toFixed(1)}</span>
+                </label>
+              ) : null}
+              {cameraReady ? (
+                <label
+                  className="scan-zoom scan-light"
+                  title="Luminosité : réglée toute seule, ajustable ici"
+                >
+                  <span aria-hidden="true">☀</span>
+                  <input
+                    type="range"
+                    min={-2}
+                    max={2}
+                    step={0.5}
+                    value={lightAdjust}
+                    aria-label="Luminosité"
+                    onChange={(e) => setLightAdjust(Number(e.target.value))}
+                  />
+                  <span
+                    className={
+                      lightLevel == null
+                        ? ''
+                        : lightLevel < 80
+                          ? 'scan-light-bad'
+                          : lightLevel > 200
+                            ? 'scan-light-bad'
+                            : 'scan-light-ok'
+                    }
+                  >
+                    {lightLevel == null
+                      ? '…'
+                      : lightLevel < 80
+                        ? 'Trop sombre'
+                        : lightLevel > 200
+                          ? 'Trop clair'
+                          : 'Lumière OK'}
+                  </span>
                 </label>
               ) : null}
               {precise && cameraReady ? (
