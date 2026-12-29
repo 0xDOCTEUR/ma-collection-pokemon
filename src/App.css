@@ -16080,6 +16080,17 @@ a.price-chip:hover {
   .site-top.is-collapsed {
     padding-bottom: calc(1.2rem + env(safe-area-inset-bottom));
   }
+  /* Synchroniser et replier juste sous les onglets, plus en bas de l'écran : quand la barre
+     de Chrome se cache ou réapparaît, rien ne flotte en bas de la barre latérale. */
+  .site-top .nav-foot {
+    margin-top: 0.75rem;
+  }
+  .site-top .cloud-sync {
+    margin-top: 0;
+  }
+  .site-top .nav-collapse-btn {
+    margin-top: 0.5rem;
+  }
 }
 
 /* Téléphone : quand la barre du navigateur se cache en défilant, l'écran grandit mais la barre
