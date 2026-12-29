@@ -226,7 +226,7 @@ export function CardScan({
   const undoStepRef = useRef(false)
   const [angleOk, setAngleOk] = useState(false)
   /** Angle estimé de la carte pendant le passage lumière (null = carte pas vue). */
-  const [angleDeg, setAngleDeg] = useState<number | null>(null)
+  const [, setAngleDeg] = useState<number | null>(null)
   /** Flash : recto et verso photographiés aussi avec la lampe, pour faire ressortir rayures et pocs. */
   // Flash : seulement pour repérer rayures et plis (plusieurs angles) ; la photo du rapport,
   // elle, est toujours prise sans flash.
@@ -1149,9 +1149,9 @@ export function CardScan({
                 const hint = next
                   ? press
                     ? `${flashStep + 1}/${FLASH_ANGLES.length} ${next.label}`
-                    : `${flashStep + 1}/${FLASH_ANGLES.length} ${step.label.replace(/ ?\(45°\)/, '')} · ${deg}°${good ? ' ✓ Prends' : deg > 58 ? ' (trop)' : ' / 45°'}`
+                    : `${flashStep + 1}/${FLASH_ANGLES.length} ${step.label} puis 📸`
                   : 'Flash ✓'
-                setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: good, hint })
+                setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: true, hint })
                 setLiveStatus(hint)
                 if (flashStep >= FLASH_ANGLES.length) {
                   flashStep = 0
@@ -1867,24 +1867,6 @@ export function CardScan({
                   >
                     📸
                   </button>
-                </div>
-              ) : null}
-              {capturePhase === 'front-flash' || capturePhase === 'back-flash' ? (
-                <div className="scan-angle-gauge" aria-hidden="true">
-                  <div className="scan-angle-track">
-                    <span className="scan-angle-zone" />
-                    {angleDeg != null ? (
-                      <span
-                        className={angleOk ? 'scan-angle-mark is-ok' : 'scan-angle-mark'}
-                        style={{ left: `${Math.min(100, (angleDeg / 80) * 100)}%` }}
-                      />
-                    ) : null}
-                  </div>
-                  <div className="scan-angle-legend">
-                    <span>à plat</span>
-                    <strong>{angleDeg == null ? 'carte pas vue' : `${angleDeg}°`}</strong>
-                    <span>80°</span>
-                  </div>
                 </div>
               ) : null}
               {capturePhase === 'front-flash' || capturePhase === 'back-flash' ? (
