@@ -429,7 +429,16 @@ function bilinear(frame: FrameCorners, u: number, v: number): FramePoint {
 }
 
 /** Valeur la plus soutenue parmi des mesures (groupe le plus nombreux à ±0,6 %). */
-function consensus(values: number[], lanes: number): number | null {
+function consensus(values: number[], lanes: number, innermost = false): number | null {
+  if (innermost) {
+    const need = Math.max(5, Math.ceil(lanes * 0.22))
+    const sorted = [...values].sort((a, b) => a - b)
+    for (const v of sorted) {
+      const group = values.filter((x) => x >= v && x - v <= 0.008)
+      if (group.length >= need) return median(group)
+    }
+    return null
+  }
   let best: number[] = []
   for (const v of values) {
     const group = values.filter((x) => Math.abs(x - v) <= 0.006)
@@ -452,7 +461,9 @@ function detectInset(
   const start = 0.015
   const refSteps = 8
   const found: number[] = []
-  const lanes = linspace(0.3, 0.7, 15)
+  // Lignes sur presque toute la longueur du côté : sur les cartes récentes, le cadre
+  // intérieur argenté n'est visible qu'en partie (l'illustration le cache ailleurs).
+  const lanes = linspace(0.15, 0.85, 29)
 
   for (const lane of lanes) {
     const profile: RGB[] = []
@@ -474,7 +485,9 @@ function detectInset(
   // Valeur retenue : le groupe de mesures le plus nombreux (à ±0,6 % près). Quelques
   // lignes qui tombent sur un détail de l'illustration ne font plus tout échouer (avant,
   // une dispersion suffisait pour laisser le centrage à 50/50 par défaut).
-  const value = consensus(found, lanes.length)
+  // Bordure = le premier cadre en partant du bord : le groupe de mesures le plus PROCHE
+  // du bord qui revient assez souvent (le cadre de l'illustration, plus loin, ne compte pas).
+  const value = consensus(found, lanes.length, true)
   if (value == null) return null
   // Trop près du bord = c'est le bord de la carte, pas celui de l'illustration.
   if (value < 0.015 || value > 0.12) return null
