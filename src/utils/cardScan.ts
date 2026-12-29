@@ -2281,7 +2281,7 @@ export function surfaceFromFlash(
         }
       }
       const length = Math.hypot(maxX - minX, maxY - minY)
-      if (length > W * 0.15 && n / length < 5) {
+      if (length > W * 0.25 && n / length < 4) {
         creases.push({ x: sx / n / W, y: sy / n / H })
         for (const i of members) inCrease[i] = 1
       }

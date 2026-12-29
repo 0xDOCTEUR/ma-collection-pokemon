@@ -682,6 +682,35 @@ export interface CornerCloseup {
  * blanchiment le long de ces bords près du coin. Un coin vu de près fait des
  * centaines de pixels, contre une dizaine sur une photo de la carte entière.
  */
+/**
+ * Bord de la carte sur un gros plan : la marche la plus nette (le bord est un saut franc),
+ * et pas le premier changement de couleur. Une lampe éclaire le fond en dégradé, ce qui
+ * faisait prendre un coin dans le fond ; les petits points du tapis sont écartés aussi
+ * (la nouvelle couleur doit durer après la marche).
+ */
+function closeupEdge(profile: RGB[], refCount: number): number | null {
+  const k = 3
+  const n = profile.length
+  if (n < refCount + 2 * k + 8) return null
+  const grad: number[] = new Array(n).fill(0)
+  for (let i = k; i < n - k; i += 1) grad[i] = dist(profile[i - k]!, profile[i + k]!)
+  const maxG = Math.max(...grad)
+  if (maxG < 60) return null
+  const sustain = Math.max(8, Math.round(n * 0.04))
+  for (let i = Math.max(refCount, k); i < n - k - sustain; i += 1) {
+    if (grad[i]! < Math.max(60, maxG * 0.45)) continue
+    // Sommet local de la marche.
+    let j = i
+    while (j + 1 < n - k && grad[j + 1]! > grad[j]!) j += 1
+    const before = profile[Math.max(0, j - k)]!
+    let far = 0
+    for (let t = j + k; t < j + k + sustain && t < n; t += 1) if (dist(profile[t]!, before) > grad[j]! * 0.5) far += 1
+    if (far >= sustain * 0.8) return j
+    i = j + k
+  }
+  return null
+}
+
 export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey, lit = false): CornerCloseup {
   // Coin introuvable : nouvel essai avec la luminosité réglée automatiquement.
   const retry = (): CornerCloseup => (lit ? { found: false } : analyzeCornerCloseup(image, corner, true))
@@ -707,14 +736,14 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
   for (const y of linspace(h * 0.55, h * 0.97, 19)) {
     const row: RGB[] = []
     for (let x = 0; x < w * 0.85; x += 1) row.push(px.at(x, y))
-    const e = cardEdge(row, ref)
+    const e = closeupEdge(row, ref)
     if (e != null) leftPts.push([y, e])
   }
   const topPts: Array<[number, number]> = []
   for (const x of linspace(w * 0.55, w * 0.97, 19)) {
     const col: RGB[] = []
     for (let y = 0; y < h * 0.85; y += 1) col.push(px.at(x, y))
-    const e = cardEdge(col, ref)
+    const e = closeupEdge(col, ref)
     if (e != null) topPts.push([x, e])
   }
   const L = robustLine(leftPts, true)
