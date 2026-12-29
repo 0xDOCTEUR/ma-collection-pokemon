@@ -96,6 +96,14 @@ export interface SurfaceAuto {
   corners?: Record<string, { grade: number; share: number }>
 }
 
+/** Angles des photos au flash (la carte est inclinée, le téléphone ne bouge pas). */
+const FLASH_ANGLES: { id: 'flat' | 'left' | 'right' | 'up'; label: string }[] = [
+  { id: 'flat', label: 'carte bien à plat' },
+  { id: 'left', label: 'incline la carte vers la gauche' },
+  { id: 'right', label: 'incline-la vers la droite' },
+  { id: 'up', label: 'incline-la vers le haut' },
+]
+
 const CORNER_ORDER: { key: CornerKey; label: string }[] = [
   { key: 'tl', label: 'HAUT GAUCHE' },
   { key: 'tr', label: 'HAUT DROIT' },
@@ -206,9 +214,9 @@ export function CardScan({
   /** Le verso ne se photographie qu'après « Verso prêt » (le temps de retourner la carte). */
   const readyBackRef = useRef(false)
   /** Flash : recto et verso photographiés aussi avec la lampe, pour faire ressortir rayures et pocs. */
-  // Flash désactivé par défaut : la lampe du téléphone, trop proche, fait un gros reflet ;
-  // il reste disponible en option pour chercher rayures et plis.
-  const [wantFlash, setWantFlash] = useState(false)
+  // Flash : seulement pour repérer rayures et plis (plusieurs angles) ; la photo du rapport,
+  // elle, est toujours prise sans flash.
+  const [wantFlash, setWantFlash] = useState(true)
   /** Gros plan des 4 coins de chaque face (pris en compte par le pré-grade). */
   const [wantCorners, setWantCorners] = useState(true)
   const skipCornerRef = useRef<'one' | 'all' | null>(null)
@@ -584,6 +592,9 @@ export function CardScan({
     const photos: {
       front?: Shot | null
       frontFlash?: Shot | null
+      /** Photos au flash sous plusieurs angles (une rayure n'accroche la lumière que sous certains). */
+      frontFlashes?: HTMLCanvasElement[]
+      backFlashes?: HTMLCanvasElement[]
       back?: Shot | null
       backFlash?: Shot | null
       corners: Record<string, { grade: number; share: number }>
@@ -595,6 +606,8 @@ export function CardScan({
     let phaseMisses = 0
     let badWarps = 0
     let notSame = 0
+    let flashStep = 0
+    let flashFrames = 0
     let notReady = 0
     let flashSettled = ''
     let searchTick = 0
@@ -722,18 +735,25 @@ export function CardScan({
         condition,
       )
       const surface: SurfaceAuto = {}
-      if (photos.front && photos.frontFlash) {
-        const r = surfaceFromFlash(photos.front.card, photos.frontFlash.card)
-        if (!r.reliable) photos.notes.push('Surface du recto : photos avec et sans flash mal superposées, à vérifier à la loupe.')
-        else
-        surface.front = { grade: r.creases.length ? r.grade : Math.max(8, r.grade), share: r.share, spots: r.spots, creases: r.creases }
+      // Surface : chaque photo au flash (sous son angle) comparée à la photo sans flash ; on
+      // réunit ce qui ressort sous au moins un angle, en ne gardant que les comparaisons fiables.
+      const surfaceOf = (base: Shot | null | undefined, flashes: HTMLCanvasElement[] | undefined, label: string) => {
+        if (!base || !flashes?.length) return undefined
+        const results = flashes.map((f) => surfaceFromFlash(base.card, f)).filter((r) => r.reliable)
+        if (!results.length) {
+          photos.notes.push(`Surface du ${label} : photos avec et sans flash mal superposées, à vérifier à la loupe.`)
+          return undefined
+        }
+        const spots = results.flatMap((r) => r.spots).slice(0, 8)
+        const creases = results.flatMap((r) => r.creases).slice(0, 3)
+        const grade = Math.min(...results.map((r) => (r.creases.length ? r.grade : Math.max(8, r.grade))))
+        const share = Math.max(...results.map((r) => r.share))
+        return { grade, share, spots, creases }
       }
-      if (photos.back && photos.backFlash) {
-        const r = surfaceFromFlash(photos.back.card, photos.backFlash.card)
-        if (!r.reliable) photos.notes.push('Surface du verso : photos avec et sans flash mal superposées, à vérifier à la loupe.')
-        else
-        surface.back = { grade: r.creases.length ? r.grade : Math.max(8, r.grade), share: r.share, spots: r.spots, creases: r.creases }
-      }
+      surface.front = surfaceOf(photos.front, photos.frontFlashes, 'recto')
+      surface.back = surfaceOf(photos.back, photos.backFlashes, 'verso')
+      if (!surface.front) delete surface.front
+      if (!surface.back) delete surface.back
       if (Object.keys(photos.corners).length) surface.corners = photos.corners
       setSurfaceAuto(surface.front || surface.back || surface.corners ? surface : null)
       if (photos.notes.length) setMessage(photos.notes.join(' '))
@@ -1006,6 +1026,73 @@ export function CardScan({
                 continue
               }
               notSame = 0
+              // Flash sous plusieurs angles : à plat, puis carte inclinée à gauche, à droite et
+              // vers le haut. On détecte l'angle à la forme de la carte (le côté éloigné
+              // paraît plus court) ; une photo par angle.
+              {
+                if (flashSettled !== phase) {
+                  flashSettled = phase
+                  setLiveStatus('Flash allumé : ne bouge pas…')
+                  await new Promise((r) => window.setTimeout(r, 800))
+                  continue
+                }
+                const step = FLASH_ANGLES[flashStep]!
+                const Pf = (p: { x: number; y: number }) => ({ x: p.x * fc.width, y: p.y * fc.height })
+                const [ftl, ftr, fbr, fbl] = [Pf(fr.tl), Pf(fr.tr), Pf(fr.br), Pf(fr.bl)]
+                const flen = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+                const fTop = flen(ftl, ftr)
+                const fBot = flen(fbl, fbr)
+                const fLeft = flen(ftl, fbl)
+                const fRight = flen(ftr, fbr)
+                const kv = (fTop - fBot) / ((fTop + fBot) / 2)
+                const kh = (fLeft - fRight) / ((fLeft + fRight) / 2)
+                const keystone = Math.max(Math.abs(kv), Math.abs(kh))
+                const series = (faceKey === 'front' ? (photos.frontFlashes ??= []) : (photos.backFlashes ??= []))
+                const matches =
+                  step.id === 'flat'
+                    ? keystone <= 0.03
+                    : step.id === 'left'
+                      ? kh < -0.03
+                      : step.id === 'right'
+                        ? kh > 0.03
+                        : kv < -0.03
+                flashFrames += 1
+                if (matches) {
+                  series.push(warped)
+                  flashStep += 1
+                  flashFrames = 0
+                  if (navigator.vibrate) navigator.vibrate(30)
+                } else if (flashFrames > 45) {
+                  // Angle pas obtenu : on passe au suivant.
+                  flashStep += 1
+                  flashFrames = 0
+                }
+                setFlashProgress(Math.round((flashStep / FLASH_ANGLES.length) * 100))
+                const next = FLASH_ANGLES[flashStep]
+                const hint = next ? `Flash ${flashStep + 1}/${FLASH_ANGLES.length} : ${next.label}` : 'Flash terminé ✓'
+                setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: matches, hint })
+                setLiveStatus(hint)
+                if (flashStep >= FLASH_ANGLES.length) {
+                  flashStep = 0
+                  flashFrames = 0
+                  phaseFrames = 0
+                  phaseWarps = []
+                  shots.best = null
+                  phase = phase === 'front-flash' ? (wantBack ? 'back' : 'done') : 'done'
+                  await setTorch(false)
+                  setFlashProgress(null)
+                  if (phase === 'back') {
+                    readyBackRef.current = false
+                    setCapturePhase('back')
+                    if (navigator.vibrate) navigator.vibrate([40, 60, 40])
+                  } else {
+                    finishAll()
+                    return
+                  }
+                }
+                await new Promise((r) => window.setTimeout(r, 200))
+                continue
+              }
             }
             let alignErr = 0
             let lastCheck: ReturnType<typeof detectCardFrame> = null
