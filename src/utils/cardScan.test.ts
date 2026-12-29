@@ -194,3 +194,22 @@ describe('cartes Dresseur, Stade, Objet, Énergie spéciale', () => {
     expect(findTitlesInText('Sommet', targets)).toEqual([])
   })
 })
+
+import { looksFrench, frenchPrint } from './cardScan'
+describe('carte française, catalogue anglais', () => {
+  it('reconnaît un texte français', () => {
+    expect(looksFrench('M Dracaufeu EX 220 PV Faiblesse Résistance Coût de retraite')).toBe(true)
+    expect(looksFrench('M Charizard EX 220 HP Weakness Resistance Retreat Cost')).toBe(false)
+  })
+  it('marque la carte en français avec le total lu', () => {
+    const target = { id: 'hunt:evo:101', name: 'M Charizard EX', number: '101', printedTotal: 82, setId: 'evo', setLabel: 'Évolutions · EN', language: 'en', imageSmall: '', rarity: 'Secret' }
+    const out = frenchPrint(
+      [{ target, number: '101', score: 100, why: '' }] as never,
+      'M Dracaufeu 220 PV Faiblesse Résistance',
+      [{ number: '101', total: '108', trusted: true }] as never,
+    )
+    expect(out[0]!.target.language).toBe('fr')
+    expect(out[0]!.target.setLabel).toBe('Évolutions · FR')
+    expect(out[0]!.target.printedTotal).toBe(108)
+  })
+})

@@ -1600,6 +1600,33 @@ interface Readings {
 }
 
 /** Du texte lu (une ou plusieurs images) aux cartes proposées. */
+/** Texte de carte en français (PV, Faiblesse, Résistance, dégâts…) ? */
+export function looksFrench(ocrText: string): boolean {
+  const t = ocrText.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const words = [/\bpv\b/, /faiblesse/, /resistance/, /retraite/, /degats/, /\bregle\b/, /evolution de/, /dresseur/, /pokemon de base/, /talent/]
+  return words.filter((w) => w.test(t)).length >= 2
+}
+
+/**
+ * La carte est en français mais le catalogue n'a que la version anglaise de la série :
+ * on garde la carte trouvée, marquée française, avec le total lu sur la carte.
+ */
+export function frenchPrint(matches: ScanMatch[], ocrText: string, numberHits: NumberHit[]): ScanMatch[] {
+  const fr = looksFrench(ocrText)
+  return matches
+    .map((m) => {
+      const hit = numberHits.find((h) => h.trusted && h.total && h.number === m.target.number)
+      let target = m.target
+      if (hit?.total && String(target.printedTotal) !== hit.total) target = { ...target, printedTotal: Number(hit.total) }
+      if (fr && target.language !== 'fr' && target.language !== 'ja') {
+        target = { ...target, language: 'fr', setLabel: target.setLabel.replace(/· EN$/, '· FR') }
+      }
+      const bonus = fr ? (m.target.language === 'fr' ? 15 : m.target.language === 'ja' ? -25 : 0) : 0
+      return target === m.target && !bonus ? m : { ...m, target, score: m.score + bonus }
+    })
+    .sort((a, b) => b.score - a.score)
+}
+
 async function matchReadings(
   targets: ScanTarget[],
   readings: Readings,
@@ -1675,6 +1702,8 @@ async function matchReadings(
   } else {
     finalMatches = finalizeMatches(rawMatches)
   }
+
+  finalMatches = frenchPrint(finalMatches, ocrText, numberHits)
 
   return {
     numbers: numberHits.map((hit) => hit.number),
