@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import {
   conditionLabel,
+  fuseScans,
   rankTargetsVisually,
   scanCardPhoto,
   type LooseConditionId,
@@ -115,6 +116,8 @@ export function CardScan({
   /** Mode direct : la caméra est analysée en continu, sans appuyer sur « Prendre la photo ». */
   const [liveOn, setLiveOn] = useState(true)
   const [liveStatus, setLiveStatus] = useState('')
+  /** Turbo : lecture allégée à chaque image, les images suivantes se complètent. */
+  const [turbo, setTurbo] = useState(true)
   /** Chaque nouvelle analyse invalide les résultats du mode direct encore en cours. */
   const scanRunRef = useRef(0)
   /** Résultat trouvé en mode direct : une seule carte affichée (les autres sur demande). */
@@ -267,6 +270,14 @@ export function CardScan({
     if (!liveOn || step !== 'capture' || !cameraReady || cropSrc) return
     let stopped = false
     let previousTop: string | null = null
+    /** Dernières images de la même carte : on réunit ce que chacune a pu lire. */
+    let recent: Awaited<ReturnType<typeof scanCardPhoto>>[] = []
+    let misses = 0
+    const TILTS = [
+      'incline un peu la carte vers la gauche',
+      'incline-la un peu vers la droite',
+      'penche-la légèrement vers toi',
+    ]
     const run = ++scanRunRef.current
     setLiveStatus('Mode direct : cadre la carte dans le rectangle jaune…')
     ;(async () => {
@@ -277,7 +288,21 @@ export function CardScan({
           continue
         }
         try {
-          const result = await scanCardPhoto(blob, targets)
+          const frame = await scanCardPhoto(blob, targets, undefined, { fast: turbo })
+          if (stopped || run !== scanRunRef.current) return
+          // Nouvelle carte devant la caméra (autre nom lu) : on repart de zéro.
+          const frameNames = new Set(frame.names)
+          if (
+            frameNames.size > 0 &&
+            recent.some((r) => r.names.length > 0) &&
+            !recent.some((r) => r.names.some((n) => frameNames.has(n)))
+          ) {
+            recent = []
+            previousTop = null
+          }
+          recent = [...recent, frame].slice(-4)
+          const result =
+            recent.length > 1 ? await fuseScans(targets, recent, turbo ? 60 : 160) : frame
           if (stopped || run !== scanRunRef.current) return
           const top = result.matches[0]
           const visual = top?.visualPct ?? 0
@@ -291,24 +316,27 @@ export function CardScan({
             return
           }
           previousTop = top?.target.id ?? null
+          if (!result.reliable) misses += 1
+          // Reflet : on demande de changer d'angle, chaque image cache un endroit différent.
+          const tilt = misses >= 2 ? ` Reflet ? ${TILTS[misses % TILTS.length]}.` : ''
           setLiveStatus(
             top
-              ? `Mode direct : ça ressemble à ${frenchCardName(top.target.name)}… garde la carte bien immobile.`
-              : 'Mode direct : rapproche la carte et évite les reflets…',
+              ? `Mode direct : ça ressemble à ${frenchCardName(top.target.name)}…${tilt || ' garde la carte immobile.'}`
+              : `Mode direct : rapproche la carte.${tilt}`,
           )
         } catch {
           if (stopped) return
           // Lecteur de texte indisponible (réseau) : on réessaie plus lentement.
           await new Promise((r) => window.setTimeout(r, 2500))
         }
-        await new Promise((r) => window.setTimeout(r, 400))
+        await new Promise((r) => window.setTimeout(r, turbo ? 150 : 400))
       }
     })()
     return () => {
       stopped = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveOn, step, cameraReady, cropSrc, targets])
+  }, [liveOn, step, cameraReady, cropSrc, targets, turbo])
 
   // Retour à la caméra (« Reprendre une photo ») : la vidéo est recréée, on lui rend le flux.
   useEffect(() => {
@@ -475,6 +503,20 @@ export function CardScan({
               >
                 {liveOn ? 'Mode direct : activé' : 'Mode direct : en pause'}
               </button>
+              {liveOn ? (
+                <button
+                  type="button"
+                  className={turbo ? 'btn primary' : 'btn'}
+                  aria-pressed={turbo}
+                  title="Lecture plus rapide de chaque image ; les images suivantes se complètent"
+                  onClick={() => {
+                    scanRunRef.current += 1
+                    setTurbo((on) => !on)
+                  }}
+                >
+                  {turbo ? '⚡ Turbo : activé' : 'Turbo : désactivé'}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="btn ghost"

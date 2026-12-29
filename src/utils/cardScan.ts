@@ -38,6 +38,8 @@ export interface ScanResult {
    * (Un nom trouvé seulement en relisant toute la carte peut venir du texte d'une attaque.)
    */
   reliable: boolean
+  /** Textes lus, gardés pour réunir plusieurs images de la même carte. */
+  readings: Readings
 }
 
 export interface VisualSignature {
@@ -1308,11 +1310,21 @@ export function guessCondition(image: ImageSource): ConditionGuess {
   }
 }
 
+export interface ScanOptions {
+  /**
+   * Lecture rapide (mode direct turbo) : moins de passes de lecture et moins d'images comparées.
+   * Plusieurs images à la suite se complètent ensuite (fuseScans).
+   */
+  fast?: boolean
+}
+
 export async function scanCardPhoto(
   source: Blob | string,
   targets: ScanTarget[],
   onProgress?: (status: string) => void,
+  options: ScanOptions = {},
 ): Promise<ScanResult> {
+  const fast = Boolean(options.fast)
   onProgress?.('Recadrage de la carte…')
   await yieldToBrowser()
   const image = await loadScanCanvas(source)
@@ -1343,7 +1355,7 @@ export async function scanCardPhoto(
     { build: () => makeCrop(card, 0.04, 0.015, 0.92, 0.16, 'raw', 2.0), psm: PSM.SPARSE_TEXT },
   ]
   const topTexts: string[] = []
-  for (const step of topSteps) {
+  for (const step of fast ? [topSteps[0], topSteps[2]] : topSteps) {
     await yieldToBrowser()
     const t = await ocr(step.build(), step.psm)
     if (t) {
@@ -1362,7 +1374,7 @@ export async function scanCardPhoto(
     { build: () => makeCrop(card, 0.68, 0.89, 0.30, 0.10, 'softinv', 4.0), psm: PSM.SPARSE_TEXT },
   ]
   const bottomTexts: string[] = []
-  for (const step of bottomSteps) {
+  for (const step of fast ? bottomSteps.slice(0, 2) : bottomSteps) {
     await yieldToBrowser()
     const t = await ocr(step.build(), step.psm)
     if (t) {
@@ -1372,43 +1384,71 @@ export async function scanCardPhoto(
     }
   }
 
-  let topText = topTexts.join('\n')
-  let extraText = bottomTexts.join('\n')
-  let ocrText = `${topText}\n${extraText}`
-  // Le numéro est imprimé en bas : s'il y est lu avec son total, on ignore les chiffres
-  // lus ailleurs (PV, dégâts…) qui donnaient des numéros fantômes comme « 3/230 ».
-  const readNumbers = (allText: string) => {
-    const bottom = extractNumberHits(extraText, printedTotals)
-    return bottom.some((hit) => hit.trusted && hit.total)
-      ? bottom
-      : extractNumberHits(allText, printedTotals)
-  }
-  let numberHits = readNumbers(ocrText)
-  let speciesHits = findSpeciesInText(topText, extraText)
-  const nameFromTop = speciesHits.some((h) => h.priority === 2 && !h.fuzzy)
+  const topText = topTexts.join('\n')
+  const extraText = bottomTexts.join('\n')
+  let fallbackText = ''
 
   // 3. Relance large si aucun nom lu (photo mal cadrée ou très brillante), même si un
   //    numéro a été lu : il peut être faux, et le nom est ce qui retrouve la carte.
-  if (speciesHits.length === 0) {
+  if (!fast && findSpeciesInText(topText, extraText).length === 0) {
     onProgress?.('Nouvel essai sur toute la photo…')
     const fallbackSteps = [
       () => makeCrop(card, 0, 0, 1, 0.25, 'soft', 2.4),
       () => makeCrop(card, 0, 0, 1, 0.25, 'softinv', 2.4),
       () => makeCrop(image, 0, 0, 1, 1, 'soft', 1.2),
     ]
+    const parts: string[] = []
     for (const build of fallbackSteps) {
       await yieldToBrowser()
       const t = await ocr(build(), PSM.SPARSE_TEXT)
-      if (t) {
-        topText = `${topText}\n${t}`
-        ocrText = `${ocrText}\n${t}`
-      }
+      if (t) parts.push(t)
     }
-    numberHits = readNumbers(ocrText)
-    speciesHits = findSpeciesInText(topText, extraText)
+    fallbackText = parts.join('\n')
   }
 
   await yieldToBrowser()
+  const read = await matchReadings(
+    targets,
+    { topText, bottomText: extraText, fallbackText },
+    visualSignature,
+    onProgress,
+    fast ? 60 : 160,
+  )
+  return { ...read, condition, previewUrl, visualSignature }
+}
+
+interface Readings {
+  /** Texte lu dans la bande du nom (haut de la carte). */
+  topText: string
+  /** Texte lu en bas (numéro, série). */
+  bottomText: string
+  /** Relecture de toute la carte quand aucun nom n'a été lu en haut. */
+  fallbackText: string
+}
+
+/** Du texte lu (une ou plusieurs images) aux cartes proposées. */
+async function matchReadings(
+  targets: ScanTarget[],
+  readings: Readings,
+  visualSignature: VisualSignature | null,
+  onProgress?: (status: string) => void,
+  maxInspect = 160,
+): Promise<Omit<ScanResult, 'condition' | 'previewUrl' | 'visualSignature'>> {
+  const printedTotals = new Set(
+    targets.map((target) => String(target.printedTotal)).filter((value) => value && value !== '0'),
+  )
+  const { topText: bandText, bottomText: extraText, fallbackText } = readings
+  const topText = fallbackText ? `${bandText}\n${fallbackText}` : bandText
+  const ocrText = `${topText}\n${extraText}`
+  // Le numéro est imprimé en bas : s'il y est lu avec son total, on ignore les chiffres
+  // lus ailleurs (PV, dégâts…) qui donnaient des numéros fantômes comme « 3/230 ».
+  const bottomHits = extractNumberHits(extraText, printedTotals)
+  const numberHits = bottomHits.some((hit) => hit.trusted && hit.total)
+    ? bottomHits
+    : extractNumberHits(ocrText, printedTotals)
+  let speciesHits = findSpeciesInText(topText, extraText)
+  const nameFromTop = findSpeciesInText(bandText).some((h) => h.priority === 2 && !h.fuzzy)
+
   const { matches: rawMatches, visualPool } = scoreMatches(
     targets,
     numberHits,
@@ -1419,13 +1459,12 @@ export async function scanCardPhoto(
   let finalMatches: ScanMatch[]
   // 4. Comparaison visuelle dès qu’on a plusieurs candidats (retrouve LA bonne carte même sans numéro !)
   if (visualPool.length > 1) {
-    onProgress?.(`Comparaison visuelle (${Math.min(visualPool.length, 160)} cartes)…`)
+    onProgress?.(`Comparaison visuelle (${Math.min(visualPool.length, maxInspect)} cartes)…`)
     const baseMap = new Map(rawMatches.map((m) => [m.target.id, m]))
-    const ranked = await rankTargetsVisually(visualPool, visualSignature, baseMap, 160)
+    const ranked = await rankTargetsVisually(visualPool, visualSignature, baseMap, maxInspect)
     finalMatches = finalizeMatches(ranked)
 
-    // Garde-fou anti-faux-positif : si aucun numéro n’a été lu ET que toutes les cartes
-    // ont une ressemblance visuelle très faible (< 18 %), c’était probablement du bruit OCR !
+    // Garde-fou anti-faux-positif : sans numéro ni nom sûr et sans ressemblance, c'était du bruit.
     // Un nom lu en entier n'est jamais effacé : sur une full art dorée, même la bonne carte
     // ressemble peu à la photo (reflets), et c'est le nom qui permet de la retrouver.
     const bestVis = finalMatches[0]?.visualPct ?? 0
@@ -1447,10 +1486,44 @@ export async function scanCardPhoto(
     names: speciesHits.map((hit) => hit.label),
     matches: trimWeakMatches(finalMatches).slice(0, 8),
     reliable: nameFromTop || numberHits.some((h) => h.trusted && Boolean(h.total)),
-    condition,
-    previewUrl,
     ocrText,
-    visualSignature,
+    readings,
+  }
+}
+
+/**
+ * Plusieurs images de la même carte, inclinée différemment : le reflet ne cache pas
+ * les mêmes endroits. On réunit tout ce qui a été lu (le nom sur l'une, le numéro sur
+ * l'autre) et on compare avec l'image la plus nette.
+ */
+export async function fuseScans(
+  targets: ScanTarget[],
+  scans: ScanResult[],
+  maxInspect = 160,
+): Promise<ScanResult> {
+  const last = scans[scans.length - 1]
+  if (scans.length < 2) return last
+  const join = (pick: (r: Readings) => string) =>
+    scans.map((s) => pick(s.readings)).filter(Boolean).join('\n')
+  const sharpest = scans.reduce((best, s) =>
+    (s.matches[0]?.visualPct ?? 0) > (best.matches[0]?.visualPct ?? 0) ? s : best,
+  )
+  const read = await matchReadings(
+    targets,
+    {
+      topText: join((r) => r.topText),
+      bottomText: join((r) => r.bottomText),
+      fallbackText: join((r) => r.fallbackText),
+    },
+    sharpest.visualSignature,
+    undefined,
+    maxInspect,
+  )
+  return {
+    ...read,
+    condition: sharpest.condition,
+    previewUrl: sharpest.previewUrl,
+    visualSignature: sharpest.visualSignature,
   }
 }
 
