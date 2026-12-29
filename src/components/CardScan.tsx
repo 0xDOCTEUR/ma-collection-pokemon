@@ -627,6 +627,7 @@ export function CardScan({
     let flashStep = 0
     let notReady = 0
     let flashSettled = ''
+    let lastFlashFrame = null as { frame: NonNullable<ReturnType<typeof detectCardFrame>>; at: number } | null
     let searchTick = 0
     let lastComposite: HTMLCanvasElement | null = null
     let lastView: ReturnType<typeof glareMap> | null = null
@@ -1011,37 +1012,22 @@ export function CardScan({
             let fr = detectCardFrame(fc, faceKey)
             if (fr && !flashPhase) lastFrames[faceKey] = fr
             if (!fr && flashPhase) {
-              // Sous le flash, le point brillant gêne souvent la détection des bords : la carte
-              // n'a pas bougé depuis la photo sans flash, on reprend son contour.
-              phaseMisses += 1
-              // (Plus de reprise du contour sans flash : si la carte avait bougé, le contour vert
-              // restait affiché sur le fond et la photo partait quand même.)
-              if (phaseMisses >= 30) {
-                // Toujours rien : on passe le flash plutôt que de rester bloqué.
-                photos.notes.push(`Passage avec flash du ${faceKey === 'front' ? 'recto' : 'verso'} impossible (carte non repérée).`)
-                if (phase === 'front-flash') phase = wantBack ? 'back' : 'done'
-                else phase = 'done'
-                phaseFrames = 0
-                phaseWarps = []
-                shots.best = null
-                await setTorch(false)
-                setFlashProgress(null)
-                if (phase === 'back') {
-                  readyBackRef.current = false
-                  setCapturePhase('back')
-                } else {
-                  finishAll()
-                  return
-                }
-                continue
-              }
+              // Sous la lumière, le bord coloré (bleu du verso, doré…) est souvent délavé :
+              // on essaie l'autre détecteur, puis le dernier contour vu il y a peu.
+              fr = detectCardFrame(fc, faceKey === 'back' ? 'front' : 'back')
+              if (!fr && lastFlashFrame && performance.now() - lastFlashFrame.at < 1500) fr = lastFlashFrame.frame
+              // (Plus d'abandon automatique du passage : c'est toi qui décides avec « Passer ».)
+              phaseMisses = 0
+              void phaseMisses
             }
+            if (fr && flashPhase && fr !== lastFlashFrame?.frame) lastFlashFrame = { frame: fr, at: performance.now() }
             if (!fr && flashPhase) {
               // Carte brûlée par le flash à plat : en la penchant, la tache part. On guide
               // quand même, et on passe à l'angle suivant si rien ne vient.
               setAngleOk(false)
               setAngleDeg(null)
               if (angleShotRef.current === 'skip') flashStep += 1
+              else if (angleShotRef.current === 'shoot') setLiveStatus('Carte pas vue : recule un peu ou baisse la lumière')
               angleShotRef.current = null
               const next = FLASH_ANGLES[flashStep]
               if (next) {
