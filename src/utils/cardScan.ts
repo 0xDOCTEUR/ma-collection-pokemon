@@ -1667,6 +1667,62 @@ export async function normalizedCard(source: Blob): Promise<HTMLCanvasElement> {
   return canvas
 }
 
+const ALIGN_SCALE = 4
+
+function smallGray(c: HTMLCanvasElement): { g: Float32Array; w: number; h: number } {
+  const w = Math.round(DEGLARE_W / ALIGN_SCALE)
+  const h = Math.round(DEGLARE_H / ALIGN_SCALE)
+  const t = document.createElement('canvas')
+  t.width = w
+  t.height = h
+  const ctx = t.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(c, 0, 0, w, h)
+  const d = ctx.getImageData(0, 0, w, h).data
+  const g = new Float32Array(w * h)
+  for (let i = 0; i < w * h; i += 1) g[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11
+  return { g, w, h }
+}
+
+/** Décalage (en pixels pleine taille) qui superpose le mieux `moving` sur `ref`. */
+function bestShift(ref: HTMLCanvasElement, moving: HTMLCanvasElement): { dx: number; dy: number } {
+  const a = smallGray(ref)
+  const b = smallGray(moving)
+  const R = 5
+  let best = { dx: 0, dy: 0 }
+  let bestErr = Infinity
+  for (let dy = -R; dy <= R; dy += 1) {
+    for (let dx = -R; dx <= R; dx += 1) {
+      let err = 0
+      let n = 0
+      for (let y = R; y < a.h - R; y += 2) {
+        for (let x = R; x < a.w - R; x += 2) {
+          const diff = a.g[y * a.w + x] - b.g[(y + dy) * b.w + (x + dx)]
+          err += diff * diff
+          n += 1
+        }
+      }
+      err /= Math.max(1, n)
+      if (err < bestErr) {
+        bestErr = err
+        best = { dx, dy }
+      }
+    }
+  }
+  return { dx: best.dx * ALIGN_SCALE, dy: best.dy * ALIGN_SCALE }
+}
+
+function shiftCanvas(c: HTMLCanvasElement, shift: { dx: number; dy: number }): HTMLCanvasElement {
+  if (!shift.dx && !shift.dy) return c
+  const out = document.createElement('canvas')
+  out.width = DEGLARE_W
+  out.height = DEGLARE_H
+  const ctx = out.getContext('2d')!
+  // Les bords découverts reprennent l'image d'origine (pas de bande noire).
+  ctx.drawImage(c, 0, 0)
+  ctx.drawImage(c, -shift.dx, -shift.dy)
+  return out
+}
+
 /**
  * Photo sans reflet : plusieurs images de la même carte, prises sous des angles un peu
  * différents. Pour chaque point, on garde l'image où il est le moins « reflet »
@@ -1678,7 +1734,12 @@ export function deglare(cards: HTMLCanvasElement[]): HTMLCanvasElement {
   out.height = DEGLARE_H
   const ctx = out.getContext('2d')
   if (!ctx || cards.length === 0) return out
-  const layers = cards.map(
+  // Alignement : la main bouge, la carte n'est jamais au même pixel d'une image à l'autre.
+  // On recale chaque image sur la dernière (décalage cherché en petit), sinon le texte
+  // se dédouble (« MFlorizarre » écrit deux fois) et devient illisible.
+  const reference = cards[cards.length - 1]
+  const aligned = cards.map((c) => (c === reference ? c : shiftCanvas(c, bestShift(reference, c))))
+  const layers = aligned.map(
     (c) => c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, DEGLARE_W, DEGLARE_H).data,
   )
   const result = ctx.createImageData(DEGLARE_W, DEGLARE_H)
