@@ -14,24 +14,34 @@
          pour tenir dans l'écran, zoom possible). Les navigateurs d'ordinateur ignorent cette balise. -->
     <meta id="viewport" name="viewport" content="width=960" />
     <script>
-      // Si le navigateur applique un zoom (réglage d'accessibilité Android) ou change la vue
-      // (plein écran, appli installée, rotation), la largeur utile tombe sous 960 px : on
-      // élargit la vue d'autant. Jamais l'inverse, pour ne pas boucler.
+      // La largeur (960 px) est donnée deux fois : « width » et une échelle de départ calculée
+      // d'après l'écran. Certains modes (plein écran, appli installée) ignorent la première ;
+      // la seconde force quand même la vue large.
+      // Si Chrome applique un zoom (réglage d'accessibilité Android), la largeur utile tombe
+      // sous 960 px : on élargit la vue d'autant. Jamais l'inverse, pour ne pas boucler.
       ;(function () {
+        var vp = document.getElementById('viewport')
+        var target = 960
+        function apply(width) {
+          var scale = Math.min(1, (screen.width || width) / width)
+          vp.setAttribute(
+            'content',
+            'width=' + width + ', initial-scale=' + scale.toFixed(4) + ', minimum-scale=' + (scale / 2).toFixed(4),
+          )
+          target = width
+        }
+        apply(960)
         function fit() {
           var w = document.documentElement.clientWidth
-          // Largeur visée : 960 px utiles, même si Chrome applique un zoom (sinon un zoom de
-          // 115 % ramène la vue à 835 px et le dézoom ne se voit pas).
-          if (w && w < 950) {
-            var vp = document.getElementById('viewport')
-            var cur = Number((vp.getAttribute('content').match(/width=(\d+)/) || [])[1]) || 960
-            vp.setAttribute('content', 'width=' + Math.ceil((cur * 960) / w))
-          }
+          // Entre 580 et 950 px : c'est un zoom du navigateur, on compense. En dessous, la
+          // vue large n'a pas été appliquée du tout : élargir encore ne servirait à rien.
+          if (w && w < 950 && w > 580) apply(Math.ceil((target * 960) / w))
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fit)
         else fit()
         window.addEventListener('resize', fit)
         document.addEventListener('fullscreenchange', function () {
+          apply(960)
           setTimeout(fit, 300)
         })
       })()
