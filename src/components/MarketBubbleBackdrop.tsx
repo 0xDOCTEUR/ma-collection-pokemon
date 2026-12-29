@@ -7,9 +7,7 @@ import {
   trendGlowRgb,
   trendPeriodFromBubbleRow,
 } from '../utils/pokemonTypes'
-import { periodLabelFromDays } from '../utils/pricePeriod'
 import {
-  bubblePercentLabel,
   bubblePokemonName,
   isPokemonBubbleCard,
   pokemonSpriteUrlForCardName,
@@ -482,24 +480,7 @@ function drawBackdropBubble(
     drawPokemonName(ctx, b.item.pokemonName, b.x, b.y, b.r)
   }
 
-  const label = bubblePercentLabel(b.item.change)
-  const labelY = b.y + b.r + 13
-  ctx.font = '700 12px "DM Sans", system-ui, sans-serif'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.lineWidth = 3.5
-  ctx.strokeStyle = 'rgba(8, 12, 18, 0.88)'
-  ctx.strokeText(label, b.x, labelY)
-  ctx.fillStyle =
-    b.item.change == null || b.item.change === 0 ? '#d7dee8' : b.item.change > 0 ? '#7dffc8' : '#ffb0b8'
-  ctx.fillText(label, b.x, labelY)
-  const period = b.item.periodDays != null ? periodLabelFromDays(b.item.periodDays) : null
-  if (period) {
-    const periodY = labelY + 13
-    ctx.font = '600 10px "DM Sans", system-ui, sans-serif'
-    ctx.strokeText(period, b.x, periodY)
-    ctx.fillStyle = '#d7dee8'
-    ctx.fillText(period, b.x, periodY)
-  }
+  // Arrière-plan purement décoratif : pas de pourcentages (peu lisibles, ils passaient
+  // derrière les textes du site). Les variations sont dans Marché.
   ctx.restore()
 }
