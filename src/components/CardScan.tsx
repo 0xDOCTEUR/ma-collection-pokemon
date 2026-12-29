@@ -847,6 +847,7 @@ export function CardScan({
             if (phase === 'back' && !readyBackRef.current) {
               layers = []
               setLiveStatus('Retourne la carte, cadre-la, puis appuie sur « Verso prêt ».')
+              setFaceGuide({ quad: [], ok: false, hint: 'Retourne la carte → « Verso prêt »' })
               await new Promise((r) => window.setTimeout(r, 250))
               continue
             }
@@ -1031,7 +1032,9 @@ export function CardScan({
             // moment, le passage flash de cette face est sauté (jamais de photo du fond).
             if (flashPhase) {
               const ref = faceKey === 'front' ? photos.front?.card : photos.back?.card
-              if (ref && !sameCard(warped, ref, 0.3)) {
+              // Plus de blocage ici : sous la lumière, la carte penchée ressemble peu à la photo à plat.
+              // C'est toi qui déclenches ; une vue mal alignée est écartée plus tard (fiabilité).
+              if (ref && !sameCard(warped, ref, -1)) {
                 notSame += 1
                 if (notSame < 40) {
                   setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: false, hint: 'Carte entière dans le cadre' })
