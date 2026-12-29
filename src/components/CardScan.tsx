@@ -359,6 +359,8 @@ export function CardScan({
     let layers: HTMLCanvasElement[] = []
     let bestSharp = 0
     let misses = 0
+    let frames = 0
+    let sameTop = 0
     setDeglareCount(0)
     setDeglareView(null)
     const TILTS = [
@@ -391,7 +393,10 @@ export function CardScan({
           let source: Blob = blob
           const composite = deglare(layers)
           setDeglareView(glareMap(composite))
-          if (layers.length >= 3) {
+          frames += 1
+          // Une image sur deux : la photo sans reflet ; l'autre : l'image brute. Si la superposition
+          // brouille le texte (main qui bouge), l'image brute garde ses chances, et les deux se complètent.
+          if (layers.length >= 3 && frames % 2 === 0) {
             const clean = await new Promise<Blob | null>((resolve) =>
               composite.toBlob(resolve, 'image/jpeg', 0.92),
             )
@@ -419,24 +424,43 @@ export function CardScan({
           const visual = top?.visualPct ?? 0
           // Proposée seulement si la lecture est fiable ET la même carte sort deux fois de suite :
           // la ressemblance seule trompe (un Psykokwak sous sleeve « ressemblait » à 59 % à un Évoli).
+          sameTop = top && top.target.id === previousTop ? sameTop + 1 : 0
           const sure =
             Boolean(top) &&
-            result.reliable &&
             visual >= 30 &&
-            (top.target.id === previousTop || visual >= 50)
+            ((result.reliable && (sameTop >= 1 || visual >= 50)) ||
+              // Sans nom ni numéro lus, mais la même carte trois fois de suite : on la propose.
+              sameTop >= 2)
           if (sure) {
             scanRunRef.current += 1
             applyResult(result, true)
+            return
+          }
+          // Pas de certitude au bout d'une dizaine d'images : on montre les meilleures
+          // propositions plutôt que de chercher sans fin.
+          if (frames >= 10 && result.matches.length > 0) {
+            scanRunRef.current += 1
+            applyResult(result, false)
+            setLiveFound(true)
+            setActionsLocked(true)
+            window.setTimeout(() => setActionsLocked(false), 1200)
+            setMessage('Pas sûr à 100 % : choisis la bonne carte dans la liste, ou rescanne.')
             return
           }
           previousTop = top?.target.id ?? null
           if (!result.reliable) misses += 1
           // Reflet : on demande de changer d'angle, chaque image cache un endroit différent.
           const tilt = misses >= 2 ? ` Reflet : ${TILTS[misses % TILTS.length]} (zones en rouge).` : ''
+          // Ce qui manque encore, pour savoir quoi viser.
+          const missing = [
+            result.names.length === 0 ? 'nom' : '',
+            result.numbers.length === 0 ? 'numéro' : '',
+          ].filter(Boolean)
+          const need = missing.length ? ` Pas encore lu : ${missing.join(' et ')}.` : ''
           setLiveStatus(
             top
-              ? `Mode direct : ça ressemble à ${frenchCardName(top.target.name)}…${tilt || ' garde la carte immobile.'}`
-              : `Mode direct : rapproche la carte.${tilt}`,
+              ? `Mode direct : ça ressemble à ${frenchCardName(top.target.name)}…${need}${tilt || ' Garde la carte immobile.'}`
+              : `Mode direct : rapproche la carte.${need}${tilt}`,
           )
         } catch {
           if (stopped) return
