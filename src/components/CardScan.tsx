@@ -118,6 +118,17 @@ export function CardScan({
   const [liveStatus, setLiveStatus] = useState('')
   /** Turbo : lecture allégée à chaque image, les images suivantes se complètent. */
   const [turbo, setTurbo] = useState(true)
+  /**
+   * Zoom : reculer le téléphone et zoomer évite que la lumière se reflète droit dans l'objectif.
+   * Zoom de la caméra quand le téléphone le permet, sinon zoom numérique (recadrage).
+   */
+  const [zoomLevel, setZoomLevel] = useState(1)
+  const [zoomRange, setZoomRange] = useState<{ min: number; max: number; step: number; native: boolean }>({
+    min: 1,
+    max: 3,
+    step: 0.1,
+    native: false,
+  })
   /** Chaque nouvelle analyse invalide les résultats du mode direct encore en cours. */
   const scanRunRef = useRef(0)
   /** Résultat trouvé en mode direct : une seule carte affichée (les autres sur demande). */
@@ -161,8 +172,9 @@ export function CardScan({
           audio: false,
           video: {
             facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            // Plus de définition : le zoom numérique et la lecture du numéro en profitent.
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
           },
         })
         if (cancelled) {
@@ -170,6 +182,18 @@ export function CardScan({
           return
         }
         streamRef.current = stream
+        // Zoom de la caméra (Android Chrome surtout) : on récupère ses limites si elle le propose.
+        const track = stream.getVideoTracks()[0]
+        const caps = (track?.getCapabilities?.() ?? {}) as { zoom?: { min: number; max: number; step?: number } }
+        if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+          setZoomRange({
+            min: caps.zoom.min,
+            max: Math.min(caps.zoom.max, 8),
+            step: caps.zoom.step || 0.1,
+            native: true,
+          })
+          setZoomLevel(caps.zoom.min)
+        }
         if (videoRef.current) {
           videoRef.current.srcObject = stream
           await videoRef.current.play()
@@ -245,17 +269,21 @@ export function CardScan({
     if (!video || !cameraReady || !video.videoWidth) return null
     const sourceW = video.videoWidth
     const sourceH = video.videoHeight
+    // Zoom numérique : on ne garde que le centre, comme l'image agrandie affichée à l'écran.
+    const digital = digitalZoomRef.current
+    const sw = (sourceW * 0.76) / digital
+    const sh = (sourceH * 0.84) / digital
     const canvas = document.createElement('canvas')
-    canvas.width = Math.round(sourceW * 0.76)
-    canvas.height = Math.round(sourceH * 0.84)
+    canvas.width = Math.round(sw)
+    canvas.height = Math.round(sh)
     const context = canvas.getContext('2d')
     if (!context) return null
     context.drawImage(
       video,
-      sourceW * 0.12,
-      sourceH * 0.08,
-      sourceW * 0.76,
-      sourceH * 0.84,
+      (sourceW - sw) / 2,
+      (sourceH - sh) / 2,
+      sw,
+      sh,
       0,
       0,
       canvas.width,
@@ -348,6 +376,19 @@ export function CardScan({
       void video.play().catch(() => undefined)
     }
   }, [step])
+
+  // Le mode direct tourne en boucle : il lit le zoom actuel ici, pas celui de son démarrage.
+  const digitalZoomRef = useRef(1)
+  digitalZoomRef.current = zoomRange.native ? 1 : zoomLevel
+
+  function changeZoom(value: number) {
+    setZoomLevel(value)
+    if (!zoomRange.native) return
+    const track = streamRef.current?.getVideoTracks()[0]
+    void track
+      ?.applyConstraints({ advanced: [{ zoom: value } as MediaTrackConstraintSet] })
+      .catch(() => undefined)
+  }
 
   function backToCamera() {
     setStep('capture')
@@ -481,8 +522,33 @@ export function CardScan({
         {step === 'capture' && (
           <>
             <div className="scan-camera">
-              <video ref={videoRef} playsInline muted autoPlay />
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                autoPlay
+                style={
+                  !zoomRange.native && zoomLevel > 1
+                    ? { transform: `scale(${zoomLevel})` }
+                    : undefined
+                }
+              />
               <div className="scan-frame" aria-hidden="true" />
+              {cameraReady ? (
+                <label className="scan-zoom">
+                  <span aria-hidden="true">🔍</span>
+                  <input
+                    type="range"
+                    min={zoomRange.min}
+                    max={zoomRange.max}
+                    step={zoomRange.step}
+                    value={zoomLevel}
+                    aria-label="Zoom de la caméra"
+                    onChange={(e) => changeZoom(Number(e.target.value))}
+                  />
+                  <span>×{zoomLevel.toFixed(1)}</span>
+                </label>
+              ) : null}
               {liveOn && cameraReady ? (
                 <p className="scan-live-status" aria-live="polite">
                   <span className="scan-live-dot" aria-hidden="true" />
