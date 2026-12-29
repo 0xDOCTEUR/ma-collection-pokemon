@@ -57,7 +57,7 @@ import {
   isOfficialLogoUrl,
 } from './utils/collectionSets'
 import { preloadImages } from './utils/preloadImages'
-import { buildScanTargets } from './utils/scanTargets'
+import { buildScanTargets, type ScanTarget } from './utils/scanTargets'
 import { useNarrow } from './hooks/useNarrow'
 import { printedNumber } from './utils/cardNumber'
 import { useCollection } from './hooks/useCollection'
@@ -1152,6 +1152,11 @@ export default function App() {
     return map
   }, [hunt, activeSet, cards, populationFile])
 
+  const [preGradeIncoming, setPreGradeIncoming] = useState<{
+    target: ScanTarget
+    previewUrl: string | null
+    backUrl: string | null
+  } | null>(null)
   const needsScanTargets = tab === 'scan' || tab === 'pregrade'
   const scanTargets = useMemo(
     () => (needsScanTargets ? buildScanTargets(cardsBySet, hunt) : []),
@@ -1980,7 +1985,13 @@ export default function App() {
               ) : tab === 'pregrade' ? (
                 <>
                   <MintYourCardBanner />
-                  <PreGradePage hunt={hunt} scanTargets={scanTargets} scanReady={!loading} />
+                  <PreGradePage
+                    hunt={hunt}
+                    scanTargets={scanTargets}
+                    scanReady={!loading}
+                    incoming={preGradeIncoming}
+                    onIncomingUsed={() => setPreGradeIncoming(null)}
+                  />
                 </>
               ) : tab === 'scan' ? (
                 loading ? (
@@ -1989,6 +2000,18 @@ export default function App() {
                   <CardScan
                     targets={scanTargets}
                     embedded
+                    secondaryAction={{
+                      label: 'Pré-grader cette carte',
+                      onClick: (target, meta) => {
+                        setPreGradeIncoming({
+                          target,
+                          previewUrl: meta.previewUrl,
+                          backUrl: meta.backUrl ?? null,
+                        })
+                        setTab('pregrade')
+                        window.scrollTo({ top: 0 })
+                      },
+                    }}
                     onConfirm={(target, conditionId) => {
                       setScannedCondition(conditionId)
                       if (target.collectionCard) {

@@ -27,6 +27,13 @@ interface Props {
   hideCondition?: boolean
   /** Libellé du bouton de confirmation. */
   confirmLabel?: string
+  /** Choisir une carte dans la liste la valide aussitôt (ex. remplissage Pré-grade). */
+  confirmOnPick?: boolean
+  /** Second bouton d'action (ex. « Pré-grader cette carte » depuis le Scanner). */
+  secondaryAction?: {
+    label: string
+    onClick: (target: ScanTarget, meta: { previewUrl: string | null; backUrl?: string | null }) => void
+  }
   onConfirm: (
     target: ScanTarget,
     conditionId: LooseConditionId,
@@ -42,6 +49,8 @@ export function CardScan({
   onClose,
   hideCondition = false,
   confirmLabel,
+  confirmOnPick = false,
+  secondaryAction,
   onConfirm,
 }: Props) {
   const titleId = useId()
@@ -349,7 +358,10 @@ export function CardScan({
                       type="radio"
                       name="scan-card"
                       checked={selectedId === match.target.id}
-                      onChange={() => setSelectedId(match.target.id)}
+                      onChange={() => {
+                        setSelectedId(match.target.id)
+                        if (confirmOnPick) onConfirm(match.target, conditionId, { previewUrl, backUrl })
+                      }}
                     />
                     {match.target.imageSmall ? (
                       <img
@@ -469,6 +481,16 @@ export function CardScan({
               >
                 {confirmLabel ?? `Voir le prix pour ${conditionLabel(conditionId)}`}
               </button>
+              {secondaryAction ? (
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={!selected}
+                  onClick={() => selected && secondaryAction.onClick(selected, { previewUrl, backUrl })}
+                >
+                  {secondaryAction.label}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="btn ghost"

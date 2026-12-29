@@ -549,7 +549,9 @@ export function extractNumberHits(text: string, printedTotals: Set<string>): Num
       return
     }
     const totalNorm = totalRaw ? normalizeCardNumber(totalRaw) : null
-    const totalDigits = totalNorm && /^\d+$/.test(totalNorm) ? totalNorm : null
+    // Un total à 0 ou à un chiffre (« 7/0 ») est une erreur de lecture, pas un vrai total.
+    const totalDigits =
+      totalNorm && /^\d+$/.test(totalNorm) && Number(totalNorm) >= 10 ? totalNorm : null
     if (seen.has(normalized)) return
     if (!totalNorm && printedTotals.has(normalized)) return
     if (/^\d+$/.test(normalized)) {
@@ -576,7 +578,8 @@ export function extractNumberHits(text: string, printedTotals: Set<string>): Num
 
   // Formats usuels : 199/165, 107/094, 29/110
   for (const match of text.matchAll(/\b(\d{1,3})\s*[/|Il\\]\s*(\d{2,3})\b/gi)) {
-    push(match[1], match[2], true)
+    // Numéro de confiance seulement si le total est plausible (au moins 10).
+    push(match[1], match[2], Number(match[2]) >= 10)
   }
 
   // « No. 150 », « N°150 »
@@ -939,7 +942,8 @@ export async function rankTargetsVisually(
         const targetSig = await fetchImageSignature(target.imageSmall)
         const sim = targetSig ? compareSignatures(signature, targetSig) : -0.5
         const visualPct = Math.max(0, Math.min(99, Math.round(sim * 100)))
-        const visualBoost = sim > 0 ? sim * 110 : 0
+        // Le visuel pèse lourd : un numéro mal lu ne doit pas l'emporter sur une image presque identique.
+        const visualBoost = sim > 0 ? sim * 150 : 0
         const baseScore = existing?.score ?? 68
         const whyParts = [
           existing?.why ?? '',
@@ -955,6 +959,8 @@ export async function rankTargetsVisually(
       }),
     )
     await yieldToBrowser()
+    // Rapidité : une carte quasi identique est trouvée, inutile de comparer tout le reste.
+    if (scored.some((m) => (m.visualPct ?? 0) >= 62)) break
   }
 
   return scored.sort(
@@ -1009,12 +1015,14 @@ export function scoreMatches(
 
     if (namedAll.length > 0) {
       const namedWithTotal = hit.total
-        ? namedAll.filter((target) => String(target.printedTotal) === hit.total)
+        ? namedAll.filter((target) => target.printedTotal > 0 && String(target.printedTotal) === hit.total)
         : []
       candidates = namedWithTotal.length > 0 ? namedWithTotal : namedAll
     } else {
       if (hit.total) {
-        const withTotal = candidates.filter((target) => String(target.printedTotal) === hit.total)
+        const withTotal = candidates.filter(
+          (target) => target.printedTotal > 0 && String(target.printedTotal) === hit.total,
+        )
         if (withTotal.length > 0) candidates = withTotal
       }
       if (/^[A-Z]{2,}\d+$/.test(hit.number) && candidates.length <= 10) {
@@ -1039,7 +1047,8 @@ export function scoreMatches(
       const nameHit = speciesHits.find((species) => speciesMatchesTarget(species, target))
       const base = hit.trusted ? 82 : 60
       const nameBoost = nameHit ? 40 : 0
-      const totalBoost = hit.total && String(target.printedTotal) === hit.total ? 18 : 0
+      const totalBoost =
+        hit.total && target.printedTotal > 0 && String(target.printedTotal) === hit.total ? 18 : 0
       const galleryBoost = /^[A-Z]{2,}\d+$/.test(hit.number) ? 10 : 0
       const score = base + nameBoost + totalBoost + galleryBoost + setHintBoost(ocrText, target)
       keep({
@@ -1095,6 +1104,23 @@ function finalizeMatches(matches: ScanMatch[]): ScanMatch[] {
       (a.target.collectionCard ? 0 : 1) - (b.target.collectionCard ? 0 : 1) ||
       Number(a.number) - Number(b.number),
   )
+
+  // Une image nettement plus ressemblante passe devant un numéro peut-être mal lu.
+  const top = sorted[0]
+  const bestVisual = sorted.reduce<ScanMatch | null>(
+    (best, m) => ((m.visualPct ?? 0) > (best?.visualPct ?? 0) ? m : best),
+    null,
+  )
+  if (
+    top &&
+    bestVisual &&
+    bestVisual !== top &&
+    (bestVisual.visualPct ?? 0) >= 30 &&
+    (bestVisual.visualPct ?? 0) >= 2 * (top.visualPct ?? 0)
+  ) {
+    sorted.splice(sorted.indexOf(bestVisual), 1)
+    sorted.unshift(bestVisual)
+  }
 
   const unique: ScanMatch[] = []
   const seen = new Set<string>()

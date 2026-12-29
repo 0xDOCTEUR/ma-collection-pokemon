@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePreGradeDraft } from '../hooks/usePreGradeDraft'
 import { frenchCardName } from '../utils/generations'
 import { measureCentering } from '../utils/pregrade/centering'
@@ -34,6 +34,9 @@ interface Props {
   hunt: PsaHuntData | null
   scanTargets: ScanTarget[]
   scanReady: boolean
+  /** Carte envoyée depuis le Scanner (« Pré-grader cette carte ») : remplit l'identité et les photos. */
+  incoming?: { target: ScanTarget; previewUrl: string | null; backUrl: string | null } | null
+  onIncomingUsed?: () => void
 }
 
 const STEPS: Array<{ id: PreGradeWizardStep; label: string }> = [
@@ -96,7 +99,7 @@ function stepComplete(
   }
 }
 
-export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
+export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomingUsed }: Props) {
   const { draft, patch, setIdentity, reset } = usePreGradeDraft()
   const [exporting, setExporting] = useState<'png' | 'pdf' | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
@@ -221,6 +224,16 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
     if (useBack && backUrl) void runAutoDetect('back', backUrl)
     setScanOpen(false)
   }
+
+  // Carte arrivée du Scanner : on remplit une seule fois, puis on prévient l'appelant.
+  const incomingDone = useRef<unknown>(null)
+  useEffect(() => {
+    if (!incoming || incomingDone.current === incoming) return
+    incomingDone.current = incoming
+    applyScanResult(incoming.target, incoming.previewUrl, incoming.backUrl)
+    onIncomingUsed?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming])
 
   async function handleExport(kind: 'png' | 'pdf') {
     const node = offscreenRef.current ?? reportRef.current
@@ -578,6 +591,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady }: Props) {
           targets={scanTargets}
           hideCondition
           confirmLabel="Remplir l’identité"
+          confirmOnPick
           onClose={() => setScanOpen(false)}
           onConfirm={(target, _condition, meta) => {
             applyScanResult(target, meta?.previewUrl ?? null, meta?.backUrl ?? null)

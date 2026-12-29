@@ -148,6 +148,9 @@ export function buildScanTargets(
   const bestByKey = new Map<string, PsaHuntCard>()
   for (const card of hunt.cards) {
     if (!card.number) continue
+    // Séries chinoises, coréennes… : pas de photo dans le catalogue et jamais vendues en France,
+    // elles ne faisaient que brouiller les propositions.
+    if (/chinese|korean|indonesian|thai|chinois|cor[ée]en/i.test(`${card.set.name} ${card.set.id}`)) continue
     // Cartes japonaises incluses : le scan ne les propose que si numéro ET nom concordent.
     const key = `${card.set.id}:${normalizeNumber(card.number)}`
     if (seenCollection.has(key)) continue
@@ -165,6 +168,8 @@ export function buildScanTargets(
   }
 
   for (const card of bestByKey.values()) {
+    // Sans image, la carte ne peut ni être comparée ni reconnue à l'écran : on ne la propose pas.
+    if (!huntImageUrl(card)) continue
     const number = normalizeNumber(card.number)
     const key = `${card.set.id}:${number}`
     if (seenHunt.has(key)) continue
