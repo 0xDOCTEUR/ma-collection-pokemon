@@ -840,9 +840,9 @@ export function CardScan({
                 else if (dy > 0.12) parts.push('vers le bas')
                 if (parts.length) {
                   move = ` — coin vu, décale le téléphone ${parts.join(' et ')}`
-                  hint = `Décale ${parts.join(' et ')}`
+                  hint = `Décale ${parts.join(' et ')} : amène les pointillés bleus sur les traits blancs`
                 } else if (r.unsure) {
-                  hint = 'Bords pas nets : rapproche-toi, fond uni, carte bien à plat'
+                  hint = 'Pointillés pas sur les bords de la carte : rapproche-toi, fond uni, carte bien à plat'
                 } else if (r.found) {
                   ok = true
                   hint = 'Parfait, ne bouge plus'

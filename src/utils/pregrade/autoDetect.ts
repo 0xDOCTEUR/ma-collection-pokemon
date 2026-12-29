@@ -145,6 +145,7 @@ function firstTransition(
   refCount: number,
   minThreshold: number,
   relative = 0.5,
+  sustain = 0,
 ): number | null {
   if (profile.length <= refCount + 4) return null
   const ref = medianColor(profile.slice(0, refCount))
@@ -152,7 +153,17 @@ function firstTransition(
   const peak = Math.max(...d.slice(refCount))
   const threshold = Math.max(minThreshold, peak * relative)
   for (let i = refCount; i < d.length - 2; i += 1) {
-    if (d[i] > threshold && d[i + 1] > threshold && d[i + 2] > threshold) return i
+    if (d[i] > threshold && d[i + 1] > threshold && d[i + 2] > threshold) {
+      // Changement qui dure (la carte) et pas un petit point isolé du fond (tapis étoilé,
+      // poussière, motif) : la plupart des pixels suivants doivent rester différents du fond.
+      if (sustain > 0) {
+        const end = Math.min(d.length, i + sustain)
+        let far = 0
+        for (let j = i; j < end; j += 1) if (d[j]! > threshold * 0.6) far += 1
+        if (end - i >= 3 && far < (end - i) * 0.75) continue
+      }
+      return i
+    }
   }
   return null
 }
@@ -173,7 +184,7 @@ function cardEdge(profile: RGB[], refCount: number): number | null {
   while (offset < profile.length && dist(profile[offset]!, CROP_FILL) < 14) offset += 1
   // Quelques pixels de transition (lissage, compression) après le remplissage.
   if (offset > 0) offset = Math.min(profile.length, offset + 3)
-  const found = firstTransition(profile.slice(offset), refCount, 70, 0.22)
+  const found = firstTransition(profile.slice(offset), refCount, 70, 0.22, Math.max(6, Math.round(profile.length * 0.03)))
   if (found == null) return null
   return growBorderOutward(profile, refCount, found + offset)
 }
@@ -210,7 +221,7 @@ interface Line {
 }
 
 /** Droite robuste par moindres carrés, mesures aberrantes écartées. */
-function robustLine(points: Array<[number, number]>): Line | null {
+function robustLine(points: Array<[number, number]>, strict = false): Line | null {
   if (points.length < 6) return null
   const fit = (pts: Array<[number, number]>): Line => {
     const n = pts.length
@@ -248,6 +259,18 @@ function robustLine(points: Array<[number, number]>): Line | null {
   }
   if (bestCount < 6) return null
   let line = fit(best)
+  // Mode strict (gros plans) : affinage autour du consensus seulement, pour qu'une
+  // moitié de mesures prises ailleurs (main, objet, motif) ne fasse pas pencher la droite.
+  if (strict) {
+    const ts = points.map((p) => p[0])
+    const band = Math.max(3, (Math.max(...ts) - Math.min(...ts)) * 0.02)
+    for (let pass = 0; pass < 2; pass += 1) {
+      const kept = points.filter(([t, v]) => Math.abs(v - (line.a * t + line.b)) <= band)
+      if (kept.length < 6) return null
+      line = fit(kept)
+    }
+    return Math.abs(line.a) <= 0.22 ? line : null
+  }
   for (let pass = 0; pass < 2; pass += 1) {
     const res = points.map(([t, v]) => Math.abs(v - (line.a * t + line.b)))
     const mad = median(res) || 1
@@ -681,8 +704,8 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
     const e = cardEdge(col, ref)
     if (e != null) topPts.push([x, e])
   }
-  const L = robustLine(leftPts)
-  const T = robustLine(topPts)
+  const L = robustLine(leftPts, true)
+  const T = robustLine(topPts, true)
   if (!L || !T) return retry()
   const c = intersect(L, T)
   if (!c) return retry()
@@ -706,7 +729,7 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
     pts.filter(([t, v]) => Math.abs(v - (ln.a * t + ln.b)) <= tolPx).length / Math.max(1, pts.length)
   const square = Math.abs(T.a + L.a) <= 0.1
   const tracked =
-    onLine(leftPts, L) >= 0.8 && onLine(topPts, T) >= 0.8 && leftPts.length >= 14 && topPts.length >= 14
+    onLine(leftPts, L) >= 0.6 && onLine(topPts, T) >= 0.6 && leftPts.length >= 12 && topPts.length >= 12
   if (!square || !tracked) {
     const again = lit ? null : analyzeCornerCloseup(image, corner, true)
     if (again && again.found && !again.unsure) return again
