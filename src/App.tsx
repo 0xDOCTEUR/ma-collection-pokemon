@@ -251,42 +251,6 @@ function huntCatalog(index: HuntSearchEntry[], language: 'ja' | 'en') {
     })
 }
 
-/** Plein écran (téléphone) : cache les barres du navigateur, plus rien ne bouge en défilant. */
-function FullscreenButton() {
-  const [on, setOn] = useState(() => Boolean(document.fullscreenElement))
-  useEffect(() => {
-    const update = () => setOn(Boolean(document.fullscreenElement))
-    document.addEventListener('fullscreenchange', update)
-    return () => document.removeEventListener('fullscreenchange', update)
-  }, [])
-  const standalone =
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: fullscreen)').matches
-  if (!document.fullscreenEnabled || standalone) return null
-  const toggle = () => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
-    else void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined)
-  }
-  return (
-    <button
-      type="button"
-      className="nav-collapse-btn nav-fullscreen-btn"
-      onClick={toggle}
-      aria-label={on ? 'Quitter le plein écran' : 'Plein écran'}
-      title={on ? 'Quitter le plein écran' : 'Plein écran'}
-    >
-      <svg className="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        {on ? (
-          <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
-        ) : (
-          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-        )}
-      </svg>
-      <span className="tab-label">{on ? 'Quitter le plein écran' : 'Plein écran'}</span>
-    </button>
-  )
-}
-
 export default function App() {
   const [tab, setTab] = useState<AppTab>(() => readInitialTab())
   const [navCollapsed, setNavCollapsed] = useState(() => {
@@ -1844,7 +1808,6 @@ export default function App() {
                 <NavIcon name={navCollapsed ? 'expand' : 'collapse'} />
                 <span className="tab-label">Replier le menu</span>
               </button>
-              <FullscreenButton />
             </header>
             <div key={tab} className="page-panel">
               {/* Barre du haut, identique sur chaque page : Retour à gauche, recherche à côté. */}
