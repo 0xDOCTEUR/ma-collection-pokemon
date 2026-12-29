@@ -116,3 +116,13 @@ describe('critères pas encore inspectés', () => {
     expect(Math.max(c.corners.grade, c.edges.grade, c.surface.grade)).toBe(9)
   })
 })
+
+describe('blanchiment → note', () => {
+  it('seuils', async () => {
+    const { gradeFromWhitening } = await import('./autoGrade')
+    expect(gradeFromWhitening(0)).toBe(10)
+    expect(gradeFromWhitening(0.008)).toBe(9)
+    expect(gradeFromWhitening(0.03)).toBe(8)
+    expect(gradeFromWhitening(0.2)).toBe(6)
+  })
+})

@@ -2017,3 +2017,26 @@ export async function cardPresent(source: Blob): Promise<boolean> {
   const image = await loadScanCanvas(source)
   return detectCardRect(image) !== null
 }
+
+
+/**
+ * Photo de la carte entière pour le résultat et le pré-grade : le cadre repéré est
+ * élargi de 5 % de chaque côté, pour ne jamais couper un bord (indispensable pour
+ * juger les coins, les tranches et le centrage).
+ */
+export async function cardPhoto(source: Blob): Promise<HTMLCanvasElement> {
+  const image = await loadScanCanvas(source)
+  const b = detectCardBounds(image)
+  const mx = b.sw * 0.05
+  const my = b.sh * 0.05
+  const sx = Math.max(0, b.sx - mx)
+  const sy = Math.max(0, b.sy - my)
+  const sw = Math.min(image.width - sx, b.sw + 2 * mx)
+  const sh = Math.min(image.height - sy, b.sh + 2 * my)
+  const scale = Math.min(1, 1400 / Math.max(sw, sh))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(sw * scale))
+  canvas.height = Math.max(1, Math.round(sh * scale))
+  canvas.getContext('2d')?.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
+  return canvas
+}

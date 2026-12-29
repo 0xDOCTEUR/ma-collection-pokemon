@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePreGradeDraft } from '../hooks/usePreGradeDraft'
+import { autoGradeFace } from '../utils/pregrade/autoGrade'
 import { frenchCardName } from '../utils/generations'
 import { measureCentering } from '../utils/pregrade/centering'
 import { detectCentering } from '../utils/pregrade/autoDetect'
@@ -109,6 +110,10 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   const offscreenRef = useRef<HTMLDivElement>(null)
 
   const step: PreGradeWizardStep = draft.wizardStep ?? 0
+  // Dernières zones connues : les analyses auto du recto et du verso arrivent en même temps.
+  const zonesRef = useRef(draft.zones)
+  zonesRef.current = draft.zones
+  const [autoGradeNote, setAutoGradeNote] = useState<{ front?: string; back?: string }>({})
 
   const hasPhotos = Boolean(draft.frontImage || draft.backImage)
   const hasBothPhotos = Boolean(draft.frontImage && draft.backImage)
@@ -168,6 +173,23 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     if (!image) return
     setAutoStatus((s) => ({ ...s, [side]: 'Détection des bords…' }))
     const result = await detectCentering(image)
+    // Coins et tranches notés automatiquement (blanchiment), sans écraser une zone déjà
+    // inspectée à la main. Sans contour détecté, la photo est supposée recadrée sur la carte.
+    void (async () => {
+      try {
+        const auto = await autoGradeFace(image, result.frame, side)
+        const merged = { ...zonesRef.current }
+        for (const [id, score] of Object.entries(auto.zones)) {
+          const key = id as keyof typeof merged
+          if (score && !merged[key]?.inspected) merged[key] = score
+        }
+        zonesRef.current = merged
+        applyZones(merged)
+        setAutoGradeNote((n) => ({ ...n, [side]: auto.summary }))
+      } catch {
+        setAutoGradeNote((n) => ({ ...n, [side]: 'Analyse automatique impossible sur cette photo.' }))
+      }
+    })()
     const frameKey = side === 'front' ? 'frontFrame' : 'backFrame'
     const insetsKey = side === 'front' ? 'frontInsets' : 'backInsets'
     const gradeKey = side === 'front' ? 'centeringFront' : 'centeringBack'
@@ -270,6 +292,12 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   const summaryBlock = (
     <div className="pregrade-summary-card">
       <p className="stat-label">Note estimée</p>
+      {autoGradeNote.front || autoGradeNote.back ? (
+        <p className="muted pregrade-auto-note">
+          {[autoGradeNote.front, autoGradeNote.back].filter(Boolean).join(' ')} Surface (rayures)
+          non notée automatiquement : vérifie-la à la loupe.
+        </p>
+      ) : null}
       {estimatedGrade != null ? (
         <>
           <strong className="pregrade-summary-grade">

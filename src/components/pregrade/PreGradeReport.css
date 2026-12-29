@@ -722,3 +722,8 @@
   color: var(--text);
   font-size: 10px;
 }
+.pregrade-auto-note {
+  margin: 0.2rem 0 0.6rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}

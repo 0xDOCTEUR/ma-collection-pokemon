@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import {
+  cardPhoto,
   cardPresent,
   conditionLabel,
   deglare,
@@ -386,6 +387,16 @@ export function CardScan({
     let frontUrl = ''
     let frontCondition: ReturnType<typeof guessCondition> | null = null
     let backStarted = false
+    /**
+     * Meilleure VRAIE image de la face en cours (la moins éblouie, puis la plus nette).
+     * C'est elle qui est gardée pour le résultat et le pré-grade : la photo reconstruite
+     * sert à lire la carte, mais un montage peut masquer ou inventer un défaut.
+     */
+    const shots: { best: { canvas: HTMLCanvasElement; score: number } | null } = { best: null }
+    const considerShot = (canvas: HTMLCanvasElement) => {
+      const score = glareMap(canvas, 60).coverage * 4 + Math.min(100, sharpness(canvas) / 4)
+      if (!shots.best || score > shots.best.score) shots.best = { canvas, score }
+    }
     let uncertain = false
     skipBackRef.current = false
     setCapturePhase('search')
@@ -488,6 +499,8 @@ export function CardScan({
           // Carte reconnue : on termine la photo du recto (sans reflet), puis le verso.
           if (phase !== 'search' && found) {
             phaseFrames += 1
+            // Photo gardée : la carte entière avec une marge (bords jamais coupés).
+            if (phase === 'front' || backStarted) considerShot(await cardPhoto(blob))
             const complete = layers.length >= 3 && view.coverage >= 97
             if (phase === 'front') {
               setLiveStatus(
@@ -495,8 +508,10 @@ export function CardScan({
               )
               if (complete || phaseFrames >= 10) {
                 frontRef = composite
-                frontUrl = composite.toDataURL('image/jpeg', 0.92)
-                frontCondition = guessCondition(composite)
+                const frontShot = shots.best?.canvas ?? composite
+                frontUrl = frontShot.toDataURL('image/jpeg', 0.92)
+                frontCondition = guessCondition(frontShot)
+                shots.best = null
                 if (!wantBack) {
                   finish(found, frontUrl, null, frontCondition)
                   return
@@ -527,7 +542,13 @@ export function CardScan({
                 `Photo du verso : ${view.coverage} % sans reflet${complete ? ' ✓' : ', incline doucement la carte'}…`,
               )
               if (backStarted && (complete || phaseFrames >= 10)) {
-                finish(found, frontUrl, composite.toDataURL('image/jpeg', 0.92), worse(frontCondition, guessCondition(composite)))
+                const backShot = shots.best?.canvas ?? composite
+                finish(
+                  found,
+                  frontUrl,
+                  backShot.toDataURL('image/jpeg', 0.92),
+                  worse(frontCondition, guessCondition(backShot)),
+                )
                 return
               }
             }
