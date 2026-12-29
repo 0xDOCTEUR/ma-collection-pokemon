@@ -47,6 +47,7 @@ export function CloudSync({ owned = 0 }: { owned?: number }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
+  const pendingReload = useRef(false)
   useEffect(() => {
     if (!session) {
       setStatus({ state: 'off' })
@@ -55,11 +56,23 @@ export function CloudSync({ owned = 0 }: { owned?: number }) {
     let stopped = false
     const run = async () => {
       if (busy.current || stopped) return
+      // Scan en cours (caméra allumée) : jamais de rechargement, il effaçait tout.
+      const scanning = () => Array.from(document.querySelectorAll('video')).some((v) => !v.paused && v.srcObject)
+      if (pendingReload.current) {
+        if (!scanning()) window.location.reload()
+        return
+      }
       busy.current = true
       try {
         const { changedLocal, at } = await syncOnce(session)
         if (changedLocal) {
-          // Données reçues de l'autre appareil : on recharge pour les afficher.
+          // Données reçues de l'autre appareil : on recharge pour les afficher
+          // (après le scan s'il y en a un en cours).
+          if (scanning()) {
+            pendingReload.current = true
+            setStatus({ state: 'ok', at })
+            return
+          }
           window.location.reload()
           return
         }

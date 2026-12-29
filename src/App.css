@@ -16600,3 +16600,6 @@ a.price-chip:hover {
   color: #fff;
   font-size: 0.85rem;
 }
+
+/* Consignes : toujours au même endroit, en haut au centre (ne cachent plus la visée). */
+.scan-corner-hint { top: 0.8rem !important; bottom: auto !important; transform: translateX(-50%) !important; max-width: 70% !important; }

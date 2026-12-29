@@ -294,6 +294,8 @@ export function CardScan({
    * Zoom de la caméra quand le téléphone le permet, sinon zoom numérique (recadrage).
    */
   const [zoomLevel, setZoomLevel] = useState(1)
+  const zoomRef = useRef(1)
+  zoomRef.current = zoomLevel
   // Luminosité automatique : la caméra est éclaircie (exposition, si le téléphone le
   // permet) et l'aperçu à l'écran rehaussé quand la scène est sombre ou terne, pour bien
   // voir les détails (bords, coins, blanchiment). Rien ne change quand c'est déjà bon.
@@ -934,6 +936,8 @@ export function CardScan({
                 } else {
                   hint = `Coin ${target.label.toLowerCase()} sur la croix`
                 }
+                // Coin trop petit à l'écran : il faut zoomer (ou approcher le téléphone).
+                if (!r.found && zoomRef.current < 1.6) hint = '🔍 Zoome sur le coin (×2)'
               }
               // Pointillés bleus seulement quand les bords sont vraiment repérés (sinon ils
               // partaient n'importe où et embrouillaient).
@@ -1020,8 +1024,8 @@ export function CardScan({
               setFaceGuide(null)
               setLiveStatus(
                 flashPhase
-                  ? 'Carte entière dans le cadre'
-                  : 'Carte entière dans le cadre',
+                  ? zoomRef.current > 1.3 ? '🔍 Dézoome : carte entière' : 'Carte entière dans le cadre'
+                  : zoomRef.current > 1.3 ? '🔍 Dézoome : carte entière' : 'Carte entière dans le cadre',
               )
               await new Promise((r) => window.setTimeout(r, 150))
               continue
@@ -2764,7 +2768,6 @@ export function CornerGuide({
     <div
       className={ok ? 'scan-corner-hint is-ok' : seen ? 'scan-corner-hint is-near' : 'scan-corner-hint'}
       // Du côté opposé à la carte, pour ne pas la masquer.
-      style={{ top: '50%', transform: 'translate(-50%, -50%)' }}
     >
       {hint}
     </div>
@@ -2826,7 +2829,7 @@ function FaceGuide({
           <circle key={i} cx={p.x * 100} cy={p.y * 100} r={1.6} fill={color} />
         ))}
       </svg>
-      <div className={ok ? 'scan-corner-hint is-ok' : 'scan-corner-hint is-near'} style={{ top: '50%', transform: 'translate(-50%, -50%)' }}>
+      <div className={ok ? 'scan-corner-hint is-ok' : 'scan-corner-hint is-near'}>
         {hint}
       </div>
     </>
