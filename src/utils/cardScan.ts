@@ -33,6 +33,11 @@ export interface ScanResult {
   ocrText: string
   /** Empreinte visuelle de la carte recadrée, pour trier la recherche manuelle. */
   visualSignature: VisualSignature | null
+  /**
+   * Lecture fiable : nom lu dans la bande du haut, ou numéro lu avec son total.
+   * (Un nom trouvé seulement en relisant toute la carte peut venir du texte d'une attaque.)
+   */
+  reliable: boolean
 }
 
 export interface VisualSignature {
@@ -737,7 +742,18 @@ export function findSpeciesInText(topText: string, extraText = ''): NameHit[] {
 
   for (const pass of passList) {
     if (!pass.text.trim()) continue
-    const compactText = pass.text.replace(/[^a-z0-9]+/g, '')
+    // Nom collé ou coupé par l'OCR (« MDracaufeu », « Dracauf eu ») : on cherche dans un mot,
+    // ou dans deux mots voisins à condition que le nom commence au début du premier.
+    // Avant, tout le texte était collé : « …e vo li… » au milieu d'une attaque donnait Évoli.
+    const words = pass.text.split(/[^a-z0-9]+/).filter(Boolean)
+    const inWords = (name: string) =>
+      words.some(
+        (word, i) =>
+          word.includes(name) ||
+          (i + 1 < words.length &&
+            name.length > word.length &&
+            (word + words[i + 1]).startsWith(name)),
+      )
     const tokens = pass.text
       .split(/[^a-z0-9]+/)
       .filter((t) => t.length >= 4)
@@ -752,9 +768,9 @@ export function findSpeciesInText(topText: string, extraText = ''): NameHit[] {
         matched = candidate.label
       } else if (candidate.english.length >= 3 && hasWord(pass.text, candidate.english)) {
         matched = candidate.label
-      } else if (candidate.frenchCompact.length >= 5 && compactText.includes(candidate.frenchCompact)) {
+      } else if (candidate.frenchCompact.length >= 5 && inWords(candidate.frenchCompact)) {
         matched = candidate.label
-      } else if (candidate.englishCompact.length >= 5 && compactText.includes(candidate.englishCompact)) {
+      } else if (candidate.englishCompact.length >= 5 && inWords(candidate.englishCompact)) {
         matched = candidate.label
       }
 
@@ -1369,6 +1385,7 @@ export async function scanCardPhoto(
   }
   let numberHits = readNumbers(ocrText)
   let speciesHits = findSpeciesInText(topText, extraText)
+  const nameFromTop = speciesHits.some((h) => h.priority === 2 && !h.fuzzy)
 
   // 3. Relance large si aucun nom lu (photo mal cadrée ou très brillante), même si un
   //    numéro a été lu : il peut être faux, et le nom est ce qui retrouve la carte.
@@ -1429,6 +1446,7 @@ export async function scanCardPhoto(
     numbers: numberHits.map((hit) => hit.number),
     names: speciesHits.map((hit) => hit.label),
     matches: trimWeakMatches(finalMatches).slice(0, 8),
+    reliable: nameFromTop || numberHits.some((h) => h.trusted && Boolean(h.total)),
     condition,
     previewUrl,
     ocrText,

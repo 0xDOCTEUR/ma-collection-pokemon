@@ -117,3 +117,15 @@ describe('propositions trop faibles', () => {
     expect(trimWeakMatches([m('a', 27), m('b', 14)])).toHaveLength(2)
   })
 })
+
+describe('nom fantôme au milieu du texte', () => {
+  it('« que vo li » (texte d’attaque) ne donne pas Évoli', () => {
+    expect(findSpeciesInText('', 'chaque fois que vo lit une pièce').map((h) => h.species)).not.toContain('eevee')
+  })
+  it('« Dracauf eu » reste reconnu', () => {
+    expect(findSpeciesInText('Dracauf eu 180 PV').map((h) => h.species)).toContain('charizard')
+  })
+  it('« MDracaufeu » reste reconnu', () => {
+    expect(findSpeciesInText('MDracaufeu EX').map((h) => h.species)).toContain('charizard')
+  })
+})

@@ -281,9 +281,10 @@ export function CardScan({
           if (stopped || run !== scanRunRef.current) return
           const top = result.matches[0]
           const visual = top?.visualPct ?? 0
+          // Proposée seulement si la lecture est fiable ET la même carte sort deux fois de suite :
+          // la ressemblance seule trompe (un Psykokwak sous sleeve « ressemblait » à 59 % à un Évoli).
           const sure =
-            Boolean(top) &&
-            (visual >= 55 || (top.target.id === previousTop && visual >= 35))
+            Boolean(top) && result.reliable && top.target.id === previousTop && visual >= 35
           if (sure) {
             scanRunRef.current += 1
             applyResult(result, true)
