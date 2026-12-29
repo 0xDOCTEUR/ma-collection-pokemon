@@ -59,6 +59,19 @@ interface Props {
 
 type Step = 'capture' | 'reading' | 'result' | 'error'
 
+type ScanMode = 'direct' | 'turbo' | 'precise' | 'photo'
+
+const SCAN_MODES: { id: ScanMode; label: string; hint: string }[] = [
+  { id: 'direct', label: 'Direct', hint: 'La caméra lit la carte en continu.' },
+  { id: 'turbo', label: '⚡ Turbo', hint: 'Plus rapide, pour enchaîner les cartes faciles.' },
+  {
+    id: 'precise',
+    label: '🎯 Précis',
+    hint: 'Vise le nom, puis le numéro, puis toute la carte : pour les reflets et les sleeves.',
+  },
+  { id: 'photo', label: 'Photo', hint: 'Tu déclenches toi-même, ou tu importes une capture.' },
+]
+
 interface TrayItem {
   key: string
   targetId: string
@@ -121,19 +134,21 @@ export function CardScan({
   /** Photo importée en attente de recadrage (cadre placé automatiquement, ajustable). */
   const [cropSrc, setCropSrc] = useState<string | null>(null)
   /** Mode direct : la caméra est analysée en continu, sans appuyer sur « Prendre la photo ». */
-  const [liveOn, setLiveOn] = useState(true)
+  /** Un seul mode à la fois : direct, direct turbo, précis (3 visées) ou photo manuelle. */
+  const [scanMode, setScanMode] = useState<ScanMode>('direct')
+  const liveOn = scanMode !== 'photo'
   const [liveStatus, setLiveStatus] = useState('')
   /** Photo sans reflet : nombre d'images réunies (0 à 5). */
   const [deglareCount, setDeglareCount] = useState(0)
   /** Aperçu de la photo sans reflet (rouge = encore un reflet) et part de carte propre. */
   const [deglareView, setDeglareView] = useState<{ preview: string; coverage: number } | null>(null)
   /** Turbo : lecture allégée à chaque image, les images suivantes se complètent. */
-  const [turbo, setTurbo] = useState(true)
+  const turbo = scanMode === 'turbo'
   /**
    * Mode précis (3 visées) : on vise de près le nom, puis le numéro, puis si besoin toute la carte.
    * Le texte remplit l'écran : il est bien mieux lu, même sous sleeve ou sur une full art.
    */
-  const [precise, setPrecise] = useState(false)
+  const precise = scanMode === 'precise'
   const [preciseStep, setPreciseStep] = useState<'name' | 'number' | 'card'>('name')
   const preciseRef = useRef<{ nameText: string; numberText: string; skip: boolean }>({
     nameText: '',
@@ -720,33 +735,29 @@ export function CardScan({
                 </p>
               ) : null}
             </div>
+            <div className="scan-modes" role="radiogroup" aria-label="Mode de scan">
+              {SCAN_MODES.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={scanMode === mode.id}
+                  className={scanMode === mode.id ? 'chip scan-mode-on' : 'chip'}
+                  disabled={!cameraReady && mode.id !== 'photo'}
+                  onClick={() => {
+                    scanRunRef.current += 1
+                    restartPrecise()
+                    setScanMode(mode.id)
+                  }}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+            <p className="muted scan-mode-hint">
+              {SCAN_MODES.find((m) => m.id === scanMode)?.hint}
+            </p>
             <div className="scan-actions">
-              <button
-                type="button"
-                className={liveOn ? 'btn primary' : 'btn'}
-                disabled={!cameraReady}
-                aria-pressed={liveOn}
-                onClick={() => {
-                  scanRunRef.current += 1
-                  setLiveOn((on) => !on)
-                }}
-              >
-                {liveOn ? 'Mode direct : activé' : 'Mode direct : en pause'}
-              </button>
-              <button
-                type="button"
-                className={precise ? 'btn primary' : 'btn'}
-                disabled={!cameraReady}
-                aria-pressed={precise}
-                title="Vise le nom, puis le numéro, puis si besoin toute la carte"
-                onClick={() => {
-                  scanRunRef.current += 1
-                  restartPrecise()
-                  setPrecise((on) => !on)
-                }}
-              >
-                {precise ? '🎯 Mode précis : activé' : '🎯 Mode précis (3 visées)'}
-              </button>
               {precise ? (
                 <button
                   type="button"
@@ -758,23 +769,9 @@ export function CardScan({
                   Passer cette étape
                 </button>
               ) : null}
-              {liveOn && !precise ? (
-                <button
-                  type="button"
-                  className={turbo ? 'btn primary' : 'btn'}
-                  aria-pressed={turbo}
-                  title="Lecture plus rapide de chaque image ; les images suivantes se complètent"
-                  onClick={() => {
-                    scanRunRef.current += 1
-                    setTurbo((on) => !on)
-                  }}
-                >
-                  {turbo ? '⚡ Turbo : activé' : 'Turbo : désactivé'}
-                </button>
-              ) : null}
               <button
                 type="button"
-                className="btn ghost"
+                className={scanMode === 'photo' ? 'btn primary' : 'btn ghost'}
                 disabled={!cameraReady}
                 onClick={() => void captureFrame()}
               >

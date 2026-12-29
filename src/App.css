@@ -16336,3 +16336,19 @@ a.price-chip:hover {
   width: 100%;
   border-radius: 6px;
 }
+.scan-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.scan-mode-hint {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 0.85rem;
+}
+.scan-modes .chip.scan-mode-on {
+  background: #ffd56a;
+  border-color: #ffd56a;
+  color: #111;
+  font-weight: 700;
+}
