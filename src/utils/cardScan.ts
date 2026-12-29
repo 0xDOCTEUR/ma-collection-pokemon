@@ -1229,6 +1229,14 @@ export function scoreMatches(
 export function trimWeakMatches(matches: ScanMatch[]): ScanMatch[] {
   const strong = matches.filter((m) => m.visualPct == null || m.visualPct >= 30)
   if (strong.every((m) => m.visualPct == null)) return matches
+  // Une carte nettement devant (nom et numéro lus, très ressemblante) : on n'affiche que
+  // celles qui la talonnent, pas toutes les versions du même Pokémon.
+  const top = strong[0]
+  if (top && (top.visualPct ?? 0) >= 50 && /Numéro lu/.test(top.why)) {
+    return strong.filter(
+      (m) => m === top || m.visualPct == null || (m.visualPct ?? 0) >= (top.visualPct ?? 0) - 12,
+    )
+  }
   return strong.length > 0 ? strong : matches
 }
 
@@ -1382,7 +1390,18 @@ export async function scanCardPhoto(
   const previewUrl = image.toDataURL('image/jpeg', 0.85)
   await yieldToBrowser()
   const card = extractCardCanvas(image)
-  const condition = guessCondition(card)
+  // Carte toute petite sur la photo : le fond fausse l'estimation de l'état.
+  const bounds = detectCardBounds(image)
+  const cardShare = (bounds.sw * bounds.sh) / Math.max(1, image.width * image.height)
+  const condition: ConditionGuess =
+    cardShare < 0.22
+      ? {
+          id: 'nm',
+          label: conditionLabel('nm'),
+          reason: 'Carte trop loin pour estimer l’état : rapproche-toi (ou zoome), puis confirme.',
+          confidence: 'faible',
+        }
+      : guessCondition(card)
   const visualSignature = computeVisualSignature(card, true)
   const printedTotals = new Set(
     targets.map((target) => String(target.printedTotal)).filter((value) => value && value !== '0'),
@@ -1780,14 +1799,10 @@ export function deglare(cards: HTMLCanvasElement[]): HTMLCanvasElement {
   const others = aligned
     .filter((c) => c !== reference)
     .map((c) => c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, DEGLARE_W, DEGLARE_H).data)
-  if (others.length === 0) {
+  // Il faut au moins 3 images de la même scène pour qu'une médiane ait un sens.
+  if (others.length < 2) {
     ctx.putImageData(base, 0, 0)
     return out
-  }
-  const glareScore = (d: Uint8ClampedArray, i: number) => {
-    const max = Math.max(d[i], d[i + 1], d[i + 2])
-    const min = Math.min(d[i], d[i + 1], d[i + 2])
-    return max + (255 - (max - min)) * 0.6
   }
   // Masque des reflets de la base, calculé en petit puis adouci : on ne remplace que
   // les zones de reflet (un peu élargies), avec un fondu sur les bords.
@@ -1830,16 +1845,13 @@ export function deglare(cards: HTMLCanvasElement[]): HTMLCanvasElement {
         px[i + 1] = bd[i + 1]
         px[i + 2] = bd[i + 2]
       } else {
-        // Dans le reflet : l'image où ce point est le moins « reflet ».
-        let best = bd
-        let bestGlare = glareScore(bd, i)
-        for (const d of others) {
-          const g = glareScore(d, i)
-          if (g < bestGlare) {
-            bestGlare = g
-            best = d
-          }
-        }
+        // Dans le reflet : l'image dont la luminosité est la médiane du point. Le reflet
+        // (trop clair) comme une ombre ou un bout de main (trop sombre) sont écartés ;
+        // choisir le plus sombre faisait apparaître des taches noires.
+        const all = [bd, ...others]
+        const lum = (d: Uint8ClampedArray) => d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11
+        all.sort((p, q) => lum(p) - lum(q))
+        const best = all[Math.floor((all.length - 1) / 2)]
         px[i] = bd[i] * (1 - a) + best[i] * a
         px[i + 1] = bd[i + 1] * (1 - a) + best[i + 1] * a
         px[i + 2] = bd[i + 2] * (1 - a) + best[i + 2] * a
