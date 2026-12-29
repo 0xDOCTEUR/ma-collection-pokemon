@@ -627,6 +627,8 @@ export interface CornerCloseup {
   found: boolean
   /** Position du coin dans l'image (0..1), quand il est trouvé. */
   at?: { x: number; y: number }
+  /** Bords mal suivis (mesures dispersées, angle pas droit) : vue à ne pas compter. */
+  unsure?: boolean
   /** Les deux bords vus (segments, 0..1 dans l'image), pour les montrer à l'écran. */
   edges?: Array<{ x1: number; y1: number; x2: number; y2: number }>
   /** Part de points blanchis le long des deux bords, près du coin. */
@@ -691,6 +693,20 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
   ]
   if (c.x < w * 0.03 || c.x > w * 0.7 || c.y < h * 0.03 || c.y > h * 0.7) {
     return lit ? { found: false, at: seenAt, edges } : { ...retry(), at: seenAt, edges }
+  }
+  // Les deux bords doivent être bien suivis (presque toutes les mesures sur la droite) et
+  // former un angle droit : sinon les traits bleus ne collent pas à la carte et la vue
+  // ne compte pas (avant, elle était gardée quand même).
+  const tolPx = Math.max(3, s * 0.006)
+  const onLine = (pts: Array<[number, number]>, ln: Line) =>
+    pts.filter(([t, v]) => Math.abs(v - (ln.a * t + ln.b)) <= tolPx).length / Math.max(1, pts.length)
+  const square = Math.abs(T.a + L.a) <= 0.1
+  const tracked =
+    onLine(leftPts, L) >= 0.8 && onLine(topPts, T) >= 0.8 && leftPts.length >= 14 && topPts.length >= 14
+  if (!square || !tracked) {
+    const again = lit ? null : analyzeCornerCloseup(image, corner, true)
+    if (again && again.found && !again.unsure) return again
+    return { found: false, unsure: true, at: seenAt, edges }
   }
 
   const norm = (x: number, y: number) => {

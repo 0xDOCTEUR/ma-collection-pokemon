@@ -486,8 +486,11 @@ export function CardScan({
     let missPhase: string = ''
     let phaseMisses = 0
     let badWarps = 0
+    let searchTick = 0
+    let lastComposite: HTMLCanvasElement | null = null
+    let lastView: ReturnType<typeof glareMap> | null = null
     let cornerIdx = 0
-    let cornerTries: { share: number; grade: number; sharp: number }[] = []
+    let cornerTries: { share: number; grade: number; sharp: number; at: { x: number; y: number } }[] = []
     let cornerFrames = 0
     skipCornerRef.current = null
     readyBackRef.current = false
@@ -614,7 +617,9 @@ export function CardScan({
           }
           emptyFrames = 0
           // Le verso montré pendant la recherche : inutile de lire, on le signale.
-          if (phase === 'search') {
+          // Verso montré pendant la recherche : vérifié une image sur trois (assez pour le
+          // signaler vite, sans ralentir la lecture du recto).
+          if (phase === 'search' && searchTick % 3 === 0) {
             const fc0 = await frameCanvas(blob)
             const fr0 = detectCardFrame(fc0, 'back')
             if (fr0 && cardSide(warpCard(fc0, fr0)) === 'back') {
@@ -644,9 +649,17 @@ export function CardScan({
           if (phase === 'search') setDeglareCount(layers.length)
           // Dès 3 images : on lit la photo sans reflet plutôt que l'image brute.
           let source: Blob = blob
-          const composite = deglare(layers)
-          const view = glareMap(composite)
-          if (phase === 'search') setDeglareView(view)
+          // Photo sans reflet de la recherche : coûteuse (alignement image par image), donc
+          // calculée une image sur deux seulement, et pas du tout pendant les photos des faces
+          // (elles ont leur propre reconstruction). C'était une cause de lenteur au début.
+          searchTick += 1
+          if (phase === 'search' && (!lastComposite || searchTick % 2 === 0 || layers.length < 3)) {
+            lastComposite = deglare(layers)
+            lastView = glareMap(lastComposite)
+            setDeglareView(lastView)
+          }
+          const composite = lastComposite ?? cardImage
+          const view = lastView ?? { preview: '', coverage: 100 }
 
           // Carte reconnue : photos des deux faces, sans reflet, puis (option) avec flash.
           if (phase !== 'search' && found) {
@@ -705,8 +718,16 @@ export function CardScan({
               const fcc = await frameCanvas(blob)
               const r = analyzeCornerCloseup(fcc, target.key)
               cornerFrames += 1
-              if (r.found && r.grade != null && r.share != null) {
-                cornerTries.push({ share: r.share, grade: r.grade, sharp: sharpness(fcc) })
+              // Une vue ne compte que si le coin est sur la croix, avec des bords bien suivis, et
+              // au même endroit que la vue précédente (téléphone immobile).
+              const onCross = r.at != null && Math.abs(r.at.x - 0.5) <= 0.12 && Math.abs(r.at.y - 0.5) <= 0.12
+              if (r.found && !r.unsure && onCross && r.grade != null && r.share != null && r.at) {
+                const prev = cornerTries[cornerTries.length - 1]
+                const steady = !prev || (Math.abs(prev.at.x - r.at.x) <= 0.04 && Math.abs(prev.at.y - r.at.y) <= 0.04)
+                if (!steady) cornerTries = []
+                cornerTries.push({ share: r.share, grade: r.grade, sharp: sharpness(fcc), at: r.at })
+              } else if (cornerTries.length && !(r.found && onCross)) {
+                cornerTries = []
               }
               // Où déplacer le téléphone pour amener le coin sur la croix du guide.
               let move = ''
@@ -723,6 +744,8 @@ export function CardScan({
                 if (parts.length) {
                   move = ` — coin vu, décale le téléphone ${parts.join(' et ')}`
                   hint = `Décale ${parts.join(' et ')}`
+                } else if (r.unsure) {
+                  hint = 'Bords pas nets : rapproche-toi, fond uni, carte bien à plat'
                 } else if (r.found) {
                   ok = true
                   hint = 'Parfait, ne bouge plus'
@@ -742,7 +765,7 @@ export function CardScan({
                       : move || (r.found ? '' : ' — coin pas encore repéré : rapproche-toi, les deux bords bien visibles')
                 }.`,
               )
-              if (r.found && r.grade == null) {
+              if (r.found && !r.unsure && onCross && r.grade == null) {
                 // Bordure presque blanche : rien à mesurer sur ce coin.
                 nextCorner()
               } else if (cornerTries.length >= 2) {
