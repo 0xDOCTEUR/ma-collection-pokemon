@@ -186,6 +186,8 @@ export function CardScan({
   const [wantBack, setWantBack] = useState(true)
   const skipBackRef = useRef(false)
   const [capturePhase, setCapturePhase] = useState<CapturePhase>('search')
+  const capturePhaseRef = useRef<CapturePhase>('search')
+  capturePhaseRef.current = capturePhase
   /** Le verso ne se photographie qu'après « Verso prêt » (le temps de retourner la carte). */
   const readyBackRef = useRef(false)
   /** Flash : recto et verso photographiés aussi avec la lampe, pour faire ressortir rayures et pocs. */
@@ -208,6 +210,8 @@ export function CardScan({
   const [surfaceAuto, setSurfaceAuto] = useState<SurfaceAuto | null>(null)
   /** Correction d'exposition proposée par la caméra (null = non réglable). */
   const exposureRef = useRef<{ min: number; max: number; step?: number } | null>(null)
+  /** Luminosité / contraste de l'aperçu, réglés automatiquement (filtre CSS). */
+  const [previewFilter, setPreviewFilter] = useState<string | undefined>(undefined)
   async function setTorch(on: boolean) {
     const track = streamRef.current?.getVideoTracks()[0]
     if (!track || !torchOk) return
@@ -215,7 +219,7 @@ export function CardScan({
       // Avec le flash, l'image est un peu assombrie pour ne pas brûler la carte (bords
       // et coins restent lisibles) ; sans flash, retour au réglage normal.
       const ev = exposureRef.current
-      const comp = ev ? (on ? Math.max(ev.min, -1) : Math.min(ev.max, Math.max(ev.min, 0))) : null
+      const comp = ev ? (on ? Math.max(ev.min, -1) : Math.min(ev.max, Math.max(ev.min, evRef.current))) : null
       await track.applyConstraints({
         advanced: [{ torch: on, ...(comp != null ? { exposureCompensation: comp } : {}) } as MediaTrackConstraintSet],
       })
@@ -251,6 +255,58 @@ export function CardScan({
    * Zoom de la caméra quand le téléphone le permet, sinon zoom numérique (recadrage).
    */
   const [zoomLevel, setZoomLevel] = useState(1)
+  // Luminosité automatique : la caméra est éclaircie (exposition, si le téléphone le
+  // permet) et l'aperçu à l'écran rehaussé quand la scène est sombre ou terne, pour bien
+  // voir les détails (bords, coins, blanchiment). Rien ne change quand c'est déjà bon.
+  const evRef = useRef(0)
+  useEffect(() => {
+    if (!cameraReady || step !== 'capture') {
+      setPreviewFilter(undefined)
+      return
+    }
+    const probe = document.createElement('canvas')
+    probe.width = 48
+    probe.height = 64
+    const ctx = probe.getContext('2d', { willReadFrequently: true })
+    const timer = window.setInterval(() => {
+      const video = videoRef.current
+      if (!ctx || !video || !video.videoWidth) return
+      // Zone centrale (là où est la carte).
+      const vw = video.videoWidth
+      const vh = video.videoHeight
+      ctx.drawImage(video, vw * 0.2, vh * 0.15, vw * 0.6, vh * 0.7, 0, 0, 48, 64)
+      const d = ctx.getImageData(0, 0, 48, 64).data
+      const lums: number[] = []
+      for (let i = 0; i < d.length; i += 4) lums.push(d[i]! * 0.3 + d[i + 1]! * 0.59 + d[i + 2]! * 0.11)
+      lums.sort((a, b) => a - b)
+      const mean = lums.reduce((a, b) => a + b, 0) / lums.length
+      const p5 = lums[Math.floor(lums.length * 0.05)]!
+      const p95 = lums[Math.floor(lums.length * 0.95)]!
+      const flash = capturePhaseRef.current === 'front-flash' || capturePhaseRef.current === 'back-flash'
+      const bright = flash ? 1 : Math.min(1.8, Math.max(1, 125 / Math.max(30, mean)))
+      const contrast = Math.min(1.5, Math.max(1, 170 / Math.max(40, p95 - p5)))
+      setPreviewFilter(
+        bright > 1.05 || contrast > 1.05 ? `brightness(${bright.toFixed(2)}) contrast(${contrast.toFixed(2)})` : undefined,
+      )
+      // Exposition de la caméra elle-même (meilleures photos, pas seulement l'aperçu).
+      const ev = exposureRef.current
+      const track = streamRef.current?.getVideoTracks()[0]
+      if (ev && track && !flash) {
+        const step = ev.step || 0.33
+        let next = evRef.current
+        if (mean < 85) next = Math.min(ev.max, Math.min(1.5, next + step))
+        else if (mean > 185) next = Math.max(ev.min, next - step)
+        else if (mean > 110 && mean < 160 && next > 0) next = Math.max(0, next - step)
+        if (next !== evRef.current) {
+          evRef.current = next
+          void track
+            .applyConstraints({ advanced: [{ exposureCompensation: next } as MediaTrackConstraintSet] })
+            .catch(() => undefined)
+        }
+      }
+    }, 700)
+    return () => window.clearInterval(timer)
+  }, [cameraReady, step])
   const [zoomRange, setZoomRange] = useState<{ min: number; max: number; step: number; native: boolean }>({
     min: 1,
     max: 3,
@@ -1329,11 +1385,10 @@ export function CardScan({
                 playsInline
                 muted
                 autoPlay
-                style={
-                  !zoomRange.native && zoomLevel > 1
-                    ? { transform: `scale(${zoomLevel})` }
-                    : undefined
-                }
+                style={{
+                  ...(!zoomRange.native && zoomLevel > 1 ? { transform: `scale(${zoomLevel})` } : {}),
+                  ...(previewFilter ? { filter: previewFilter } : {}),
+                }}
               />
               {(capturePhase === 'front-corners' || capturePhase === 'back-corners') && cornerGuide ? (
                 <CornerGuide
