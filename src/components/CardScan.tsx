@@ -5,6 +5,7 @@ import {
   deglare,
   extractNumberHits,
   glareMap,
+  guessCondition,
   normalizedCard,
   sameScene,
   sharpness,
@@ -143,6 +144,13 @@ export function CardScan({
   const [liveStatus, setLiveStatus] = useState('')
   /** Photo sans reflet : nombre d'images réunies (0 à 5). */
   const [deglareCount, setDeglareCount] = useState(0)
+  /**
+   * Après la reconnaissance : finir la photo sans reflet du recto, puis photographier le verso,
+   * et seulement alors estimer l'état (sur une image complète des deux faces).
+   */
+  const [wantBack, setWantBack] = useState(true)
+  const skipBackRef = useRef(false)
+  const [capturePhase, setCapturePhase] = useState<'search' | 'front' | 'back'>('search')
   /** Aperçu de la photo sans reflet (rouge = encore un reflet) et part de carte propre. */
   const [deglareView, setDeglareView] = useState<{ preview: string; coverage: number } | null>(null)
   /** Turbo : lecture allégée à chaque image, les images suivantes se complètent. */
@@ -363,6 +371,16 @@ export function CardScan({
     let misses = 0
     let frames = 0
     let sameTop = 0
+    /** Phases après reconnaissance : finir le recto, puis le verso. */
+    let phase: 'search' | 'front' | 'back' = 'search'
+    let found: Awaited<ReturnType<typeof scanCardPhoto>> | null = null
+    let phaseFrames = 0
+    let frontRef: HTMLCanvasElement | null = null
+    let frontUrl = ''
+    let frontCondition: ReturnType<typeof guessCondition> | null = null
+    let backStarted = false
+    skipBackRef.current = false
+    setCapturePhase('search')
     setDeglareCount(0)
     setDeglareView(null)
     const TILTS = [
@@ -370,6 +388,25 @@ export function CardScan({
       'incline-la un peu vers la droite',
       'penche-la légèrement vers toi',
     ]
+    const order = LOOSE_CONDITIONS.map((c) => c.id as string)
+    const worse = (
+      a: ReturnType<typeof guessCondition> | null,
+      b: ReturnType<typeof guessCondition>,
+    ) => (!a || order.indexOf(b.id) > order.indexOf(a.id) ? b : a)
+    const finish = (
+      result: Awaited<ReturnType<typeof scanCardPhoto>>,
+      front: string,
+      back: string | null,
+      condition: ReturnType<typeof guessCondition> | null,
+    ) => {
+      scanRunRef.current += 1
+      setCapturePhase('search')
+      applyResult(
+        { ...result, previewUrl: front || result.previewUrl, condition: condition ?? result.condition },
+        true,
+      )
+      if (back) setBackUrl(back)
+    }
     const run = ++scanRunRef.current
     setLiveStatus('Mode direct : cadre la carte dans le rectangle jaune…')
     ;(async () => {
@@ -403,6 +440,57 @@ export function CardScan({
           const composite = deglare(layers)
           const view = glareMap(composite)
           setDeglareView(view)
+
+          // Carte reconnue : on termine la photo du recto (sans reflet), puis le verso.
+          if (phase !== 'search' && found) {
+            phaseFrames += 1
+            const complete = layers.length >= 3 && view.coverage >= 97
+            if (phase === 'front') {
+              setLiveStatus(
+                `Carte trouvée : ${frenchCardName(found.matches[0]?.target.name ?? '')}. Photo du recto : ${view.coverage} % sans reflet${complete ? ' ✓' : ', incline doucement la carte'}…`,
+              )
+              if (complete || phaseFrames >= 10) {
+                frontRef = composite
+                frontUrl = composite.toDataURL('image/jpeg', 0.92)
+                frontCondition = guessCondition(composite)
+                if (!wantBack) {
+                  finish(found, frontUrl, null, frontCondition)
+                  return
+                }
+                phase = 'back'
+                phaseFrames = 0
+                layers = []
+                setCapturePhase('back')
+                if (navigator.vibrate) navigator.vibrate([40, 60, 40])
+              }
+            } else {
+              if (skipBackRef.current) {
+                finish(found, frontUrl, null, frontCondition)
+                return
+              }
+              // On attend que la carte soit retournée (image différente du recto).
+              if (!backStarted) {
+                if (frontRef && sameScene(frontRef, cardImage)) {
+                  layers = []
+                  setLiveStatus('Retourne la carte pour photographier le VERSO (ou « Passer le verso »).')
+                  await new Promise((r) => window.setTimeout(r, 250))
+                  continue
+                }
+                backStarted = true
+                phaseFrames = 0
+              }
+              setLiveStatus(
+                `Photo du verso : ${view.coverage} % sans reflet${complete ? ' ✓' : ', incline doucement la carte'}…`,
+              )
+              if (backStarted && (complete || phaseFrames >= 10)) {
+                finish(found, frontUrl, composite.toDataURL('image/jpeg', 0.92), worse(frontCondition, guessCondition(composite)))
+                return
+              }
+            }
+            await new Promise((r) => window.setTimeout(r, 200))
+            continue
+          }
+
           frames += 1
           // Une image sur deux : la photo sans reflet ; l'autre : l'image brute. Si la superposition
           // brouille le texte (main qui bouge), l'image brute garde ses chances, et les deux se complètent.
@@ -448,9 +536,14 @@ export function CardScan({
               ? { ...r, previewUrl: deglare(layers).toDataURL('image/jpeg', 0.92) }
               : r
           if (sure) {
-            scanRunRef.current += 1
-            applyResult(withClean(result), true)
-            return
+            // Reconnue : on ne rend pas la main tout de suite, on finit d'abord les photos.
+            found = withClean(result)
+            phase = 'front'
+            phaseFrames = 0
+            setCapturePhase('front')
+            if (navigator.vibrate) navigator.vibrate(60)
+            await new Promise((r) => window.setTimeout(r, 150))
+            continue
           }
           // Pas de certitude au bout d'une dizaine d'images : on montre les meilleures
           // propositions plutôt que de chercher sans fin.
@@ -497,7 +590,7 @@ export function CardScan({
       stopped = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveOn, precise, step, cameraReady, cropSrc, targets, turbo])
+  }, [liveOn, precise, step, cameraReady, cropSrc, targets, turbo, wantBack])
 
   // Mode précis : chaque étape avance seule dès que sa zone est lue.
   useEffect(() => {
@@ -873,7 +966,31 @@ export function CardScan({
             <p className="muted scan-mode-hint">
               {SCAN_MODES.find((m) => m.id === scanMode)?.hint}
             </p>
+            {liveOn && !precise ? (
+              <label className="scan-back-opt">
+                <input
+                  type="checkbox"
+                  checked={wantBack}
+                  onChange={(e) => {
+                    scanRunRef.current += 1
+                    setWantBack(e.target.checked)
+                  }}
+                />
+                Photographier aussi le verso (pour estimer l’état et pré-grader)
+              </label>
+            ) : null}
             <div className="scan-actions">
+              {capturePhase === 'back' ? (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    skipBackRef.current = true
+                  }}
+                >
+                  Passer le verso
+                </button>
+              ) : null}
               {precise ? (
                 <button
                   type="button"

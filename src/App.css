@@ -16390,3 +16390,13 @@ a.price-chip:hover {
   border-radius: 8px;
   border: 1px dashed var(--line);
 }
+.scan-back-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+.scan-back-opt input {
+  width: 1.1rem;
+  height: 1.1rem;
+}
