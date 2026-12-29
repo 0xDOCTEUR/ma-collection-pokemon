@@ -1909,7 +1909,7 @@ export function softGlareCoverage(card: HTMLCanvasElement): number {
  * Même carte sur deux images redressées, même si l'une est prise au flash (plus claire) :
  * corrélation des niveaux de gris normalisés (moyenne et contraste ramenés à l'identique).
  */
-export function sameCard(a: HTMLCanvasElement, b: HTMLCanvasElement): boolean {
+export function sameCard(a: HTMLCanvasElement, b: HTMLCanvasElement, min = 0.45): boolean {
   const ga = smallGray(a)
   const gb = smallGray(b)
   const n = Math.min(ga.g.length, gb.g.length)
@@ -1925,7 +1925,7 @@ export function sameCard(a: HTMLCanvasElement, b: HTMLCanvasElement): boolean {
   const sb = stats(gb.g)
   let c = 0
   for (let i = 0; i < n; i += 1) c += ((ga.g[i]! - sa.m) / sa.sd) * ((gb.g[i]! - sb.m) / sb.sd)
-  return c / n > 0.45
+  return c / n > min
 }
 
 export function sameScene(a: HTMLCanvasElement, b: HTMLCanvasElement): boolean {

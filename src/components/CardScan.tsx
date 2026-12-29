@@ -255,7 +255,7 @@ export function CardScan({
       // Avec le flash, l'image est un peu assombrie pour ne pas brûler la carte (bords
       // et coins restent lisibles) ; sans flash, retour au réglage normal.
       const ev = exposureRef.current
-      const comp = ev ? (on ? Math.max(ev.min, -1) : Math.min(ev.max, Math.max(ev.min, evRef.current))) : null
+      const comp = ev ? (on ? ev.min : Math.min(ev.max, Math.max(ev.min, evRef.current))) : null
       await track.applyConstraints({
         advanced: [{ torch: on, ...(comp != null ? { exposureCompensation: comp } : {}) } as MediaTrackConstraintSet],
       })
@@ -983,12 +983,45 @@ export function CardScan({
                 continue
               }
             }
+            if (!fr && flashPhase) {
+              // Carte brûlée par le flash à plat : en la penchant, la tache part. On guide
+              // quand même, et on passe à l'angle suivant si rien ne vient.
+              flashFrames += 1
+              if (flashFrames > 60) {
+                flashStep += 1
+                flashFrames = 0
+              }
+              const next = FLASH_ANGLES[flashStep]
+              if (next) {
+                const hint = `${flashStep + 1}/${FLASH_ANGLES.length} ${next.label}`
+                setFaceGuide({ quad: [], ok: false, hint })
+                setLiveStatus(hint)
+                await new Promise((r) => window.setTimeout(r, 150))
+                continue
+              }
+              flashStep = 0
+              flashFrames = 0
+              phaseFrames = 0
+              phaseWarps = []
+              shots.best = null
+              phase = phase === 'front-flash' ? (wantBack ? 'back' : 'done') : 'done'
+              await setTorch(false)
+              setFlashProgress(null)
+              if (phase === 'back') {
+                readyBackRef.current = false
+                setCapturePhase('back')
+              } else {
+                finishAll()
+                return
+              }
+              continue
+            }
             if (!fr) {
               setFaceGuide(null)
               setLiveStatus(
                 flashPhase
-                  ? 'Photo avec flash : recule ou dézoome pour revoir la carte entière, sans bouger ensuite.'
-                  : 'Cadre la carte entière, avec un peu de fond autour (les 4 coins visibles). Si tu as zoomé pour les coins, dézoome.',
+                  ? 'Carte entière dans le cadre'
+                  : 'Carte entière dans le cadre',
               )
               await new Promise((r) => window.setTimeout(r, 150))
               continue
@@ -999,7 +1032,7 @@ export function CardScan({
             // moment, le passage flash de cette face est sauté (jamais de photo du fond).
             if (flashPhase) {
               const ref = faceKey === 'front' ? photos.front?.card : photos.back?.card
-              if (ref && !sameCard(warped, ref)) {
+              if (ref && !sameCard(warped, ref, 0.3)) {
                 notSame += 1
                 if (notSame < 40) {
                   setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: false, hint: 'Carte entière dans le cadre' })
@@ -2728,7 +2761,7 @@ function FaceGuide({
   videoRatio: number
 }) {
   const toView = (p: { x: number; y: number }) => cropToView(p, videoRatio)
-  const pts = quad.map(toView).map((p) => `${(p.x * 100).toFixed(1)},${(p.y * 100).toFixed(1)}`).join(' ')
+  const pts = quad.length < 4 ? '' : quad.map(toView).map((p) => `${(p.x * 100).toFixed(1)},${(p.y * 100).toFixed(1)}`).join(' ')
   const color = ok ? '#4ade80' : '#ffd56a'
   // Emplacement idéal de la carte : au centre, 72 % de la hauteur de l'image.
   // Dans l'image analysée : 72 % de sa hauteur ; sa largeur dépend du format de cette image.
