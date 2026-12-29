@@ -573,6 +573,8 @@ export function CardScan({
     let missPhase: string = ''
     let phaseMisses = 0
     let badWarps = 0
+    let notReady = 0
+    let flashSettled = ''
     let searchTick = 0
     let lastComposite: HTMLCanvasElement | null = null
     let lastView: ReturnType<typeof glareMap> | null = null
@@ -884,6 +886,7 @@ export function CardScan({
               missPhase = phase
               phaseMisses = 0
               badWarps = 0
+              notReady = 0
             }
             const faceKey = backPhase ? 'back' : 'front'
             let fr = detectCardFrame(fc, faceKey)
@@ -947,6 +950,44 @@ export function CardScan({
                   : kh < 0
                     ? 'Téléphone penché : le côté gauche est plus loin, mets le téléphone bien à plat (abaisse un peu son côté gauche).'
                     : 'Téléphone penché : le côté droit est plus loin, mets le téléphone bien à plat (abaisse un peu son côté droit).'
+            }
+            // Flash qui vient de s'allumer : l'exposition met un instant à se stabiliser.
+            if (flashPhase && flashSettled !== phase) {
+              flashSettled = phase
+              setLiveStatus('Flash allumé : ne bouge pas, cadre la carte au centre…')
+              await new Promise((r) => window.setTimeout(r, 800))
+              continue
+            }
+            // Centrage dans le viseur : la photo n'est prise que carte au centre, à la bonne
+            // distance et téléphone à plat (avec ou sans flash). Sinon, conseil et on attend.
+            const qcx = (fr.tl.x + fr.tr.x + fr.br.x + fr.bl.x) / 4
+            const qcy = (fr.tl.y + fr.tr.y + fr.br.y + fr.bl.y) / 4
+            const qsize = (leftH + rightH) / 2 / fc.height
+            const moves: string[] = []
+            if (qcx < 0.46) moves.push('à gauche')
+            else if (qcx > 0.54) moves.push('à droite')
+            if (qcy < 0.46) moves.push('vers le haut')
+            else if (qcy > 0.54) moves.push('vers le bas')
+            const framingHint = moves.length
+              ? `Carte pas centrée : décale le téléphone ${moves.join(' et ')}`
+              : qsize < 0.55
+                ? 'Carte trop petite : rapproche le téléphone'
+                : qsize > 0.9
+                  ? 'Carte trop grande : recule un peu'
+                  : keystone > 0.03
+                    ? 'Téléphone penché : mets-le bien à plat au-dessus de la carte'
+                    : ''
+            if (framingHint) {
+              notReady += 1
+              if (notReady < 80) {
+                setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: false, hint: framingHint })
+                setLiveStatus(`${flashPhase ? 'Photo avec flash' : 'Photo'} : ${framingHint}.`)
+                await new Promise((r) => window.setTimeout(r, 120))
+                continue
+              }
+              if (notReady === 80) photos.notes.push('Cadrage pas parfait : la photo a été prise quand même.')
+            } else {
+              notReady = 0
             }
             // Contrôle du redressement : sur la carte redressée, on doit retrouver la carte
             // pile entre les marges. Sinon le contour était faux (bord d'un tapis, de
@@ -1059,7 +1100,7 @@ export function CardScan({
                   ? `Photo du ${label} : ${levelHint}`
                   : `Photo du ${label} : ${bestCoverage} % sans reflet${clean ? ' ✓' : ' — incline doucement la carte jusqu’à faire disparaître le reflet'}…`,
             )
-            const enough = phaseFrames >= (flashPhase ? 5 : 4)
+            const enough = phaseFrames >= (flashPhase ? 6 : 4)
             if (enough && (clean || phaseFrames >= 40)) {
               // Pré-grade : la meilleure VRAIE image. Affichage : la photo reconstruite.
               const best: Shot | null = shots.best
@@ -2427,9 +2468,32 @@ function FaceGuide({
       : { x: p.x, y: 0.5 + (p.y - 0.5) * (box / videoRatio) }
   const pts = quad.map(toView).map((p) => `${(p.x * 100).toFixed(1)},${(p.y * 100).toFixed(1)}`).join(' ')
   const color = ok ? '#4ade80' : '#ffd56a'
+  // Emplacement idéal de la carte : au centre, 72 % de la hauteur de l'image.
+  const th = 0.72
+  const tw = (th * (63 / 88)) / videoRatio
+  const target = [
+    { x: 0.5 - tw / 2, y: 0.5 - th / 2 },
+    { x: 0.5 + tw / 2, y: 0.5 - th / 2 },
+    { x: 0.5 + tw / 2, y: 0.5 + th / 2 },
+    { x: 0.5 - tw / 2, y: 0.5 + th / 2 },
+  ]
+    .map(toView)
+    .map((p) => `${(p.x * 100).toFixed(1)},${(p.y * 100).toFixed(1)}`)
+    .join(' ')
   return (
     <>
       <svg className="scan-corner-guide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {/* Cadre cible (pointillés blancs) : la carte doit venir s'y loger. */}
+        <polygon
+          points={target}
+          fill="none"
+          stroke="rgba(255,255,255,0.7)"
+          strokeDasharray="3 2"
+          vectorEffect="non-scaling-stroke"
+          style={{ strokeWidth: 2 }}
+        />
+        <line x1={48} y1={50} x2={52} y2={50} stroke="rgba(255,255,255,0.8)" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 2 }} />
+        <line x1={50} y1={48} x2={50} y2={52} stroke="rgba(255,255,255,0.8)" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 2 }} />
         <polygon
           points={pts}
           fill="none"
