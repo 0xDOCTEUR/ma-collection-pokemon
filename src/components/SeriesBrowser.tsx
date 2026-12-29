@@ -212,7 +212,7 @@ function SeriesGauge({
           }}
         >
           <span>
-            {(() => {
+            {open ? 'Progression' : (() => {
               const last = steps[steps.length - 1]
               const goal = last.key === 'base' ? base : last.at
               return `${last.label} ${last.done}/${goal}`

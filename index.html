@@ -15,13 +15,14 @@
     <meta id="viewport" name="viewport" content="width=960" />
     <script>
       // Si le navigateur applique un zoom (réglage d'accessibilité Android) ou change la vue
-      // (plein écran, appli installée, rotation), la largeur utile peut tomber sous 780 px et la
-      // mise en page téléphone reviendrait : on élargit la vue d'autant. Jamais l'inverse,
-      // pour ne pas boucler.
+      // (plein écran, appli installée, rotation), la largeur utile tombe sous 960 px : on
+      // élargit la vue d'autant. Jamais l'inverse, pour ne pas boucler.
       ;(function () {
         function fit() {
           var w = document.documentElement.clientWidth
-          if (w && w < 780) {
+          // Largeur visée : 960 px utiles, même si Chrome applique un zoom (sinon un zoom de
+          // 115 % ramène la vue à 835 px et le dézoom ne se voit pas).
+          if (w && w < 950) {
             var vp = document.getElementById('viewport')
             var cur = Number((vp.getAttribute('content').match(/width=(\d+)/) || [])[1]) || 960
             vp.setAttribute('content', 'width=' + Math.ceil((cur * 960) / w))
