@@ -2099,3 +2099,109 @@ export function surfaceFromFlash(
   const grade = share < 0.002 ? 10 : share < 0.006 ? 9 : share < 0.015 ? 8.5 : 8
   return { share, grade }
 }
+
+/** Marge gardée autour de la carte redressée (part de la largeur / hauteur). */
+export const WARP_MARGIN = 0.05
+
+/** Homographie qui envoie le carré unité (u, v) sur le quadrilatère donné (coins tl, tr, br, bl). */
+function quadHomography(q: { x: number; y: number }[]) {
+  const [p0, p1, p2, p3] = q
+  const dx1 = p1.x - p2.x
+  const dx2 = p3.x - p2.x
+  const dx3 = p0.x - p1.x + p2.x - p3.x
+  const dy1 = p1.y - p2.y
+  const dy2 = p3.y - p2.y
+  const dy3 = p0.y - p1.y + p2.y - p3.y
+  const den = dx1 * dy2 - dx2 * dy1
+  const g = den === 0 ? 0 : (dx3 * dy2 - dx2 * dy3) / den
+  const h = den === 0 ? 0 : (dx1 * dy3 - dx3 * dy1) / den
+  const a = p1.x - p0.x + g * p1.x
+  const b = p3.x - p0.x + h * p3.x
+  const d = p1.y - p0.y + g * p1.y
+  const e = p3.y - p0.y + h * p3.y
+  return (u: number, v: number) => {
+    const w = g * u + h * v + 1
+    return { x: (a * u + b * v + p0.x) / w, y: (d * u + e * v + p0.y) / w }
+  }
+}
+
+/**
+ * Carte redressée à partir de ses 4 coins détectés : la perspective est corrigée et la carte
+ * remplit le cadre, avec une marge de 5 % tout autour (les bords restent visibles).
+ * Toutes les images d'une même face tombent ainsi pile au même endroit : la photo
+ * reconstruite sans reflet n'a plus de texte dédoublé ni de bord manquant.
+ */
+export function warpCard(
+  source: HTMLCanvasElement,
+  frame: { tl: { x: number; y: number }; tr: { x: number; y: number }; br: { x: number; y: number }; bl: { x: number; y: number } },
+): HTMLCanvasElement {
+  const W = DEGLARE_W
+  const H = DEGLARE_H
+  const sw = source.width
+  const sh = source.height
+  const map = quadHomography([frame.tl, frame.tr, frame.br, frame.bl].map((p) => ({ x: p.x * sw, y: p.y * sh })))
+  const src = source.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, sw, sh).data
+  const out = document.createElement('canvas')
+  out.width = W
+  out.height = H
+  const ctx = out.getContext('2d')!
+  const img = ctx.createImageData(W, H)
+  const px = img.data
+  const m = WARP_MARGIN
+  for (let y = 0; y < H; y += 1) {
+    const v = (y / (H - 1) - m) / (1 - 2 * m)
+    for (let x = 0; x < W; x += 1) {
+      const u = (x / (W - 1) - m) / (1 - 2 * m)
+      const p = map(u, v)
+      const sx = Math.min(sw - 1, Math.max(0, Math.round(p.x)))
+      const sy = Math.min(sh - 1, Math.max(0, Math.round(p.y)))
+      const si = (sy * sw + sx) * 4
+      const di = (y * W + x) * 4
+      px[di] = src[si]
+      px[di + 1] = src[si + 1]
+      px[di + 2] = src[si + 2]
+      px[di + 3] = 255
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+  return out
+}
+
+/** Charge une image de la caméra dans un canvas (taille raisonnable). */
+export async function frameCanvas(source: Blob): Promise<HTMLCanvasElement> {
+  return loadScanCanvas(source)
+}
+
+/**
+ * Recto ou verso ? Le dos d'une carte Pokémon est surtout bleu (tourbillon et bordure),
+ * avec la Poké Ball rouge et blanche au centre. On regarde la part de bleu sur la carte.
+ */
+export function cardSide(card: HTMLCanvasElement): 'front' | 'back' {
+  // La bordure du verso est d'un bleu uni ; au recto elle est jaune, argentée, dorée…
+  // On regarde une couronne juste à l'intérieur du bord de la carte (après la marge).
+  const W = 126
+  const H = 176
+  const t = document.createElement('canvas')
+  t.width = W
+  t.height = H
+  const ctx = t.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(card, 0, 0, W, H)
+  const d = ctx.getImageData(0, 0, W, H).data
+  const m = WARP_MARGIN
+  const inner = (f: number) => m + f * (1 - 2 * m)
+  let blue = 0
+  let n = 0
+  for (let y = 0; y < H; y += 1) {
+    for (let x = 0; x < W; x += 1) {
+      const u = x / (W - 1)
+      const v = y / (H - 1)
+      const inCard = u > inner(0.012) && u < inner(0.988) && v > inner(0.01) && v < inner(0.99)
+      const inRing = u < inner(0.04) || u > inner(0.96) || v < inner(0.03) || v > inner(0.97)
+      if (!inCard || !inRing) continue
+      const i = (y * W + x) * 4
+      n += 1
+      if (d[i + 2] > d[i] + 30 && d[i + 2] > d[i + 1]) blue += 1
+    }
+  }
+  return blue / Math.max(1, n) > 0.5 ? 'back' : 'front'
+}

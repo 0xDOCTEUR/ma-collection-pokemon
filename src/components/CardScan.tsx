@@ -1,8 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import {
-  cardPhoto,
   cardPresent,
+  cardSide,
+  frameCanvas,
+  warpCard,
   conditionLabel,
   deglare,
   extractNumberHits,
@@ -27,7 +29,7 @@ import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
 import { deleteScanPhotos, loadScanPhoto, saveScanPhoto, shrinkPhoto } from '../utils/scanPhotos'
 import { ZoomViewer } from './ZoomViewer'
-import { detectCentering } from '../utils/pregrade/autoDetect'
+import { detectCardFrame, detectCentering } from '../utils/pregrade/autoDetect'
 import { measureCentering } from '../utils/pregrade/centering'
 import type { CenteringMeasure } from '../utils/pregrade/types'
 import { PhotoCropEditor } from './pregrade/PhotoCropEditor'
@@ -431,6 +433,8 @@ export function CardScan({
      * sert à lire la carte, mais un montage peut masquer ou inventer un défaut.
      */
     const shots: { best: Shot | null } = { best: null }
+    /** Images redressées de la face en cours (pour la photo reconstruite). */
+    let phaseWarps: HTMLCanvasElement[] = []
     const considerShot = (photo: HTMLCanvasElement, card: HTMLCanvasElement) => {
       const coverage = glareMap(card, 80).coverage
       const score = coverage * 4 + Math.min(100, sharpness(card) / 4)
@@ -537,6 +541,16 @@ export function CardScan({
             continue
           }
           emptyFrames = 0
+          // Le verso montré pendant la recherche : inutile de lire, on le signale.
+          if (phase === 'search') {
+            const fc0 = await frameCanvas(blob)
+            const fr0 = detectCardFrame(fc0)
+            if (fr0 && cardSide(warpCard(fc0, fr0)) === 'back') {
+              setLiveStatus('C’est le verso : montre d’abord le RECTO de la carte.')
+              await new Promise((r) => window.setTimeout(r, 200))
+              continue
+            }
+          }
           const cardImage = await normalizedCard(blob)
           const sharp = sharpness(cardImage)
           bestSharp = Math.max(bestSharp * 0.97, sharp)
@@ -577,10 +591,34 @@ export function CardScan({
               await new Promise((r) => window.setTimeout(r, 250))
               continue
             }
+            // Carte repérée par ses 4 coins, puis redressée (perspective corrigée, marge autour) :
+            // toutes les images tombent au même endroit, bords compris.
+            const fc = await frameCanvas(blob)
+            const fr = detectCardFrame(fc)
+            if (!fr) {
+              setLiveStatus('Cadre la carte entière, avec un peu de fond autour (les 4 coins visibles).')
+              await new Promise((r) => window.setTimeout(r, 150))
+              continue
+            }
+            const warped = warpCard(fc, fr)
+            const expected = backPhase ? 'back' : 'front'
+            if (cardSide(warped) !== expected) {
+              setLiveStatus(
+                expected === 'front'
+                  ? 'C’est le verso : montre le RECTO de la carte.'
+                  : 'C’est encore le recto : retourne la carte pour montrer le VERSO.',
+              )
+              await new Promise((r) => window.setTimeout(r, 200))
+              continue
+            }
             phaseFrames += 1
-            // Photo gardée : vraie image de la carte entière, avec marge (bords jamais coupés).
-            considerShot(await cardPhoto(blob), cardImage)
-            const bestCoverage = shots.best?.coverage ?? 0
+            phaseWarps = [...phaseWarps, warped].slice(-6)
+            considerShot(warped, warped)
+            // Part sans reflet : la meilleure image seule, ou la photo reconstruite si mieux.
+            let bestCoverage = shots.best?.coverage ?? 0
+            if (!flashPhase && phaseWarps.length >= 3 && bestCoverage < 98) {
+              bestCoverage = Math.max(bestCoverage, glareMap(deglare(phaseWarps), 80).coverage)
+            }
             const label =
               (
                 {
@@ -600,20 +638,30 @@ export function CardScan({
             )
             const enough = phaseFrames >= (flashPhase ? 5 : 4)
             if (enough && (clean || phaseFrames >= 24)) {
-              const best = shots.best
+              // Sans flash : photo reconstruite à partir des images redressées (reflets
+              // remplacés par les autres images) ; avec flash : la meilleure vraie image.
+              const best: Shot | null =
+                !flashPhase && phaseWarps.length >= 3
+                  ? (() => {
+                      const photo = deglare(phaseWarps)
+                      return { photo, card: photo, coverage: glareMap(photo, 80).coverage, score: 0 }
+                    })()
+                  : shots.best
+              const cleanFinal = flashPhase || (best?.coverage ?? 0) >= 98
               shots.best = null
+              phaseWarps = []
               phaseFrames = 0
               layers = []
               if (phase === 'front') {
                 photos.front = best
-                if (!clean) photos.notes.push('Un reflet reste visible sur le recto.')
+                if (!cleanFinal) photos.notes.push('Un reflet reste visible sur le recto.')
                 phase = wantFlash && torchOk ? 'front-flash' : wantBack ? 'back' : 'done'
               } else if (phase === 'front-flash') {
                 photos.frontFlash = best
                 phase = wantBack ? 'back' : 'done'
               } else if (phase === 'back') {
                 photos.back = best
-                if (!clean) photos.notes.push('Un reflet reste visible sur le verso.')
+                if (!cleanFinal) photos.notes.push('Un reflet reste visible sur le verso.')
                 phase = wantFlash && torchOk ? 'back-flash' : 'done'
               } else {
                 photos.backFlash = best

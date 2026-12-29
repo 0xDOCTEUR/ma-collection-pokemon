@@ -39,10 +39,12 @@ class Pixels {
   readonly h: number
   private readonly data: Uint8ClampedArray
 
-  constructor(img: HTMLImageElement) {
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight))
-    this.w = Math.max(1, Math.round(img.naturalWidth * scale))
-    this.h = Math.max(1, Math.round(img.naturalHeight * scale))
+  constructor(img: HTMLImageElement | HTMLCanvasElement) {
+    const iw = (img as HTMLImageElement).naturalWidth || img.width
+    const ih = (img as HTMLImageElement).naturalHeight || img.height
+    const scale = Math.min(1, MAX_SIDE / Math.max(iw, ih))
+    this.w = Math.max(1, Math.round(iw * scale))
+    this.h = Math.max(1, Math.round(ih * scale))
     const canvas = document.createElement('canvas')
     canvas.width = this.w
     canvas.height = this.h
@@ -376,5 +378,15 @@ export async function detectCentering(imageSrc: string): Promise<AutoDetectResul
     return { frame, insets }
   } catch {
     return { frame: null, insets: null }
+  }
+}
+
+
+/** Contour de la carte (4 coins, en fraction de l'image) sur une image déjà chargée. */
+export function detectCardFrame(image: HTMLCanvasElement | HTMLImageElement): FrameCorners | null {
+  try {
+    return detectOuterFrame(new Pixels(image))
+  } catch {
+    return null
   }
 }
