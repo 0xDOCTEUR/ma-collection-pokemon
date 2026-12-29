@@ -557,8 +557,13 @@ export function extractNumberHits(text: string, printedTotals: Set<string>): Num
     }
     const totalNorm = totalRaw ? normalizeCardNumber(totalRaw) : null
     // Un total à 0 ou à un chiffre (« 7/0 ») est une erreur de lecture, pas un vrai total.
-    const totalDigits =
+    let totalDigits =
       totalNorm && /^\d+$/.test(totalNorm) && Number(totalNorm) >= 10 ? totalNorm : null
+    // « 285/12 » : un numéro plus de deux fois au-dessus du total est un « 115/122 » mal lu.
+    if (totalDigits && /^\d+$/.test(normalized) && Number(normalized) > Number(totalDigits) * 2 + 20) {
+      totalDigits = null
+      trusted = false
+    }
     if (seen.has(normalized)) return
     if (!totalNorm && printedTotals.has(normalized)) return
     if (/^\d+$/.test(normalized)) {
@@ -1043,12 +1048,19 @@ export function scoreMatches(
 
   for (const hit of numberHits) {
     let candidates = targetsForNumber(byNumber, hit.number)
-    // Cartes japonaises : seulement si le nom lu correspond aussi (numéro + nom),
-    // sinon elles brouillent les scans FR/EN.
+    // Cartes japonaises : le nom japonais n'est pas lisible (lecture en alphabet latin).
+    // On les propose si le nom lu concorde, OU si numéro et total imprimé concordent
+    // (« 341/190 » est en chiffres latins) : la photo départage ensuite.
     candidates = candidates.filter(
       (target) =>
         target.language !== 'ja' ||
-        speciesHits.some((species) => speciesMatchesTarget(species, target)),
+        speciesHits.some((species) => speciesMatchesTarget(species, target)) ||
+        Boolean(
+          hit.trusted &&
+            hit.total &&
+            target.printedTotal > 0 &&
+            String(target.printedTotal) === hit.total,
+        ),
     )
     if (candidates.length === 0) continue
 

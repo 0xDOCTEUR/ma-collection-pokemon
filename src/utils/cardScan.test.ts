@@ -86,3 +86,20 @@ describe('Méga-évolution', () => {
     expect(sorted[0].target.name).toBe('M Charizard-EX')
   })
 })
+
+describe('cartes japonaises', () => {
+  it('propose un Mimiqui japonais lu par numéro et total (341/190)', async () => {
+    const { scoreMatches } = await import('./cardScan')
+    const jp = {
+      id: 'jp', name: 'Mimikyu', number: '341', printedTotal: 190, setId: 'jp-23601',
+      setLabel: 'Shiny Treasure ex · JP', language: 'ja', imageSmall: '', rarity: 'Art Rare',
+    }
+    const ocr = 'SV4a 341/190 AR'
+    const { matches } = scoreMatches([jp], extractNumberHits(ocr, new Set(['190'])), [], ocr)
+    expect(matches.map((m) => m.target.id)).toContain('jp')
+  })
+  it('ne fait pas confiance à « 285/12 »', () => {
+    const hits = extractNumberHits('285/12', new Set(['12', '122']))
+    expect(hits[0]).toMatchObject({ number: '285', total: null, trusted: false })
+  })
+})

@@ -43,6 +43,9 @@ const BASE_RARITY =
   /^(common|uncommon|rare|double rare|holo rare|rare holo|commune|peu commune|promo|rare ultra|rare holo ex|rare break|rare holo gx|rare holo v|rare holo vmax|rare holo vstar|rare holo lv\.x|rare prime)$/i
 const POST_SET_RARITY =
   /illustration rare|special illustration|hyper rare|mega hyper|shiny secret|classic collection/i
+// Raretés japonaises toujours numérotées après le total imprimé (AR, SR, SAR, UR, S, SSR, ACE…).
+const JP_POST_SET_RARITY =
+  /^(art rare|super rare|special art rare|ultra rare|shiny rare|shiny secret rare|ace rare|mega attack rare|mega ultra rare)$/i
 
 /**
  * Devine le total imprimé d’une série.
@@ -62,6 +65,16 @@ export function inferPrintedTotal(
   })).filter((row) => Number.isFinite(row.number) && row.number > 0 && row.number < 1000)
 
   if (rows.length === 0) return 165
+
+  if (setId?.startsWith('jp-')) {
+    const jpPost = rows
+      .filter((row) => JP_POST_SET_RARITY.test(row.rarity.trim()))
+      .map((row) => row.number)
+    if (jpPost.length > 0) {
+      const firstPost = Math.min(...jpPost)
+      if (firstPost > 20) return firstPost - 1
+    }
+  }
 
   const baseNums = rows
     .filter((row) => BASE_RARITY.test(row.rarity.trim()))
