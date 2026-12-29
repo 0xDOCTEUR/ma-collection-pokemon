@@ -16081,3 +16081,21 @@ a.price-chip:hover {
     padding-bottom: calc(1.2rem + env(safe-area-inset-bottom));
   }
 }
+
+/* Téléphone : quand la barre du navigateur se cache en défilant, l'écran grandit mais la barre
+   latérale (fixée en bas de la vue d'origine) ne suit pas. Un fond fixe, de la hauteur maximale
+   de l'écran, est posé derrière elle pour qu'aucun vide n'apparaisse. */
+@media (pointer: coarse) and (min-width: 780px) {
+  .app::before {
+    content: '';
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: var(--nav-w);
+    height: 100lvh;
+    background: rgb(9, 13, 19);
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+    z-index: 0;
+  }
+}
