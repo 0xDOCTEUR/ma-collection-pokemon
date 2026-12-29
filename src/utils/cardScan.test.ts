@@ -58,3 +58,31 @@ describe('pas de faux nom sur le texte courant', () => {
     expect(findSpeciesInText(text)).toEqual([])
   })
 })
+
+describe('Évoli fantôme', () => {
+  it('« Méga-Evolitions » ne donne pas Évoli', () => {
+    expect(findSpeciesInText('', 'Règle des Méga-Evolitions')).toEqual([])
+  })
+  it('Évoli reste reconnu', () => {
+    expect(findSpeciesInText('Évoli 60 PV').map((h) => h.species)).toContain('eevee')
+  })
+})
+
+describe('noms identiques en français et en anglais', () => {
+  it.each(['Mewtwo 130', 'Pikachu 60 PV', 'Rayquaza VMAX'])('%s', (text) => {
+    expect(findSpeciesInText(text).length).toBeGreaterThan(0)
+  })
+})
+
+describe('Méga-évolution', () => {
+  it('fait passer M Charizard-EX devant les Charizard V', async () => {
+    const { scoreMatches } = await import('./cardScan')
+    const t = (id: string, name: string) => ({
+      id, name, number: '1', printedTotal: 100, setId: id, setLabel: id, language: 'en', imageSmall: '', rarity: '',
+    })
+    const ocr = 'pM Dracaufeu #: ney as'
+    const { matches } = scoreMatches([t('a', 'Charizard V'), t('b', 'M Charizard-EX')], [], findSpeciesInText(ocr), ocr)
+    const sorted = [...matches].sort((x, y) => y.score - x.score)
+    expect(sorted[0].target.name).toBe('M Charizard-EX')
+  })
+})

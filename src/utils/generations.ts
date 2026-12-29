@@ -25,6 +25,9 @@ const NAMES_BY_GEN: Record<number, readonly string[]> = {
   9: ["brambleghast","brute bonnet","flutter mane","gouging fire","iron boulder","iron jugulis","iron valiant","poltchageist","roaring moon","sandy shocks","slither wing","squawkabilly","walking wake","dudunsparce","fezandipiti","iron bundle","iron leaves","iron thorns","iron treads","kilowattrel","meowscarada","raging bolt","scream tail","annihilape","archaludon","baxcalibur","bombirdier","gimmighoul","great tusk","houndstone","iron crown","iron hands","mabosstiff","oinkologne","scovillain","skeledirge","sprigatito","tarountula","toedscruel","armarouge","bellibolt","ceruledge","charcadet","chien pao","farigiraf","floragato","garganacl","gholdengo","hydrapple","iron moth","kingambit","munkidori","naclstack","pecharunt","quaquaval","revavroom","sinistcha","tandemaus","tatsugiri","terapagos","tinkatink","tinkatuff","toedscool","arboliva","arctibax","bramblin","capsakid","cetoddle","clodsire","crocalor","cyclizar","dachsbun","espathra","frigibax","glimmora","grafaiai","greavard","koraidon","maschiff","maushold","miraidon","orthworm","quaxwell","shroodle","tinkaton","wo chien","cetitan","dipplin","dondozo","fidough","finizen","flamigo","flittle","fuecoco","glimmet","lechonk","ogerpon","okidogi","palafin","spidops","tadbulb","ting lu","wattrel","wiglett","wugtrio","chi yu","dolliv","nymble","pawmot","quaxly","rabsca","rellor","smoliv","varoom","veluza","klawf","lokix","nacli","pawmi","pawmo"],
 }
 
+/** Tous les noms anglais d'espèces (minuscules), toutes générations. */
+export const ALL_ENGLISH_SPECIES: readonly string[] = Object.values(NAMES_BY_GEN).flat()
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

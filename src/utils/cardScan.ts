@@ -1,7 +1,7 @@
 import { createWorker, PSM, type Worker } from 'tesseract.js'
 import { LOOSE_CONDITIONS } from './advicePrice'
 import { FRENCH_NAMES, foldName } from './frenchNames'
-import { mainSpecies } from './generations'
+import { ALL_ENGLISH_SPECIES, mainSpecies } from './generations'
 import type { ScanTarget } from './scanTargets'
 import { detectCardRect } from './cardRect'
 
@@ -672,7 +672,14 @@ interface NameHit {
   fuzzy?: boolean
 }
 
-const SPECIES_CATALOG = Object.entries(FRENCH_NAMES)
+// FRENCH_NAMES ne contient que les noms qui changent en français : Mewtwo, Pikachu, Mew,
+// Lugia, Rayquaza… (même nom dans les deux langues) y manquaient, et le scan ne les lisait jamais.
+const KNOWN_ENGLISH = new Set(Object.values(FRENCH_NAMES).map((name) => foldName(name)))
+const SAME_NAME_SPECIES = ALL_ENGLISH_SPECIES.filter(
+  (name) => !KNOWN_ENGLISH.has(foldName(name)) && !(foldName(name) in FRENCH_NAMES),
+).map((name) => [name, name] as [string, string])
+
+const SPECIES_CATALOG = [...Object.entries(FRENCH_NAMES), ...SAME_NAME_SPECIES]
   .map(([french, english]) => ({
     french: foldName(french),
     frenchCompact: foldName(french).replace(/[^a-z0-9]+/g, ''),
@@ -710,13 +717,17 @@ function yieldToBrowser(): Promise<void> {
  */
 export function findSpeciesInText(topText: string, extraText = ''): NameHit[] {
   const hits: NameHit[] = []
+  // « Méga-Évolution », « Évolution de… » mal lus (« Evolitions ») ne doivent pas donner Évoli.
+  const dropEvolution = (text: string) => text.replace(/\b[e]vol[a-z]{3,}/gi, ' ')
   const seen = new Set<string>()
 
   // Retire « Évolution de : X » du texte principal pour ne pas confondre Magmar et Maganon.
-  const cleanedTop = foldName(topText).replace(/(?:evolution|evolves)\s*(?:de|from)\s*[:.]?\s*[a-z0-9 -]{2,18}/gi, ' ')
+  const cleanedTop = dropEvolution(
+    foldName(topText).replace(/(?:evolution|evolves)\s*(?:de|from)\s*[:.]?\s*[a-z0-9 -]{2,18}/gi, ' '),
+  )
   const passList: { text: string; priority: number }[] = [
     { text: cleanedTop, priority: 2 },
-    { text: foldName(extraText), priority: 1 },
+    { text: dropEvolution(foldName(extraText)), priority: 1 },
   ]
 
   for (const pass of passList) {
@@ -891,9 +902,16 @@ function setHintBoost(ocrText: string, target: ScanTarget): number {
 
 const VARIANT_TAG_RE = /\b(vmax|vstar|v-union|vunion|gx|ex|v)\b/i
 
+/** Méga-évolution lue : tampon « MÉGA » ou « M » collé au nom (« MDracaufeu », « M Florizarre »). */
+function megaRead(ocrText: string): boolean {
+  return /\bmega\b/.test(foldName(ocrText)) || /M ?[A-Z][a-zé]{5,}/.test(ocrText)
+}
+
 function variantHintBoost(ocrText: string, target: ScanTarget): number {
   const foldedOcr = foldName(ocrText)
   const foldedName = foldName(target.name)
+  const isMega = /^m[ -]|\bmega\b/.test(foldedName)
+  if (megaRead(ocrText)) return isMega ? 25 : 0
   const targetVar = foldedName.match(VARIANT_TAG_RE)?.[1]?.replace('-', '') ?? ''
   const ocrHasTag = VARIANT_TAG_RE.test(foldedOcr)
   if (targetVar) {
@@ -1369,9 +1387,15 @@ export async function scanCardPhoto(
 
     // Garde-fou anti-faux-positif : si aucun numéro n’a été lu ET que toutes les cartes
     // ont une ressemblance visuelle très faible (< 18 %), c’était probablement du bruit OCR !
+    // Un nom lu en entier n'est jamais effacé : sur une full art dorée, même la bonne carte
+    // ressemble peu à la photo (reflets), et c'est le nom qui permet de la retrouver.
     const bestVis = finalMatches[0]?.visualPct ?? 0
-    const onlyFuzzyName = numberHits.length === 0 && speciesHits.every((h) => h.fuzzy)
-    if ((onlyFuzzyName && bestVis < 24) || (numberHits.length === 0 && bestVis < 15)) {
+    const exactName = speciesHits.some((h) => !h.fuzzy)
+    const onlyFuzzyName = numberHits.length === 0 && speciesHits.length > 0 && !exactName
+    if (
+      (onlyFuzzyName && bestVis < 12) ||
+      (numberHits.length === 0 && speciesHits.length === 0 && bestVis < 15)
+    ) {
       finalMatches = []
       speciesHits = []
     }
