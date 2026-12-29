@@ -3,6 +3,7 @@ import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import {
   cardPresent,
   cardSide,
+  WARP_MARGIN,
   frameCanvas,
   warpCard,
   conditionLabel,
@@ -33,6 +34,7 @@ import {
   analyzeCornerCloseup,
   detectCardFrame,
   detectCentering,
+  framesClose,
   type CornerKey,
 } from '../utils/pregrade/autoDetect'
 import { measureCentering } from '../utils/pregrade/centering'
@@ -483,6 +485,7 @@ export function CardScan({
     const lastFrames: { front?: ReturnType<typeof detectCardFrame>; back?: ReturnType<typeof detectCardFrame> } = {}
     let missPhase: string = ''
     let phaseMisses = 0
+    let badWarps = 0
     let cornerIdx = 0
     let cornerTries: { share: number; grade: number; sharp: number }[] = []
     let cornerFrames = 0
@@ -760,6 +763,7 @@ export function CardScan({
             if (missPhase !== phase) {
               missPhase = phase
               phaseMisses = 0
+              badWarps = 0
             }
             const faceKey = backPhase ? 'back' : 'front'
             let fr = detectCardFrame(fc, faceKey)
@@ -799,6 +803,32 @@ export function CardScan({
               continue
             }
             const warped = warpCard(fc, fr)
+            // Contrôle du redressement : sur la carte redressée, on doit retrouver la carte
+            // pile entre les marges. Sinon le contour était faux (bord d'un tapis, de
+            // l'illustration…) et la photo serait de travers : on en prend une autre.
+            if (!flashPhase) {
+              const m = WARP_MARGIN
+              const expectedFrame = {
+                tl: { x: m, y: m },
+                tr: { x: 1 - m, y: m },
+                br: { x: 1 - m, y: 1 - m },
+                bl: { x: m, y: 1 - m },
+              }
+              const check = detectCardFrame(warped, faceKey)
+              if (!check || !framesClose(check, expectedFrame, 0.025)) {
+                badWarps += 1
+                if (badWarps < 15) {
+                  setLiveStatus(
+                    'Contour pas net : garde la carte bien à plat, entière, sur un fond uni sombre (sans motif), téléphone bien parallèle.',
+                  )
+                  await new Promise((r) => window.setTimeout(r, 120))
+                  continue
+                }
+                if (badWarps === 15) photos.notes.push(`Contour du ${faceKey === 'front' ? 'recto' : 'verso'} incertain : centrage et bords à vérifier.`)
+              } else {
+                badWarps = 0
+              }
+            }
             const expected = backPhase ? 'back' : 'front'
             // Sous le flash, la couleur de la bordure peut être faussée : pas de contrôle de face.
             if (!flashPhase && cardSide(warped) !== expected) {

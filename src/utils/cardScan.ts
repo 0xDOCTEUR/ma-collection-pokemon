@@ -2220,7 +2220,7 @@ export function surfaceFromFlash(
 }
 
 /** Marge gardée autour de la carte redressée (part de la largeur / hauteur). */
-export const WARP_MARGIN = 0.05
+export const WARP_MARGIN = 0.08
 
 /** Homographie qui envoie le carré unité (u, v) sur le quadrilatère donné (coins tl, tr, br, bl). */
 function quadHomography(q: { x: number; y: number }[]) {

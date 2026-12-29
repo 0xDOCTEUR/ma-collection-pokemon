@@ -25,7 +25,7 @@ export interface AutoDetectResult {
   confident?: boolean
 }
 
-function framesClose(a: FrameCorners, b: FrameCorners, tol = 0.02): boolean {
+export function framesClose(a: FrameCorners, b: FrameCorners, tol = 0.02): boolean {
   return (['tl', 'tr', 'br', 'bl'] as const).every(
     (k) => Math.abs(a[k].x - b[k].x) <= tol && Math.abs(a[k].y - b[k].y) <= tol,
   )
@@ -796,7 +796,7 @@ export async function findEdgeNicks(
           const p = bilinear(frame, u, v)
           profile.push(px.at(p.x * px.w, p.y * px.h))
         }
-        const e = (face === 'back' ? backEdge(profile, 4) : null) ?? cardEdge(profile, 4)
+        const e = face === 'back' ? backEdge(profile, 4) : cardEdge(profile, 4)
         pos.push(e == null ? null : -reach + (2 * reach * e) / steps)
       }
       const pts = pos
@@ -853,7 +853,10 @@ export async function findEdgeNicks(
       for (let i = 0; i < pos.length; i += 1) {
         const d = pos[i]
         // Creux vers l'intérieur d'au moins 0,5 % de la carte (≈ 0,3 mm).
-        if (d != null && d - localMedian(i) > 0.005) run.push(i)
+        // Au-delà de 2 % (≈ la bordure), c'est le suivi du bord qui a sauté sur
+        // l'illustration, pas un morceau de carte manquant.
+        const dev = d == null ? 0 : d - localMedian(i)
+        if (dev > 0.005 && dev < 0.02) run.push(i)
         else flush()
       }
       flush()
