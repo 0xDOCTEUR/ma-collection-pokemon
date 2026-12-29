@@ -191,6 +191,15 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     // inspectée à la main. Sans contour détecté, la photo est supposée recadrée sur la carte.
     void (async () => {
       try {
+        // Contour incertain : les coins et les tranches seraient cherchés à côté de la carte
+        // (faux blanchiment, fausses déchirures). On les laisse à vérifier.
+        if (result.confident === false) {
+          setAutoGradeNote((n) => ({
+            ...n,
+            [side]: `${side === 'front' ? 'Recto' : 'Verso'} : contour de la carte incertain sur cette photo, coins et tranches à vérifier à la loupe (ou refais le scan sur un fond uni).`,
+          }))
+          return
+        }
         const auto = await autoGradeFace(image, result.frame, side)
         const merged = { ...zonesRef.current }
         for (const [id, score] of Object.entries(auto.zones)) {

@@ -193,7 +193,14 @@ export function CardScan({
   const skipCornerRef = useRef<'one' | 'all' | null>(null)
   const [cornerStep, setCornerStep] = useState(0)
   /** Guide du gros plan : coin visé, et coin vu (position dans l'image) ou non. */
-  const [cornerGuide, setCornerGuide] = useState<{ key: CornerKey; at: { x: number; y: number } | null } | null>(null)
+  const [cornerGuide, setCornerGuide] = useState<{
+    key: CornerKey
+    at: { x: number; y: number } | null
+    edges: Array<{ x1: number; y1: number; x2: number; y2: number }>
+    /** Conseil en gros au centre de l'image. */
+    hint: string
+    ok: boolean
+  } | null>(null)
   const [torchOk, setTorchOk] = useState(false)
   /** Surface notée en comparant avec/sans flash (transmise au pré-grade). */
   const [surfaceAuto, setSurfaceAuto] = useState<SurfaceAuto | null>(null)
@@ -560,10 +567,14 @@ export function CardScan({
       const surface: SurfaceAuto = {}
       if (photos.front && photos.frontFlash) {
         const r = surfaceFromFlash(photos.front.card, photos.frontFlash.card)
+        if (!r.reliable) photos.notes.push('Surface du recto : photos avec et sans flash mal superposées, à vérifier à la loupe.')
+        else
         surface.front = { grade: r.creases.length ? r.grade : Math.max(8, r.grade), share: r.share, spots: r.spots, creases: r.creases }
       }
       if (photos.back && photos.backFlash) {
         const r = surfaceFromFlash(photos.back.card, photos.backFlash.card)
+        if (!r.reliable) photos.notes.push('Surface du verso : photos avec et sans flash mal superposées, à vérifier à la loupe.')
+        else
         surface.back = { grade: r.creases.length ? r.grade : Math.max(8, r.grade), share: r.share, spots: r.spots, creases: r.creases }
       }
       if (Object.keys(photos.corners).length) surface.corners = photos.corners
@@ -690,27 +701,39 @@ export function CardScan({
               const target = CORNER_ORDER[cornerIdx]!
               const fcc = await frameCanvas(blob)
               const r = analyzeCornerCloseup(fcc, target.key)
-              setCornerGuide({ key: target.key, at: r.at ?? null })
               cornerFrames += 1
               if (r.found && r.grade != null && r.share != null) {
                 cornerTries.push({ share: r.share, grade: r.grade, sharp: sharpness(fcc) })
               }
               // Où déplacer le téléphone pour amener le coin sur la croix du guide.
               let move = ''
+              let hint = ''
+              let ok = false
               if (r.at) {
                 const dx = r.at.x - 0.5
                 const dy = r.at.y - 0.5
                 const parts: string[] = []
-                if (dx < -0.12) parts.push('vers la gauche')
-                else if (dx > 0.12) parts.push('vers la droite')
+                if (dx < -0.12) parts.push('à gauche')
+                else if (dx > 0.12) parts.push('à droite')
                 if (dy < -0.12) parts.push('vers le haut')
                 else if (dy > 0.12) parts.push('vers le bas')
-                if (parts.length) move = ` — coin vu, vise un peu ${parts.join(' et ')}`
+                if (parts.length) {
+                  move = ` — coin vu, décale le téléphone ${parts.join(' et ')}`
+                  hint = `Décale ${parts.join(' et ')}`
+                } else if (r.found) {
+                  ok = true
+                  hint = 'Parfait, ne bouge plus'
+                } else {
+                  hint = 'Coin sur la croix ✓ — approche un peu, fond sombre'
+                }
+              } else {
+                hint = `Approche le téléphone du coin ${target.label.toLowerCase()}`
               }
+              setCornerGuide({ key: target.key, at: r.at ?? null, edges: r.edges ?? [], hint, ok })
               setLiveStatus(
                 `Gros plan ${cornerIdx + 1}/4 du ${faceLabel} : coin ${target.label} sur la croix, la carte dans la zone éclairée, tout près (ou zoome), fond sombre${
                   cornerTries.length
-                    ? ` — vu ${cornerTries.length}/3, ne bouge plus ✓`
+                    ? ` — vu ${cornerTries.length}/2, ne bouge plus ✓`
                     : r.found && r.grade == null
                       ? ' — bordure trop claire, coin passé'
                       : move || (r.found ? '' : ' — coin pas encore repéré : rapproche-toi, les deux bords bien visibles')
@@ -719,8 +742,8 @@ export function CardScan({
               if (r.found && r.grade == null) {
                 // Bordure presque blanche : rien à mesurer sur ce coin.
                 nextCorner()
-              } else if (cornerTries.length >= 3) {
-                // La plus nette des trois vues.
+              } else if (cornerTries.length >= 2) {
+                // La plus nette des deux vues.
                 const best = [...cornerTries].sort((a, b) => b.sharp - a.sharp)[0]!
                 photos.corners[`${faceKey}-corner-${target.key}`] = { grade: best.grade, share: best.share }
                 nextCorner()
@@ -1263,6 +1286,9 @@ export function CardScan({
                 <CornerGuide
                   corner={cornerGuide.key}
                   seen={cornerGuide.at}
+                  edges={cornerGuide.edges}
+                  hint={cornerGuide.hint}
+                  ok={cornerGuide.ok}
                   videoRatio={
                     videoRef.current?.videoWidth && videoRef.current.videoHeight
                       ? videoRef.current.videoWidth / videoRef.current.videoHeight
@@ -1962,23 +1988,34 @@ export function CardScan({
 function CornerGuide({
   corner,
   seen: seenRaw,
+  edges,
+  hint,
+  ok,
   videoRatio,
 }: {
   corner: CornerKey
   seen: { x: number; y: number } | null
+  edges: Array<{ x1: number; y1: number; x2: number; y2: number }>
+  hint: string
+  ok: boolean
   /** Largeur / hauteur de l'image caméra (l'aperçu 3:4 la rogne en « cover »). */
   videoRatio: number
 }) {
   // Position vue dans l'image caméra → position dans l'aperçu rogné.
   const box = 3 / 4
-  const seen = seenRaw
-    ? videoRatio > box
-      ? { x: 0.5 + (seenRaw.x - 0.5) * (videoRatio / box), y: seenRaw.y }
-      : { x: seenRaw.x, y: 0.5 + (seenRaw.y - 0.5) * (box / videoRatio) }
-    : null
+  const toView = (p: { x: number; y: number }) =>
+    videoRatio > box
+      ? { x: 0.5 + (p.x - 0.5) * (videoRatio / box), y: p.y }
+      : { x: p.x, y: 0.5 + (p.y - 0.5) * (box / videoRatio) }
+  const seen = seenRaw ? toView(seenRaw) : null
+  const lines = edges.map((e) => {
+    const a = toView({ x: e.x1, y: e.y1 })
+    const b = toView({ x: e.x2, y: e.y2 })
+    return { x1: a.x * 100, y1: a.y * 100, x2: b.x * 100, y2: b.y * 100 }
+  })
   const right = corner === 'tl' || corner === 'bl'
   const down = corner === 'tl' || corner === 'tr'
-  const near = seen != null && Math.abs(seen.x - 0.5) <= 0.12 && Math.abs(seen.y - 0.5) <= 0.12
+  const near = ok || (seen != null && Math.abs(seen.x - 0.5) <= 0.12 && Math.abs(seen.y - 0.5) <= 0.12)
   const color = near ? '#4ade80' : seen ? '#ffd56a' : '#ffffff'
   // La carte occupe le quart opposé au coin visé (ex. coin haut gauche → carte en bas à droite).
   const zx = right ? 50 : 0
@@ -1987,6 +2024,7 @@ function CornerGuide({
   const hx = right ? 50 + arm : 50 - arm
   const vy = down ? 50 + arm : 50 - arm
   return (
+    <>
     <svg className="scan-corner-guide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <path
         d={`M0 0H100V100H0Z M${zx} ${zy}h50v50h-50Z`}
@@ -2014,6 +2052,28 @@ function CornerGuide({
           style={{ strokeWidth: 3 }}
         />
       ) : null}
+      {/* Bords de la carte vus par le scanner : ils doivent suivre les traits du guide. */}
+      {lines.map((l, i) => (
+        <line
+          key={i}
+          x1={l.x1}
+          y1={l.y1}
+          x2={l.x2}
+          y2={l.y2}
+          stroke="#4ea8de"
+          strokeDasharray="2 1.5"
+          vectorEffect="non-scaling-stroke"
+          style={{ strokeWidth: 3 }}
+        />
+      ))}
     </svg>
+    <div
+      className={ok ? 'scan-corner-hint is-ok' : seen ? 'scan-corner-hint is-near' : 'scan-corner-hint'}
+      // Du côté opposé à la carte, pour ne pas la masquer.
+      style={down ? { top: '8%' } : { top: 'auto', bottom: '8%' }}
+    >
+      {hint}
+    </div>
+    </>
   )
 }

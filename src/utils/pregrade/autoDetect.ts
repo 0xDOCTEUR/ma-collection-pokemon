@@ -18,6 +18,17 @@ export interface AutoDetectResult {
   frame: FrameCorners | null
   /** Bordures de l'illustration (null = non trouvées, à régler à la main). */
   insets: BorderInsets | null
+  /**
+   * Contour sûr : trouvé sur la photo et, pour une photo du Scanner, d'accord avec la
+   * carte redressée. Sinon, coins et tranches ne sont pas jugés (ils tomberaient à côté).
+   */
+  confident?: boolean
+}
+
+function framesClose(a: FrameCorners, b: FrameCorners, tol = 0.02): boolean {
+  return (['tl', 'tr', 'br', 'bl'] as const).every(
+    (k) => Math.abs(a[k].x - b[k].x) <= tol && Math.abs(a[k].y - b[k].y) <= tol,
+  )
 }
 
 type RGB = [number, number, number]
@@ -299,52 +310,76 @@ function detectOuterFrame(
   const ref = Math.max(2, Math.round(Math.min(w, h) * 0.012))
   const rows = linspace(h * 0.22, h * 0.78, 21)
   const cols = linspace(w * 0.22, w * 0.78, 21)
-  const leftPts: Array<[number, number]> = []
-  const rightPts: Array<[number, number]> = []
-  const topPts: Array<[number, number]> = []
-  const bottomPts: Array<[number, number]> = []
+  // Pour chaque côté : le premier bord rencontré depuis l'extérieur, et le suivant.
+  // Sur un fond à motifs ou un tapis posé sur la table, le premier bord peut être celui
+  // du tapis ; le bon est alors le suivant (choisi plus bas grâce aux proportions).
+  type Pts = Array<[number, number]>
+  const sides = { L: [[], []] as Pts[], R: [[], []] as Pts[], T: [[], []] as Pts[], B: [[], []] as Pts[] }
+  const gap = Math.max(4, ref)
+  const both = (profile: RGB[]): [number | null, number | null] => {
+    const e = edgeOf(profile, ref)
+    if (e == null) return [null, null]
+    const start = e + gap
+    if (start >= profile.length - ref - 6) return [e, null]
+    const e2 = edgeOf(profile.slice(start), ref)
+    return [e, e2 == null ? null : Math.max(start, e2 + start)]
+  }
+  const push = (side: Pts[], t: number, vals: [number | null, number | null], map: (v: number) => number) => {
+    if (vals[0] != null) side[0]!.push([t, map(vals[0])])
+    if (vals[1] != null) side[1]!.push([t, map(vals[1])])
+  }
 
   for (const y of rows) {
     const left: RGB[] = []
     for (let x = 0; x < w * 0.4; x += 1) left.push(px.at(x, y))
-    const l = edgeOf(left, ref)
-    if (l != null) leftPts.push([y, l])
+    push(sides.L, y, both(left), (v) => v)
     const right: RGB[] = []
     for (let x = w - 1; x > w * 0.6; x -= 1) right.push(px.at(x, y))
-    const r = edgeOf(right, ref)
-    if (r != null) rightPts.push([y, w - 1 - r])
+    push(sides.R, y, both(right), (v) => w - 1 - v)
   }
   for (const x of cols) {
     const top: RGB[] = []
     for (let y = 0; y < h * 0.4; y += 1) top.push(px.at(x, y))
-    const t = edgeOf(top, ref)
-    if (t != null) topPts.push([x, t])
+    push(sides.T, x, both(top), (v) => v)
     const bottom: RGB[] = []
     for (let y = h - 1; y > h * 0.6; y -= 1) bottom.push(px.at(x, y))
-    const b = edgeOf(bottom, ref)
-    if (b != null) bottomPts.push([x, h - 1 - b])
+    push(sides.B, x, both(bottom), (v) => h - 1 - v)
   }
 
-  const L = robustLine(leftPts)
-  const R = robustLine(rightPts)
-  const T = robustLine(topPts)
-  const B = robustLine(bottomPts)
-  if (!L || !R || !T || !B) return null
+  const lines = (pts: Pts[]) => [robustLine(pts[0]!), robustLine(pts[1]!)] as const
+  const Ls = lines(sides.L)
+  const Rs = lines(sides.R)
+  const Ts = lines(sides.T)
+  const Bs = lines(sides.B)
 
-  const tl = intersect(L, T)
-  const tr = intersect(R, T)
-  const br = intersect(R, B)
-  const bl = intersect(L, B)
-  if (!tl || !tr || !br || !bl) return null
-
-  // Contrôle : proportions d'une vraie carte (63 × 88 mm) et taille plausible.
-  const width = (Math.hypot(tr.x - tl.x, tr.y - tl.y) + Math.hypot(br.x - bl.x, br.y - bl.y)) / 2
-  const height = (Math.hypot(bl.x - tl.x, bl.y - tl.y) + Math.hypot(br.x - tr.x, br.y - tr.y)) / 2
-  if (width < w * 0.35 || height < h * 0.35) return null
-  if (Math.abs(width / height - CARD_RATIO) > CARD_RATIO * 0.1) return null
-
-  const norm = (p: FramePoint): FramePoint => clampFramePoint({ x: p.x / w, y: p.y / h })
-  return { tl: norm(tl), tr: norm(tr), br: norm(br), bl: norm(bl) }
+  let best: { score: number; frame: FrameCorners } | null = null
+  for (let mask = 0; mask < 16; mask += 1) {
+    const L = Ls[mask & 1]
+    const R = Rs[(mask >> 1) & 1]
+    const T = Ts[(mask >> 2) & 1]
+    const B = Bs[(mask >> 3) & 1]
+    if (!L || !R || !T || !B) continue
+    const tl = intersect(L, T)
+    const tr = intersect(R, T)
+    const br = intersect(R, B)
+    const bl = intersect(L, B)
+    if (!tl || !tr || !br || !bl) continue
+    // Contrôle : proportions d'une vraie carte (63 × 88 mm) et taille plausible.
+    const width = (Math.hypot(tr.x - tl.x, tr.y - tl.y) + Math.hypot(br.x - bl.x, br.y - bl.y)) / 2
+    const height = (Math.hypot(bl.x - tl.x, bl.y - tl.y) + Math.hypot(br.x - tr.x, br.y - tr.y)) / 2
+    if (width < w * 0.35 || height < h * 0.35) continue
+    const ratioErr = Math.abs(width / height - CARD_RATIO) / CARD_RATIO
+    if (ratioErr > 0.1) continue
+    // Côtés opposés à peu près parallèles (perspective modérée).
+    const skew = Math.abs(L.a - R.a) + Math.abs(T.a - B.a)
+    const secondaries = (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1) + ((mask >> 3) & 1)
+    const score = ratioErr + skew * 0.5 + secondaries * 0.025
+    if (!best || score < best.score) {
+      const norm = (p: FramePoint): FramePoint => clampFramePoint({ x: p.x / w, y: p.y / h })
+      best = { score, frame: { tl: norm(tl), tr: norm(tr), br: norm(br), bl: norm(bl) } }
+    }
+  }
+  return best?.frame ?? null
 }
 
 /** Photo déjà recadrée bord à bord sur la carte : le contour est la photo. */
@@ -526,6 +561,7 @@ export async function detectCentering(
       const ok = (a: number | null, b: number | null) => a != null && b != null && Math.max(a, b) / (a + b) <= 0.8
       return {
         frame: backFrame,
+        confident: !knownFrame || framesClose(backFrame, knownFrame),
         insets:
           ok(insets.left, insets.right) && ok(insets.top, insets.bottom)
             ? (insets as BorderInsets)
@@ -538,6 +574,7 @@ export async function detectCentering(
       knownFrame && (!detected || area(detected) < area(knownFrame) * 0.9)
         ? knownFrame
         : (detected ?? fullPhotoFrame(px))
+    const confident = Boolean(detected) && (!knownFrame || framesClose(detected!, knownFrame))
     if (!frame) return { frame: null, insets: null }
 
     const left = detectInset(px, frame, 'left')
@@ -556,7 +593,7 @@ export async function detectCentering(
       plausible(top, bottom)
         ? { left, right, top, bottom }
         : null
-    return { frame, insets }
+    return { frame, insets, confident }
   } catch {
     return { frame: null, insets: null }
   }
@@ -590,6 +627,8 @@ export interface CornerCloseup {
   found: boolean
   /** Position du coin dans l'image (0..1), quand il est trouvé. */
   at?: { x: number; y: number }
+  /** Les deux bords vus (segments, 0..1 dans l'image), pour les montrer à l'écran. */
+  edges?: Array<{ x1: number; y1: number; x2: number; y2: number }>
   /** Part de points blanchis le long des deux bords, près du coin. */
   share?: number
   grade?: number
@@ -623,14 +662,14 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
   const ref = Math.max(2, Math.round(s * 0.012))
 
   const leftPts: Array<[number, number]> = []
-  for (const y of linspace(h * 0.6, h * 0.95, 17)) {
+  for (const y of linspace(h * 0.55, h * 0.97, 19)) {
     const row: RGB[] = []
     for (let x = 0; x < w * 0.85; x += 1) row.push(px.at(x, y))
     const e = cardEdge(row, ref)
     if (e != null) leftPts.push([y, e])
   }
   const topPts: Array<[number, number]> = []
-  for (const x of linspace(w * 0.6, w * 0.95, 17)) {
+  for (const x of linspace(w * 0.55, w * 0.97, 19)) {
     const col: RGB[] = []
     for (let y = 0; y < h * 0.85; y += 1) col.push(px.at(x, y))
     const e = cardEdge(col, ref)
@@ -641,8 +680,18 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
   if (!L || !T) return retry()
   const c = intersect(L, T)
   if (!c) return retry()
-  if (c.x < w * 0.03 || c.x > w * 0.62 || c.y < h * 0.03 || c.y > h * 0.62) return retry()
-  const seenAt = { x: fx < 0 ? 1 - c.x / w : c.x / w, y: fy < 0 ? 1 - c.y / h : c.y / h }
+  const unflip = (x: number, y: number) => ({ x: fx < 0 ? 1 - x / w : x / w, y: fy < 0 ? 1 - y / h : y / h })
+  const seenAt = unflip(c.x, c.y)
+  // Bords vus, du coin jusqu'au bout de l'image, pour le guide à l'écran.
+  const topEnd = unflip(w, T.a * w + T.b)
+  const leftEnd = unflip(L.a * h + L.b, h)
+  const edges = [
+    { x1: seenAt.x, y1: seenAt.y, x2: topEnd.x, y2: topEnd.y },
+    { x1: seenAt.x, y1: seenAt.y, x2: leftEnd.x, y2: leftEnd.y },
+  ]
+  if (c.x < w * 0.03 || c.x > w * 0.7 || c.y < h * 0.03 || c.y > h * 0.7) {
+    return lit ? { found: false, at: seenAt, edges } : { ...retry(), at: seenAt, edges }
+  }
 
   const norm = (x: number, y: number) => {
     const n = Math.hypot(x, y) || 1
@@ -677,7 +726,7 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
   const refSat = median(refSamples.map(sat))
   const pale = refSat < 28 || (refLum > 190 && refSat < 35)
   // Bordure presque blanche : le blanchiment ne se voit pas.
-  if (pale && refLum > 200) return { found: true, at: seenAt }
+  if (pale && refLum > 200) return { found: true, at: seenAt, edges }
   const whitish = (k: RGB) =>
     lum(k) > refLum + (pale ? 55 : 38) && sat(k) < Math.max(pale ? 14 : 20, refSat * 0.55)
 
@@ -702,9 +751,9 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
       }
     }
   }
-  if (total < 50) return { found: false, at: seenAt }
+  if (total < 50) return { found: false, at: seenAt, edges }
   const share = white / total
-  return { found: true, at: seenAt, share, grade: Math.max(8, gradeFromWhitening(share)) }
+  return { found: true, at: seenAt, edges, share, grade: Math.max(8, gradeFromWhitening(share)) }
 }
 
 export interface EdgeNick {

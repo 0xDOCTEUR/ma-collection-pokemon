@@ -2055,6 +2055,8 @@ export function surfaceFromFlash(
   grade: number
   spots: { x: number; y: number }[]
   creases: { x: number; y: number }[]
+  /** false : photos avec / sans flash mal superposées, résultat à ignorer. */
+  reliable: boolean
 } {
   const W = 315
   const H = 440
@@ -2098,6 +2100,17 @@ export function surfaceFromFlash(
   const k = med(a) / med(b)
   const ha = highPass(a)
   const hb = highPass(b)
+  // Les deux photos doivent se superposer : sinon les contours du texte et du dessin
+  // ressortent comme des traits (faux plis, fausses rayures). Corrélation du détail fin.
+  let sab = 0
+  let saa = 0
+  let sbb = 0
+  for (let i = 0; i < W * H; i += 1) {
+    sab += ha[i]! * hb[i]!
+    saa += ha[i]! * ha[i]!
+    sbb += hb[i]! * hb[i]!
+  }
+  const aligned = sab / Math.sqrt(saa * sbb || 1)
   // Une rayure ou un pli accroche la lumière du flash : un trait clair qui n'existe
   // pas sans flash. Le texte, les contours et le motif imprimé, eux, sont déjà
   // visibles sans flash : on les ignore (avec une tolérance d'un pixel de décalage).
@@ -2199,9 +2212,11 @@ export function surfaceFromFlash(
     .slice(0, 6)
     .map((c) => ({ x: c.sx / c.n / W, y: c.sy / c.n / H }))
   let grade = spots.length === 0 || share < 0.0015 ? 10 : share < 0.005 ? 9 : share < 0.012 ? 8.5 : 8
-  // Pli vu sur photo : 7 au plus, à confirmer à la loupe (un vrai pli vaut souvent moins).
-  if (creases.length) grade = Math.min(grade, 7)
-  return { share, grade, spots: grade >= 10 ? [] : spots, creases: creases.slice(0, 3) }
+  // Pli vu sur photo : 8 au plus, à confirmer à la loupe (un vrai pli vaut souvent moins).
+  if (creases.length) grade = Math.min(grade, 8)
+  // Mesure peu fiable : photos mal superposées, ou « défauts » partout (signe d'un décalage).
+  const reliable = aligned >= 0.55 && creases.length <= 1 && spots.length <= 4
+  return { share, grade, spots: grade >= 10 ? [] : spots, creases: creases.slice(0, 3), reliable }
 }
 
 /** Marge gardée autour de la carte redressée (part de la largeur / hauteur). */

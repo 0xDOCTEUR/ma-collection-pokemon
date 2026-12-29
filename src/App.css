@@ -2731,6 +2731,34 @@ textarea:focus {
   pointer-events: none;
 }
 
+.scan-corner-hint {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  max-width: 86%;
+  padding: 0.55rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(5, 8, 12, 0.82);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.scan-corner-hint.is-near {
+  border-color: #ffd56a;
+  color: #ffd56a;
+}
+
+.scan-corner-hint.is-ok {
+  border-color: #4ade80;
+  color: #4ade80;
+}
+
 .scan-preview {
   width: 100%;
   max-height: 280px;
