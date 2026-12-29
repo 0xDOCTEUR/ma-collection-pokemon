@@ -16057,8 +16057,27 @@ a.price-chip:hover {
     width: 46px;
     height: 46px;
   }
+  /* Synchroniser et replier : même largeur que les onglets, icône centrée, au-dessus de la
+     barre du navigateur. */
+  .site-top.is-collapsed .cloud-sync {
+    width: 100%;
+  }
   .site-top.is-collapsed .nav-collapse-btn,
   .site-top.is-collapsed .cloud-sync-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
     min-height: 3.6rem;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .site-top.is-collapsed .nav-collapse-btn svg,
+  .site-top.is-collapsed .cloud-sync-btn svg {
+    width: 28px;
+    height: 28px;
+  }
+  .site-top.is-collapsed {
+    padding-bottom: calc(1.2rem + env(safe-area-inset-bottom));
   }
 }
