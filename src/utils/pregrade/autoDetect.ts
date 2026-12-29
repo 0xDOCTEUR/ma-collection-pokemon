@@ -211,6 +211,13 @@ function growBorderOutward(profile: RGB[], refCount: number, found: number): num
   // Une bordure de carte ne fait jamais plus de ~8 % de la photo : au-delà,
   // ce n'est pas une bordure (ombre, objet posé à côté).
   if (found - i > profile.length * 0.25) return found
+  // Un vrai bord de bordure est net. Sur un fond en dégradé (lampe), on « grandissait »
+  // à travers le dégradé jusque loin dans le fond : on exige un saut franc au bord trouvé.
+  if (i !== found - band) {
+    const a = profile[Math.max(0, i - 3)]!
+    const b = profile[Math.min(profile.length - 1, i + 2)]!
+    if (dist(a, b) < Math.max(24, dist(border, bg) * 0.5)) return found
+  }
   return i
 }
 

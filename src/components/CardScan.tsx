@@ -189,6 +189,8 @@ export function CardScan({
   const [backUrl, setBackUrl] = useState<string | null>(null)
   /** Photos du pré-grade : une seule vraie image par face (pas de reconstruction). */
   const [pregradeUrls, setPregradeUrls] = useState<{ front: string | null; back: string | null } | null>(null)
+  /** Toutes les photos prises (faces + angles sous la lumière), à télécharger. */
+  const [allShots, setAllShots] = useState<{ name: string; url: string }[]>([])
   const [matches, setMatches] = useState<ScanMatch[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [conditionId, setConditionId] = useState<LooseConditionId>('nm')
@@ -747,6 +749,15 @@ export function CardScan({
         front: frontShot ? frontShot.toDataURL('image/jpeg', 0.95) : null,
         back: backShot ? backShot.toDataURL('image/jpeg', 0.95) : null,
       })
+      {
+        const list: { name: string; url: string }[] = []
+        if (frontShot) list.push({ name: 'recto', url: frontShot.toDataURL('image/jpeg', 0.95) })
+        if (backShot) list.push({ name: 'verso', url: backShot.toDataURL('image/jpeg', 0.95) })
+        const ids = ['gauche', 'droite', 'haut', 'bas']
+        ;(photos.frontFlashes ?? []).forEach((c, i) => list.push({ name: `recto-lumiere-${ids[i] ?? i + 1}`, url: c.toDataURL('image/jpeg', 0.92) }))
+        ;(photos.backFlashes ?? []).forEach((c, i) => list.push({ name: `verso-lumiere-${ids[i] ?? i + 1}`, url: c.toDataURL('image/jpeg', 0.92) }))
+        setAllShots(list)
+      }
       finish(
         found,
         frontView ? frontView.toDataURL('image/jpeg', 0.92) : '',
@@ -2305,6 +2316,26 @@ export function CardScan({
                 }}
               />
             </div>
+            {allShots.length ? (
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => {
+                  allShots.forEach((shot, i) =>
+                    window.setTimeout(() => {
+                      const a = document.createElement('a')
+                      a.href = shot.url
+                      a.download = `scan-${shot.name}.jpg`
+                      document.body.appendChild(a)
+                      a.click()
+                      a.remove()
+                    }, i * 400),
+                  )
+                }}
+              >
+                ⬇ Télécharger les photos ({allShots.length})
+              </button>
+            ) : null}
             {message && <p className="state-msg">{message}</p>}
           </>
         )}
