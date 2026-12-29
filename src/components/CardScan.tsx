@@ -99,10 +99,10 @@ export interface SurfaceAuto {
 
 /** Angles des photos au flash (la carte est inclinée, le téléphone ne bouge pas). */
 const FLASH_ANGLES: { id: 'left' | 'right' | 'up' | 'down'; label: string }[] = [
-  { id: 'left', label: '⬅ Soulève le bord gauche (45°)' },
-  { id: 'right', label: 'Soulève le bord droit (45°) ➡' },
-  { id: 'up', label: '⬆ Soulève le bord du haut (45°)' },
-  { id: 'down', label: '⬇ Soulève le bord du bas (45°)' },
+  { id: 'left', label: '💡 Lampe basse à GAUCHE' },
+  { id: 'right', label: '💡 Lampe basse à DROITE' },
+  { id: 'up', label: '💡 Lampe basse en HAUT' },
+  { id: 'down', label: '💡 Lampe basse en BAS' },
 ]
 
 const CORNER_ORDER: { key: CornerKey; label: string }[] = [
@@ -630,6 +630,34 @@ export function CardScan({
     let flashStep = 0
     let notReady = 0
     let flashSettled = ''
+    const ORDER = ['front', 'front-flash', 'front-corners', 'back', 'back-flash', 'back-corners'] as const
+    const nextPhase = (p: string): CapturePhase | 'done' => {
+      for (let i = ORDER.indexOf(p as (typeof ORDER)[number]) + 1; i < ORDER.length; i += 1) {
+        const q = ORDER[i]!
+        if (q.endsWith('flash') && !wantFlash) continue
+        if (q.endsWith('corners') && !wantCorners) continue
+        if (q.startsWith('back') && !wantBack) continue
+        return q
+      }
+      return 'done'
+    }
+    const enterPhase = async (): Promise<boolean> => {
+      // true = scan fini
+      await setTorch(false)
+      setFlashProgress(null)
+      if (phase === 'back') {
+        readyBackRef.current = false
+        setCapturePhase('back')
+        if (navigator.vibrate) navigator.vibrate([40, 60, 40])
+      } else if (phase === 'done') {
+        finishAll()
+        return true
+      } else {
+        setCapturePhase(phase)
+        if (navigator.vibrate) navigator.vibrate(40)
+      }
+      return false
+    }
     let lastFlashFrame = null as { frame: NonNullable<ReturnType<typeof detectCardFrame>>; at: number } | null
     let searchTick = 0
     let lastComposite: HTMLCanvasElement | null = null
@@ -938,22 +966,8 @@ export function CardScan({
                 cornerIdx = 0
                 setCornerStep(0)
                 setCornerGuide(null)
-                if (phase === 'front-corners') {
-                  phase = wantFlash && torchOk ? 'front-flash' : wantBack ? 'back' : 'done'
-                } else {
-                  phase = wantFlash && torchOk ? 'back-flash' : 'done'
-                }
-                await setTorch(phase === 'front-flash' || phase === 'back-flash')
-                if (phase === 'back') {
-                  readyBackRef.current = false
-                  setCapturePhase('back')
-                  if (navigator.vibrate) navigator.vibrate([40, 60, 40])
-                } else if (phase === 'done') {
-                  finishAll()
-                  return
-                } else {
-                  setCapturePhase(phase)
-                }
+                phase = nextPhase(phase)
+                if (await enterPhase()) return
                 continue
               }
               const target = CORNER_ORDER[cornerIdx]!
@@ -1030,7 +1044,7 @@ export function CardScan({
               resetCountdown()
             }
             const faceKey = backPhase ? 'back' : 'front'
-            let fr = detectCardFrame(fc, faceKey)
+            let fr = flashPhase && lastFrames[faceKey] ? lastFrames[faceKey]! : detectCardFrame(fc, faceKey)
             if (fr && !flashPhase) lastFrames[faceKey] = fr
             if (!fr && flashPhase) {
               // Sous la lumière, le bord coloré (bleu du verso, doré…) est souvent délavé :
@@ -1062,16 +1076,8 @@ export function CardScan({
               phaseFrames = 0
               phaseWarps = []
               shots.best = null
-              phase = phase === 'front-flash' ? (wantBack ? 'back' : 'done') : 'done'
-              await setTorch(false)
-              setFlashProgress(null)
-              if (phase === 'back') {
-                readyBackRef.current = false
-                setCapturePhase('back')
-              } else {
-                finishAll()
-                return
-              }
+              phase = nextPhase(phase)
+              if (await enterPhase()) return
               continue
             }
             if (!fr) {
@@ -1102,20 +1108,11 @@ export function CardScan({
                 }
                 photos.notes.push(`Passage avec flash du ${faceKey === 'front' ? 'recto' : 'verso'} sauté (carte pas retrouvée).`)
                 notSame = 0
-                if (phase === 'front-flash') phase = wantBack ? 'back' : 'done'
-                else phase = 'done'
+                phase = nextPhase(phase)
                 phaseFrames = 0
                 phaseWarps = []
                 shots.best = null
-                await setTorch(false)
-                setFlashProgress(null)
-                if (phase === 'back') {
-                  readyBackRef.current = false
-                  setCapturePhase('back')
-                } else {
-                  finishAll()
-                  return
-                }
+                if (await enterPhase()) return
                 continue
               }
               notSame = 0
@@ -1125,7 +1122,7 @@ export function CardScan({
               {
                 if (flashSettled !== phase) {
                   flashSettled = phase
-                  setLiveStatus('Flash allumé : ne bouge pas…')
+                  setLiveStatus('Ne bouge plus la carte ni le téléphone')
                   await new Promise((r) => window.setTimeout(r, 800))
                   continue
                 }
@@ -1169,8 +1166,8 @@ export function CardScan({
                 const next = FLASH_ANGLES[flashStep]
                 const hint = next
                   ? press
-                    ? `${flashStep + 1}/${FLASH_ANGLES.length} ${next.label}`
-                    : `${flashStep + 1}/${FLASH_ANGLES.length} ${step.label} puis 📸`
+                    ? `${flashStep + 1}/4 ${next.label}, carte immobile, puis 📸`
+                    : `${flashStep + 1}/4 ${step.label}, carte immobile, puis 📸`
                   : 'Flash ✓'
                 setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: true, hint })
                 setLiveStatus(hint)
@@ -1179,17 +1176,9 @@ export function CardScan({
                   phaseFrames = 0
                   phaseWarps = []
                   shots.best = null
-                  phase = phase === 'front-flash' ? (wantBack ? 'back' : 'done') : 'done'
-                  await setTorch(false)
-                  setFlashProgress(null)
-                  if (phase === 'back') {
-                    readyBackRef.current = false
-                    setCapturePhase('back')
-                    if (navigator.vibrate) navigator.vibrate([40, 60, 40])
-                  } else {
-                    finishAll()
-                    return
-                  }
+                  phase = nextPhase(phase)
+                  if (await enterPhase()) return
+                  continue
                 }
                 await new Promise((r) => window.setTimeout(r, 120))
                 continue
@@ -1415,36 +1404,19 @@ export function CardScan({
               if (phase === 'front') {
                 photos.front = best
                 if (!cleanFinal) photos.notes.push('Un reflet reste visible sur le recto.')
-                phase = wantCorners
-                  ? 'front-corners'
-                  : wantFlash && torchOk
-                    ? 'front-flash'
-                    : wantBack
-                      ? 'back'
-                      : 'done'
+                phase = nextPhase('front')
               } else if (phase === 'front-flash') {
                 photos.frontFlash = best
-                phase = wantBack ? 'back' : 'done'
+                phase = nextPhase('front-flash')
               } else if (phase === 'back') {
                 photos.back = best
                 if (!cleanFinal) photos.notes.push('Un reflet reste visible sur le verso.')
-                phase = wantCorners ? 'back-corners' : wantFlash && torchOk ? 'back-flash' : 'done'
+                phase = nextPhase('back')
               } else {
                 photos.backFlash = best
-                phase = 'done'
+                phase = nextPhase('back-flash')
               }
-              await setTorch(phase === 'front-flash' || phase === 'back-flash')
-              if (phase === 'back') {
-                readyBackRef.current = false
-                setCapturePhase('back')
-                if (navigator.vibrate) navigator.vibrate([40, 60, 40])
-              } else if (phase === 'done') {
-                finishAll()
-                return
-              } else {
-                setCapturePhase(phase)
-                if (navigator.vibrate) navigator.vibrate(40)
-              }
+              if (await enterPhase()) return
             }
             await new Promise((r) => window.setTimeout(r, 180))
             continue
@@ -1917,7 +1889,7 @@ export function CardScan({
                       angleShotRef.current = 'undo'
                     }}
                   >
-                    ↩ Angle d'avant
+                    ↩ Photo d'avant
                   </button>
                 </div>
               ) : null}
@@ -2205,16 +2177,13 @@ export function CardScan({
               <label className="scan-back-opt">
                 <input
                   type="checkbox"
-                  checked={wantFlash && torchOk}
-                  disabled={!torchOk}
+                  checked={wantFlash}
                   onChange={(e) => {
                     scanRunRef.current += 1
                     setWantFlash(e.target.checked)
                   }}
                 />
-                {torchOk
-                  ? 'Surface au flash (4 angles)'
-                  : 'Flash indisponible sur ce téléphone'}
+                Surface à la lampe (4 photos, carte immobile)
               </label>
             ) : null}
             {liveOn && !precise && purpose === 'pregrade' ? (

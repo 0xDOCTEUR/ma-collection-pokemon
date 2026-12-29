@@ -23,6 +23,7 @@ export interface ScanTarget {
 /** Totaux imprimés connus (CardPrice / boîte). */
 const KNOWN_PRINTED_TOTAL: Record<string, number> = {
   sv3pt5: 165,
+  xy12: 108,
   'sv03.5': 165,
   me55: 128,
   me55c: 128,
