@@ -763,6 +763,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
       {scanOpen ? (
         <CardScan
           targets={scanTargets}
+          defaultPurpose="pregrade"
           hideCondition
           confirmLabel="Remplir l’identité"
           confirmOnPick

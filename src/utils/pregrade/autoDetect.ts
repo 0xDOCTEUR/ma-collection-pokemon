@@ -405,6 +405,17 @@ function bilinear(frame: FrameCorners, u: number, v: number): FramePoint {
   return { x: top.x + (bottom.x - top.x) * v, y: top.y + (bottom.y - top.y) * v }
 }
 
+/** Valeur la plus soutenue parmi des mesures (groupe le plus nombreux à ±0,6 %). */
+function consensus(values: number[], lanes: number): number | null {
+  let best: number[] = []
+  for (const v of values) {
+    const group = values.filter((x) => Math.abs(x - v) <= 0.006)
+    if (group.length > best.length) best = group
+  }
+  if (best.length < Math.max(6, Math.ceil(lanes * 0.4))) return null
+  return median(best)
+}
+
 /** Largeur d'une bordure, en proportion de la carte, mesurée sur une face. */
 function detectInset(
   px: Pixels,
@@ -437,15 +448,13 @@ function detectInset(
     if (idx != null) found.push(start + ((maxDepth - start) * idx) / steps)
   }
 
-  if (found.length < Math.ceil(lanes.length * 0.6)) return null
-  const sorted = [...found].sort((a, b) => a - b)
-  const q1 = sorted[Math.floor(sorted.length * 0.25)]
-  const q3 = sorted[Math.floor(sorted.length * 0.75)]
-  // Mesures trop dispersées = bordure introuvable (full art, holo, reflet).
-  if (q3 - q1 > 0.02) return null
-  const value = median(found)
+  // Valeur retenue : le groupe de mesures le plus nombreux (à ±0,6 % près). Quelques
+  // lignes qui tombent sur un détail de l'illustration ne font plus tout échouer (avant,
+  // une dispersion suffisait pour laisser le centrage à 50/50 par défaut).
+  const value = consensus(found, lanes.length)
+  if (value == null) return null
   // Trop près du bord = c'est le bord de la carte, pas celui de l'illustration.
-  if (value < 0.02 || value > 0.12) return null
+  if (value < 0.015 || value > 0.12) return null
   return clampInset(value)
 }
 
@@ -485,13 +494,8 @@ function detectBackInset(px: Pixels, frame: FrameCorners, side: keyof BorderInse
       }
     }
   }
-  if (found.length < 9) return null
-  const sorted = [...found].sort((a, b) => a - b)
-  const q1 = sorted[Math.floor(sorted.length * 0.25)]!
-  const q3 = sorted[Math.floor(sorted.length * 0.75)]!
-  if (q3 - q1 > 0.025) return null
-  const value = median(found)
-  if (value < 0.015 || value > 0.12) return null
+  const value = consensus(found, 21)
+  if (value == null || value < 0.015 || value > 0.12) return null
   return clampInset(value)
 }
 

@@ -48,6 +48,8 @@ function largeImage(url: string): string {
 
 interface Props {
   targets: ScanTarget[]
+  /** Usage au départ : reconnaître la carte, ou la photographier pour le pré-grade. */
+  defaultPurpose?: 'recognize' | 'pregrade'
   /** Mode page (onglet) : pas de bouton Fermer obligatoire. */
   embedded?: boolean
   onClose?: () => void
@@ -145,8 +147,17 @@ export function CardScan({
   onAddToList,
   onCreateList,
   onConfirm,
+  defaultPurpose = 'recognize',
 }: Props) {
   const titleId = useId()
+  /**
+   * Deux usages bien séparés : « Reconnaître » (plusieurs images fusionnées pour lire la
+   * carte malgré les reflets, puis carte suivante) et « Pré-grader » (UNE vraie photo par
+   * face, la meilleure, plus gros plans des coins et flash).
+   */
+  const [purpose, setPurpose] = useState<'recognize' | 'pregrade'>(defaultPurpose)
+  const purposeRef = useRef(purpose)
+  purposeRef.current = purpose
   const videoRef = useRef<HTMLVideoElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -643,8 +654,9 @@ export function CardScan({
       let condition: ReturnType<typeof guessCondition> | null = frontShot ? guessCondition(frontShot) : null
       if (backShot) condition = worse(condition, guessCondition(backShot))
       // Affichage : photo reconstruite (plus jolie) ; pré-grade : la vraie photo unique.
-      const frontView = photos.front?.rebuilt ?? frontShot
-      const backView = photos.back?.rebuilt ?? backShot
+      // Pré-grade : on montre aussi la vraie photo (le montage faisait des « patchworks »).
+      const frontView = frontShot
+      const backView = backShot
       setPregradeUrls({
         front: frontShot ? frontShot.toDataURL('image/jpeg', 0.95) : null,
         back: backShot ? backShot.toDataURL('image/jpeg', 0.95) : null,
@@ -1143,6 +1155,12 @@ export function CardScan({
             layers.length >= 2
               ? { ...r, previewUrl: deglare(layers).toDataURL('image/jpeg', 0.92) }
               : r
+          if (sure && purposeRef.current === 'recognize') {
+            // Reconnaissance seule : la photo fusionnée sert d'aperçu, carte suivante ensuite.
+            const r = withClean(result)
+            finish(r, r.previewUrl ?? '', null, null)
+            return
+          }
           if (sure) {
             // Reconnue : on ne rend pas la main tout de suite, on finit d'abord les photos.
             found = withClean(result)
@@ -1157,6 +1175,12 @@ export function CardScan({
           // propositions plutôt que de chercher sans fin.
           if (frames >= 10 && result.matches.length > 0) {
             // Même sans certitude, on finit d'abord les photos sans reflet (recto, verso).
+            if (purposeRef.current === 'recognize') {
+              uncertain = true
+              const r = withClean(result)
+              finish(r, r.previewUrl ?? '', null, null)
+              return
+            }
             found = withClean(result)
             uncertain = true
             phase = 'front'
@@ -1201,7 +1225,7 @@ export function CardScan({
       void setTorch(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveOn, precise, step, cameraReady, cropSrc, targets, turbo, wantBack, wantFlash, torchOk, wantCorners])
+  }, [liveOn, precise, step, cameraReady, cropSrc, targets, turbo, wantBack, wantFlash, torchOk, wantCorners, purpose])
 
   // Mode précis : chaque étape avance seule dès que sa zone est lue.
   useEffect(() => {
@@ -1497,6 +1521,7 @@ export function CardScan({
                   edges={cornerGuide.edges}
                   hint={cornerGuide.hint}
                   ok={cornerGuide.ok}
+                  done={cornerStep}
                   videoRatio={
                     videoRef.current?.videoWidth && videoRef.current.videoHeight
                       ? videoRef.current.videoWidth / videoRef.current.videoHeight
@@ -1589,6 +1614,35 @@ export function CardScan({
                 )}
               </figure>
             ) : null}
+            <div className="scan-purpose" role="radiogroup" aria-label="Usage du scanner">
+              {(
+                [
+                  { id: 'recognize', label: 'Reconnaître', hint: 'Identifier la carte vite (plusieurs images fusionnées contre les reflets).' },
+                  { id: 'pregrade', label: 'Pré-grader', hint: 'Une vraie photo par face, la meilleure, + gros plans des coins et flash.' },
+                ] as const
+              ).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={purpose === p.id}
+                  className={purpose === p.id ? 'btn primary' : 'btn ghost'}
+                  title={p.hint}
+                  onClick={() => {
+                    if (purpose === p.id) return
+                    scanRunRef.current += 1
+                    setPurpose(p.id)
+                  }}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <p className="muted scan-mode-hint">
+              {purpose === 'recognize'
+                ? 'Reconnaître : identifie la carte (plusieurs images fusionnées contre les reflets), puis passe à la suivante.'
+                : 'Pré-grader : une seule vraie photo par face, la meilleure (sans reflet, bien droite), puis gros plans des coins et flash.'}
+            </p>
             <div className="scan-modes" role="radiogroup" aria-label="Mode de scan">
               {SCAN_MODES.map((mode) => (
                 <button
@@ -1617,7 +1671,7 @@ export function CardScan({
             <p className="muted scan-mode-hint">
               {SCAN_MODES.find((m) => m.id === scanMode)?.hint}
             </p>
-            {liveOn && !precise ? (
+            {liveOn && !precise && purpose === 'pregrade' ? (
               <label className="scan-back-opt">
                 <input
                   type="checkbox"
@@ -1630,7 +1684,7 @@ export function CardScan({
                 Photographier aussi le verso (pour estimer l’état et pré-grader)
               </label>
             ) : null}
-            {liveOn && !precise ? (
+            {liveOn && !precise && purpose === 'pregrade' ? (
               <label className="scan-back-opt">
                 <input
                   type="checkbox"
@@ -1643,7 +1697,7 @@ export function CardScan({
                 Gros plan des 4 coins de chaque face (blanchiment mesuré de près pour le pré-grade)
               </label>
             ) : null}
-            {liveOn && !precise ? (
+            {liveOn && !precise && purpose === 'pregrade' ? (
               <label className="scan-back-opt">
                 <input
                   type="checkbox"
@@ -2198,12 +2252,13 @@ export function CardScan({
  * Guide du gros plan d'un coin : une croix au centre (où placer la pointe du coin) et
  * la zone où doit se trouver la carte. Vert quand le coin est repéré au bon endroit.
  */
-function CornerGuide({
+export function CornerGuide({
   corner,
   seen: seenRaw,
   edges,
   hint,
   ok,
+  done,
   videoRatio,
 }: {
   corner: CornerKey
@@ -2211,6 +2266,8 @@ function CornerGuide({
   edges: Array<{ x1: number; y1: number; x2: number; y2: number }>
   hint: string
   ok: boolean
+  /** Coins déjà faits sur cette face (dans l'ordre haut gauche, haut droit, bas droit, bas gauche). */
+  done: number
   /** Largeur / hauteur de l'image caméra (l'aperçu 3:4 la rogne en « cover »). */
   videoRatio: number
 }) {
@@ -2265,6 +2322,66 @@ function CornerGuide({
           style={{ strokeWidth: 3 }}
         />
       ) : null}
+      {/* Bande de marge : le fond doit occuper cette bande, de l'autre côté des traits. */}
+      <path
+        d={
+          right
+            ? down
+              ? 'M38 38H100V50H50V100H38Z'
+              : 'M38 62H100V50H50V0H38Z'
+            : down
+              ? 'M62 38H0V50H50V100H62Z'
+              : 'M62 62H0V50H50V0H62Z'
+        }
+        fill="rgba(78,168,222,0.22)"
+      />
+      <text
+        x={right ? 75 : 25}
+        y={down ? 78 : 24}
+        textAnchor="middle"
+        fontSize={5}
+        fontWeight={700}
+        fontFamily="system-ui, sans-serif"
+        fill="rgba(255,255,255,0.85)"
+      >
+        CARTE ICI
+      </text>
+      <text
+        x={right ? 70 : 30}
+        y={down ? 45.5 : 57.5}
+        textAnchor="middle"
+        fontSize={3.4}
+        fontWeight={700}
+        fontFamily="system-ui, sans-serif"
+        fill="rgba(160,215,245,0.95)"
+      >
+        FOND (marge)
+      </text>
+      {/* Mini-carte : coins faits (vert), coin visé (jaune), à faire (gris). */}
+      {(() => {
+        const order: CornerKey[] = ['tl', 'tr', 'br', 'bl']
+        const box = { x: right ? 4 : 84, y: down ? 82 : 4, w: 12, h: 14 }
+        const pos: Record<CornerKey, [number, number]> = {
+          tl: [box.x, box.y],
+          tr: [box.x + box.w, box.y],
+          br: [box.x + box.w, box.y + box.h],
+          bl: [box.x, box.y + box.h],
+        }
+        return (
+          <g>
+            <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={1.2} fill="rgba(5,8,12,0.6)" stroke="#fff" strokeWidth={0.4} />
+            {order.map((k, i) => (
+              <circle
+                key={k}
+                cx={pos[k][0]}
+                cy={pos[k][1]}
+                r={k === corner ? 2 : 1.4}
+                fill={i < done ? '#4ade80' : k === corner ? '#ffd56a' : 'rgba(255,255,255,0.45)'}
+              />
+            ))}
+          </g>
+        )
+      })()}
       {/* Bords de la carte vus par le scanner : ils doivent suivre les traits du guide. */}
       {lines.map((l, i) => (
         <line

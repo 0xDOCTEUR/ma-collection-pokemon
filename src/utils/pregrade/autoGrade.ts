@@ -179,8 +179,16 @@ export async function autoGradeFace(
     for (let v = Math.max(region.v0, 0.004); v <= Math.min(region.v1, 0.996); v += step * (63 / 88)) {
       for (let u = Math.max(region.u0, 0.004); u <= Math.min(region.u1, 0.996); u += step) {
         if (!inOuterBand(u, v)) continue
-        total += 1
         const c = sampler.rgb(u, v)
+        // Point qui ressemble au fond juste à l'extérieur de la carte : le contour mord un
+        // peu sur le fond (souvent clair à cause d'un reflet), ce n'est pas du blanchiment.
+        const ou = u < BAND ? u - 0.03 : u > 1 - BAND ? u + 0.03 : u
+        const ov = v < BAND * (63 / 88) ? v - 0.025 : v > 1 - BAND * (63 / 88) ? v + 0.025 : v
+        if (ou !== u || ov !== v) {
+          const out = sampler.rgb(ou, ov)
+          if (Math.abs(c[0] - out[0]) + Math.abs(c[1] - out[1]) + Math.abs(c[2] - out[2]) < 45) continue
+        }
+        total += 1
         const whitish = (k: [number, number, number]) =>
           lum(k) > refLum + (pale ? 55 : 38) && sat(k) < Math.max(pale ? 14 : 20, refSat * 0.55)
         if (whitish(c)) {
