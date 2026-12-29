@@ -170,7 +170,35 @@ export async function autoGradeFace(
 
   const step = 0.004
   const shares: number[] = []
+  const glareZones: string[] = []
   for (const region of regionsFor(face)) {
+    // Reflet sur ce bord (zone très claire et sans couleur qui s'étend vers l'intérieur) :
+    // on ne juge pas le blanchiment dessous, il serait faux. Zone laissée « à vérifier ».
+    {
+      let g = 0
+      let n = 0
+      const iu0 = Math.max(0, region.u0 - 0.0)
+      const iu1 = Math.min(1, region.u1)
+      const iv0 = Math.max(0, region.v0)
+      const iv1 = Math.min(1, region.v1)
+      // Zone élargie vers l'intérieur de la carte.
+      const grow = 0.08
+      const gu0 = region.u0 <= 0.001 ? 0 : region.u1 >= 0.999 ? Math.max(0, iu0 - grow) : iu0
+      const gu1 = region.u1 >= 0.999 ? 1 : region.u0 <= 0.001 ? Math.min(1, iu1 + grow) : iu1
+      const gv0 = region.v0 <= 0.001 ? 0 : region.v1 >= 0.999 ? Math.max(0, iv0 - grow) : iv0
+      const gv1 = region.v1 >= 0.999 ? 1 : region.v0 <= 0.001 ? Math.min(1, iv1 + grow) : iv1
+      for (let v = gv0 + 0.005; v < gv1; v += 0.012) {
+        for (let u = gu0 + 0.005; u < gu1; u += 0.012) {
+          const c = sampler.rgb(u, v)
+          n += 1
+          if (lum(c) > Math.max(205, refLum + 40) && sat(c) < 32) g += 1
+        }
+      }
+      if (n > 0 && g / n > 0.15) {
+        glareZones.push(region.id)
+        continue
+      }
+    }
     let total = 0
     let white = 0
     let sx = 0
@@ -211,6 +239,12 @@ export async function autoGradeFace(
     }
     if (total < 10) continue
     const share = white / total
+    // Plus de 12 % du bord « blanchi » : c'est un reflet ou la lumière, pas de l'usure
+    // (un vrai blanchiment reste localisé). Zone laissée « à vérifier ».
+    if (share > 0.12) {
+      glareZones.push(region.id)
+      continue
+    }
     shares.push(share)
     // Sur une photo de téléphone, un reflet ou la sleeve peut ressembler à du blanchiment :
     // l'automatique ne descend pas sous 8. Plus bas, c'est à confirmer à la loupe.
@@ -241,6 +275,6 @@ export async function autoGradeFace(
     zones,
     summary: `${face === 'front' ? 'Recto' : 'Verso'} : coins et tranches analysés automatiquement (${
       worst < 0.004 ? 'aucun blanchiment visible' : `blanchiment jusqu'à ~${(worst * 100).toFixed(1)} %`
-    }).`,
+    })${glareZones.length ? ` ; ${glareZones.length} zone${glareZones.length > 1 ? 's' : ''} sous un reflet, à vérifier à la loupe` : ''}.`,
   }
 }
