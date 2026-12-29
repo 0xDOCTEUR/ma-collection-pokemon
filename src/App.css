@@ -16150,3 +16150,9 @@ a.price-chip:hover {
   background: rgba(12, 16, 24, 0.97);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
+
+/* Recadrage ouvert depuis le scan (lui-même dans une fenêtre) : passe au-dessus. */
+.scan-page .pregrade-crop-backdrop,
+.card-sheet-backdrop .pregrade-crop-backdrop {
+  z-index: 120;
+}

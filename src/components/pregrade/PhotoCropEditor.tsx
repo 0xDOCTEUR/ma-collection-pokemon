@@ -5,6 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { detectCardOutline } from '../../utils/pregrade/autoDetect'
+import { detectCardRect } from '../../utils/cardRect'
 import { layoutZoom } from '../../utils/layoutWidth'
 
 interface Props {
@@ -147,7 +148,23 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
   async function autoStraighten() {
     if (natural.w <= 0 || stageSize.w <= 0) return
     setAutoMsg('Recherche de la carte…')
-    const outline = await detectCardOutline(source)
+    let outline = await detectCardOutline(source)
+    if (!outline) {
+      // Repli : recherche du rectangle aux proportions d'une carte (capture d'écran d'annonce,
+      // carte en sleeve, fond encombré).
+      try {
+        const img = await loadImage(source)
+        const rect = detectCardRect(img)
+        if (rect)
+          outline = {
+            tiltDeg: 0,
+            center: { x: rect.sx + rect.sw / 2, y: rect.sy + rect.sh / 2 },
+            height: rect.sh,
+          }
+      } catch {
+        /* image illisible : réglage à la main */
+      }
+    }
     if (!outline) {
       setAutoMsg(
         'Carte introuvable automatiquement. Fais-la pivoter et place-la à la main (un fond uni et sombre aide beaucoup).',

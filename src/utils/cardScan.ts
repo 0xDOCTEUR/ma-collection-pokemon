@@ -3,6 +3,7 @@ import { LOOSE_CONDITIONS } from './advicePrice'
 import { FRENCH_NAMES, foldName } from './frenchNames'
 import { mainSpecies } from './generations'
 import type { ScanTarget } from './scanTargets'
+import { detectCardRect } from './cardRect'
 
 export type LooseConditionId = (typeof LOOSE_CONDITIONS)[number]['id']
 
@@ -128,6 +129,12 @@ export function detectCardBounds(image: ImageSource): {
   sh: number
 } {
   const { width: sourceW, height: sourceH } = sourceSize(image)
+  // D'abord le rectangle aux proportions d'une carte (fiable sur fond encombré, capture
+  // d'annonce, carte en sleeve) ; sinon, l'ancienne méthode par la couleur du fond.
+  const rect = detectCardRect(image)
+  if (rect && rect.confidence >= 0.45 && rect.sw >= sourceW * 0.2) {
+    return { sx: rect.sx, sy: rect.sy, sw: rect.sw, sh: rect.sh }
+  }
   const pw = 180
   const ph = Math.max(120, Math.round((pw * sourceH) / sourceW))
   const probe = document.createElement('canvas')

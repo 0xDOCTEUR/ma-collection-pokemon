@@ -12,6 +12,7 @@ import { matchesSearchText } from '../utils/frenchNames'
 import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
 import { ZoomViewer } from './ZoomViewer'
+import { PhotoCropEditor } from './pregrade/PhotoCropEditor'
 
 /** Version grande de la vignette TCGdex (low → high) pour le zoom. */
 function largeImage(url: string): string {
@@ -77,6 +78,8 @@ export function CardScan({
   const [cameraReady, setCameraReady] = useState(false)
   const [manualNumber, setManualNumber] = useState('')
   const [manualName, setManualName] = useState('')
+  /** Photo importée en attente de recadrage (cadre placé automatiquement, ajustable). */
+  const [cropSrc, setCropSrc] = useState<string | null>(null)
 
   useEffect(() => {
     if (!onClose) return
@@ -197,7 +200,18 @@ export function CardScan({
       reader.onload = () => setBackUrl(String(reader.result))
       reader.readAsDataURL(files[1])
     }
-    void analyze(files[0])
+    // Recadrage d'abord : la carte est repérée et cadrée automatiquement, on ajuste si besoin,
+    // puis le scan lit une carte bien droite et sans décor.
+    const reader = new FileReader()
+    reader.onload = () => setCropSrc(String(reader.result))
+    reader.onerror = () => void analyze(files[0])
+    reader.readAsDataURL(files[0])
+  }
+
+  async function analyzeCropped(dataUrl: string) {
+    setCropSrc(null)
+    const blob = await (await fetch(dataUrl)).blob()
+    await analyze(blob)
   }
 
   async function applyManual() {
@@ -512,10 +526,23 @@ export function CardScan({
     </>
   )
 
+  const cropper = cropSrc ? (
+    // Les clics dans le recadrage ne doivent pas fermer la fenêtre du scan derrière.
+    <div onClick={(e) => e.stopPropagation()} role="presentation">
+    <PhotoCropEditor
+      source={cropSrc}
+      title="Cadre la carte pour le scan"
+      onConfirm={(cropped) => void analyzeCropped(cropped)}
+      onCancel={() => setCropSrc(null)}
+    />
+    </div>
+  ) : null
+
   if (embedded) {
     return (
       <section className="scan-page" aria-labelledby={titleId}>
         <div className="panel scan-sheet is-embedded">{body}</div>
+        {cropper}
       </section>
     )
   }
@@ -531,6 +558,7 @@ export function CardScan({
       >
         {body}
       </aside>
+      {cropper}
     </div>
   )
 }
