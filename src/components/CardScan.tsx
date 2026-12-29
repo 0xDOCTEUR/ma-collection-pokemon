@@ -173,6 +173,12 @@ export function CardScan({
   const scanRunRef = useRef(0)
   /** Résultat trouvé en mode direct : une seule carte affichée (les autres sur demande). */
   const [liveFound, setLiveFound] = useState(false)
+  /**
+   * Le résultat du mode direct apparaît sans prévenir et décale l'écran : on bloque les boutons
+   * un court instant, pour qu'un doigt posé au mauvais endroit n'ajoute pas une carte par erreur.
+   */
+  const [actionsLocked, setActionsLocked] = useState(false)
+  const resultTopRef = useRef<HTMLDivElement>(null)
   const [showAllMatches, setShowAllMatches] = useState(true)
   /** Cartes gardées au fil des scans, à ajouter ensuite à la collection ou à une liste. */
   const [tray, setTray] = useState<TrayItem[]>(() => loadTray())
@@ -273,6 +279,15 @@ export function CardScan({
 
   function applyResult(result: Awaited<ReturnType<typeof scanCardPhoto>>, fromLive = false) {
     setLiveFound(fromLive)
+    if (fromLive) {
+      setActionsLocked(true)
+      window.setTimeout(() => setActionsLocked(false), 1200)
+      if (navigator.vibrate) navigator.vibrate(60)
+      window.setTimeout(
+        () => resultTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        50,
+      )
+    }
     setShowAllMatches(!fromLive)
     setMessage(null)
     setManualNumber('')
@@ -753,17 +768,24 @@ export function CardScan({
                 </p>
               ) : null}
             </div>
-            {liveOn && !precise && cameraReady && deglareView?.preview ? (
+            {/* Place réservée dès l'ouverture : l'aperçu qui apparaît ne décale plus les boutons. */}
+            {liveOn && !precise && cameraReady ? (
               <figure className="scan-deglare-view" aria-label="Photo sans reflet en cours">
-                <img src={deglareView.preview} alt="" />
+                {deglareView?.preview ? (
+                  <img src={deglareView.preview} alt="" />
+                ) : (
+                  <span className="scan-deglare-empty" aria-hidden="true" />
+                )}
                 <figcaption>
                   <strong>Photo sans reflet</strong>
                   <span className="scan-deglare-bar" aria-hidden="true">
-                    <span style={{ width: `${deglareView.coverage}%` }} />
+                    <span style={{ width: `${deglareView?.coverage ?? 0}%` }} />
                   </span>
-                  {deglareView.coverage >= 97
-                    ? 'Propre ✓ aucun reflet restant'
-                    : `Propre à ${deglareView.coverage} % : incline la carte pour faire disparaître le rouge`}
+                  {!deglareView
+                    ? 'Montre la carte : l’image sans reflet se construit ici.'
+                    : deglareView.coverage >= 97
+                      ? 'Propre ✓ aucun reflet restant'
+                      : `Propre à ${deglareView.coverage} % : incline la carte pour faire disparaître le rouge`}
                 </figcaption>
               </figure>
             ) : null}
@@ -832,7 +854,10 @@ export function CardScan({
         {step === 'reading' && <p className="state-msg">{readingStatus}</p>}
 
         {(step === 'result' || step === 'error') && (
-          <>
+          <div
+            ref={resultTopRef}
+            className={actionsLocked ? 'scan-result is-locked' : 'scan-result'}
+          >
             {previewUrl && (
               <button
                 type="button"
@@ -1043,7 +1068,7 @@ export function CardScan({
                 {liveFound ? 'Pas la bonne carte, rescanner' : 'Reprendre une photo'}
               </button>
             </div>
-          </>
+          </div>
         )}
       </div>
 
