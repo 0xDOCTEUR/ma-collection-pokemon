@@ -98,10 +98,10 @@ export interface SurfaceAuto {
 
 /** Angles des photos au flash (la carte est inclinée, le téléphone ne bouge pas). */
 const FLASH_ANGLES: { id: 'left' | 'right' | 'up' | 'down'; label: string }[] = [
-  { id: 'left', label: 'incline la carte à 45° : côté gauche vers le bas' },
-  { id: 'right', label: 'côté droit vers le bas, à 45°' },
-  { id: 'up', label: 'haut de la carte vers le bas, à 45°' },
-  { id: 'down', label: 'bas de la carte vers le bas, à 45°' },
+  { id: 'left', label: '↙ Penche à gauche (45°)' },
+  { id: 'right', label: 'Penche à droite (45°) ↘' },
+  { id: 'up', label: '↑ Penche le haut (45°)' },
+  { id: 'down', label: '↓ Penche le bas (45°)' },
 ]
 
 const CORNER_ORDER: { key: CornerKey; label: string }[] = [
@@ -1072,7 +1072,7 @@ export function CardScan({
                 }
                 setFlashProgress(Math.round((flashStep / FLASH_ANGLES.length) * 100))
                 const next = FLASH_ANGLES[flashStep]
-                const hint = next ? `Flash ${flashStep + 1}/${FLASH_ANGLES.length} : ${next.label}` : 'Flash terminé ✓'
+                const hint = next ? `${flashStep + 1}/${FLASH_ANGLES.length} ${next.label}` : 'Flash ✓'
                 setFaceGuide({ quad: [fr.tl, fr.tr, fr.br, fr.bl], ok: matches, hint })
                 setLiveStatus(hint)
                 if (flashStep >= FLASH_ANGLES.length) {
@@ -2707,8 +2707,7 @@ export function CornerGuide({
     <div
       className={ok ? 'scan-corner-hint is-ok' : seen ? 'scan-corner-hint is-near' : 'scan-corner-hint'}
       // Du côté opposé à la carte, pour ne pas la masquer.
-      // Au centre, juste du côté vide pour ne pas cacher la croix.
-      style={down ? { top: 'auto', bottom: '54%', transform: 'translateX(-50%)' } : { top: '54%', transform: 'translateX(-50%)' }}
+      style={{ top: '50%', transform: 'translate(-50%, -50%)' }}
     >
       {hint}
     </div>

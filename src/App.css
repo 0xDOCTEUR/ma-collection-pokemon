@@ -16565,3 +16565,6 @@ a.price-chip:hover {
   border-width: 2px !important;
   text-shadow: 0 1px 2px #000;
 }
+
+/* Une seule place pour toutes les consignes : le centre. */
+.scan-corner-hint { top: 50% !important; bottom: auto !important; transform: translate(-50%, -50%) !important; }
