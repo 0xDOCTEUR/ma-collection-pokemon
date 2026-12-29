@@ -150,3 +150,16 @@ describe('nom + numéro sans total', () => {
     expect(sorted[0].target.id).toBe('evo')
   })
 })
+
+describe('nom + numéro lus : une seule proposition', () => {
+  it('ne garde que la carte au bon numéro', async () => {
+    const { trimWeakMatches } = await import('./cardScan')
+    const m = (id: string, why: string, visualPct: number) => ({ target: { id }, number: '1', score: 1, why, visualPct }) as never
+    const kept = trimWeakMatches([
+      m('ok', 'Numéro lu : 62/103 · Nom lu : sharpedo', 61),
+      m('a', 'Nom lu : sharpedo', 63),
+      m('b', 'Nom lu : sharpedo', 59),
+    ])
+    expect(kept.map((x: { target: { id: string } }) => x.target.id)).toEqual(['ok'])
+  })
+})

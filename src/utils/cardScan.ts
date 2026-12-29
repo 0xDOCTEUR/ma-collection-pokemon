@@ -1229,6 +1229,10 @@ export function scoreMatches(
 export function trimWeakMatches(matches: ScanMatch[]): ScanMatch[] {
   const strong = matches.filter((m) => m.visualPct == null || m.visualPct >= 30)
   if (strong.every((m) => m.visualPct == null)) return matches
+  // Nom ET numéro avec total lus sur une carte : c'est elle (ou ses rééditions au même numéro).
+  // Les autres versions du même Pokémon, trouvées par le nom seul, ne sont plus proposées.
+  const exact = strong.filter((m) => /Numéro lu : \S+\/\d+/.test(m.why) && /Nom lu/.test(m.why))
+  if (exact.length > 0) return exact
   // Une carte nettement devant (nom et numéro lus, très ressemblante) : on n'affiche que
   // celles qui la talonnent, pas toutes les versions du même Pokémon.
   const top = strong[0]
