@@ -393,7 +393,8 @@ export function CardScan({
           // Dès 3 images : on lit la photo sans reflet plutôt que l'image brute.
           let source: Blob = blob
           const composite = deglare(layers)
-          setDeglareView(glareMap(composite))
+          const view = glareMap(composite)
+          setDeglareView(view)
           frames += 1
           // Une image sur deux : la photo sans reflet ; l'autre : l'image brute. Si la superposition
           // brouille le texte (main qui bouge), l'image brute garde ses chances, et les deux se complètent.
@@ -457,7 +458,12 @@ export function CardScan({
           previousTop = top?.target.id ?? null
           if (!result.reliable) misses += 1
           // Reflet : on demande de changer d'angle, chaque image cache un endroit différent.
-          const tilt = misses >= 2 ? ` Reflet : ${TILTS[misses % TILTS.length]} (zones en rouge).` : ''
+          // Conseil d'inclinaison seulement s'il reste vraiment du reflet sur la photo reconstruite.
+          const glareLeft = view.coverage < 97
+          const tilt =
+            misses >= 2 && glareLeft
+              ? ` Reflet : ${TILTS[misses % TILTS.length]} (zones en rouge sur l’aperçu).`
+              : ''
           // Ce qui manque encore, pour savoir quoi viser.
           const missing = [
             result.names.length === 0 ? 'nom' : '',
@@ -467,7 +473,9 @@ export function CardScan({
           setLiveStatus(
             top
               ? `Mode direct : ça ressemble à ${frenchCardName(top.target.name)}…${need}${tilt || ' Garde la carte immobile.'}`
-              : `Mode direct : rapproche la carte.${need}${tilt}`,
+              : misses >= 4 && !glareLeft
+                ? `Mode direct : je ne reconnais pas cette carte.${need} Si c'est une carte à jouer (JCC), rapproche-la ; les cartes Topps, autocollants ou cartes à collectionner hors jeu ne sont pas dans le catalogue.`
+                : `Mode direct : rapproche la carte.${need}${tilt}`,
           )
         } catch {
           if (stopped) return
@@ -837,6 +845,12 @@ export function CardScan({
                   role="radio"
                   aria-checked={scanMode === mode.id}
                   className={scanMode === mode.id ? 'chip scan-mode-on' : 'chip'}
+                  // Couleurs en ligne : une règle .chip plus forte rendait le mode choisi illisible.
+                  style={
+                    scanMode === mode.id
+                      ? { background: '#ffd56a', borderColor: '#ffd56a', color: '#111', fontWeight: 700 }
+                      : undefined
+                  }
                   disabled={!cameraReady && mode.id !== 'photo'}
                   onClick={() => {
                     scanRunRef.current += 1
