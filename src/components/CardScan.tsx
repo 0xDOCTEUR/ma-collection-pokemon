@@ -60,11 +60,12 @@ interface Props {
 
 type Step = 'capture' | 'reading' | 'result' | 'error'
 
-type ScanMode = 'direct' | 'turbo' | 'precise' | 'photo'
+type ScanMode = 'direct' | 'precise' | 'photo'
 
 const SCAN_MODES: { id: ScanMode; label: string; hint: string }[] = [
   { id: 'direct', label: 'Direct', hint: 'La caméra lit la carte en continu.' },
-  { id: 'turbo', label: '⚡ Turbo', hint: 'Plus rapide, pour enchaîner les cartes faciles.' },
+  // Turbo retiré : lecture allégée = moins de noms et de numéros lus, donc plus d'images
+  // nécessaires avant d'être sûr. Au final c'était le mode le plus lent.
   {
     id: 'precise',
     label: '🎯 Précis',
@@ -144,7 +145,7 @@ export function CardScan({
   /** Aperçu de la photo sans reflet (rouge = encore un reflet) et part de carte propre. */
   const [deglareView, setDeglareView] = useState<{ preview: string; coverage: number } | null>(null)
   /** Turbo : lecture allégée à chaque image, les images suivantes se complètent. */
-  const turbo = scanMode === 'turbo'
+  const turbo = false
   /**
    * Mode précis (3 visées) : on vise de près le nom, puis le numéro, puis si besoin toute la carte.
    * Le texte remplit l'écran : il est bien mieux lu, même sous sleeve ou sur une full art.
