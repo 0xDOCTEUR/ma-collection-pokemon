@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import {
   conditionLabel,
@@ -35,6 +35,12 @@ interface Props {
     label: string
     onClick: (target: ScanTarget, meta: { previewUrl: string | null; backUrl?: string | null }) => void
   }
+  /** Ajoute une carte scannée à la collection (depuis la liste « Cartes scannées »). */
+  onAddToCollection?: (target: ScanTarget) => void
+  /** Listes perso, pour y ranger d'un coup les cartes scannées sélectionnées. */
+  lists?: { id: string; name: string }[]
+  onAddToList?: (listId: string, targets: ScanTarget[]) => void
+  onCreateList?: (name: string) => string
   onConfirm: (
     target: ScanTarget,
     conditionId: LooseConditionId,
@@ -44,6 +50,25 @@ interface Props {
 
 type Step = 'capture' | 'reading' | 'result' | 'error'
 
+interface TrayItem {
+  key: string
+  targetId: string
+  conditionId: LooseConditionId
+  added?: boolean
+}
+
+const TRAY_KEY = 'bubbledex-scan-tray'
+
+function loadTray(): TrayItem[] {
+  try {
+    const raw = localStorage.getItem(TRAY_KEY)
+    const parsed = raw ? (JSON.parse(raw) as TrayItem[]) : []
+    return Array.isArray(parsed) ? parsed.filter((i) => i && typeof i.targetId === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 export function CardScan({
   targets,
   embedded = false,
@@ -52,6 +77,10 @@ export function CardScan({
   confirmLabel,
   confirmOnPick = false,
   secondaryAction,
+  onAddToCollection,
+  lists = [],
+  onAddToList,
+  onCreateList,
   onConfirm,
 }: Props) {
   const titleId = useId()
@@ -80,6 +109,30 @@ export function CardScan({
   const [manualName, setManualName] = useState('')
   /** Photo importée en attente de recadrage (cadre placé automatiquement, ajustable). */
   const [cropSrc, setCropSrc] = useState<string | null>(null)
+  /** Mode direct : la caméra est analysée en continu, sans appuyer sur « Prendre la photo ». */
+  const [liveOn, setLiveOn] = useState(true)
+  const [liveStatus, setLiveStatus] = useState('')
+  /** Chaque nouvelle analyse invalide les résultats du mode direct encore en cours. */
+  const scanRunRef = useRef(0)
+  /** Résultat trouvé en mode direct : une seule carte affichée (les autres sur demande). */
+  const [liveFound, setLiveFound] = useState(false)
+  const [showAllMatches, setShowAllMatches] = useState(true)
+  /** Cartes gardées au fil des scans, à ajouter ensuite à la collection ou à une liste. */
+  const [tray, setTray] = useState<TrayItem[]>(() => loadTray())
+  useEffect(() => {
+    try {
+      localStorage.setItem(TRAY_KEY, JSON.stringify(tray))
+    } catch {
+      /* stockage plein ou indisponible : la liste reste pour cette session */
+    }
+  }, [tray])
+  /** Sélection multiple dans « Cartes scannées » (clés des lignes). */
+  const [traySel, setTraySel] = useState<Set<string>>(() => new Set())
+  const [trayNote, setTrayNote] = useState<string | null>(null)
+  const targetsById = useMemo(() => new Map(targets.map((t) => [t.id, t])), [targets])
+  const trayRows = tray
+    .map((item) => ({ item, target: targetsById.get(item.targetId) }))
+    .filter((row): row is { item: TrayItem; target: ScanTarget } => Boolean(row.target))
 
   useEffect(() => {
     if (!onClose) return
@@ -136,8 +189,25 @@ export function CardScan({
     setManualNumber('')
     setManualName('')
     signatureRef.current = null
+    const run = ++scanRunRef.current
     try {
       const result = await scanCardPhoto(blob, targets, setReadingStatus)
+      if (run !== scanRunRef.current) return
+      applyResult(result)
+    } catch (error) {
+      if (run !== scanRunRef.current) return
+      setStep('error')
+      setMessage(error instanceof Error ? error.message : 'Le scan a échoué.')
+    }
+  }
+
+  function applyResult(result: Awaited<ReturnType<typeof scanCardPhoto>>, fromLive = false) {
+    setLiveFound(fromLive)
+    setShowAllMatches(!fromLive)
+    setMessage(null)
+    setManualNumber('')
+    setManualName('')
+    {
       signatureRef.current = result.visualSignature
       setPreviewUrl(result.previewUrl)
       setMatches(result.matches)
@@ -160,33 +230,109 @@ export function CardScan({
         )
       }
       setStep('result')
-    } catch (error) {
-      setStep('error')
-      setMessage(error instanceof Error ? error.message : 'Le scan a échoué.')
     }
   }
 
-  async function captureFrame() {
+  /** Image de la caméra, recadrée comme le cadre jaune affiché à l'écran. */
+  async function grabFrame(): Promise<Blob | null> {
     const video = videoRef.current
-    if (!video || !cameraReady) return
-    const sourceW = video.videoWidth || 960
-    const sourceH = video.videoHeight || 1280
-    // Même proportion que le cadre jaune à l’écran (inset 8% / 12 %).
-    const sx = sourceW * 0.12
-    const sy = sourceH * 0.08
-    const sw = sourceW * 0.76
-    const sh = sourceH * 0.84
+    if (!video || !cameraReady || !video.videoWidth) return null
+    const sourceW = video.videoWidth
+    const sourceH = video.videoHeight
     const canvas = document.createElement('canvas')
-    canvas.width = Math.round(sw)
-    canvas.height = Math.round(sh)
+    canvas.width = Math.round(sourceW * 0.76)
+    canvas.height = Math.round(sourceH * 0.84)
     const context = canvas.getContext('2d')
-    if (!context) return
-    context.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', 0.92),
+    if (!context) return null
+    context.drawImage(
+      video,
+      sourceW * 0.12,
+      sourceH * 0.08,
+      sourceW * 0.76,
+      sourceH * 0.84,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
     )
+    return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+  }
+
+  // Mode direct : on analyse l'image de la caméra en boucle, une analyse à la fois.
+  // La carte est proposée dès qu'elle est sûre : très ressemblante, ou la même deux fois de suite.
+  useEffect(() => {
+    if (!liveOn || step !== 'capture' || !cameraReady || cropSrc) return
+    let stopped = false
+    let previousTop: string | null = null
+    const run = ++scanRunRef.current
+    setLiveStatus('Mode direct : cadre la carte dans le rectangle jaune…')
+    ;(async () => {
+      while (!stopped && run === scanRunRef.current) {
+        const blob = await grabFrame()
+        if (!blob) {
+          await new Promise((r) => window.setTimeout(r, 500))
+          continue
+        }
+        try {
+          const result = await scanCardPhoto(blob, targets)
+          if (stopped || run !== scanRunRef.current) return
+          const top = result.matches[0]
+          const visual = top?.visualPct ?? 0
+          const sure =
+            Boolean(top) &&
+            (visual >= 55 || (top.target.id === previousTop && visual >= 35))
+          if (sure) {
+            scanRunRef.current += 1
+            applyResult(result, true)
+            return
+          }
+          previousTop = top?.target.id ?? null
+          setLiveStatus(
+            top
+              ? `Mode direct : ça ressemble à ${frenchCardName(top.target.name)}… garde la carte bien immobile.`
+              : 'Mode direct : rapproche la carte et évite les reflets…',
+          )
+        } catch {
+          if (stopped) return
+          // Lecteur de texte indisponible (réseau) : on réessaie plus lentement.
+          await new Promise((r) => window.setTimeout(r, 2500))
+        }
+        await new Promise((r) => window.setTimeout(r, 400))
+      }
+    })()
+    return () => {
+      stopped = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveOn, step, cameraReady, cropSrc, targets])
+
+  // Retour à la caméra (« Reprendre une photo ») : la vidéo est recréée, on lui rend le flux.
+  useEffect(() => {
+    if (step !== 'capture') return
+    const video = videoRef.current
+    const stream = streamRef.current
+    if (video && stream && video.srcObject !== stream) {
+      video.srcObject = stream
+      void video.play().catch(() => undefined)
+    }
+  }, [step])
+
+  function backToCamera() {
+    setStep('capture')
+    setMatches([])
+    setSelectedId(null)
+    setPreviewUrl(null)
+    setBackUrl(null)
+    setMessage(null)
+    setLiveFound(false)
+  }
+
+  async function captureFrame() {
+    scanRunRef.current += 1
+    const blob = await grabFrame()
     if (blob) await analyze(blob)
   }
+
 
   function onFiles(list: FileList | null) {
     const files = Array.from(list ?? [])
@@ -305,11 +451,29 @@ export function CardScan({
             <div className="scan-camera">
               <video ref={videoRef} playsInline muted autoPlay />
               <div className="scan-frame" aria-hidden="true" />
+              {liveOn && cameraReady ? (
+                <p className="scan-live-status" aria-live="polite">
+                  <span className="scan-live-dot" aria-hidden="true" />
+                  {liveStatus}
+                </p>
+              ) : null}
             </div>
             <div className="scan-actions">
               <button
                 type="button"
-                className="btn primary"
+                className={liveOn ? 'btn primary' : 'btn'}
+                disabled={!cameraReady}
+                aria-pressed={liveOn}
+                onClick={() => {
+                  scanRunRef.current += 1
+                  setLiveOn((on) => !on)
+                }}
+              >
+                {liveOn ? 'Mode direct : activé' : 'Mode direct : en pause'}
+              </button>
+              <button
+                type="button"
+                className="btn ghost"
                 disabled={!cameraReady}
                 onClick={() => void captureFrame()}
               >
@@ -366,7 +530,7 @@ export function CardScan({
             {matches.length > 0 ? (
               <div className="scan-matches">
                 <p className="stat-label">Carte reconnue</p>
-                {matches.slice(0, 8).map((match) => (
+                {matches.slice(0, showAllMatches ? 8 : 1).map((match) => (
                   <label key={match.target.id} className="scan-match">
                     <input
                       type="radio"
@@ -422,6 +586,15 @@ export function CardScan({
                     </span>
                   </label>
                 ))}
+                {!showAllMatches && matches.length > 1 ? (
+                  <button
+                    type="button"
+                    className="btn ghost scan-more"
+                    onClick={() => setShowAllMatches(true)}
+                  >
+                    Pas celle-ci ? Voir les {Math.min(matches.length, 8) - 1} autres propositions
+                  </button>
+                ) : null}
               </div>
             ) : !message ? (
               <p className="state-msg">
@@ -489,6 +662,22 @@ export function CardScan({
                 type="button"
                 className="btn primary"
                 disabled={!selected}
+                onClick={() => {
+                  if (!selected) return
+                  setTray((list) => [
+                    ...list,
+                    { key: `${Date.now()}-${selected.id}`, targetId: selected.id, conditionId },
+                  ])
+                  // Enchaînement : retour direct à la caméra pour la carte suivante.
+                  backToCamera()
+                }}
+              >
+                Garder, carte suivante
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={!selected}
                 onClick={() =>
                   selected && onConfirm(selected, conditionId, { previewUrl, backUrl })
                 }
@@ -508,21 +697,152 @@ export function CardScan({
               <button
                 type="button"
                 className="btn ghost"
-                onClick={() => {
-                  setStep('capture')
-                  setMatches([])
-                  setSelectedId(null)
-                  setPreviewUrl(null)
-                  setBackUrl(null)
-                  setMessage(null)
-                }}
+                onClick={backToCamera}
               >
-                Reprendre une photo
+                {liveFound ? 'Pas la bonne carte, rescanner' : 'Reprendre une photo'}
               </button>
             </div>
           </>
         )}
       </div>
+
+      {trayRows.length > 0 ? (
+        <section className="scan-tray" aria-label="Cartes scannées">
+          <div className="scan-tray-head">
+            <label className="scan-tray-all">
+              <input
+                type="checkbox"
+                checked={traySel.size > 0 && traySel.size === trayRows.length}
+                ref={(el) => {
+                  if (el) el.indeterminate = traySel.size > 0 && traySel.size < trayRows.length
+                }}
+                onChange={(e) =>
+                  setTraySel(
+                    e.target.checked ? new Set(trayRows.map((r) => r.item.key)) : new Set(),
+                  )
+                }
+              />
+              <span className="stat-label">
+                Cartes scannées ({trayRows.length})
+                {traySel.size > 0 ? ` · ${traySel.size} sélectionnée${traySel.size > 1 ? 's' : ''}` : ''}
+              </span>
+            </label>
+          </div>
+
+          {traySel.size > 0 ? (
+            <div className="scan-tray-bulk">
+              {onAddToCollection ? (
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => {
+                    const picked = trayRows.filter((r) => traySel.has(r.item.key))
+                    for (const row of picked) onAddToCollection(row.target)
+                    setTray((list) =>
+                      list.map((i) => (traySel.has(i.key) ? { ...i, added: true } : i)),
+                    )
+                    setTrayNote(
+                      `${picked.length} carte${picked.length > 1 ? 's' : ''} ajoutée${picked.length > 1 ? 's' : ''} à ta collection.`,
+                    )
+                    setTraySel(new Set())
+                  }}
+                >
+                  Ajouter à ma collection ({traySel.size})
+                </button>
+              ) : null}
+              {onAddToList ? (
+                <select
+                  className="scan-tray-listpick"
+                  value=""
+                  aria-label="Ajouter la sélection à une liste"
+                  onChange={(e) => {
+                    let listId = e.target.value
+                    if (!listId) return
+                    if (listId === '__new') {
+                      const name = window.prompt('Nom de la nouvelle liste')?.trim()
+                      if (!name || !onCreateList) return
+                      listId = onCreateList(name)
+                    }
+                    const picked = trayRows.filter((r) => traySel.has(r.item.key))
+                    onAddToList(listId, picked.map((r) => r.target))
+                    const listName = lists.find((l) => l.id === listId)?.name ?? 'ta nouvelle liste'
+                    setTrayNote(
+                      `${picked.length} carte${picked.length > 1 ? 's' : ''} ajoutée${picked.length > 1 ? 's' : ''} à « ${listName} ».`,
+                    )
+                    setTraySel(new Set())
+                  }}
+                >
+                  <option value="">Ajouter à une liste…</option>
+                  {lists.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+                  {onCreateList ? <option value="__new">+ Nouvelle liste…</option> : null}
+                </select>
+              ) : null}
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => {
+                  setTray((list) => list.filter((i) => !traySel.has(i.key)))
+                  setTrayNote(
+                    `${traySel.size} carte${traySel.size > 1 ? 's' : ''} retirée${traySel.size > 1 ? 's' : ''}.`,
+                  )
+                  setTraySel(new Set())
+                }}
+              >
+                Supprimer ({traySel.size})
+              </button>
+            </div>
+          ) : (
+            <p className="muted scan-tray-hint">
+              Coche des cartes pour les ajouter en lot à ta collection ou à une liste, ou pour
+              supprimer les erreurs.
+            </p>
+          )}
+          {trayNote ? (
+            <p className="muted scan-tray-note" aria-live="polite">
+              {trayNote}
+            </p>
+          ) : null}
+
+          <ul className="scan-tray-list">
+            {trayRows.map(({ item, target }) => (
+              <li key={item.key}>
+                <label className={traySel.has(item.key) ? 'scan-tray-row is-picked' : 'scan-tray-row'}>
+                  <input
+                    type="checkbox"
+                    checked={traySel.has(item.key)}
+                    onChange={(e) =>
+                      setTraySel((sel) => {
+                        const next = new Set(sel)
+                        if (e.target.checked) next.add(item.key)
+                        else next.delete(item.key)
+                        return next
+                      })
+                    }
+                  />
+                  {target.imageSmall ? (
+                    <img src={target.imageSmall} alt="" width={40} height={56} loading="lazy" />
+                  ) : (
+                    <span className="scan-match-fallback" aria-hidden="true" />
+                  )}
+                  <span className="scan-tray-name">
+                    <strong>
+                      #{target.number} · {frenchCardName(target.name)}
+                    </strong>
+                    <small>
+                      {target.setLabel} · {conditionLabel(item.conditionId)}
+                      {item.added ? ' · ✓ dans ta collection' : ''}
+                    </small>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </>
   )
 

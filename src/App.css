@@ -16156,3 +16156,122 @@ a.price-chip:hover {
 .card-sheet-backdrop .pregrade-crop-backdrop {
   z-index: 120;
 }
+
+/* Mode direct du scanner */
+.scan-live-status {
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(7, 10, 15, 0.78);
+  color: #fff;
+  font-size: 0.85rem;
+}
+.scan-live-dot {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #ff4d5e;
+  animation: scan-live-pulse 1.2s ease-in-out infinite;
+}
+@keyframes scan-live-pulse {
+  50% { opacity: 0.3; }
+}
+.scan-more {
+  align-self: flex-start;
+}
+.scan-added-log {
+  margin: 0;
+}
+
+/* Cartes scannées (enchaînement) */
+.scan-tray {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.scan-tray-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.scan-tray-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.scan-tray-all {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+.scan-tray-listpick {
+  min-height: 2.4rem;
+  border-radius: 10px;
+  padding: 0 0.6rem;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--line);
+}
+.scan-tray-hint,
+.scan-tray-note {
+  margin: 0;
+}
+.scan-tray-row.is-picked {
+  border-color: rgba(255, 213, 106, 0.85);
+}
+.scan-tray-all .stat-label {
+  margin: 0;
+}
+.scan-tray-all input,
+.scan-tray-row input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.scan-tray-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+.scan-tray-row {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.scan-tray-row img {
+  flex: none;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.scan-tray-name {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.scan-tray-name small {
+  opacity: 0.7;
+}
+.scan-tray-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  justify-content: flex-end;
+}

@@ -354,6 +354,26 @@ export default function App() {
   const customLists = useCustomLists()
   const isCollectionTab = tab === 'collection'
 
+  /** Carte scannée → série et identifiant utilisés par la collection et les listes. */
+  function scanTargetRef(target: ScanTarget): { setId: string; cardId: string } | null {
+    if (target.collectionCard) return { setId: target.setId, cardId: target.collectionCard.id }
+    const card = target.hunt
+    if (!card) return null
+    const setId = HUNT_TO_COLLECTION_SET[card.set.id] ?? card.set.id
+    const loaded = allCardsBySet[setId] ?? cardsBySet[setId]
+    const huntSetId = COLLECTION_HUNT_SET[setId] ?? setId
+    const setCards =
+      loaded && loaded.length > 0
+        ? loaded
+        : hunt
+          ? buildCatalogSetCards(huntSetId, hunt, tcgdexFrBySet[setId], tcgdexJaBySet[setId])
+          : []
+    const mapped =
+      setCards.find((c) => c.id === card.cardId) ??
+      setCards.find((c) => sameCardNumber(c.number, card.number))
+    return { setId, cardId: mapped?.id ?? card.cardId }
+  }
+
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 520)
     window.addEventListener('scroll', onScroll, { passive: true })
@@ -2000,6 +2020,18 @@ export default function App() {
                   <CardScan
                     targets={scanTargets}
                     embedded
+                    onAddToCollection={(target) => {
+                      const ref = scanTargetRef(target)
+                      if (ref) adjustCount(ref.setId, ref.cardId, 1, 'normal')
+                    }}
+                    lists={customLists.lists}
+                    onCreateList={customLists.createList}
+                    onAddToList={(listId, picked) => {
+                      for (const target of picked) {
+                        const ref = scanTargetRef(target)
+                        if (ref) customLists.addCard(listId, ref.setId, ref.cardId, 'normal')
+                      }
+                    }}
                     secondaryAction={{
                       label: 'Pré-grader cette carte',
                       onClick: (target, meta) => {
