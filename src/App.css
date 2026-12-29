@@ -16116,7 +16116,7 @@ a.price-chip:hover {
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 0.6rem 1rem;
-  margin-bottom: 1rem;
+  margin-top: 1.25rem;
   padding: 0.9rem 1.1rem;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);

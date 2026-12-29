@@ -2004,7 +2004,6 @@ export default function App() {
                 />
               ) : tab === 'pregrade' ? (
                 <>
-                  <MintYourCardBanner />
                   <PreGradePage
                     hunt={hunt}
                     scanTargets={scanTargets}
@@ -2012,6 +2011,8 @@ export default function App() {
                     incoming={preGradeIncoming}
                     onIncomingUsed={() => setPreGradeIncoming(null)}
                   />
+                  {/* Mint Your Card en bas de page : l'outil de pré-grade passe en premier. */}
+                  <MintYourCardBanner />
                 </>
               ) : tab === 'scan' ? (
                 loading ? (
