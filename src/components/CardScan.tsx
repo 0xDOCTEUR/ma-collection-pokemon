@@ -2707,7 +2707,8 @@ export function CornerGuide({
     <div
       className={ok ? 'scan-corner-hint is-ok' : seen ? 'scan-corner-hint is-near' : 'scan-corner-hint'}
       // Du côté opposé à la carte, pour ne pas la masquer.
-      style={down ? { top: '3.6rem' } : { top: 'auto', bottom: '4.5rem' }}
+      // Au centre, juste du côté vide pour ne pas cacher la croix.
+      style={down ? { top: 'auto', bottom: '54%', transform: 'translateX(-50%)' } : { top: '54%', transform: 'translateX(-50%)' }}
     >
       {hint}
     </div>
@@ -2769,7 +2770,7 @@ function FaceGuide({
           <circle key={i} cx={p.x * 100} cy={p.y * 100} r={1.6} fill={color} />
         ))}
       </svg>
-      <div className={ok ? 'scan-corner-hint is-ok' : 'scan-corner-hint is-near'} style={{ top: '3.6rem' }}>
+      <div className={ok ? 'scan-corner-hint is-ok' : 'scan-corner-hint is-near'} style={{ top: '50%', transform: 'translate(-50%, -50%)' }}>
         {hint}
       </div>
     </>
