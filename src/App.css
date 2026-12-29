@@ -16148,8 +16148,8 @@ a.price-chip:hover {
 .series-gauge-toggle:hover {
   color: var(--text, #fff);
 }
-.series-gauge-toggle.is-open > span {
-  visibility: hidden;
+.series-gauge-toggle.is-open {
+  margin-bottom: 0.35rem;
 }
 
 /* Téléphone : jamais de défilement horizontal de la page entière (un pixel qui dépasse suffit

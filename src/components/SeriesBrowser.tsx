@@ -192,28 +192,6 @@ function SeriesGauge({
   const title = steps.map((st) => `${st.label} ${st.done}/${st.key === 'base' ? base : st.at}`).join(' · ')
   return (
     <span className="series-gauge" title={title} aria-label={title}>
-      <span className="series-gauge-track">
-        {segments.map((g) => (
-          <span
-            key={g.from}
-            className="series-gauge-fill"
-            style={{
-              left: `${(g.from / master) * 100}%`,
-              width: `${(Math.min(g.done, g.to - g.from) / master) * 100}%`,
-            }}
-          />
-        ))}
-        {steps.map((st) => {
-          const reached = st.done >= (st.key === 'base' ? base : st.at)
-          return (
-            <i
-              key={st.key}
-              className={reached ? 'is-reached' : undefined}
-              style={{ left: `${(st.at / master) * 100}%` }}
-            />
-          )
-        })}
-      </span>
       {onToggle ? (
         <span
           role="button"
@@ -246,6 +224,29 @@ function SeriesGauge({
         </span>
       ) : null}
       {!onToggle || open ? (
+        <>
+      <span className="series-gauge-track">
+        {segments.map((g) => (
+          <span
+            key={g.from}
+            className="series-gauge-fill"
+            style={{
+              left: `${(g.from / master) * 100}%`,
+              width: `${(Math.min(g.done, g.to - g.from) / master) * 100}%`,
+            }}
+          />
+        ))}
+        {steps.map((st) => {
+          const reached = st.done >= (st.key === 'base' ? base : st.at)
+          return (
+            <i
+              key={st.key}
+              className={reached ? 'is-reached' : undefined}
+              style={{ left: `${(st.at / master) * 100}%` }}
+            />
+          )
+        })}
+      </span>
       <span className="series-gauge-steps">
         {steps.map((st) => {
           const goal = st.key === 'base' ? base : st.at
@@ -263,6 +264,7 @@ function SeriesGauge({
           )
         })}
       </span>
+        </>
       ) : null}
     </span>
   )
