@@ -4,6 +4,7 @@ import {
   cardPresent,
   cardSide,
   sameCard,
+  softGlareCoverage,
   WARP_MARGIN,
   frameCanvas,
   warpCard,
@@ -205,7 +206,9 @@ export function CardScan({
   /** Le verso ne se photographie qu'après « Verso prêt » (le temps de retourner la carte). */
   const readyBackRef = useRef(false)
   /** Flash : recto et verso photographiés aussi avec la lampe, pour faire ressortir rayures et pocs. */
-  const [wantFlash, setWantFlash] = useState(true)
+  // Flash désactivé par défaut : la lampe du téléphone, trop proche, fait un gros reflet ;
+  // il reste disponible en option pour chercher rayures et plis.
+  const [wantFlash, setWantFlash] = useState(false)
   /** Gros plan des 4 coins de chaque face (pris en compte par le pré-grade). */
   const [wantCorners, setWantCorners] = useState(true)
   const skipCornerRef = useRef<'one' | 'all' | null>(null)
@@ -615,7 +618,10 @@ export function CardScan({
       align = 0,
       src?: Shot['src'],
     ) => {
-      const coverage = glareMap(card, 80).coverage
+      // Reflet brûlé (zones blanches) ET reflet diffus (zone délavée par une lampe).
+      // (Le dessin lui-même a des zones claires et ternes : sous 88 seulement, c'est un reflet.)
+      const soft = softGlareCoverage(card)
+      const coverage = Math.min(glareMap(card, 80).coverage, soft < 88 ? soft : 100)
       // Sans reflet d'abord, puis coins bien alignés, puis netteté.
       const score = coverage * 4 - align * 3000 + Math.min(100, sharpness(card) / 4)
       if (!shots.best || score > shots.best.score) shots.best = { photo, card, coverage, score, align, src }

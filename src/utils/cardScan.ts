@@ -1860,6 +1860,52 @@ function bestShift(
 
 /** Deux images montrent-elles la même carte, à peu près au même endroit ? */
 /**
+ * Reflet diffus (lampe au plafond) : une zone de la carte plus claire ET plus terne que le
+ * reste, sans forcément être blanche. Le détecteur de reflet classique ne voyait que les
+ * zones brûlées ; ici, la carte est découpée en cases comparées à la carte entière.
+ * Renvoie la part de la carte sans reflet diffus (0 à 100).
+ */
+export function softGlareCoverage(card: HTMLCanvasElement): number {
+  const W = 63
+  const H = 88
+  const t = document.createElement('canvas')
+  t.width = W
+  t.height = H
+  const ctx = t.getContext('2d', { willReadFrequently: true })!
+  // Seulement la carte (sans la marge de fond autour).
+  const m = WARP_MARGIN
+  ctx.drawImage(card, card.width * m, card.height * m, card.width * (1 - 2 * m), card.height * (1 - 2 * m), 0, 0, W, H)
+  const d = ctx.getImageData(0, 0, W, H).data
+  const cols = 7
+  const rows = 10
+  const tiles: { l: number; s: number }[] = []
+  for (let ty = 0; ty < rows; ty += 1) {
+    for (let tx = 0; tx < cols; tx += 1) {
+      let l = 0
+      let sat = 0
+      let n = 0
+      for (let y = Math.floor((ty * H) / rows); y < Math.floor(((ty + 1) * H) / rows); y += 1) {
+        for (let x = Math.floor((tx * W) / cols); x < Math.floor(((tx + 1) * W) / cols); x += 1) {
+          const i = (y * W + x) * 4
+          const r = d[i]!
+          const g = d[i + 1]!
+          const b = d[i + 2]!
+          l += r * 0.3 + g * 0.59 + b * 0.11
+          sat += Math.max(r, g, b) - Math.min(r, g, b)
+          n += 1
+        }
+      }
+      tiles.push({ l: l / n, s: sat / n })
+    }
+  }
+  const med = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0
+  const ml = med(tiles.map((x) => x.l))
+  const ms = med(tiles.map((x) => x.s))
+  const washed = tiles.filter((x) => x.l > ml + 30 && x.s < ms * 0.65).length
+  return Math.round(100 * (1 - washed / tiles.length))
+}
+
+/**
  * Même carte sur deux images redressées, même si l'une est prise au flash (plus claire) :
  * corrélation des niveaux de gris normalisés (moyenne et contraste ramenés à l'identique).
  */
