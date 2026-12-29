@@ -16125,3 +16125,38 @@ a.price-chip:hover {
     margin-top: 0.5rem;
   }
 }
+
+/* Tuiles de séries : détail de progression replié derrière une flèche. */
+.series-gauge-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  padding: 0.2rem 0;
+  font-size: 0.66rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+.series-gauge-toggle svg {
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+.series-gauge-toggle.is-open svg {
+  transform: rotate(180deg);
+}
+.series-gauge-toggle:hover {
+  color: var(--text, #fff);
+}
+.series-gauge-toggle.is-open > span {
+  visibility: hidden;
+}
+
+/* Téléphone : jamais de défilement horizontal de la page entière (un pixel qui dépasse suffit
+   à faire « glisser » l'écran de côté). */
+@media (pointer: coarse) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}

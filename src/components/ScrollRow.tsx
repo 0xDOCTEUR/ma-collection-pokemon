@@ -12,11 +12,38 @@ export function ScrollRow({ className, as = 'div', children }: Props) {
   const [canLeft, setCanLeft] = useState(false)
   const [canRight, setCanRight] = useState(false)
 
+  // Garde-fou contre l'oscillation : afficher les flèches rétrécit la bande, ce qui peut faire
+  // tenir les tuiles, donc cacher les flèches, donc élargir la bande… (vu en quittant le plein
+  // écran sur téléphone : les tuiles « tremblaient »). Si l'état bascule en boucle, on garde
+  // les flèches tant que la largeur ne change pas vraiment.
+  const [locked, setLocked] = useState(false)
+  const flips = useRef<number[]>([])
+  const lastHas = useRef<boolean | null>(null)
+  const lockWidth = useRef(0)
+
   const update = useCallback(() => {
     const el = ref.current
     if (!el) return
-    setCanLeft(el.scrollLeft > 4)
-    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+    const left = el.scrollLeft > 4
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+    const has = left || right
+    const outer = el.parentElement?.clientWidth ?? 0
+    if (lockWidth.current && Math.abs(outer - lockWidth.current) > 24) {
+      lockWidth.current = 0
+      flips.current = []
+      setLocked(false)
+    }
+    if (lastHas.current != null && has !== lastHas.current) {
+      const now = performance.now()
+      flips.current = [...flips.current.filter((t) => now - t < 1000), now]
+      if (flips.current.length >= 4 && !lockWidth.current) {
+        lockWidth.current = outer
+        setLocked(true)
+      }
+    }
+    lastHas.current = has
+    setCanLeft(left)
+    setCanRight(right)
   }, [])
 
   useEffect(() => {
@@ -41,11 +68,12 @@ export function ScrollRow({ className, as = 'div', children }: Props) {
   }
 
   const Tag = as
+  const showArrows = canLeft || canRight || locked
   return (
-    <div className={canLeft || canRight ? 'scroll-row has-arrows' : 'scroll-row'}>
+    <div className={showArrows ? 'scroll-row has-arrows' : 'scroll-row'}>
       {/* Les flèches gardent leur place (à côté des tuiles, jamais dessus) : au bout de la
           bande elles s'effacent, et un clic à cet endroit n'ouvre rien. */}
-      {canLeft || canRight ? (
+      {showArrows ? (
         <button
           type="button"
           className={canLeft ? 'scroll-row-arrow is-left' : 'scroll-row-arrow is-left is-off'}
@@ -68,7 +96,7 @@ export function ScrollRow({ className, as = 'div', children }: Props) {
       <Tag ref={ref} className={className}>
         {children}
       </Tag>
-      {canLeft || canRight ? (
+      {showArrows ? (
         <button
           type="button"
           className={canRight ? 'scroll-row-arrow is-right' : 'scroll-row-arrow is-right is-off'}

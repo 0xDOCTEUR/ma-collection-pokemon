@@ -159,11 +159,16 @@ function SeriesGauge({
   owned,
   ownedMaster,
   cardCount,
+  open = false,
+  onToggle,
 }: {
   v: SetValue | undefined
   owned: number
   ownedMaster: number
   cardCount?: number
+  /** Détail des paliers (base, full, master) déplié. */
+  open?: boolean
+  onToggle?: () => void
 }) {
   const full = v?.fullCount ?? cardCount ?? 0
   if (!full) return <span className="series-gauge is-empty" aria-hidden="true" />
@@ -209,6 +214,38 @@ function SeriesGauge({
           )
         })}
       </span>
+      {onToggle ? (
+        <span
+          role="button"
+          tabIndex={0}
+          className={open ? 'series-gauge-toggle is-open' : 'series-gauge-toggle'}
+          aria-expanded={open}
+          aria-label={open ? 'Masquer le détail de progression' : 'Voir le détail de progression'}
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggle()
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              e.stopPropagation()
+              onToggle()
+            }
+          }}
+        >
+          <span>
+            {(() => {
+              const last = steps[steps.length - 1]
+              const goal = last.key === 'base' ? base : last.at
+              return `${last.label} ${last.done}/${goal}`
+            })()}
+          </span>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      ) : null}
+      {!onToggle || open ? (
       <span className="series-gauge-steps">
         {steps.map((st) => {
           const goal = st.key === 'base' ? base : st.at
@@ -226,6 +263,7 @@ function SeriesGauge({
           )
         })}
       </span>
+      ) : null}
     </span>
   )
 }
@@ -301,6 +339,8 @@ export function SeriesBrowser({
 
   // Pokémon correspondant à la saisie (« dracau » → Dracaufeu) : un clic montre toutes ses cartes.
   const [suggestOpen, setSuggestOpen] = useState(false)
+  // Détail de progression (base / full / master) replié par défaut, déplié tuile par tuile.
+  const [openGauges, setOpenGauges] = useState<Set<string>>(() => new Set())
   // Aperçu des cartes phares au survol d'une tuile (ou via le bouton œil sur mobile).
   const [preview, setPreview] = useState<{ id: string; name: string; rect: DOMRect } | null>(null)
   const previewTimer = useRef<number | null>(null)
@@ -845,6 +885,15 @@ export function SeriesBrowser({
                     owned={owned}
                     ownedMaster={ownedMasterBySet[set.id] ?? 0}
                     cardCount={set.cardCount}
+                    open={openGauges.has(set.id)}
+                    onToggle={() =>
+                      setOpenGauges((prev) => {
+                        const next = new Set(prev)
+                        if (next.has(set.id)) next.delete(set.id)
+                        else next.add(set.id)
+                        return next
+                      })
+                    }
                   />
                 </button>
               )

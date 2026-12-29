@@ -10,25 +10,29 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preload" as="image" href="/logos/regne-delta.webp" type="image/webp" />
-    <!-- Téléphone et tablette : même mise en page que sur ordinateur, comme la « version
-         ordinateur » du navigateur (800 px de large, réduite pour tenir dans l'écran, zoom
-         possible). Les navigateurs d'ordinateur ignorent cette balise. -->
-    <meta id="viewport" name="viewport" content="width=800" />
+    <!-- Téléphone et tablette : même mise en page que sur ordinateur (880 px de large, réduite
+         pour tenir dans l'écran, zoom possible). Les navigateurs d'ordinateur ignorent cette balise. -->
+    <meta id="viewport" name="viewport" content="width=880" />
     <script>
-      // Si le navigateur applique un zoom (réglage d'accessibilité Android, par ex. 115 %),
-      // la largeur utile tombe sous 780 px et la mise en page téléphone revient : on
-      // élargit la vue d'autant pour garder la version ordinateur.
+      // Si le navigateur applique un zoom (réglage d'accessibilité Android) ou change la vue
+      // (plein écran, appli installée, rotation), la largeur utile peut tomber sous 780 px et la
+      // mise en page téléphone reviendrait : on élargit la vue d'autant. Jamais l'inverse,
+      // pour ne pas boucler.
       ;(function () {
         function fit() {
           var w = document.documentElement.clientWidth
           if (w && w < 780) {
             var vp = document.getElementById('viewport')
-            var cur = Number((vp.getAttribute('content').match(/width=(\d+)/) || [])[1]) || 800
-            vp.setAttribute('content', 'width=' + Math.ceil((cur * 800) / w))
+            var cur = Number((vp.getAttribute('content').match(/width=(\d+)/) || [])[1]) || 880
+            vp.setAttribute('content', 'width=' + Math.ceil((cur * 880) / w))
           }
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fit)
         else fit()
+        window.addEventListener('resize', fit)
+        document.addEventListener('fullscreenchange', function () {
+          setTimeout(fit, 300)
+        })
       })()
     </script>
     <meta
