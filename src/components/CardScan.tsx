@@ -192,14 +192,24 @@ export function CardScan({
   const [wantCorners, setWantCorners] = useState(true)
   const skipCornerRef = useRef<'one' | 'all' | null>(null)
   const [cornerStep, setCornerStep] = useState(0)
+  /** Guide du gros plan : coin visé, et coin vu (position dans l'image) ou non. */
+  const [cornerGuide, setCornerGuide] = useState<{ key: CornerKey; at: { x: number; y: number } | null } | null>(null)
   const [torchOk, setTorchOk] = useState(false)
   /** Surface notée en comparant avec/sans flash (transmise au pré-grade). */
   const [surfaceAuto, setSurfaceAuto] = useState<SurfaceAuto | null>(null)
+  /** Correction d'exposition proposée par la caméra (null = non réglable). */
+  const exposureRef = useRef<{ min: number; max: number; step?: number } | null>(null)
   async function setTorch(on: boolean) {
     const track = streamRef.current?.getVideoTracks()[0]
     if (!track || !torchOk) return
     try {
-      await track.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] })
+      // Avec le flash, l'image est un peu assombrie pour ne pas brûler la carte (bords
+      // et coins restent lisibles) ; sans flash, retour au réglage normal.
+      const ev = exposureRef.current
+      const comp = ev ? (on ? Math.max(ev.min, -1) : Math.min(ev.max, Math.max(ev.min, 0))) : null
+      await track.applyConstraints({
+        advanced: [{ torch: on, ...(comp != null ? { exposureCompensation: comp } : {}) } as MediaTrackConstraintSet],
+      })
       // Laisse le temps à l'exposition de s'adapter.
       await new Promise((r) => window.setTimeout(r, on ? 500 : 250))
     } catch {
@@ -302,8 +312,22 @@ export function CardScan({
         const caps = (track?.getCapabilities?.() ?? {}) as {
           zoom?: { min: number; max: number; step?: number }
           torch?: boolean
+          exposureMode?: string[]
+          whiteBalanceMode?: string[]
+          focusMode?: string[]
+          exposureCompensation?: { min: number; max: number; step?: number }
         }
         setTorchOk(Boolean(caps.torch))
+        // Luminosité, couleurs et mise au point réglées en continu par le téléphone quand il
+        // le permet (la carte reste bien exposée même si la lumière change).
+        const auto: Record<string, string> = {}
+        if (caps.exposureMode?.includes('continuous')) auto.exposureMode = 'continuous'
+        if (caps.whiteBalanceMode?.includes('continuous')) auto.whiteBalanceMode = 'continuous'
+        if (caps.focusMode?.includes('continuous')) auto.focusMode = 'continuous'
+        if (Object.keys(auto).length) {
+          void track.applyConstraints({ advanced: [auto as MediaTrackConstraintSet] }).catch(() => undefined)
+        }
+        exposureRef.current = caps.exposureCompensation ?? null
         if (caps.zoom && caps.zoom.max > caps.zoom.min) {
           setZoomRange({
             min: caps.zoom.min,
@@ -495,6 +519,7 @@ export function CardScan({
       scanRunRef.current += 1
       setCapturePhase('search')
       setFlashProgress(null)
+      setCornerGuide(null)
       applyResult(
         { ...result, previewUrl: front || result.previewUrl, condition: condition ?? result.condition },
         !uncertain,
@@ -643,6 +668,7 @@ export function CardScan({
                 cornerIdx = 0
                 cornerTries = []
                 setCornerStep(0)
+                setCornerGuide(null)
                 if (phase === 'front-corners') {
                   phase = wantFlash && torchOk ? 'front-flash' : wantBack ? 'back' : 'done'
                 } else {
@@ -664,13 +690,30 @@ export function CardScan({
               const target = CORNER_ORDER[cornerIdx]!
               const fcc = await frameCanvas(blob)
               const r = analyzeCornerCloseup(fcc, target.key)
+              setCornerGuide({ key: target.key, at: r.at ?? null })
               cornerFrames += 1
               if (r.found && r.grade != null && r.share != null) {
                 cornerTries.push({ share: r.share, grade: r.grade, sharp: sharpness(fcc) })
               }
+              // Où déplacer le téléphone pour amener le coin sur la croix du guide.
+              let move = ''
+              if (r.at) {
+                const dx = r.at.x - 0.5
+                const dy = r.at.y - 0.5
+                const parts: string[] = []
+                if (dx < -0.12) parts.push('vers la gauche')
+                else if (dx > 0.12) parts.push('vers la droite')
+                if (dy < -0.12) parts.push('vers le haut')
+                else if (dy > 0.12) parts.push('vers le bas')
+                if (parts.length) move = ` — coin vu, vise un peu ${parts.join(' et ')}`
+              }
               setLiveStatus(
-                `Gros plan ${cornerIdx + 1}/4 du ${faceLabel} : place le coin ${target.label} au centre de l’écran, tout près (ou zoome), sur fond sombre${
-                  cornerTries.length ? ` — vu ${cornerTries.length}/3, ne bouge plus` : r.found ? ' — bordure trop claire, coin passé' : ''
+                `Gros plan ${cornerIdx + 1}/4 du ${faceLabel} : coin ${target.label} sur la croix, la carte dans la zone éclairée, tout près (ou zoome), fond sombre${
+                  cornerTries.length
+                    ? ` — vu ${cornerTries.length}/3, ne bouge plus ✓`
+                    : r.found && r.grade == null
+                      ? ' — bordure trop claire, coin passé'
+                      : move || (r.found ? '' : ' — coin pas encore repéré : rapproche-toi, les deux bords bien visibles')
                 }.`,
               )
               if (r.found && r.grade == null) {
@@ -1216,7 +1259,19 @@ export function CardScan({
                     : undefined
                 }
               />
-              <div className="scan-frame" aria-hidden="true" />
+              {(capturePhase === 'front-corners' || capturePhase === 'back-corners') && cornerGuide ? (
+                <CornerGuide
+                  corner={cornerGuide.key}
+                  seen={cornerGuide.at}
+                  videoRatio={
+                    videoRef.current?.videoWidth && videoRef.current.videoHeight
+                      ? videoRef.current.videoWidth / videoRef.current.videoHeight
+                      : 3 / 4
+                  }
+                />
+              ) : (
+                <div className="scan-frame" aria-hidden="true" />
+              )}
               {cameraReady ? (
                 <label className="scan-zoom">
                   <span aria-hidden="true">🔍</span>
@@ -1897,5 +1952,68 @@ export function CardScan({
       </aside>
       {cropper}
     </div>
+  )
+}
+
+/**
+ * Guide du gros plan d'un coin : une croix au centre (où placer la pointe du coin) et
+ * la zone où doit se trouver la carte. Vert quand le coin est repéré au bon endroit.
+ */
+function CornerGuide({
+  corner,
+  seen: seenRaw,
+  videoRatio,
+}: {
+  corner: CornerKey
+  seen: { x: number; y: number } | null
+  /** Largeur / hauteur de l'image caméra (l'aperçu 3:4 la rogne en « cover »). */
+  videoRatio: number
+}) {
+  // Position vue dans l'image caméra → position dans l'aperçu rogné.
+  const box = 3 / 4
+  const seen = seenRaw
+    ? videoRatio > box
+      ? { x: 0.5 + (seenRaw.x - 0.5) * (videoRatio / box), y: seenRaw.y }
+      : { x: seenRaw.x, y: 0.5 + (seenRaw.y - 0.5) * (box / videoRatio) }
+    : null
+  const right = corner === 'tl' || corner === 'bl'
+  const down = corner === 'tl' || corner === 'tr'
+  const near = seen != null && Math.abs(seen.x - 0.5) <= 0.12 && Math.abs(seen.y - 0.5) <= 0.12
+  const color = near ? '#4ade80' : seen ? '#ffd56a' : '#ffffff'
+  // La carte occupe le quart opposé au coin visé (ex. coin haut gauche → carte en bas à droite).
+  const zx = right ? 50 : 0
+  const zy = down ? 50 : 0
+  const arm = 30
+  const hx = right ? 50 + arm : 50 - arm
+  const vy = down ? 50 + arm : 50 - arm
+  return (
+    <svg className="scan-corner-guide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        d={`M0 0H100V100H0Z M${zx} ${zy}h50v50h-50Z`}
+        fill="rgba(0,0,0,0.45)"
+        fillRule="evenodd"
+      />
+      <path
+        d={`M${hx} 50H50V${vy}`}
+        fill="none"
+        stroke={color}
+        strokeWidth={1.4}
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+        style={{ strokeWidth: 4 }}
+      />
+      <circle cx={50} cy={50} r={1.6} fill={color} />
+      {seen ? (
+        <circle
+          cx={seen.x * 100}
+          cy={seen.y * 100}
+          r={2.2}
+          fill="none"
+          stroke={color}
+          vectorEffect="non-scaling-stroke"
+          style={{ strokeWidth: 3 }}
+        />
+      ) : null}
+    </svg>
   )
 }

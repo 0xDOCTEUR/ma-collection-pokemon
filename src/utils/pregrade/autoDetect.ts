@@ -40,7 +40,7 @@ class Pixels {
   readonly h: number
   private readonly data: Uint8ClampedArray
 
-  constructor(img: HTMLImageElement | HTMLCanvasElement) {
+  constructor(img: HTMLImageElement | HTMLCanvasElement, autoLevel = false) {
     const iw = (img as HTMLImageElement).naturalWidth || img.width
     const ih = (img as HTMLImageElement).naturalHeight || img.height
     const scale = Math.min(1, MAX_SIDE / Math.max(iw, ih))
@@ -53,6 +53,29 @@ class Pixels {
     if (!ctx) throw new Error('canvas')
     ctx.drawImage(img, 0, 0, this.w, this.h)
     this.data = ctx.getImageData(0, 0, this.w, this.h).data
+    if (autoLevel) this.stretch()
+  }
+
+  /**
+   * Luminosité réglée automatiquement : image trop sombre ou terne (pièce peu éclairée)
+   * étirée pour couvrir toute la gamme, ce qui fait ressortir les bords de la carte.
+   */
+  private stretch() {
+    const d = this.data
+    const hist = new Uint32Array(256)
+    for (let i = 0; i < d.length; i += 4) hist[Math.round(d[i]! * 0.3 + d[i + 1]! * 0.59 + d[i + 2]! * 0.11)]! += 1
+    const n = d.length / 4
+    let lo = 0
+    let hi = 255
+    for (let acc = 0; lo < 255 && acc + hist[lo]! < n * 0.01; lo += 1) acc += hist[lo]!
+    for (let acc = 0; hi > 0 && acc + hist[hi]! < n * 0.01; hi -= 1) acc += hist[hi]!
+    if (hi - lo >= 170 || hi <= lo) return
+    const k = 255 / (hi - lo)
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = (d[i]! - lo) * k
+      d[i + 1] = (d[i + 1]! - lo) * k
+      d[i + 2] = (d[i + 2]! - lo) * k
+    }
   }
 
   /** Couleur moyenne 3×3 autour d'un point (x, y en pixels). */
@@ -550,7 +573,11 @@ export function detectCardFrame(
 ): FrameCorners | null {
   try {
     const px = new Pixels(image)
-    return (side === 'back' ? detectBackOuterFrame(px) : null) ?? detectOuterFrame(px)
+    const found = (side === 'back' ? detectBackOuterFrame(px) : null) ?? detectOuterFrame(px)
+    if (found) return found
+    // Pas trouvé : nouvel essai avec la luminosité réglée automatiquement.
+    const lit = new Pixels(image, true)
+    return (side === 'back' ? detectBackOuterFrame(lit) : null) ?? detectOuterFrame(lit)
   } catch {
     return null
   }
@@ -561,6 +588,8 @@ export type CornerKey = 'tl' | 'tr' | 'br' | 'bl'
 export interface CornerCloseup {
   /** Coin trouvé sur l'image (deux bords de la carte qui se croisent). */
   found: boolean
+  /** Position du coin dans l'image (0..1), quand il est trouvé. */
+  at?: { x: number; y: number }
   /** Part de points blanchis le long des deux bords, près du coin. */
   share?: number
   grade?: number
@@ -572,7 +601,9 @@ export interface CornerCloseup {
  * blanchiment le long de ces bords près du coin. Un coin vu de près fait des
  * centaines de pixels, contre une dizaine sur une photo de la carte entière.
  */
-export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey): CornerCloseup {
+export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey, lit = false): CornerCloseup {
+  // Coin introuvable : nouvel essai avec la luminosité réglée automatiquement.
+  const retry = (): CornerCloseup => (lit ? { found: false } : analyzeCornerCloseup(image, corner, true))
   const iw = image.width
   const ih = image.height
   const scale = Math.min(1, MAX_SIDE / Math.max(iw, ih))
@@ -586,7 +617,7 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
   fctx.translate(fx < 0 ? flipped.width : 0, fy < 0 ? flipped.height : 0)
   fctx.scale(fx, fy)
   fctx.drawImage(image, 0, 0, flipped.width, flipped.height)
-  const px = new Pixels(flipped)
+  const px = new Pixels(flipped, lit)
   const { w, h } = px
   const s = Math.min(w, h)
   const ref = Math.max(2, Math.round(s * 0.012))
@@ -607,10 +638,11 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
   }
   const L = robustLine(leftPts)
   const T = robustLine(topPts)
-  if (!L || !T) return { found: false }
+  if (!L || !T) return retry()
   const c = intersect(L, T)
-  if (!c) return { found: false }
-  if (c.x < w * 0.03 || c.x > w * 0.62 || c.y < h * 0.03 || c.y > h * 0.62) return { found: false }
+  if (!c) return retry()
+  if (c.x < w * 0.03 || c.x > w * 0.62 || c.y < h * 0.03 || c.y > h * 0.62) return retry()
+  const seenAt = { x: fx < 0 ? 1 - c.x / w : c.x / w, y: fy < 0 ? 1 - c.y / h : c.y / h }
 
   const norm = (x: number, y: number) => {
     const n = Math.hypot(x, y) || 1
@@ -645,7 +677,7 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
   const refSat = median(refSamples.map(sat))
   const pale = refSat < 28 || (refLum > 190 && refSat < 35)
   // Bordure presque blanche : le blanchiment ne se voit pas.
-  if (pale && refLum > 200) return { found: true }
+  if (pale && refLum > 200) return { found: true, at: seenAt }
   const whitish = (k: RGB) =>
     lum(k) > refLum + (pale ? 55 : 38) && sat(k) < Math.max(pale ? 14 : 20, refSat * 0.55)
 
@@ -670,9 +702,9 @@ export function analyzeCornerCloseup(image: HTMLCanvasElement, corner: CornerKey
       }
     }
   }
-  if (total < 50) return { found: false }
+  if (total < 50) return { found: false, at: seenAt }
   const share = white / total
-  return { found: true, share, grade: Math.max(8, gradeFromWhitening(share)) }
+  return { found: true, at: seenAt, share, grade: Math.max(8, gradeFromWhitening(share)) }
 }
 
 export interface EdgeNick {
