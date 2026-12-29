@@ -1689,7 +1689,10 @@ function smallGray(c: HTMLCanvasElement): { g: Float32Array; w: number; h: numbe
 }
 
 /** Décalage (en pixels pleine taille) qui superpose le mieux `moving` sur `ref`. */
-function bestShift(ref: HTMLCanvasElement, moving: HTMLCanvasElement): { dx: number; dy: number } {
+function bestShift(
+  ref: HTMLCanvasElement,
+  moving: HTMLCanvasElement,
+): { dx: number; dy: number; mismatch: number } {
   const a = smallGray(ref)
   const b = smallGray(moving)
   const R = 5
@@ -1713,7 +1716,23 @@ function bestShift(ref: HTMLCanvasElement, moving: HTMLCanvasElement): { dx: num
       }
     }
   }
-  return { dx: best.dx * ALIGN_SCALE, dy: best.dy * ALIGN_SCALE }
+  // Part des points encore très différents après recalage : une autre carte, la main,
+  // le fond… Au-delà d'un tiers, cette image n'est pas la même scène.
+  let far = 0
+  let n = 0
+  for (let y = R; y < a.h - R; y += 2) {
+    for (let x = R; x < a.w - R; x += 2) {
+      const diff = Math.abs(a.g[y * a.w + x] - b.g[(y + best.dy) * b.w + (x + best.dx)])
+      if (diff > 45) far += 1
+      n += 1
+    }
+  }
+  return { dx: best.dx * ALIGN_SCALE, dy: best.dy * ALIGN_SCALE, mismatch: far / Math.max(1, n) }
+}
+
+/** Deux images montrent-elles la même carte, à peu près au même endroit ? */
+export function sameScene(a: HTMLCanvasElement, b: HTMLCanvasElement): boolean {
+  return bestShift(a, b).mismatch <= 0.33
 }
 
 function shiftCanvas(c: HTMLCanvasElement, shift: { dx: number; dy: number }): HTMLCanvasElement {
@@ -1741,10 +1760,20 @@ export function deglare(cards: HTMLCanvasElement[]): HTMLCanvasElement {
   if (!ctx || cards.length === 0) return out
   // Base : l'image la plus nette, gardée telle quelle partout où elle n'a pas de reflet.
   // (Mélanger toutes les images point par point créait des taches et du flou.)
-  const reference = cards.reduce((a, b) => (sharpness(b) > sharpness(a) ? b : a))
+  // On ne garde que les images de la scène actuelle (la dernière image fait foi),
+  // puis la plus nette d'entre elles sert de base.
+  const latest = cards[cards.length - 1]
+  const current = cards.filter((c) => c === latest || sameScene(latest, c))
+  const reference = current.reduce((a, b) => (sharpness(b) > sharpness(a) ? b : a))
   // Alignement : la main bouge, la carte n'est jamais au même pixel d'une image à l'autre.
   // On recale chaque image sur la base, sinon le texte se dédouble.
-  const aligned = cards.map((c) => (c === reference ? c : shiftCanvas(c, bestShift(reference, c))))
+  // Une image qui ne colle pas à la base (autre carte, main devant, carte mal repérée)
+  // est écartée : la mélanger donnait un patchwork illisible.
+  const aligned = current.flatMap((c) => {
+    if (c === reference) return [c]
+    const shift = bestShift(reference, c)
+    return shift.mismatch > 0.33 ? [] : [shiftCanvas(c, shift)]
+  })
   const base = reference
     .getContext('2d', { willReadFrequently: true })!
     .getImageData(0, 0, DEGLARE_W, DEGLARE_H)

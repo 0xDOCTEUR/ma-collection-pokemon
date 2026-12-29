@@ -6,6 +6,7 @@ import {
   extractNumberHits,
   glareMap,
   normalizedCard,
+  sameScene,
   sharpness,
   findSpeciesInText,
   fuseScans,
@@ -387,6 +388,13 @@ export function CardScan({
             setLiveStatus('Mode direct : image floue, tiens la carte immobile un instant…')
             await new Promise((r) => window.setTimeout(r, 120))
             continue
+          }
+          // Autre carte (ou carte perdue de vue) : on repart de zéro pour la photo sans reflet.
+          if (layers.length > 0 && !sameScene(layers[layers.length - 1], cardImage)) {
+            layers = []
+            recent = []
+            previousTop = null
+            sameTop = 0
           }
           layers = [...layers, cardImage].slice(-5)
           setDeglareCount(layers.length)
