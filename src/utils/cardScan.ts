@@ -1838,6 +1838,72 @@ export function deglare(cards: HTMLCanvasElement[]): HTMLCanvasElement {
       soft[y * mw + x] = Math.min(1, m * 3)
     }
   }
+  // Recalage fin, morceau par morceau : en inclinant la carte, la perspective change et un
+  // simple décalage global ne suffit pas (texte dédoublé dans les zones remplacées).
+  // Pour chaque morceau concerné par un reflet, on cherche le petit décalage local
+  // qui superpose le mieux chaque autre image, en ignorant les points éblouis.
+  const T = 70
+  const tw = Math.ceil(DEGLARE_W / T)
+  const th = Math.ceil(DEGLARE_H / T)
+  const grayOf = (d: Uint8ClampedArray) => {
+    const g = new Float32Array(DEGLARE_W * DEGLARE_H)
+    for (let k = 0; k < g.length; k += 1) g[k] = d[k * 4] * 0.3 + d[k * 4 + 1] * 0.59 + d[k * 4 + 2] * 0.11
+    return g
+  }
+  const gBase = grayOf(bd)
+  const gOthers = others.map(grayOf)
+  const tileShift = others.map(() => new Int8Array(tw * th * 2))
+  for (let ty = 0; ty < th; ty += 1) {
+    for (let tx = 0; tx < tw; tx += 1) {
+      let touched = false
+      for (let y = ty * T; y < Math.min(DEGLARE_H, (ty + 1) * T) && !touched; y += S) {
+        for (let x = tx * T; x < Math.min(DEGLARE_W, (tx + 1) * T); x += S) {
+          if (soft[Math.floor(y / S) * mw + Math.floor(x / S)] > 0.01) {
+            touched = true
+            break
+          }
+        }
+      }
+      if (!touched) continue
+      const x0 = tx * T + 8
+      const x1 = Math.min(DEGLARE_W - 8, (tx + 1) * T - 8)
+      const y0 = ty * T + 8
+      const y1 = Math.min(DEGLARE_H - 8, (ty + 1) * T - 8)
+      gOthers.forEach((go, k) => {
+        let best = { dx: 0, dy: 0 }
+        let bestErr = Infinity
+        for (let dy = -6; dy <= 6; dy += 1) {
+          for (let dx = -6; dx <= 6; dx += 1) {
+            let err = 0
+            let n = 0
+            for (let y = y0; y < y1; y += 3) {
+              for (let x = x0; x < x1; x += 3) {
+                const a = gBase[y * DEGLARE_W + x]
+                const b = go[(y + dy) * DEGLARE_W + (x + dx)]
+                if (a > 225 || b > 225) continue
+                err += Math.abs(a - b)
+                n += 1
+              }
+            }
+            if (n > 20 && err / n < bestErr) {
+              bestErr = err / n
+              best = { dx, dy }
+            }
+          }
+        }
+        const at = (ty * tw + tx) * 2
+        tileShift[k][at] = best.dx
+        tileShift[k][at + 1] = best.dy
+      })
+    }
+  }
+  const sampleIndex = (k: number, x: number, y: number) => {
+    const at = (Math.floor(y / T) * tw + Math.floor(x / T)) * 2
+    const sx = Math.min(DEGLARE_W - 1, Math.max(0, x + tileShift[k][at]))
+    const sy = Math.min(DEGLARE_H - 1, Math.max(0, y + tileShift[k][at + 1]))
+    return (sy * DEGLARE_W + sx) * 4
+  }
+
   const result = ctx.createImageData(DEGLARE_W, DEGLARE_H)
   const px = result.data
   for (let y = 0; y < DEGLARE_H; y += 1) {
@@ -1852,13 +1918,17 @@ export function deglare(cards: HTMLCanvasElement[]): HTMLCanvasElement {
         // Dans le reflet : l'image dont la luminosité est la médiane du point. Le reflet
         // (trop clair) comme une ombre ou un bout de main (trop sombre) sont écartés ;
         // choisir le plus sombre faisait apparaître des taches noires.
-        const all = [bd, ...others]
-        const lum = (d: Uint8ClampedArray) => d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11
+        const all: { d: Uint8ClampedArray; j: number }[] = [
+          { d: bd, j: i },
+          ...others.map((d, k) => ({ d, j: sampleIndex(k, x, y) })),
+        ]
+        const lum = (p: { d: Uint8ClampedArray; j: number }) =>
+          p.d[p.j] * 0.3 + p.d[p.j + 1] * 0.59 + p.d[p.j + 2] * 0.11
         all.sort((p, q) => lum(p) - lum(q))
         const best = all[Math.floor((all.length - 1) / 2)]
-        px[i] = bd[i] * (1 - a) + best[i] * a
-        px[i + 1] = bd[i + 1] * (1 - a) + best[i + 1] * a
-        px[i + 2] = bd[i + 2] * (1 - a) + best[i + 2] * a
+        px[i] = bd[i] * (1 - a) + best.d[best.j] * a
+        px[i + 1] = bd[i + 1] * (1 - a) + best.d[best.j + 1] * a
+        px[i + 2] = bd[i + 2] * (1 - a) + best.d[best.j + 2] * a
       }
       px[i + 3] = 255
     }
