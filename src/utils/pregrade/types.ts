@@ -78,6 +78,8 @@ export interface PreGradeDraft {
   frameCoordSpace?: 'photo'
   centeringFront: number
   centeringBack: number
+  /** Bordures vraiment mesurées sur la photo (sinon le centrage affiché n'est qu'un défaut). */
+  centeringMeasured?: { front?: boolean; back?: boolean }
   corners: CriterionScore
   edges: CriterionScore
   surface: CriterionScore

@@ -181,7 +181,9 @@ function CenteringSide({
   measure,
   side,
   pins,
+  measured = true,
 }: {
+  measured?: boolean
   pins: Pin[]
   title: string
   image: string | null
@@ -209,15 +211,19 @@ function CenteringSide({
         <div className="pgr-ratios">
           <div className="pgr-ratio">
             <span>Gauche / droite</span>
-            <b className={lrWarn}>{formatRatio(measure.lr)}</b>
+            <b className={measured ? lrWarn : 'warn'}>{measured ? formatRatio(measure.lr) : '—'}</b>
           </div>
           <div className="pgr-ratio">
             <span>Haut / bas</span>
-            <b className={tbWarn}>{formatRatio(measure.tb)}</b>
+            <b className={measured ? tbWarn : 'warn'}>{measured ? formatRatio(measure.tb) : '—'}</b>
           </div>
         </div>
         <p className="pgr-note">
-          {over > 0 ? (
+          {!measured ? (
+            <>
+              <b>Centrage non mesuré :</b> bordures introuvables sur cette photo (compté 9).
+            </>
+          ) : over > 0 ? (
             <>
               <b>Limite du 10 : {limit}/{100 - limit}.</b> Dépassement de {over} point
               {over > 1 ? 's' : ''}.
@@ -328,9 +334,15 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
         label: 'Centrage',
         grade: centeringGrade,
         detail:
-          frontMeasure.suggestedGrade <= backMeasure.suggestedGrade
-            ? `Recto ${formatRatio(frontMeasure.tb)} en haut/bas`
-            : `Verso ${formatRatio(backMeasure.tb)} en haut/bas`,
+          draft.centeringMeasured?.front === false && draft.centeringMeasured?.back === false
+            ? 'Non mesuré (bordures introuvables)'
+            : draft.centeringMeasured?.front === false
+              ? `Recto non mesuré · verso ${formatRatio(backMeasure.lr)}`
+              : draft.centeringMeasured?.back === false
+                ? `Verso non mesuré · recto ${formatRatio(frontMeasure.tb)}`
+                : frontMeasure.suggestedGrade <= backMeasure.suggestedGrade
+                  ? `Recto ${formatRatio(frontMeasure.tb)} en haut/bas`
+                  : `Verso ${formatRatio(backMeasure.tb)} en haut/bas`,
       },
       {
         key: 'corners',
@@ -436,6 +448,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
               measure={frontMeasure}
               side="front"
               pins={pinsFor('front')}
+              measured={draft.centeringMeasured?.front !== false}
             />
             <CenteringSide
               title="Verso"
@@ -445,6 +458,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
               measure={backMeasure}
               side="back"
               pins={pinsFor('back')}
+              measured={draft.centeringMeasured?.back !== false}
             />
           </div>
         </div>

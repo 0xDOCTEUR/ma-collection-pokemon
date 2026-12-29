@@ -50,6 +50,8 @@ interface Props {
   onIncomingUsed?: () => void
 }
 
+const ENABLE_EDGE_NICKS = false
+
 const STEPS: Array<{ id: PreGradeWizardStep; label: string }> = [
   { id: 0, label: 'Identité' },
   { id: 1, label: 'Photos' },
@@ -123,6 +125,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   // Dernières zones connues : les analyses auto du recto et du verso arrivent en même temps.
   const zonesRef = useRef(draft.zones)
   zonesRef.current = draft.zones
+  const draftRef = useRef(draft)
+  draftRef.current = draft
   const [autoGradeNote, setAutoGradeNote] = useState<{ front?: string; back?: string }>({})
 
   const hasPhotos = Boolean(draft.frontImage || draft.backImage)
@@ -134,15 +138,19 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   )
   const backMeasure = useMemo(() => measureCentering(draft.backInsets, 'back'), [draft.backInsets])
 
+  // Bordures non détectées : pas de mesure, la face compte 9 (comme une zone non inspectée)
+  // au lieu d'un faux 50/50 qui donnait 10.
+  const frontCenterGrade = draft.centeringMeasured?.front === false ? 9 : frontMeasure.suggestedGrade
+  const backCenterGrade = draft.centeringMeasured?.back === false ? 9 : backMeasure.suggestedGrade
   const centeringGrade = hasPhotos
     ? // Sous-note toujours calculée depuis les mesures (plus de saisie manuelle).
-      Math.min(frontMeasure.suggestedGrade, backMeasure.suggestedGrade)
+      Math.min(frontCenterGrade, backCenterGrade)
     : null
 
   const estimatedGrade = hasPhotos
     ? finalGrade(
-        frontMeasure.suggestedGrade,
-        backMeasure.suggestedGrade,
+        frontCenterGrade,
+        backCenterGrade,
         draft.corners.grade,
         draft.edges.grade,
         draft.surface.grade,
@@ -207,7 +215,9 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
           if (score && !merged[key]?.inspected) merged[key] = score
         }
         // Éclats, entailles, déchirures : le contour de la carte n'est plus droit.
-        if (result.frame) {
+        // Éclats / déchirures repérés sur la photo entière : trop de fausses alertes sur de
+        // vraies photos (bord de l'illustration, reflet du tapis), désactivé pour l'instant.
+        if (ENABLE_EDGE_NICKS && result.frame) {
           const nicks = await findEdgeNicks(image, result.frame, side)
           for (const nick of nicks) {
             const key = nick.zone as keyof typeof merged
@@ -247,6 +257,9 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     const frameKey = side === 'front' ? 'frontFrame' : 'backFrame'
     const insetsKey = side === 'front' ? 'frontInsets' : 'backInsets'
     const gradeKey = side === 'front' ? 'centeringFront' : 'centeringBack'
+    const measuredNow = { ...(draftRef.current.centeringMeasured ?? {}), [side]: Boolean(result.insets) }
+    draftRef.current = { ...draftRef.current, centeringMeasured: measuredNow }
+    patch({ centeringMeasured: measuredNow })
     if (result.frame && result.insets) {
       patch({
         [frameKey]: result.frame,
@@ -327,7 +340,9 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
       backFrame: known,
       zones,
       ...criteriaFromZones(zones),
+      centeringMeasured: {},
     })
+    draftRef.current = { ...draftRef.current, centeringMeasured: {} }
     setAutoGradeNote({})
     if (previewUrl) void runAutoDetect('front', previewUrl, known)
     if (backUrl) void runAutoDetect('back', backUrl, known)
@@ -698,6 +713,27 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                       disabled={exporting != null}
                     >
                       {exporting === 'pdf' ? 'PDF…' : 'Télécharger en PDF'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      disabled={!draft.frontImage && !draft.backImage}
+                      onClick={() => {
+                        const save = (url: string | null, name: string) => {
+                          if (!url) return
+                          const a = document.createElement('a')
+                          a.href = url
+                          a.download = name
+                          document.body.appendChild(a)
+                          a.click()
+                          a.remove()
+                        }
+                        const base = (draft.identity.name || 'carte').replace(/[^a-zA-Z0-9]+/g, '-')
+                        save(draft.frontImage, `${base}-recto.jpg`)
+                        window.setTimeout(() => save(draft.backImage, `${base}-verso.jpg`), 400)
+                      }}
+                    >
+                      Photos brutes
                     </button>
                   </div>
                 </header>
