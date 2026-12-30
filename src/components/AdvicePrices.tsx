@@ -49,8 +49,22 @@ function keepOrder(list: Array<Priced | null>, ratio: (i: number) => number): Ar
     for (let i = 0; i < out.length - 1; i += 1) {
       const a = out[i]
       const b = out[i + 1]
-      if (!a || !b || a.eur >= b.eur) continue
+      if (!a || !b) continue
       const r = Math.max(1, ratio(i))
+      // Trop d'écart vers le haut aussi (une seule annonce PCA 10 à 3 000 € quand la 9,5 se vend
+      // 300 €) : on ne garde pas un prix plus de 3 fois l'écart habituel, s'il a moins de données.
+      const cap = Math.max(2.5, r * 3)
+      if (a.eur > b.eur * cap) {
+        if ((a.weight ?? 0) <= (b.weight ?? 0)) {
+          out[i] = { eur: b.eur * r, estimate: true, weight: b.weight }
+          changed = true
+        } else if ((b.weight ?? 0) < (a.weight ?? 0) && b.weight !== undefined && b.weight < 100) {
+          out[i + 1] = { eur: a.eur / r, estimate: true, weight: a.weight }
+          changed = true
+        }
+        continue
+      }
+      if (a.eur >= b.eur) continue
       if ((a.weight ?? 0) <= (b.weight ?? 0)) out[i] = { eur: b.eur * r, estimate: true, weight: b.weight }
       else out[i + 1] = { eur: a.eur / r, estimate: true, weight: a.weight }
       changed = true
@@ -798,8 +812,8 @@ function GradedPricesTable({
                     <span className="is-estimate" title="Pas assez de ventes : estimé d'après la carte non gradée">≈ {roundEur(r.fr.eur)}</span>
                   ) : r.us != null ? (
                     roundEur(r.us)
-                  ) : g?.mean && ratio ? (
-                    <span className="is-estimate" title="Aucune vente : estimé d'après les annonces de cette note et l'écart annonces / ventes des autres notes">≈ {roundEur(g.mean / ratio)}</span>
+                  ) : priceOf(r) ? (
+                    <span className="is-estimate" title="Aucune vente : estimé d'après les ventes et annonces des autres notes">≈ {roundEur(priceOf(r)!.eur)}</span>
                   ) : (
                     <span className="muted">—</span>
                   )}
