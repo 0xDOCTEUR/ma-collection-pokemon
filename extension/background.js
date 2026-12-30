@@ -23,8 +23,63 @@ function waitLoaded(tabId, timeoutMs = 25000) {
   })
 }
 
+// ---------- Fenêtre de travail réduite ----------
+// Les recherches s'ouvrent dans une deuxième fenêtre Chrome, réduite dans la barre des tâches,
+// pour ne pas encombrer tes onglets. Elle se ferme toute seule quand il n'y a plus rien à faire,
+// et ne s'affiche que si un site demande une vérification anti-robot.
+let workerWin = null
+let workerShown = false
+let closeTimer = null
+async function workerWindow() {
+  if (workerWin != null) {
+    try {
+      await chrome.windows.get(workerWin)
+      return workerWin
+    } catch {
+      workerWin = null
+    }
+  }
+  const w = await chrome.windows.create({ url: 'about:blank', state: 'minimized', focused: false })
+  workerWin = w.id
+  workerShown = false
+  return workerWin
+}
+async function hiddenTab(url) {
+  clearTimeout(closeTimer)
+  try {
+    const windowId = await workerWindow()
+    return await chrome.tabs.create({ windowId, url, active: false })
+  } catch {
+    // Fenêtre impossible à créer : ancien comportement, onglet en arrière-plan.
+    return chrome.tabs.create({ url, active: false })
+  }
+}
+/** Plus que la page vide dans la fenêtre de travail : on la ferme (sauf si elle est affichée). */
+function closeWorkerSoon() {
+  clearTimeout(closeTimer)
+  closeTimer = setTimeout(async () => {
+    if (workerWin == null || workerShown) return
+    try {
+      const tabs = await chrome.tabs.query({ windowId: workerWin })
+      if (tabs.every((t) => !t.url || t.url === 'about:blank')) {
+        await chrome.windows.remove(workerWin)
+        workerWin = null
+      }
+    } catch {
+      workerWin = null
+    }
+  }, 4000)
+}
+async function closeTab(id) {
+  await chrome.tabs.remove(id).catch(() => {})
+  closeWorkerSoon()
+}
+chrome.windows.onRemoved.addListener((id) => {
+  if (id === workerWin) workerWin = null
+})
+
 async function inTab(url, func, args = [], { keepIfFails = false } = {}) {
-  const tab = await chrome.tabs.create({ url, active: false })
+  const tab = await hiddenTab(url)
   try {
     await waitLoaded(tab.id)
     // Laisse le temps au site de finir de charger (et à une éventuelle vérification).
@@ -34,12 +89,16 @@ async function inTab(url, func, args = [], { keepIfFails = false } = {}) {
     if (value?.error && keepIfFails) {
       // Vérification anti-robot affichée : on laisse l'onglet ouvert et on le montre.
       await chrome.tabs.update(tab.id, { active: true })
+      if (tab.windowId === workerWin) {
+        workerShown = true
+        await chrome.windows.update(tab.windowId, { state: 'normal', focused: true }).catch(() => {})
+      }
       return { ...value, keptTab: true }
     }
-    chrome.tabs.remove(tab.id).catch(() => {})
+    closeTab(tab.id)
     return value
   } catch (e) {
-    chrome.tabs.remove(tab.id).catch(() => {})
+    closeTab(tab.id)
     return { error: String(e?.message || e) }
   }
 }
@@ -229,7 +288,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       // Demande venant du site BubbleDex : on ouvre le comparateur avec la recherche lancée ;
       // il renverra les moyennes à l'onglet du site.
       const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', replyTab: String(_sender.tab?.id ?? ''), reqId: msg.reqId || '' })
-      chrome.tabs.create({ url: chrome.runtime.getURL(`page.html?${q}`), active: false })
+      hiddenTab(chrome.runtime.getURL(`page.html?${q}`))
       reply({ ok: true })
     } else if (msg.type === 'siteOpen') {
       const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', group: msg.group || '' })
@@ -250,7 +309,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     } else if (msg.type === 'siteResult') {
       if (msg.tabId) chrome.tabs.sendMessage(Number(msg.tabId), { type: 'siteResult', reqId: msg.reqId, result: msg.result }).catch(() => {})
       // Recherche lancée depuis le site : l'extension ne sert qu'à collecter, on referme son onglet.
-      if (_sender.tab?.id) chrome.tabs.remove(_sender.tab.id).catch(() => {})
+      if (_sender.tab?.id) closeTab(_sender.tab.id)
       reply({ ok: true })
     }
   })()
