@@ -45,6 +45,31 @@ function loadAll(): Record<string, ListingResult> {
   }
 }
 
+/** Clé « langue|nom|numéro » : retrouve la fiche d'une recherche faite à la main dans le comparateur. */
+function nameKey(lang: string | undefined, name: string | undefined, number: string | undefined): string {
+  const fold = (name ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const num = /\d+/.exec(number ?? '')?.[0]?.replace(/^0+(?=\d)/, '') ?? ''
+  return `name:${lang || 'fr'}|${fold}|${num}`
+}
+
+// Un seul écouteur pour tout le site : range chaque résultat de l'extension, même si la fiche
+// n'est pas ouverte (envoi manuel depuis le comparateur), puis prévient les fiches affichées.
+if (typeof window !== 'undefined') {
+  window.addEventListener('message', (e: MessageEvent) => {
+    const d = e.data as { source?: string; type?: string; reqId?: string; result?: ListingResult }
+    if (e.source !== window || d?.source !== 'bubbledex-ext' || d.type !== 'result' || !d.result) return
+    const key = d.reqId ? d.reqId : nameKey(d.result.lang, d.result.name, d.result.number)
+    const all = loadAll()
+    all[key] = d.result
+    try {
+      localStorage.setItem(STORE, JSON.stringify(all))
+    } catch {
+      /* stockage plein : on affiche quand même */
+    }
+    window.dispatchEvent(new CustomEvent(EVENT, { detail: key }))
+  })
+}
+
 const extensionVersion = () => document.documentElement.dataset.bubbledexExt || null
 
 /** États du comparateur → lignes du tableau « Prix selon l'état ». */
@@ -88,13 +113,21 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
   const name = lang === 'ja' ? frenchCardName(card.name) : card.name
   const altName = lang === 'ja' && name !== card.name ? card.name : ''
   const number = lang === 'ja' ? card.number : card.printedTotal ? printedNumber(card) : card.number
-  const [result, setResult] = useState<ListingResult | null>(() => loadAll()[cardKey] ?? null)
+  const byName = nameKey(lang, name, number)
+  const pick = () => {
+    const all = loadAll()
+    const a = all[cardKey]
+    const b = all[byName]
+    return a && b ? (b.at > a.at ? b : a) : (a ?? b ?? null)
+  }
+  const [result, setResult] = useState<ListingResult | null>(pick)
   const [ext, setExt] = useState<string | null>(() => extensionVersion())
   const [waiting, setWaiting] = useState(false)
 
   useEffect(() => {
-    setResult(loadAll()[cardKey] ?? null)
-  }, [cardKey])
+    setResult(pick())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardKey, byName])
 
   useEffect(() => {
     if (ext) return
@@ -103,30 +136,18 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
   }, [ext])
 
   useEffect(() => {
-    const onMsg = (e: MessageEvent) => {
-      const d = e.data as { source?: string; type?: string; reqId?: string; result?: ListingResult }
-      if (e.source !== window || d?.source !== 'bubbledex-ext' || d.type !== 'result' || d.reqId !== cardKey || !d.result) return
-      const all = loadAll()
-      all[cardKey] = d.result
-      try {
-        localStorage.setItem(STORE, JSON.stringify(all))
-      } catch {
-        /* stockage plein : on affiche quand même */
-      }
-      window.dispatchEvent(new CustomEvent(EVENT, { detail: cardKey }))
-    }
     const onUpdate = (e: Event) => {
-      if ((e as CustomEvent<string>).detail !== cardKey) return
-      setResult(loadAll()[cardKey] ?? null)
+      const k = (e as CustomEvent<string>).detail
+      if (k !== cardKey && k !== byName) return
+      setResult(pick())
       setWaiting(false)
     }
-    window.addEventListener('message', onMsg)
     window.addEventListener(EVENT, onUpdate)
     return () => {
-      window.removeEventListener('message', onMsg)
       window.removeEventListener(EVENT, onUpdate)
     }
-  }, [cardKey])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardKey, byName])
 
   return {
     result,

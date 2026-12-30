@@ -235,6 +235,18 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', group: msg.group || '' })
       chrome.tabs.create({ url: chrome.runtime.getURL(`page.html?${q}`), active: true })
       reply({ ok: true })
+    } else if (msg.type === 'siteBroadcast') {
+      const tabs = await chrome.tabs.query({ url: ['https://0xdocteur.github.io/*', 'http://localhost/*', 'http://127.0.0.1/*'] })
+      let sent = 0
+      for (const t of tabs) {
+        try {
+          await chrome.tabs.sendMessage(t.id, { type: 'siteResult', reqId: '', result: msg.result })
+          sent++
+        } catch {
+          /* onglet sans le pont (pas rechargé depuis l'installation) */
+        }
+      }
+      reply({ sent })
     } else if (msg.type === 'siteResult') {
       if (msg.tabId) chrome.tabs.sendMessage(Number(msg.tabId), { type: 'siteResult', reqId: msg.reqId, result: msg.result }).catch(() => {})
       // Recherche lancée depuis le site : l'extension ne sert qu'à collecter, on referme son onglet.

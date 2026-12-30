@@ -578,10 +578,7 @@ document.addEventListener('auxclick', (e) => {
 document.querySelectorAll('.site').forEach((c) => c.addEventListener('change', render))
 
 // ---------- Renvoi des moyennes au site BubbleDex (quand la recherche vient du site) ----------
-function sendToSite() {
-  const p = new URLSearchParams(location.search)
-  const tabId = p.get('replyTab')
-  if (!tabId) return
+function buildResult() {
   const groups = BDX.analyse(visibleAds()).map((g) => ({
     key: g.key,
     count: g.count,
@@ -593,9 +590,28 @@ function sendToSite() {
   }))
   const bySite = {}
   for (const a of visibleAds()) bySite[a.source] = (bySite[a.source] || 0) + 1
-  const result = { at: Date.now(), found: allAds.length, kept: visibleAds().length, why: $('summary').textContent, lang: $('lang').value, notes: lastNotes, name: lastName, number: $('number').value.trim(), groups, bySite, version: chrome.runtime.getManifest().version }
-  chrome.runtime.sendMessage({ type: 'siteResult', tabId, reqId: p.get('reqId') || '', result })
+  const result = { at: Date.now(), manual: !new URLSearchParams(location.search).get('replyTab'), found: allAds.length, kept: visibleAds().length, why: $('summary').textContent, lang: $('lang').value, notes: lastNotes, name: lastName, number: $('number').value.trim(), groups, bySite, version: chrome.runtime.getManifest().version }
+  return result
 }
+
+function sendToSite() {
+  const p = new URLSearchParams(location.search)
+  const tabId = p.get('replyTab')
+  if (allAds.length) $('sendSite').disabled = false
+  if (!tabId) return
+  chrome.runtime.sendMessage({ type: 'siteResult', tabId, reqId: p.get('reqId') || '', result: buildResult() })
+}
+
+// Recherche faite à la main : envoie les moyennes aux onglets BubbleDex ouverts. Le site les
+// range sur la fiche qui a le même nom, le même numéro et la même langue.
+$('sendSite').addEventListener('click', async () => {
+  const r = await ask({ type: 'siteBroadcast', result: buildResult() })
+  setStatus(
+    r?.sent
+      ? `Envoyé à BubbleDex (${r.sent} onglet${r.sent > 1 ? 's' : ''}). Ouvre la fiche de la carte : la colonne « Annonces » est remplie.`
+      : 'Aucun onglet BubbleDex ouvert : ouvre le site, puis clique à nouveau.',
+  )
+})
 
 // Filtre « seulement cet état / ce grade » (venu du site), avec une croix pour l'enlever.
 function renderGroupChip() {
