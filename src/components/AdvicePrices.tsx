@@ -42,7 +42,11 @@ type Priced = { eur: number; estimate: boolean; sold?: boolean; us?: boolean; we
  * Quand deux prix s'inversent, celui qui a le moins de données est recalculé à partir de
  * l'autre, avec l'écart habituel entre les deux (ratio de la cote).
  */
-function keepOrder(list: Array<Priced | null>, ratio: (i: number) => number): Array<Priced | null> {
+function keepOrder(
+  list: Array<Priced | null>,
+  ratio: (i: number) => number,
+  capFor?: (i: number) => number,
+): Array<Priced | null> {
   const out = list.map((p) => (p ? { ...p } : null))
   for (let pass = 0; pass < 8; pass += 1) {
     let changed = false
@@ -53,8 +57,9 @@ function keepOrder(list: Array<Priced | null>, ratio: (i: number) => number): Ar
       const r = Math.max(1, ratio(i))
       // Trop d'écart vers le haut aussi (une seule annonce PCA 10 à 3 000 € quand la 9,5 se vend
       // 300 €) : on ne garde pas un prix plus de 3 fois l'écart habituel, s'il a moins de données.
-      const cap = Math.max(2.5, r * 3)
-      if (a.eur > b.eur * cap) {
+      const cap = capFor ? capFor(i) : Math.max(2.5, r * 3)
+      // Jamais pour un prix tiré de vraies ventes (poids ≥ 100) : seulement annonces / estimations.
+      if (a.eur > b.eur * cap && (a.weight ?? 0) < 100) {
         if ((a.weight ?? 0) <= (b.weight ?? 0)) {
           out[i] = { eur: b.eur * r, estimate: true, weight: b.weight }
           changed = true
@@ -792,6 +797,11 @@ function GradedPricesTable({
     const a = orderedRows[i].us
     const b = orderedRows[i + 1].us
     return a && b ? a / b : 1.1
+  }, (i) => {
+    // Entre deux notes, l'écart peut être énorme (une PSA 10 vaut souvent 4 à 6 PSA 9).
+    const a = orderedRows[i].us
+    const b = orderedRows[i + 1].us
+    return a && b ? Math.max(3, (a / b) * 3) : 8
   })
   const priceOf = (r: Row): Priced | null => {
     const i = orderedRows.indexOf(r)
