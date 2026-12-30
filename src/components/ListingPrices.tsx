@@ -164,6 +164,15 @@ export interface ListingPricesState {
 }
 
 /** État partagé : Marché et Gradation voient le même résultat dès qu'il arrive. */
+// Recherches en cours, gardées hors des composants : changer d'onglet (Marché ↔ Gradation)
+// démonte la fiche, mais la recherche continue et son état « en cours » doit rester affiché.
+const PENDING = new Map<string, number>()
+const PENDING_MS = 180_000
+const isPending = (key: string) => {
+  const t = PENDING.get(key)
+  return t != null && Date.now() - t < PENDING_MS
+}
+
 export function useListingPrices(card: PokemonCard, setLanguage?: string | null): ListingPricesState {
   const cardKey = `${card.setId}:${card.id}`
   // Langue de la carte : on cherche la même version (française, anglaise ou japonaise).
@@ -191,10 +200,14 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
   }
   const [result, setResult] = useState<ListingResult | null>(pick)
   const [ext, setExt] = useState<string | null>(() => extensionVersion())
-  const [waiting, setWaiting] = useState(false)
+  const [waiting, setWaiting] = useState(() => isPending(cardKey))
 
   useEffect(() => {
     setResult(pick())
+    setWaiting(isPending(cardKey))
+    if (!isPending(cardKey)) return
+    const t = window.setTimeout(() => setWaiting(isPending(cardKey)), PENDING_MS - (Date.now() - PENDING.get(cardKey)!))
+    return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardKey, byName])
 
@@ -209,7 +222,8 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
       const k = (e as CustomEvent<string>).detail
       if (k !== '*' && k !== cardKey && k !== byName) return
       setResult(pick())
-      setWaiting(false)
+      if (k !== '*' || pick()?.at && pick()!.at > (PENDING.get(cardKey) ?? Infinity)) PENDING.delete(cardKey)
+      setWaiting(isPending(cardKey))
     }
     window.addEventListener(EVENT, onUpdate)
     return () => {
@@ -223,8 +237,9 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
     ext,
     waiting,
     launch: () => {
+      PENDING.set(cardKey, Date.now())
       setWaiting(true)
-      window.setTimeout(() => setWaiting(false), 180000)
+      window.setTimeout(() => setWaiting(isPending(cardKey)), PENDING_MS)
       window.postMessage({ source: 'bubbledex-site', type: 'search', name, altName, number, lang, reprint: classic ? 1 : 0, reqId: cardKey }, '*')
     },
     openGroup: (group: string) => {
