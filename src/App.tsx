@@ -2139,6 +2139,16 @@ export default function App() {
                   {tab === 'controle' && allListingResults().length ? (
                     <PriceCheck
                       cardsBySet={allCardsBySet}
+                      sets={allCollectionSets}
+                      hunt={hunt}
+                      onOpenSet={(setId) => {
+                        returnScroll.current = window.scrollY
+                        setReturnTab(tab)
+                        setQuery('')
+                        setSelectedSetId(setId)
+                        setTab('collection')
+                        window.scrollTo({ top: 0 })
+                      }}
                       onOpen={(card) => {
                         setScannedCondition(null)
                         setDetailGrade(null)

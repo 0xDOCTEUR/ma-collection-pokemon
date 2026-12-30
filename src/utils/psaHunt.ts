@@ -696,7 +696,7 @@ export function cardPageUrl(slug: string): string {
   return `https://cardprice.com/card/${slug}`
 }
 
-function expand(file: PsaHuntFile): PsaHuntData {
+export function expand(file: PsaHuntFile): PsaHuntData {
   const cards: PsaHuntCard[] = []
   file.cards.forEach((row, index) => {
     const set = file.sets[row[0]]

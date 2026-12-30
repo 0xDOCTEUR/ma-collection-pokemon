@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { euroValue, formatEuro } from '../api/pokemon'
 import type { PokemonCard } from '../types'
+import { buildCatalogSetCards, type CollectionSetInfo } from '../utils/collectionSets'
+import type { PsaHuntData } from '../utils/psaHunt'
 import { listingResultsByKey, marketPrices, type ListingResult } from './ListingPrices'
 
 type Issue = { level: 'warn' | 'info'; text: string }
@@ -17,13 +19,17 @@ function checkResult(r: ListingResult, card: PokemonCard | null): Issue[] {
   if (r.found === 0) out.push({ level: 'warn', text: 'Aucune annonce trouvée' })
   if (r.notes?.length) out.push({ level: 'warn', text: `Site bloqué : ${r.notes.join(' ')}` })
   // États dans le désordre (sur les vraies ventes seulement).
-  const sold = ORDER.map((k) => r.groups.find((g) => g.key === k)).map((g) => (g?.soldCount ? g.soldMean : null))
+  // Seulement avec au moins 3 ventes de chaque côté : en dessous, la fiche corrige déjà l'ordre toute seule.
+  const sold = ORDER.map((k) => r.groups.find((g) => g.key === k)).map((g) => (g && g.soldCount >= 3 ? g.soldMean : null))
   for (let i = 0; i < sold.length - 1; i += 1)
     for (let j = i + 1; j < sold.length; j += 1)
       if (sold[i] && sold[j] && sold[j]! > sold[i]! * 1.1)
         out.push({ level: 'warn', text: `Ventes ${ORDER[j]} (${formatEuro(sold[j]!)}) plus chères que ${ORDER[i]} (${formatEuro(sold[i]!)})` })
   // Notes PSA dans le désordre.
-  const psa = [10, 9, 8, 7].map((n) => m(`PSA ${n}`))
+  const psa = [10, 9, 8, 7].map((n) => {
+    const g = r.groups.find((x) => x.key === `PSA ${n}`)
+    return g && g.soldCount >= 3 ? m(`PSA ${n}`) : null
+  })
   for (let i = 0; i < psa.length - 1; i += 1)
     if (psa[i] && psa[i + 1] && psa[i]!.eur < psa[i + 1]!.eur)
       out.push({ level: 'warn', text: `PSA ${10 - i} (${formatEuro(psa[i]!.eur)}) moins chère que PSA ${9 - i} (${formatEuro(psa[i + 1]!.eur)})` })
@@ -37,15 +43,81 @@ function checkResult(r: ListingResult, card: PokemonCard | null): Issue[] {
   return out
 }
 
+type SetIssue = { set: CollectionSetInfo; notes: string[]; info: string[]; cards: { card: PokemonCard; why: string }[] }
+
+const numOf = (n: string) => (/^\d+$/.test(n) ? Number(n) : null)
+
+/** Vérifie une série avec les seules données du site : images, cotes, numéros. */
+export function checkSet(set: CollectionSetInfo, cards: PokemonCard[]): SetIssue | null {
+  const notes: string[] = []
+  const bad: { card: PokemonCard; why: string }[] = []
+  if (!cards.length) return null
+  const total = cards[0].printedTotal
+  const nums = cards.map((c) => numOf(c.number)).filter((n): n is number => n != null)
+  const maxNum = nums.length ? Math.max(...nums) : 0
+  const info: string[] = []
+  if (total > 0 && nums.length) {
+    const have = new Set(nums.filter((n) => n <= total)).size
+    if (have < total) info.push(`${total - have} carte${total - have > 1 ? 's' : ''} sur ${total} absente${total - have > 1 ? 's' : ''} du catalogue`)
+    if (maxNum > 0 && maxNum < total * 0.6) notes.push(`Total imprimé ${total}, mais la plus haute carte est la ${maxNum} : total sans doute faux`)
+  }
+  const seen = new Map<string, number>()
+  for (const c of cards) seen.set(`${c.number}|${c.name}`, (seen.get(`${c.number}|${c.name}`) ?? 0) + 1)
+  const dups = [...seen.values()].filter((n) => n > 1).length
+  if (dups) notes.push(`${dups} carte${dups > 1 ? 's' : ''} en double (même nom, même numéro)`)
+  let noPrice = 0
+  for (const c of cards) {
+    if (!c.imageSmall && !c.imageLarge && !c.altImage) bad.push({ card: c, why: 'sans image' })
+    else if (!c.number) bad.push({ card: c, why: 'sans numéro' })
+    const v = Math.max(euroValue(c, 'normal'), c.hasReverse ? euroValue(c, 'reverse') : 0)
+    if (!v) noPrice += 1
+  }
+  if (noPrice && noPrice >= cards.length * 0.3) notes.push(`${noPrice} cartes sur ${cards.length} sans aucune cote`)
+  if (set.cardCount && Math.abs(set.cardCount - cards.length) > Math.max(3, set.cardCount * 0.1))
+    notes.push(`${cards.length} cartes affichées pour ${set.cardCount} attendues`)
+  return notes.length || bad.length || info.length ? { set, notes, info, cards: bad } : null
+}
+
 /** Page « Contrôle » : passe en revue toutes les cartes cherchées et liste celles qui clochent. */
 export function PriceCheck({
   cardsBySet,
+  sets,
+  hunt,
   onOpen,
+  onOpenSet,
 }: {
   cardsBySet: Record<string, PokemonCard[] | undefined>
+  sets: CollectionSetInfo[]
+  hunt: PsaHuntData | null
   onOpen: (card: PokemonCard) => void
+  onOpenSet: (setId: string) => void
 }) {
   const [showAll, setShowAll] = useState(false)
+  // Vérification de toutes les séries, par paquets pour ne pas figer la page.
+  const [setIssues, setSetIssues] = useState<SetIssue[] | null>(null)
+  const [progress, setProgress] = useState(0)
+  useEffect(() => {
+    let stop = false
+    const out: SetIssue[] = []
+    let i = 0
+    const step = () => {
+      if (stop) return
+      const end = Math.min(sets.length, i + 15)
+      for (; i < end; i += 1) {
+        const set = sets[i]
+        const cards = cardsBySet[set.id] ?? (hunt && !set.featured ? buildCatalogSetCards(set.id, hunt) : [])
+        const issue = checkSet(set, cards)
+        if (issue) out.push(issue)
+      }
+      setProgress(i)
+      if (i < sets.length) setTimeout(step, 0)
+      else setSetIssues(out.sort((a, b) => b.notes.length + b.cards.length - (a.notes.length + a.cards.length)))
+    }
+    setTimeout(step, 50)
+    return () => {
+      stop = true
+    }
+  }, [sets, cardsBySet, hunt])
   const rows = useMemo<Row[]>(() => {
     const all = listingResultsByKey()
     return Object.entries(all)
@@ -61,7 +133,51 @@ export function PriceCheck({
   const shown = showAll ? rows : withIssues
   return (
     <section className="price-check">
-      <h2>Contrôle des prix</h2>
+      <h2>Contrôle des séries</h2>
+      {!setIssues ? (
+        <p className="pop-note">Vérification… {progress}/{sets.length} séries</p>
+      ) : (
+        <>
+          <p className="pop-note">
+            {sets.length} séries vérifiées · <b>{setIssues.filter((x) => x.notes.length || x.cards.length).length}</b> avec une erreur
+            (en orange) · {setIssues.filter((x) => x.info.length).length} incomplètes (en gris). Touche une série pour le détail.
+          </p>
+          {setIssues.length ? (
+            <ul className="price-check-list">
+              {setIssues.map((x) => (
+                <li key={x.set.id}>
+                  <details>
+                    <summary>
+                      <b>{x.set.name}</b>{' '}
+                      <span className="muted">{x.set.language === 'ja' ? 'JP' : x.set.language === 'en' ? 'EN' : 'FR'}</span>
+                      <ul>
+                        {x.notes.map((n) => (
+                          <li key={n} className="is-warn">{n}</li>
+                        ))}
+                        {x.info.map((n) => (
+                          <li key={n} className="is-info">{n}</li>
+                        ))}
+                        {x.cards.length ? <li className="is-warn">{x.cards.length} carte{x.cards.length > 1 ? 's' : ''} à corriger</li> : null}
+                      </ul>
+                    </summary>
+                    <div className="price-check-cards">
+                      <button type="button" className="link-btn" onClick={() => onOpenSet(x.set.id)}>Ouvrir la série ↗</button>
+                      {x.cards.slice(0, 40).map(({ card, why }) => (
+                        <button type="button" key={card.id} className="link-btn" onClick={() => onOpen(card)}>
+                          {card.name} {card.number} · {why}
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="pop-note">Rien à signaler 👍</p>
+          )}
+        </>
+      )}
+      <h2>Contrôle des prix d'annonces</h2>
       <p className="pop-note">
         {rows.length} carte{rows.length > 1 ? 's' : ''} cherchée{rows.length > 1 ? 's' : ''} ·{' '}
         <b>{withIssues.length}</b> à regarder. Seules tes cartes déjà passées dans « Annonces » sont vérifiées.
