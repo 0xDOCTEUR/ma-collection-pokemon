@@ -12,6 +12,7 @@ import { fetchPsaPrices, gradeAdvice, loosePrices, type PsaPriceQuote } from '..
 import { useFrGraded } from '../utils/frGraded'
 import {
   allListingResults,
+  marketPrices,
   LISTING_CONDITION,
   ListingBar,
   ListingButton,
@@ -90,6 +91,20 @@ export function ConditionTable({
     cheapestBetter = Math.min(cheapestBetter, low)
   }
   const listingKey = (id: string) => Object.keys(LISTING_CONDITION).find((k) => LISTING_CONDITION[k] === id) ?? ''
+  // Recherche d'annonces faite : prix tirés du marché français (ventes, sinon annonces), et les
+  // états sans annonce complétés avec l'écart entre états de la cote.
+  const market = marketPrices(listing?.result ?? null)
+  const anchors = rows.flatMap((r) => {
+    const m = market(listingKey(r.id))
+    return m ? [m.eur / r.eur] : []
+  }).sort((a, b) => a - b)
+  const factor = anchors.length ? anchors[anchors.length >> 1] : null
+  const simplePrice = (row: (typeof rows)[number]): { eur: number; estimate: boolean; sold?: boolean } => {
+    const m = market(listingKey(row.id))
+    if (m) return { eur: m.eur, estimate: !m.sold, sold: m.sold }
+    if (factor) return { eur: row.eur * factor, estimate: true }
+    return { eur: row.eur, estimate: !row.reference }
+  }
   if (!detailed)
     return (
       <>
@@ -110,10 +125,24 @@ export function ConditionTable({
                   <td>
                     <span className="advice-abbr">{abbr}</span> {row.label}
                   </td>
-                  <td className={row.reference ? undefined : 'is-estimate'}>
-                    {row.reference ? '' : '≈ '}
-                    {formatEuro(row.eur)}
-                  </td>
+                  {(() => {
+                    const p = simplePrice(row)
+                    return (
+                      <td
+                        className={p.estimate ? 'is-estimate' : undefined}
+                        title={
+                          p.sold
+                            ? 'Moyenne des ventes eBay conclues en France'
+                            : factor
+                              ? 'Estimé d’après les annonces et les ventes de la carte'
+                              : undefined
+                        }
+                      >
+                        {p.estimate ? '≈ ' : ''}
+                        {formatEuro(Math.round(p.eur * 100) / 100)}
+                      </td>
+                    )
+                  })()}
                   <td className="count-col">
                     <CountBadge listing={listing} groupKey={listingKey(row.id)} />
                   </td>
@@ -636,13 +665,21 @@ function GradedPricesTable({
   const withListing = detailed && Boolean(listing.result)
   const shownRows = list.filter((r) => r.company === company)
   /** Prix affiché en mode simple : vente française, sinon estimation, sinon cote US. */
-  const priceOf = (r: Row): { eur: number; estimate: boolean } | null => {
+  // Prix français : ventes en France, sinon ventes / annonces récupérées ; les notes sans rien
+  // sont complétées avec l'écart entre notes (cote) recalé sur ces prix français.
+  const market = marketPrices(listing.result)
+  const usFactors = list.flatMap((r) => {
+    const m = market(r.key)
+    return m && r.us ? [m.eur / r.us] : []
+  }).sort((a, b) => a - b)
+  const usFactor = usFactors.length ? usFactors[usFactors.length >> 1] : null
+  const priceOf = (r: Row): { eur: number; estimate: boolean; us?: boolean } | null => {
     if (r.fr?.sales) return { eur: r.fr.eur, estimate: false }
+    const m = market(r.key)
+    if (m) return { eur: m.eur, estimate: !m.sold }
     if (r.fr) return { eur: r.fr.eur, estimate: true }
-    if (r.us != null) return { eur: r.us, estimate: false }
-    const g = listingGroup(listing.result, r.key)
-    if (g?.mean && ratio) return { eur: g.mean / ratio, estimate: true }
-    if (g?.mean) return { eur: g.mean, estimate: true }
+    if (r.us != null && usFactor) return { eur: r.us * usFactor, estimate: true }
+    if (r.us != null) return { eur: r.us, estimate: false, us: true }
     return null
   }
   return (
@@ -681,6 +718,7 @@ function GradedPricesTable({
                     <td>{r.key.replace(/(\d)\.(\d)/, '$1,$2')}</td>
                     <td className={p?.estimate ? 'is-estimate' : undefined}>
                       {p ? `${p.estimate ? '≈ ' : ''}${roundEur(p.eur)}` : <span className="muted">—</span>}
+                      {p?.us ? <small className="listing-sold"> US</small> : null}
                     </td>
                     <td className="count-col">
                       <CountBadge listing={listing} groupKey={r.key} />

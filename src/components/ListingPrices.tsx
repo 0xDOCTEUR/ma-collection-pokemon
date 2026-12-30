@@ -70,6 +70,26 @@ if (typeof window !== 'undefined') {
   })
 }
 
+/**
+ * Prix « marché français » tiré d'une recherche d'annonces : ventes eBay conclues quand il y en
+ * a, sinon prix demandé ramené au prix de vente (écart moyen demandé / vendu de la carte).
+ */
+export function marketPrices(result: ListingResult | null): (key: string) => { eur: number; sold: boolean } | null {
+  if (!result) return () => null
+  const ratios = result.groups
+    .filter((g) => g.soldCount > 0 && g.soldMean && g.mean)
+    .map((g) => g.soldMean! / g.mean!)
+    .sort((a, b) => a - b)
+  const sellRatio = ratios.length ? Math.min(1.1, ratios[ratios.length >> 1]) : 0.9
+  return (key) => {
+    const g = result.groups.find((x) => x.key === key)
+    if (!g) return null
+    if (g.soldCount > 0 && g.soldMean) return { eur: g.soldMean, sold: true }
+    if (g.mean) return { eur: g.mean * sellRatio, sold: false }
+    return null
+  }
+}
+
 /** Tous les résultats d'annonces enregistrés (toutes fiches). */
 export function allListingResults(): ListingResult[] {
   return Object.values(loadAll())
