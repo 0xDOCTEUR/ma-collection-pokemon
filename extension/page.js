@@ -211,7 +211,10 @@ chrome.storage.onChanged.addListener((changes) => {
 async function saveCache(name, number) {
   try {
     const cache = (await chrome.storage.local.get('cache')).cache || {}
-    cache[cacheKey(name, number)] = { at: Date.now(), ads: allAds, notes: lastNotes }
+    // Annonces allégées (texte raccourci) : la mémoire de Chrome débordait et rien n'était gardé,
+    // d'où une nouvelle recherche à chaque « Voir dans le comparateur ».
+    const ads = allAds.map((a) => ({ ...a, text: String(a.text || '').slice(0, 600), extra: undefined, description: undefined }))
+    cache[cacheKey(name, number)] = { at: Date.now(), ads, notes: lastNotes }
     const keys = Object.keys(cache).sort((a, b) => cache[b].at - cache[a].at)
     for (const k of keys.slice(30)) delete cache[k]
     await chrome.storage.local.set({ cache })
