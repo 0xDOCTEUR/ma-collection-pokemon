@@ -64,6 +64,7 @@ import { useCollection } from './hooks/useCollection'
 import { parseListItemKey, useCustomLists } from './hooks/useCustomLists'
 import { SETS, type AppTab } from './sets'
 import { PriceCheck } from './components/PriceCheck'
+import { allListingResults } from './components/ListingPrices'
 import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from './types'
 import { matchesSearchText } from './utils/frenchNames'
 import { correctSearchQuery } from './utils/generations'
@@ -2124,15 +2125,18 @@ export default function App() {
                     >
                       Mon inventaire
                     </button>
-                    <button
-                      type="button"
-                      className={tab === 'controle' ? 'is-on' : undefined}
-                      onClick={() => setTab('controle')}
-                    >
-                      Contrôle
-                    </button>
+                    {/* Réservé à Doc : n'apparaît que là où l'extension a déjà rapporté des annonces. */}
+                    {allListingResults().length ? (
+                      <button
+                        type="button"
+                        className={tab === 'controle' ? 'is-on' : undefined}
+                        onClick={() => setTab('controle')}
+                      >
+                        Contrôle
+                      </button>
+                    ) : null}
                   </div>
-                  {tab === 'controle' ? (
+                  {tab === 'controle' && allListingResults().length ? (
                     <PriceCheck
                       cardsBySet={allCardsBySet}
                       onOpen={(card) => {

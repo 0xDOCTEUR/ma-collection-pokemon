@@ -153,10 +153,15 @@ function buildAllCollectionSetsUncached(hunt: PsaHuntData | null): CollectionSet
     }
     ids.add(card.cardId)
     const currentHero = heroCardBySet.get(sid)
+    // Carte phare = la plus chère en impression normale : une variante (Master Ball, reverse…)
+    // ne passe devant que si la série n'a rien d'autre.
+    const plain = !card.printing
+    const heroPlain = currentHero ? !currentHero.printing : false
     if (
       !currentHero ||
-      (card.rawUsd ?? 0) > (currentHero.rawUsd ?? 0) ||
-      (card.rawUsd === currentHero.rawUsd && card.total > currentHero.total)
+      (plain && !heroPlain) ||
+      (plain === heroPlain && (card.rawUsd ?? 0) > (currentHero.rawUsd ?? 0)) ||
+      (plain === heroPlain && card.rawUsd === currentHero.rawUsd && card.total > currentHero.total)
     ) {
       heroCardBySet.set(sid, card)
     }
