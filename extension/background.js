@@ -142,6 +142,8 @@ async function lbcReadInPage() {
         price: price ? [Number(price.replace(/[\s\u202f.]/g, '').replace(',', '.'))] : [],
         images: { urls_large: imgs, thumb_url: imgs[0] },
         url: a.href,
+        // Date affichée sur la vignette (« Aujourd'hui, 14:02 », « 12 déc. »…).
+        date_text: (text.match(/(aujourd'hui[^\n]*|hier[^\n]*|\d{1,2}\s+(?:janv|févr|fevr|mars|avr|mai|juin|juil|août|aout|sept|oct|nov|déc|dec)[^\n]*)/i) || [])[1] || '',
       })
     }
     return [...byId.values()]

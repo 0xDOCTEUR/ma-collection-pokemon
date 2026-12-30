@@ -90,8 +90,10 @@ function renderLinks(name, number) {
 }
 
 function visibleAds() {
+  const maxAge = Number($('maxAge').value) * 86400000
   return allAds.filter(
-    (a) => (a.match === 'exact' || a.match === 'gradée' || ($('showLoose').checked && a.match !== 'non')) && ($('showLots').checked || !a.lot) && a.price > 0,
+    (a) =>
+      (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || ($('showLoose').checked && a.match !== 'non')) && ($('showLots').checked || !a.lot) && a.price > 0,
   )
 }
 
@@ -140,6 +142,7 @@ function card(a) {
       <div class="price">${euro(a.price)} ${deal}</div>
       <div class="meta">${esc(a.source)} · ${esc(a.grade ? (a.grade.grade != null ? `${a.grade.grader} ${a.grade.grade}` : 'Gradée') : a.condition)} · ${esc(a.lang)}${a.match === 'partiel' || a.match === 'gradée' ? ' · <b>numéro à vérifier</b>' : ''}${a.lot ? ' · <b>lot</b>' : ''}</div>
       <div class="title">${esc(a.title)}</div>
+      <div class="date${a.date && Date.now() - a.date > 365 * 86400000 ? ' old' : ''}">🕒 ${esc(BDX.ageLabel(a.date))}${a.date ? ` · ${new Date(a.date).toLocaleDateString('fr-FR')}` : ''}</div>
       <div class="ship">${esc(a.shippingNote)}${a.priceWithFees ? ` · ${euro(a.priceWithFees)} avec frais Vinted` : ''}${a.place ? ` · ${esc(a.place)}` : ''}</div>
       <div class="row">
         <a href="${esc(a.url)}" target="_blank" rel="noopener">Voir l'annonce ↗</a>
@@ -182,7 +185,7 @@ $('search').addEventListener('submit', (e) => {
   updateCompare()
   search($('name').value.trim(), $('number').value.trim())
 })
-;['showLoose', 'showLots', 'sort'].forEach((id) => $(id).addEventListener('change', render))
+;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated'].forEach((id) => $(id).addEventListener('change', render))
 $('results').addEventListener('click', (e) => {
   const open = e.target.closest('[data-open]')
   if (open) openViewer([open.dataset.open])

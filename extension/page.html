@@ -16,6 +16,16 @@
     <div class="filters">
       <label><input type="checkbox" id="showLoose" /> Afficher aussi les annonces sans le bon numéro</label>
       <label><input type="checkbox" id="showLots" /> Afficher les lots</label>
+      <label>Annonces de moins de
+        <select id="maxAge">
+          <option value="0">toutes</option>
+          <option value="90">3 mois</option>
+          <option value="180">6 mois</option>
+          <option value="365">1 an</option>
+          <option value="730" selected>2 ans</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="hideUndated" /> Masquer les dates inconnues</label>
       <label>Tri
         <select id="sort">
           <option value="deal">Meilleures affaires</option>

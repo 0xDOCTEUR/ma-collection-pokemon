@@ -160,7 +160,11 @@
       photos: [it.photo?.full_size_url || it.photo?.url].filter(Boolean),
       thumb: it.photo?.url || it.photo?.full_size_url || '',
       url: it.url?.startsWith('http') ? it.url : `https://www.vinted.fr${it.url || `/items/${it.id}`}`,
-      date: it.photo?.high_resolution?.timestamp ? it.photo.high_resolution.timestamp * 1000 : null,
+      date: it.photo?.high_resolution?.timestamp
+        ? it.photo.high_resolution.timestamp * 1000
+        : it.created_at_ts
+          ? Date.parse(it.created_at_ts)
+          : dateFromVintedPhoto(it.photo?.full_size_url || it.photo?.url),
       status: it.status || '',
       condition: detectCondition(text, it.status),
       grade: detectGrade(text),
@@ -186,7 +190,7 @@
       photos: imgs,
       thumb: ad.images?.thumb_url || imgs[0] || '',
       url: ad.url || `https://www.leboncoin.fr/ad/collection/${ad.list_id}`,
-      date: ad.first_publication_date ? Date.parse(ad.first_publication_date.replace(' ', 'T')) : null,
+      date: ad.first_publication_date ? Date.parse(ad.first_publication_date.replace(' ', 'T')) : ad.index_date ? Date.parse(ad.index_date.replace(' ', 'T')) : parseFrDate(ad.date_text || ''),
       status: attr('condition'),
       condition: detectCondition(text, attr('condition')),
       grade: detectGrade(text),
@@ -205,7 +209,49 @@
     return sd?.ads || []
   }
 
-  const api = { parseNumber, numberMatch, otherNumber, nameMatch, detectGrade, detectCondition, detectLang, isLot, groupOf, analyse, median, fromVinted, fromLbc, lbcAdsFromHtml, CONDITIONS }
+  const MOIS = { janv: 0, jan: 0, fevr: 1, fev: 1, mars: 2, mar: 2, avr: 3, mai: 4, juin: 5, juil: 6, aout: 7, sept: 8, sep: 8, oct: 9, nov: 10, dec: 11 }
+  /** Date écrite à la française dans une annonce : « Aujourd'hui, 14:02 », « Hier », « 12 déc. », « 3 mars 2023 ». */
+  function parseFrDate(text, now = Date.now()) {
+    const t = strip(text)
+    const day = 86400000
+    if (/aujourd'?hui/.test(t)) return now
+    if (/\bhier\b/.test(t)) return now - day
+    const ago = t.match(/il y a (\d+)\s*(minute|heure|jour|semaine|mois|an)/)
+    if (ago) {
+      const n = Number(ago[1])
+      const unit = { minute: 60000, heure: 3600000, jour: day, semaine: 7 * day, mois: 30 * day, an: 365 * day }[ago[2]]
+      return now - n * unit
+    }
+    const m = t.match(/\b(\d{1,2})\s+(janv|jan|fevr|fev|mars|mar|avr|mai|juin|juil|aout|sept|sep|oct|nov|dec)[a-z]*\.?(?:\s+(\d{4}))?/)
+    if (m) {
+      const nowD = new Date(now)
+      let y = m[3] ? Number(m[3]) : nowD.getFullYear()
+      let d = new Date(y, MOIS[m[2]], Number(m[1])).getTime()
+      if (!m[3] && d > now + day) d = new Date(y - 1, MOIS[m[2]], Number(m[1])).getTime()
+      return d
+    }
+    return null
+  }
+
+  /** Vinted : l'adresse des photos se termine par l'heure d'envoi (secondes depuis 1970). */
+  function dateFromVintedPhoto(url) {
+    const m = String(url || '').match(/\/(1[3-9]\d{8})\.(?:jpe?g|webp|png)/)
+    return m ? Number(m[1]) * 1000 : null
+  }
+
+  /** « il y a 3 jours », « il y a 8 mois », « il y a 2 ans ». */
+  function ageLabel(ts, now = Date.now()) {
+    if (!ts) return 'date inconnue'
+    const d = Math.max(0, Math.round((now - ts) / 86400000))
+    if (d < 1) return "aujourd'hui"
+    if (d < 2) return 'hier'
+    if (d < 31) return `il y a ${d} jours`
+    if (d < 365) return `il y a ${Math.round(d / 30)} mois`
+    const y = Math.floor(d / 365)
+    return `il y a ${y} an${y > 1 ? 's' : ''}`
+  }
+
+  const api = { parseFrDate, dateFromVintedPhoto, ageLabel, parseNumber, numberMatch, otherNumber, nameMatch, detectGrade, detectCondition, detectLang, isLot, groupOf, analyse, median, fromVinted, fromLbc, lbcAdsFromHtml, CONDITIONS }
   root.BDX = api
   if (typeof module !== 'undefined') module.exports = api
 })(typeof globalThis !== 'undefined' ? globalThis : this)
