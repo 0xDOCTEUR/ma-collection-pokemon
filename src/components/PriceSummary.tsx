@@ -73,7 +73,7 @@ export function PriceSummary({
               <small>Near Mint</small>
             </div>
           ) : null}
-          {psa10Fr != null || psa10 != null ? (
+          {psa10Fr != null || (psa10 != null && psa10 < market.eur * 40) ? (
             <div className="price-chip is-psa">
               <span>PSA 10</span>
               <strong>{formatEuro((psa10Fr ?? psa10)!)}</strong>
