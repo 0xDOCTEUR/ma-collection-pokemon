@@ -144,6 +144,8 @@
     const t = strip(text)
     // Brute « à grader » (« potential PSA 10 », « PSA 9.5 ready », « idéal pour PSA ») : le vendeur
     // annonce une note qu'il espère, pas un état vérifié. Hors des moyennes Mint / Near Mint.
+    // « AiGrading 9,5 », « pré-grade » : note estimée par une appli, pas une vraie gradation.
+    if (/\b(ai\s*grading|aigrading|pre\s*-?\s*grade|pregrade|estimation de note)\b/.test(t)) return 'État non précisé'
     if (/\b(potential|possible|candidate|ready|ideal|vise|pret|prete|objectif)\b.{0,12}\b(psa|pca|cgc|bgs|ccc)\b|\b(psa|pca|cgc|bgs|ccc)\s*\d+([.,]5)?\s*(ready|potential|possible)/.test(t)) return 'État non précisé'
     if (/abime|endommag|pli|plie|deterior|damaged|poor|played/.test(t)) return 'Abîmée'
     if (/\b(near\s*mint|nm|quasi\s*neu)/.test(t)) return 'Near Mint'
