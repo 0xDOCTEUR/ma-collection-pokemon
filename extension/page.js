@@ -89,6 +89,8 @@ async function fetchEbay(query, sold) {
 }
 
 let lastName = ''
+let altName = '' // nom anglais d'une carte japonaise (« Charizard VSTAR »)
+const nameOk = (t, n) => BDX.nameMatch(t, n) || (altName && BDX.nameMatch(t, altName))
 /**
  * Langue voulue : française / anglaise = pas d'autre langue indiquée et le nom (dans cette
  * langue) dans l'annonce ; japonaise = indiquée japonaise (« jap », « japonaise »…).
@@ -128,7 +130,7 @@ async function search(name, number) {
   // Japonaises : les annonces disent « japonaise » / « jap ».
   const queries =
     lang === 'ja'
-      ? [number ? `${name} ${number} japonaise` : `${name} japonaise`, `${name} jap`, `${name} japonaise PSA`]
+      ? [number ? `${name} ${number} japonaise` : `${name} japonaise`, `${name} jap`, `${name} japonaise PSA`, ...(altName ? [`${altName} japanese`] : [])]
       : [number ? `${name} ${number}` : name, ...(number ? [name] : []), `${name} PSA`, `${name} gradée`]
   setStatus('Recherche en cours sur Vinted, Leboncoin et eBay… (des onglets s\'ouvrent et se ferment en arrière-plan, c\'est normal)')
   const notes = []
@@ -160,10 +162,10 @@ async function search(name, number) {
   allAds = [...found.values()].map((a) => {
     let match = BDX.numberMatch(a.text, wanted)
     // Carte gradée avec le bon nom mais sans numéro écrit (et sans autre numéro) : on la garde.
-    if (match !== 'exact' && a.grade && BDX.nameMatch(a.text, name) && !BDX.otherNumber(a.text, wanted)) match = 'gradée'
+    if (match !== 'exact' && a.grade && nameOk(a.text, name) && !BDX.otherNumber(a.text, wanted)) match = 'gradée'
     // Bon nom, aucun autre numéro cité, mais numéro absent (titres Vinted souvent courts) :
     // affichée avec « numéro à vérifier ».
-    else if (match !== 'exact' && BDX.nameMatch(a.text, name) && !BDX.otherNumber(a.text, wanted)) match = 'nom'
+    else if (match !== 'exact' && nameOk(a.text, name) && !BDX.otherNumber(a.text, wanted)) match = 'nom'
     return { ...a, match }
   })
   const notesUnique = [...new Set(notes)]
@@ -228,6 +230,7 @@ function render() {
       else if (a.lot && !$('showLots').checked) why.lots += 1
       else if (a.date && maxAge && Date.now() - a.date > maxAge) why['trop anciennes'] += 1
       else if ($('exactOnly').checked && a.match !== 'exact' && a.match !== 'non') why['numéro non confirmé'] = (why['numéro non confirmé'] || 0) + 1
+      else if (a.match === 'non' || a.match === 'partiel') why['autre carte ou numéro'] += 1
       else if (!langOk(a, $('lang').value)) why['autre langue'] = (why['autre langue'] || 0) + 1
       else why['autre carte ou numéro'] += 1
     }
@@ -363,6 +366,7 @@ $('search').addEventListener('submit', (e) => {
   e.preventDefault()
   selected.clear()
   updateCompare()
+  if ($('name').value.trim() !== lastName) altName = ''
   search($('name').value.trim(), $('number').value.trim())
 })
 ;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated', 'view', 'lang', 'exactOnly'].forEach((id) => $(id).addEventListener('change', render))
@@ -483,6 +487,7 @@ document.addEventListener('keydown', (e) => {
 ;(async () => {
   const p = new URLSearchParams(location.search)
   if (p.get('lang') && ['fr', 'en', 'ja', 'all'].includes(p.get('lang'))) $('lang').value = p.get('lang')
+  altName = p.get('altName') || ''
   let last = p.get('name') ? { name: p.get('name'), number: p.get('number') || '' } : null
   if (!last) last = (await chrome.storage?.local.get('last'))?.last
   if (last?.name) {

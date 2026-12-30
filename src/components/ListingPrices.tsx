@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { frenchCardName } from '../utils/generations'
 import type { PokemonCard } from '../types'
 import { printedNumber } from '../utils/cardNumber'
 
@@ -82,8 +83,11 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
   const cardKey = `${card.setId}:${card.id}`
   // Langue de la carte : on cherche la même version (française, anglaise ou japonaise).
   const lang = setLanguage === 'ja' || card.setId.startsWith('jp-') ? 'ja' : setLanguage === 'en' ? 'en' : 'fr'
-  const name = card.name
-  const number = card.printedTotal ? printedNumber(card) : card.number
+  // Cartes japonaises : le catalogue a le nom anglais (« Charizard VSTAR ») et un total souvent
+  // faux (212/230 au lieu de 212/172) : on cherche le nom français + l'anglais, et le numéro seul.
+  const name = lang === 'ja' ? frenchCardName(card.name) : card.name
+  const altName = lang === 'ja' && name !== card.name ? card.name : ''
+  const number = lang === 'ja' ? card.number : card.printedTotal ? printedNumber(card) : card.number
   const [result, setResult] = useState<ListingResult | null>(() => loadAll()[cardKey] ?? null)
   const [ext, setExt] = useState<string | null>(() => extensionVersion())
   const [waiting, setWaiting] = useState(false)
@@ -131,10 +135,10 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
     launch: () => {
       setWaiting(true)
       window.setTimeout(() => setWaiting(false), 180000)
-      window.postMessage({ source: 'bubbledex-site', type: 'search', name, number, lang, reqId: cardKey }, '*')
+      window.postMessage({ source: 'bubbledex-site', type: 'search', name, altName, number, lang, reqId: cardKey }, '*')
     },
     openGroup: (group: string) => {
-      window.postMessage({ source: 'bubbledex-site', type: 'open', name, number, lang, group }, '*')
+      window.postMessage({ source: 'bubbledex-site', type: 'open', name, altName, number, lang, group }, '*')
     },
   }
 }
