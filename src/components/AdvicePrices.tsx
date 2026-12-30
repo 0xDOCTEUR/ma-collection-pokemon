@@ -108,13 +108,16 @@ function ExpandCell({ open, has, onToggle }: { open: boolean; has: boolean; onTo
 function RowDetail({ listing, groupKey, colSpan }: { listing: ListingPricesState; groupKey: string; colSpan: number }) {
   const g = listingGroup(listing.result, groupKey)
   if (!g) return null
-  const ads = [...(g.ads ?? [])].sort((a, b) => a.p - b.p)
+  // Médiane calculée sur toutes les annonces, triées par prix.
+  const byPrice = [...(g.ads ?? [])].sort((a, b) => a.p - b.p)
+  // Affichage : d'abord celles encore en vente, puis les ventes conclues ; chacune du plus cher au moins cher.
+  const ads = [...byPrice].sort((a, b) => Number(a.v) - Number(b.v) || b.p - a.p)
   // Prix suspects (moins du tiers ou plus du triple du prix médian : autre carte, lot, faute de
   // frappe) : grisés et pas pris pour « dès ».
-  const med = ads.length ? ads[ads.length >> 1].p : 0
+  const med = byPrice.length ? byPrice[byPrice.length >> 1].p : 0
   const odd = (p: number) => med > 0 && (p < med / 3 || p > med * 3)
   const sane = ads.filter((a) => !odd(a.p) && !a.v)
-  const from = sane.length ? sane[0].p : g.min
+  const from = sane.length ? Math.min(...sane.map((a) => a.p)) : g.min
   return (
     <tr className="row-detail">
       <td colSpan={colSpan}>
