@@ -68,6 +68,8 @@ if (typeof window !== 'undefined') {
     if (e.source !== window || d?.source !== 'bubbledex-ext' || d.type !== 'result' || !d.result) return
     const key = d.reqId ? d.reqId : nameKey(d.result.lang, d.result.name, d.result.number)
     const all = loadAll()
+    // Jamais un résultat plus ancien par-dessus un plus récent (récupération au chargement).
+    if ((all[key]?.at ?? 0) >= (d.result.at ?? 0)) return
     all[key] = d.result
     try {
       localStorage.setItem(STORE, JSON.stringify(all))
@@ -107,6 +109,18 @@ export function listingNmPrice(card: { setId: string; id: string }): { eur: numb
 /** Tous les résultats d'annonces enregistrés (toutes fiches). */
 export function allListingResults(): ListingResult[] {
   return Object.values(loadAll())
+}
+
+// Au chargement : récupère les recherches terminées pendant que la page était fermée ou
+// rechargée (plus besoin de « Envoyer vers BubbleDex »). On ne demande que les plus récentes.
+if (typeof window !== 'undefined') {
+  const askSync = () => {
+    if (!document.documentElement.dataset.bubbledexExt) return
+    const since = Date.now() - 3 * 86400000
+    window.postMessage({ source: 'bubbledex-site', type: 'sync', since }, '*')
+  }
+  if (document.readyState === 'complete') setTimeout(askSync, 500)
+  else window.addEventListener('load', () => setTimeout(askSync, 500))
 }
 
 const extensionVersion = () => document.documentElement.dataset.bubbledexExt || null

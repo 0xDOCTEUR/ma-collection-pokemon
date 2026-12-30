@@ -738,10 +738,20 @@ function buildResult() {
   return result
 }
 
+/** Garde chaque résultat (50 derniers) : le site les récupère au rechargement s'il les a ratés. */
+async function keepForSite(reqId, result) {
+  try {
+    const list = (await chrome.storage.local.get('siteResults')).siteResults || []
+    list.unshift({ reqId, result })
+    await chrome.storage.local.set({ siteResults: list.slice(0, 50) })
+  } catch {}
+}
+
 function sendToSite() {
   const p = new URLSearchParams(location.search)
   const tabId = p.get('replyTab')
   if (allAds.length) $('sendSite').disabled = false
+  if (allAds.length && p.get('reqId')) keepForSite(p.get('reqId'), buildResult())
   if (!tabId) return
   chrome.runtime.sendMessage({ type: 'siteResult', tabId, reqId: p.get('reqId') || '', result: buildResult() })
 }

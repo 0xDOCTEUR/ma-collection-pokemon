@@ -332,6 +332,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', group: msg.group || '' })
       await openComparator(chrome.runtime.getURL(`page.html?${q}`))
       reply({ ok: true })
+    } else if (msg.type === 'siteSync') {
+      // Le site vient de (re)charger : il récupère les résultats arrivés pendant qu'il était fermé.
+      const list = (await chrome.storage.local.get('siteResults')).siteResults || []
+      reply({ results: list.filter((x) => (x.result?.at ?? 0) > (msg.since || 0)) })
     } else if (msg.type === 'siteBroadcast') {
       const tabs = await chrome.tabs.query({ url: ['https://0xdocteur.github.io/*', 'http://localhost/*', 'http://127.0.0.1/*'] })
       let sent = 0

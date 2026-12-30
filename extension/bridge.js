@@ -8,6 +8,10 @@ window.addEventListener('message', (e) => {
   const stale = () => window.postMessage({ source: 'bubbledex-ext', type: 'stale' }, '*')
   if (!chrome.runtime?.id) return stale()
   try {
+  if (e.data.type === 'sync')
+    chrome.runtime.sendMessage({ type: 'siteSync', since: e.data.since || 0 }, (r) => {
+      for (const x of r?.results || []) window.postMessage({ source: 'bubbledex-ext', type: 'result', reqId: x.reqId, result: x.result }, '*')
+    })
   if (e.data.type === 'search') chrome.runtime.sendMessage({ type: 'siteSearch', name: e.data.name, altName: e.data.altName, number: e.data.number, lang: e.data.lang, reqId: e.data.reqId })
   // Clic sur un prix de la fiche : ouvre le comparateur sur les annonces de cet état / grade.
   if (e.data.type === 'open') chrome.runtime.sendMessage({ type: 'siteOpen', name: e.data.name, altName: e.data.altName, number: e.data.number, lang: e.data.lang, group: e.data.group })
