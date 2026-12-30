@@ -51,3 +51,5 @@ th { color: #8d97ad; font-weight: 600; position: sticky; top: 0; background: #0f
 table.sum td, table.sum th { font-size: 14px; }
 tr.is-sold td { color: #8d97ad; }
 h2.lh { font-size: 16px; margin: 22px 0 6px; }
+.top { position: sticky; }
+.version { position: absolute; top: 14px; right: 20px; font-size: 13px; font-weight: 700; color: #1b1b1b; background: #ffd56a; padding: 3px 10px; border-radius: 99px; }

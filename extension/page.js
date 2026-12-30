@@ -309,3 +309,8 @@ document.addEventListener('keydown', (e) => {
     if (p.get('name')) search(last.name, last.number || '')
   }
 })()
+
+// Numéro de version en haut à droite : pour voir d'un coup d'œil si la mise à jour est faite.
+try {
+  $('version').textContent = `v${chrome.runtime.getManifest().version}`
+} catch {}
