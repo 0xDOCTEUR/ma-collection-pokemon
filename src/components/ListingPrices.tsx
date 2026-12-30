@@ -59,6 +59,12 @@ function nameKey(lang: string | undefined, name: string | undefined, number: str
 if (typeof window !== 'undefined') {
   window.addEventListener('message', (e: MessageEvent) => {
     const d = e.data as { source?: string; type?: string; reqId?: string; result?: ListingResult }
+    if (e.source === window && d?.source === 'bubbledex-ext' && d.type === 'stale') {
+      // L'extension a été mise à jour depuis l'ouverture de la page : le lien est coupé.
+      if (window.confirm("L'extension BubbleDex vient d'être mise à jour. Recharger la page pour la reconnecter ?"))
+        window.location.reload()
+      return
+    }
     if (e.source !== window || d?.source !== 'bubbledex-ext' || d.type !== 'result' || !d.result) return
     const key = d.reqId ? d.reqId : nameKey(d.result.lang, d.result.name, d.result.number)
     const all = loadAll()

@@ -171,12 +171,16 @@ $('hist').addEventListener('click', async (e) => {
 /** Affiche une recherche déjà faite (gardée en mémoire), sans nouvelle requête. */
 let searching = false
 async function showFromHistory(h, maxAgeMs) {
-  const cached = await readCache(h.name, h.number || '', maxAgeMs)
-  if (!cached) return false
+  // La langue d'abord : elle fait partie de la clé de la mémoire (sinon rien n'était retrouvé).
+  $('lang').value = h.lang || 'fr'
   $('name').value = h.name
   $('number').value = h.number || ''
-  $('lang').value = h.lang || 'fr'
   altName = h.altName || ''
+  // Une recherche de l'historique : toutes les annonces, pas seulement l'état cliqué sur le site.
+  groupFilter = ''
+  renderGroupChip()
+  const cached = await readCache(h.name, h.number || '', maxAgeMs)
+  if (!cached) return false
   {
     lastName = h.name
     wanted = BDX.parseNumber(h.number || '')
@@ -480,6 +484,8 @@ $('search').addEventListener('submit', (e) => {
   selected.clear()
   updateCompare()
   if ($('name').value.trim() !== lastName) altName = ''
+  groupFilter = ''
+  renderGroupChip()
   search($('name').value.trim(), $('number').value.trim())
 })
 ;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated', 'view', 'lang', 'exactOnly'].forEach((id) => $(id).addEventListener('change', render))

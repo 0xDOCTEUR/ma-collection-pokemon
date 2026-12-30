@@ -4,6 +4,11 @@
 document.documentElement.dataset.bubbledexExt = chrome.runtime.getManifest().version
 window.addEventListener('message', (e) => {
   if (e.source !== window || e.data?.source !== 'bubbledex-site') return
+  // Extension mise à jour depuis l'ouverture de la page : ce pont ne marche plus, on le dit au site.
+  if (!chrome.runtime?.id) {
+    window.postMessage({ source: 'bubbledex-ext', type: 'stale' }, '*')
+    return
+  }
   if (e.data.type === 'search') chrome.runtime.sendMessage({ type: 'siteSearch', name: e.data.name, altName: e.data.altName, number: e.data.number, lang: e.data.lang, reqId: e.data.reqId })
   // Clic sur un prix de la fiche : ouvre le comparateur sur les annonces de cet état / grade.
   if (e.data.type === 'open') chrome.runtime.sendMessage({ type: 'siteOpen', name: e.data.name, altName: e.data.altName, number: e.data.number, lang: e.data.lang, group: e.data.group })
