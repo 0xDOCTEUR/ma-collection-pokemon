@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>BubbleDex – Comparateur d'annonces</title>
+  <link rel="stylesheet" href="page.css" />
+</head>
+<body>
+  <header class="top">
+    <h1>BubbleDex <span>Comparateur</span></h1>
+    <form id="search">
+      <input id="name" placeholder="Nom de la carte (ex. M Dracaufeu EX)" required />
+      <input id="number" placeholder="Numéro (ex. 101/108)" />
+      <button type="submit">Chercher</button>
+    </form>
+    <div class="filters">
+      <label><input type="checkbox" id="showLoose" /> Afficher aussi les annonces sans le bon numéro</label>
+      <label><input type="checkbox" id="showLots" /> Afficher les lots</label>
+      <label>Tri
+        <select id="sort">
+          <option value="deal">Meilleures affaires</option>
+          <option value="price">Prix croissant</option>
+          <option value="recent">Plus récentes</option>
+        </select>
+      </label>
+      <button type="button" id="compareBtn" disabled>Comparer (0)</button>
+    </div>
+    <div id="status" class="status"></div>
+    <div id="links" class="links"></div>
+  </header>
+  <main id="results"></main>
+
+  <div id="viewer" class="viewer" hidden>
+    <button type="button" class="close" id="viewerClose">✕</button>
+    <div id="viewerBody"></div>
+  </div>
+
+  <script src="parse.js"></script>
+  <script src="page.js"></script>
+</body>
+</html>
