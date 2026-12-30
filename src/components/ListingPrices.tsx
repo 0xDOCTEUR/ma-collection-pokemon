@@ -70,6 +70,11 @@ if (typeof window !== 'undefined') {
   })
 }
 
+/** Tous les résultats d'annonces enregistrés (toutes fiches). */
+export function allListingResults(): ListingResult[] {
+  return Object.values(loadAll())
+}
+
 const extensionVersion = () => document.documentElement.dataset.bubbledexExt || null
 
 /** États du comparateur → lignes du tableau « Prix selon l'état ». */

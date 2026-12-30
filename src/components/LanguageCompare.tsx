@@ -25,21 +25,26 @@ export function LanguageCompare({
   hunt,
   cardId,
   frPrices = null,
+  frPsa10 = null,
 }: {
   hunt: PsaHuntData | null
   cardId: string
   frPrices?: FrPriceLookup | null
+  /** Prix d'une PSA 10 française, d'après les ventes en France. */
+  frPsa10?: number | null
 }) {
   const versions = useMemo(() => {
     const list = hunt ? languageVersions(hunt, cardId) : []
     // Prix brut français : la cote Cardmarket (marché européen) de la carte, via sa version anglaise.
     const en = list.find((v) => v.lang === 'en')
-    return list.map((v) =>
-      v.lang === 'fr' && v.rawEur == null && en
-        ? { ...v, rawEur: cardmarketEurFor(frPrices, en.card.set.id, en.card.number) }
-        : v,
-    )
-  }, [hunt, cardId, frPrices])
+    return list.map((v) => {
+      let out = v
+      if (v.lang === 'fr' && v.rawEur == null && en)
+        out = { ...out, rawEur: cardmarketEurFor(frPrices, en.card.set.id, en.card.number) }
+      if (v.lang === 'fr' && out.psa10Eur == null && frPsa10 != null) out = { ...out, psa10Eur: frPsa10 }
+      return out
+    })
+  }, [hunt, cardId, frPrices, frPsa10])
   if (versions.length < 2) return null
 
   const graded = versions.filter((v) => v.total > 0)

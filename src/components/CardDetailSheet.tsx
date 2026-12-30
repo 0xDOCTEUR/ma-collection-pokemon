@@ -669,7 +669,16 @@ export function CardDetailSheet({
                           detailsOnly
                         />
                       ) : null}
-                      <LanguageCompare hunt={hunt} cardId={card.id} frPrices={frPrices} />
+                      <LanguageCompare
+                        hunt={hunt}
+                        cardId={card.id}
+                        frPrices={frPrices}
+                        frPsa10={(() => {
+                          const i = frGradedData?.grades.indexOf('10') ?? -1
+                          const p = i >= 0 ? frGradedData?.rows.find((r) => r.id === 'PSA')?.prices[i] : null
+                          return p?.sales ? p.eur : null
+                        })()}
+                      />
                     </>
                   }
                 >

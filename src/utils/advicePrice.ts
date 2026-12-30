@@ -40,6 +40,8 @@ export interface PsaPriceRow {
   eur: number
   /** Prix saisi à la main (trouvé sur le marché). */
   found?: boolean
+  /** Prix des ventes en France (sinon : cote américaine). */
+  fr?: boolean
 }
 
 export interface PsaPriceQuote {

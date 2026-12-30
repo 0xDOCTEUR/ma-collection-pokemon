@@ -9,7 +9,9 @@ import { cardmarketEuroValue, tcgEuroValue } from '../api/pokemon'
 import type { CardmarketLiveStats, PokemonCard } from '../types'
 import { type FrMarketPrices, frListingFor, frShortDate } from './FrenchMarket'
 import { fetchPsaPrices, gradeAdvice, loosePrices, type PsaPriceQuote } from '../utils/advicePrice'
+import { useFrGraded } from '../utils/frGraded'
 import {
+  allListingResults,
   LISTING_CONDITION,
   ListingBar,
   ListingCell,
@@ -35,9 +37,10 @@ function nearMintEuro(card: PokemonCard, stats: CardmarketLiveStats | null): num
 /** Petit chiffre : nombre d'annonces ; clic → comparateur filtré sur cet état / cette note. */
 function CountBadge({ listing, groupKey }: { listing: ListingPricesState | null; groupKey: string }) {
   const g = listing ? listingGroup(listing.result, groupKey) : null
-  if (!g?.count) return null
+  // Place réservée même sans annonce : les prix restent alignés.
+  if (!g?.count) return listing?.result ? <span className="count-slot" /> : null
   const title = `${g.count} annonce${g.count > 1 ? 's' : ''} en ce moment (moyenne ${formatEuro(g.mean ?? 0)})`
-  return listing!.ext ? (
+  return <span className="count-slot">{listing!.ext ? (
     <button type="button" className="count-badge" title={`${title}. Clique pour les voir.`} onClick={() => listing!.openGroup(g.key)}>
       {g.count}
     </button>
@@ -45,7 +48,7 @@ function CountBadge({ listing, groupKey }: { listing: ListingPricesState | null;
     <span className="count-badge" title={title}>
       {g.count}
     </span>
-  )
+  )}</span>
 }
 
 /** Bouton « Détail » : tableau simple par défaut (état + prix), tout le détail sur demande. */
@@ -279,31 +282,52 @@ export function PsaPriceTable({ quote, listing = null }: { quote: PsaPriceQuote;
 /** Prix d'une gradation PSA, envoi compris (ordre de grandeur). */
 const GRADING_FEE = 25
 
+/** Écart de prix d'une société par rapport à PSA, pour une note : ratio + d'où il vient. */
+export type RatioFor = (company: string, note: number) => { ratio: number; source: string } | null
+
+const FILE_COMPANY: Record<string, string> = { 'Collect Aura': 'CA', CA: 'CA' }
+
 /**
- * Valeur de revente d'une note par rapport à la même note chez PSA. PCA et CCC : mesuré sur les
- * mêmes cartes vendues en France (`vsPsa` de fr-graded.json) ; BGS et CGC : ordre de grandeur.
+ * Écarts entre sociétés : d'abord mesurés sur les ventes françaises (fr-graded.json, mêmes
+ * cartes vendues en PSA et dans l'autre société), sinon appris de tes recherches d'annonces
+ * (moyennes des deux sociétés sur une même carte, à partir de 5 cartes). Sinon rien : pas de
+ * chiffre inventé.
  */
-const COMPANY_VS_PSA: Record<string, { ten: number; below: number }> = {
-  PSA: { ten: 1, below: 1 },
-  BGS: { ten: 0.85, below: 0.85 },
-  CGC: { ten: 0.7, below: 0.7 },
-  PCA: { ten: 0.71, below: 0.78 },
-  CCC: { ten: 0.63, below: 0.96 },
+export function useRatioFor(): RatioFor {
+  const file = useFrGraded()
+  return (company, note) => {
+    if (company === 'PSA') return { ratio: 1, source: '' }
+    const key = note >= 10 ? '10' : note >= 9 && note < 9.5 ? '9' : null
+    const measured = key ? file?.vsPsa[(FILE_COMPANY[company] ?? company) as keyof typeof file.vsPsa]?.[key] : null
+    if (measured) return { ratio: measured[0], source: `mesuré sur ${measured[1]} cartes vendues en France` }
+    const label = `${company} ${String(note).replace(',', '.')}`
+    const psaLabel = `PSA ${Math.floor(Math.min(10, note))}`
+    const ratios: number[] = []
+    for (const r of allListingResults()) {
+      const a = r.groups.find((g) => g.key === label)?.mean
+      const b = r.groups.find((g) => g.key === psaLabel)?.mean
+      if (a && b) ratios.push(a / b)
+    }
+    if (ratios.length < 5) return null
+    ratios.sort((x, y) => x - y)
+    return { ratio: ratios[ratios.length >> 1], source: `d'après tes annonces sur ${ratios.length} cartes` }
+  }
 }
 
-/** Valeur attendue d'une note gradée trouvée, d'après la cote PSA de la même note. */
+/** Valeur attendue d'une note gradée trouvée, d'après le prix PSA de la même note. */
 function gradedFairValue(
   grade: string,
   quote: PsaPriceQuote,
+  ratioFor: RatioFor,
 ): { value: number; why: string; psaLabel: string } | null {
   const parsed = parseGrade(grade)
   if (!parsed) return null
   const company = parsed.company
   // Pristine, Black Label, 10+ … : comparés au PSA 10 (PSA n'a rien au-dessus).
   const note = Math.min(10, gradeNumber(parsed.note))
-  const rule = COMPANY_VS_PSA[company]
-  if (!rule || !Number.isFinite(note)) return null
-  const psa = (n: number) => quote.rows.find((r) => r.label === `PSA ${n}`)?.eur ?? null
+  if (!Number.isFinite(note)) return null
+  const psaRow = (n: number) => quote.rows.find((r) => r.label === `PSA ${n}`) ?? null
+  const psa = (n: number) => psaRow(n)?.eur ?? null
   // Demi-note (9,5) : entre le 9 et le 10 PSA.
   const psaValue =
     note % 1 === 0
@@ -313,13 +337,15 @@ function gradedFairValue(
         : null
   if (psaValue == null) return null
   const psaLabel = `PSA ${Math.floor(note)}`
+  const where = psaRow(Math.floor(note))?.fr ? 'ventes France' : 'cote US'
   if (company === 'PSA')
-    return { value: psaValue, why: `une ${grade} se vend ≈ ${formatEuro(psaValue)}`, psaLabel }
-  const ratio = note === 10 ? rule.ten : rule.below
-  const pct = Math.round((1 - ratio) * 100)
+    return { value: psaValue, why: `une ${grade} se vend ≈ ${formatEuro(psaValue)} (${where})`, psaLabel }
+  const r = ratioFor(company, note)
+  if (!r) return null
+  const pct = Math.round((1 - r.ratio) * 100)
   return {
-    value: Math.round(psaValue * ratio * 100) / 100,
-    why: `une ${company} de même note se revend en général ~${pct} % moins cher qu'une PSA (${psaLabel} ≈ ${formatEuro(psaValue)})`,
+    value: Math.round(psaValue * r.ratio * 100) / 100,
+    why: `une ${company} de même note se revend ${pct >= 0 ? `~${pct} % moins cher` : `~${-pct} % plus cher`} qu'une PSA (${r.source} ; ${psaLabel} ≈ ${formatEuro(psaValue)}, ${where})`,
     psaLabel,
   }
 }
@@ -395,20 +421,23 @@ function LooseVsGraded({
   found,
   cote,
   quote,
+  ratioFor,
 }: {
   found: Found
   cote: number | null
   quote: PsaPriceQuote
+  ratioFor: RatioFor
 }) {
   const raw = found.raw
   const price = (label: string) => quote.rows.find((r) => r.label === label)?.eur ?? null
+  const src = (label: string) => (quote.rows.find((r) => r.label === label)?.fr ? 'ventes France' : 'cote US')
   let verdict: { cls: string; text: string } | null = null
   if (raw != null) {
     if (found.psa) {
       // Carte gradée trouvée : on la compare à la brute, mais à sa vraie valeur de revente.
       // Une même note ne vaut pas la même chose selon la société (PCA 9 < PSA 9).
       const { grade, eur } = found.psa
-      const fair = gradedFairValue(grade, quote)
+      const fair = gradedFairValue(grade, quote, ratioFor)
       const diff = eur - raw
       const tooExpensive = fair != null && eur > fair.value * 1.15
       if (tooExpensive && fair) {
@@ -434,7 +463,7 @@ function LooseVsGraded({
         }
       }
     } else {
-      // Sinon, comparaison avec les cotes PSA américaines (repère, pas une annonce réelle).
+      // Sinon, comparaison avec les prix PSA (ventes France si on les a, sinon cote US).
       const graded = ['PSA 10', 'PSA 9', 'PSA 8']
         .map((label) => [label, price(label)] as const)
         .filter((g): g is readonly [string, number] => g[1] != null)
@@ -446,13 +475,13 @@ function LooseVsGraded({
           cls: 'is-good',
           text:
             eur <= raw
-              ? `Une ${label} se vend environ ${formatEuro(raw - eur)} de moins que cette brute (cote US) : cherche plutôt une ${label}.`
-              : `Une ${label} ne coûte qu'environ ${formatEuro(eur - raw)} de plus (cote US) : cherche plutôt une ${label}.`,
+              ? `Une ${label} se vend environ ${formatEuro(raw - eur)} de moins que cette brute (${src(label)}) : cherche plutôt une ${label}.`
+              : `Une ${label} ne coûte qu'environ ${formatEuro(eur - raw)} de plus (${src(label)}) : cherche plutôt une ${label}.`,
         }
       } else if (p9 != null) {
         verdict = {
           cls: 'is-mid',
-          text: `La brute reste moins chère qu'une PSA 9 (${formatEuro(p9 - raw)} d'écart, cote US) : bon choix si elle est vraiment Near Mint.`,
+          text: `La brute reste moins chère qu'une PSA 9 (${formatEuro(p9 - raw)} d'écart, ${src('PSA 9')}) : bon choix si elle est vraiment Near Mint.`,
         }
       }
     }
@@ -750,13 +779,28 @@ export function AdvicePrices({
   /** Blocs secondaires de Gradation, rangés dans « Plus de détails ». */
   details?: ReactNode
 }) {
-  const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
+  const [usQuote, setQuote] = useState<PsaPriceQuote | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading')
   const base = nmEur && nmEur > 0 ? nmEur : nearMintEuro(card, stats)
   const loose = base == null ? [] : loosePrices(base)
   const found = useFoundPrices(card.id)
   const listing = useListingPrices(card, setLanguage)
   const unrated = listingGroup(listing.result, 'État non précisé')
+  const ratioFor = useRatioFor()
+  // Ventes PSA françaises (assez de ventes) à la place de la cote américaine.
+  const psaFr = new Map<string, number>()
+  const psaRowFr = frGraded?.rows.find((r) => r.id === 'PSA')
+  frGraded?.grades.forEach((g, i) => {
+    const p = psaRowFr?.prices[i]
+    if (p?.sales && /^\d+$/.test(g)) psaFr.set(`PSA ${g}`, p.eur)
+  })
+  const quote: PsaPriceQuote | null = (() => {
+    if (!usQuote && !psaFr.size) return null
+    const rows = (usQuote?.rows ?? []).map((r) => (psaFr.has(r.label) ? { ...r, eur: psaFr.get(r.label)!, fr: true } : r))
+    for (const [label, eur] of psaFr) if (!rows.some((r) => r.label === label)) rows.push({ label, eur, fr: true })
+    rows.sort((x, y) => parseFloat(y.label.slice(4)) - parseFloat(x.label.slice(4)))
+    return { date: usQuote?.date ?? null, rows }
+  })()
   // Un prix PSA trouvé (souvent français) remplace la cote américaine de ce grade.
   const shown: PsaPriceQuote | null = quote
     ? found.psa
@@ -832,9 +876,9 @@ export function AdvicePrices({
             <summary>Plus de détails</summary>
             {state === 'ready' && shown ? (
               <>
-                <h4>Cote PSA américaine (carte anglaise)</h4>
+                <h4>Prix PSA de référence</h4>
                 <PsaPriceTable quote={shown} />
-                <LooseVsGraded found={found} cote={base} quote={shown} />
+                <LooseVsGraded found={found} cote={base} quote={shown} ratioFor={ratioFor} />
                 {(found.raw ?? base) != null ? (
                   <GradeWorth
                     raw={(found.raw ?? base)!}
