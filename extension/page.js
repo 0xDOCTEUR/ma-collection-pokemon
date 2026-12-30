@@ -9,70 +9,50 @@ const selected = new Set()
 
 // ---------- Récupération des annonces ----------
 
+const ask = (msg) => new Promise((resolve) => chrome.runtime.sendMessage(msg, resolve))
+const blockedHint = {
+  Vinted: 'Un onglet Vinted vient de s\'ouvrir : connecte-toi ou valide la vérification, puis relance.',
+  Leboncoin: 'Un onglet Leboncoin vient de s\'ouvrir : valide la vérification (« je ne suis pas un robot »), puis relance.',
+}
+
 async function fetchVinted(query) {
-  const url = (page) =>
-    `https://www.vinted.fr/api/v2/catalog/items?search_text=${encodeURIComponent(query)}&per_page=96&page=${page}&order=relevance`
-  let res = await fetch(url(1), { credentials: 'include' })
-  if (res.status === 401 || res.status === 403) {
-    // Pas encore de jeton Vinted : une visite de la page d'accueil le crée.
-    await fetch('https://www.vinted.fr/', { credentials: 'include' })
-    res = await fetch(url(1), { credentials: 'include' })
-  }
-  if (!res.ok) throw new Error(`Vinted a répondu ${res.status}`)
-  const first = await res.json()
-  let items = first.items || []
-  if (items.length >= 96) {
-    const r2 = await fetch(url(2), { credentials: 'include' })
-    if (r2.ok) items = items.concat((await r2.json()).items || [])
-  }
-  return items.map(BDX.fromVinted)
+  const r = await ask({ type: 'vinted', query })
+  if (!r || r.error) throw Object.assign(new Error(r?.error || 'pas de réponse'), { kept: r?.keptTab })
+  return r.items.map(BDX.fromVinted)
 }
 
 async function fetchLbc(query) {
-  const res = await fetch(`https://www.leboncoin.fr/recherche?text=${encodeURIComponent(query)}`, { credentials: 'include' })
-  if (!res.ok) throw new Error(`Leboncoin a répondu ${res.status}`)
-  const html = await res.text()
-  const ads = BDX.lbcAdsFromHtml(html)
-  if (ads == null) throw new Error('Leboncoin demande une vérification')
-  return ads.map(BDX.fromLbc)
+  const r = await ask({ type: 'lbc', query })
+  if (!r || r.error) throw Object.assign(new Error(r?.error || 'pas de réponse'), { kept: r?.keptTab })
+  return r.ads.map(BDX.fromLbc)
 }
 
 /** Photos complètes d'une annonce Vinted (la recherche n'en donne qu'une). */
 async function vintedPhotos(ad) {
-  try {
-    const res = await fetch(`https://www.vinted.fr/api/v2/items/${ad.rawId}`, { credentials: 'include' })
-    if (!res.ok) return ad.photos
-    const data = await res.json()
-    const photos = (data.item?.photos || []).map((p) => p.full_size_url || p.url).filter(Boolean)
-    if (data.item?.description) ad.text = `${ad.title} ${data.item.description}`
-    return photos.length ? photos : ad.photos
-  } catch {
-    return ad.photos
-  }
+  const r = await ask({ type: 'vintedItem', id: ad.rawId })
+  if (!r || r.error || !r.photos?.length) return ad.photos
+  if (r.description) ad.text = `${ad.title} ${r.description}`
+  return r.photos
 }
 
 async function search(name, number) {
   wanted = BDX.parseNumber(number)
   const queries = [number ? `${name} ${number}` : name]
   if (number) queries.push(name)
-  setStatus('Recherche en cours sur Vinted et Leboncoin…')
+  setStatus('Recherche en cours sur Vinted et Leboncoin… (des onglets s\'ouvrent et se ferment en arrière-plan, c\'est normal)')
   const notes = []
   const found = new Map()
-  const tasks = []
-  for (const q of queries) {
-    tasks.push(
-      fetchVinted(q).then(
-        (list) => list.forEach((a) => found.set(a.id, a)),
-        (e) => notes.push(`Vinted : ${e.message}. Ouvre vinted.fr dans un onglet (connecté), puis relance.`),
-      ),
-    )
-    tasks.push(
-      fetchLbc(q).then(
-        (list) => list.forEach((a) => found.set(a.id, a)),
-        (e) => notes.push(`Leboncoin : ${e.message}. Ouvre leboncoin.fr dans un onglet, valide la vérification si elle s'affiche, puis relance.`),
-      ),
-    )
+  const run = async (site, fetcher) => {
+    for (const q of queries) {
+      try {
+        ;(await fetcher(q)).forEach((a) => found.set(a.id, a))
+      } catch (e) {
+        notes.push(`${site} : ${e.message}. ${e.kept ? blockedHint[site] : 'Ouvre ' + (site === 'Vinted' ? 'vinted.fr' : 'leboncoin.fr') + ' dans un onglet, puis relance.'}`)
+        return
+      }
+    }
   }
+  const tasks = [run('Vinted', fetchVinted), run('Leboncoin', fetchLbc)]
   await Promise.all(tasks)
   allAds = [...found.values()].map((a) => ({ ...a, match: BDX.numberMatch(a.text, wanted) }))
   const notesUnique = [...new Set(notes)]

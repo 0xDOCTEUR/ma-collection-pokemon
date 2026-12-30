@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "BubbleDex – Comparateur d'annonces",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Toutes les annonces Vinted et Leboncoin d'une carte Pokémon, avec photos, prix par état et par grade, et bonnes affaires.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "scripting", "tabs"],
   "host_permissions": ["https://www.vinted.fr/*", "https://www.leboncoin.fr/*"],
   "background": { "service_worker": "background.js" },
   "action": { "default_title": "BubbleDex – Comparateur" }
