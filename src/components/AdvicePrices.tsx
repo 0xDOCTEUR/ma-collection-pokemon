@@ -801,7 +801,8 @@ function GradedPricesTable({
   const usFactor = usFactors.length ? usFactors[usFactors.length >> 1] : null
   const rawPriceOf = (r: Row): Priced | null => {
     const g = listingGroup(listing.result, r.key)
-    if (r.fr?.sales) return { eur: r.fr.eur, estimate: false, weight: 200 + r.fr.sales }
+    // Ventes françaises relevées, sauf si les annonces récupérées ont plus de ventes conclues.
+    if (r.fr?.sales && r.fr.sales >= (g?.soldCount ?? 0)) return { eur: r.fr.eur, estimate: false, weight: 200 + r.fr.sales }
     const m = market(r.key)
     if (m) return { eur: m.eur, estimate: !m.sold, weight: m.sold ? 100 + (g?.soldCount ?? 0) : (g?.count ?? 0) }
     if (r.fr) return { eur: r.fr.eur, estimate: true, weight: -1 }

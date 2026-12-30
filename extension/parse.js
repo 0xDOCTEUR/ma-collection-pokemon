@@ -116,11 +116,14 @@
     ['Collect Aura', /collect\s*aura/],
     ['SFG', /\bsfg(?![a-z])/],
     ['AOG', /\baog(?![a-z])/],
+    ['ACE', /\bace(?![a-z])/],
+    ['TAG', /\btag(?![a-z])/],
   ]
 
   /** "PSA 10", "PCA 9.5"… ou null */
   function detectGrade(text) {
-    const t = strip(text)
+    // « potential PSA 10 », « idéal pour PSA 10 », « pas gradée » : une brute qui vise une note.
+    const t = strip(text).replace(/\b(potential|possible|candidate|ready|ideal|idéal|pour|for|vise|pret|prete|objectif)\s+(?:a\s+|for\s+|pour\s+)?(psa|pca|cgc|bgs|ccc)\s*\d+([.,]5)?/g, ' ')
     for (const [name, re] of GRADERS) {
       const m = t.match(new RegExp(re.source + '\\s*[:\\-]?\\s*(?:gem\\s*mint\\s*|mint\\s*)?(10|[1-9](?:[.,]5)?)(?![\\d.,])'))
       if (m) return { grader: name, grade: Number(m[m.length - 1].replace(',', '.')) }
@@ -164,6 +167,11 @@
     if (/\b(neerlandais|dutch|nl)\b/.test(t)) return 'NL'
     // (pas de « en » seul : c'est aussi un mot français, « en très bon état »)
     if (/\b(anglais|anglaise|english|eng|us version|version us)\b/.test(t)) return 'EN'
+    if (/\b(schicksale|karmesin|purpur|entwicklungen|gewalten|deutsche?)\b/.test(t)) return 'DE'
+    if (/\b(fr|francais|francaise|french|vf)\b/.test(t)) return 'FR'
+    // Nom de série anglais (« Paldean Fates », « Obsidian Flames »…) : carte anglaise, même si le
+    // nom du Pokémon est le même en français (Mew, Pikachu, Mewtwo…).
+    if (/\b(paldean fates|paldea evolved|obsidian flames|paradox rift|temporal forces|twilight masquerade|shrouded fable|stellar crown|surging sparks|prismatic evolutions|journey together|destined rivals|black bolt|white flare|mega evolution|phantasmal flames|ascended heroes|scarlet (and|&)? ?violet|crown zenith|silver tempest|lost origin|astral radiance|brilliant stars|fusion strike|evolving skies|chilling reign|battle styles|shining fates|vivid voltage|champions path|darkness ablaze|rebel clash|sword (and|&)? ?shield|cosmic eclipse|hidden fates|unified minds|unbroken bonds|team up|lost thunder|celebrations|evolutions|pokemon tcg|paf|obf|tef|twm|sfa|ssp|jtg|dri)\b/.test(t)) return 'EN'
     if (/\b(fr|francais|francaise|french|vf)\b/.test(t)) return 'FR'
     return '?'
   }
