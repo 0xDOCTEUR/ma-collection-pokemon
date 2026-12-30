@@ -76,7 +76,7 @@ export function ConditionTable({
           ) : null}
           {withListing ? (
             <th title="Prix moyen demandé sur Vinted, Leboncoin et eBay (annonces au bon numéro, hors prix extrêmes)">
-              Annonces FR
+              Annonces
             </th>
           ) : null}
         </tr>
@@ -157,7 +157,7 @@ export function PsaPriceTable({ quote, listing = null }: { quote: PsaPriceQuote;
               <th>Note</th>
               <th title="Cote PSA (ventes américaines)">Cote</th>
               <th title="Prix moyen demandé sur Vinted, Leboncoin et eBay (annonces au bon numéro, hors prix extrêmes)">
-                Annonces FR
+                Annonces
               </th>
             </tr>
           </thead>
@@ -466,6 +466,7 @@ export function AdvicePrices({
   children,
   nmEur = null,
   baseNote,
+  setLanguage = null,
 }: {
   card: PokemonCard
   stats: CardmarketLiveStats | null
@@ -481,13 +482,15 @@ export function AdvicePrices({
   nmEur?: number | null
   /** D'où vient ce prix, quand ce n'est pas la cote. */
   baseNote?: string
+  /** Langue de la série : les annonces sont cherchées dans la même langue. */
+  setLanguage?: string | null
 }) {
   const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading')
   const base = nmEur && nmEur > 0 ? nmEur : nearMintEuro(card, stats)
   const loose = base == null ? [] : loosePrices(base)
   const found = useFoundPrices(card.id)
-  const listing = useListingPrices(card)
+  const listing = useListingPrices(card, setLanguage)
   const unrated = listingGroup(listing.result, 'État non précisé')
   // Un prix PSA trouvé (souvent français) remplace la cote américaine de ce grade.
   const shown: PsaPriceQuote | null = quote

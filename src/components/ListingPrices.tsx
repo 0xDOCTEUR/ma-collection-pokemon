@@ -73,8 +73,10 @@ export interface ListingPricesState {
 }
 
 /** État partagé : Marché et Gradation voient le même résultat dès qu'il arrive. */
-export function useListingPrices(card: PokemonCard): ListingPricesState {
+export function useListingPrices(card: PokemonCard, setLanguage?: string | null): ListingPricesState {
   const cardKey = `${card.setId}:${card.id}`
+  // Langue de la carte : on cherche la même version (française, anglaise ou japonaise).
+  const lang = setLanguage === 'ja' || card.setId.startsWith('jp-') ? 'ja' : setLanguage === 'en' ? 'en' : 'fr'
   const name = card.name
   const number = card.printedTotal ? printedNumber(card) : card.number
   const [result, setResult] = useState<ListingResult | null>(() => loadAll()[cardKey] ?? null)
@@ -124,10 +126,10 @@ export function useListingPrices(card: PokemonCard): ListingPricesState {
     launch: () => {
       setWaiting(true)
       window.setTimeout(() => setWaiting(false), 180000)
-      window.postMessage({ source: 'bubbledex-site', type: 'search', name, number, reqId: cardKey }, '*')
+      window.postMessage({ source: 'bubbledex-site', type: 'search', name, number, lang, reqId: cardKey }, '*')
     },
     openGroup: (group: string) => {
-      window.postMessage({ source: 'bubbledex-site', type: 'open', name, number, group }, '*')
+      window.postMessage({ source: 'bubbledex-site', type: 'open', name, number, lang, group }, '*')
     },
   }
 }
@@ -174,15 +176,15 @@ export function ListingBar({ state, extra }: { state: ListingPricesState; extra?
     <div className="listing-bar">
       {ext ? (
         <button type="button" className="btn ghost listing-prices-btn" onClick={state.launch} disabled={waiting}>
-          {waiting ? 'Recherche des annonces…' : result ? '↻ Annonces FR' : 'Chercher les prix des annonces FR'}
+          {waiting ? 'Recherche des annonces…' : result ? '↻ Annonces' : 'Chercher les prix des annonces'}
         </button>
       ) : null}
       <span className="listing-prices-note">
         {waiting
           ? 'Vinted, Leboncoin et eBay (une trentaine de secondes)…'
           : result
-            ? `Colonne « Annonces FR » : prix moyen demandé (nombre d'annonces) et ventes eBay conclues, numéro confirmé, hors prix extrêmes · ${ago(result.at)}${extra ? ` · ${extra}` : ''}`
-            : 'Ajoute une colonne « Annonces FR » : moyenne des annonces Vinted, Leboncoin et eBay.'}
+            ? `Colonne « Annonces » : prix moyen demandé (nombre d'annonces) et ventes eBay conclues, numéro confirmé, hors prix extrêmes · ${ago(result.at)}${extra ? ` · ${extra}` : ''}`
+            : 'Ajoute une colonne « Annonces » : moyenne des annonces Vinted, Leboncoin et eBay, dans la langue de la carte.'}
       </span>
       {result?.notes?.length ? <span className="listing-prices-note listing-prices-warn">{result.notes.join(' ')}</span> : null}
     </div>

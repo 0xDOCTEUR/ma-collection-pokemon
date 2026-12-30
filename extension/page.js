@@ -89,9 +89,19 @@ async function fetchEbay(query, sold) {
 }
 
 let lastName = ''
+/**
+ * Langue voulue : française / anglaise = pas d'autre langue indiquée et le nom (dans cette
+ * langue) dans l'annonce ; japonaise = indiquée japonaise (« jap », « japonaise »…).
+ */
+function langOk(a, lang) {
+  if (lang === 'all') return true
+  if (lang === 'ja') return a.lang === 'JP'
+  const want = lang === 'en' ? 'EN' : 'FR'
+  return (a.lang === want || a.lang === '?') && BDX.nameWords(a.text, lastName)
+}
 /** Groupe choisi depuis le site (ex. « Near Mint ») : on n'affiche que ces annonces. */
 let groupFilter = new URLSearchParams(location.search).get('group') || ''
-const cacheKey = (name, number) => `${name.trim().toLowerCase()}|${(number || '').trim()}`
+const cacheKey = (name, number) => `${name.trim().toLowerCase()}|${(number || '').trim()}|${$('lang').value}`
 async function saveCache(name, number) {
   try {
     const cache = (await chrome.storage.local.get('cache')).cache || {}
@@ -114,7 +124,12 @@ async function search(name, number) {
   lastName = name
   wanted = BDX.parseNumber(number)
   // Gradées : souvent titrées « M Florizarre EX PSA 9 » sans le numéro, d'où des recherches à part.
-  const queries = [number ? `${name} ${number}` : name, ...(number ? [name] : []), `${name} PSA`, `${name} gradée`]
+  const lang = $('lang').value
+  // Japonaises : les annonces disent « japonaise » / « jap ».
+  const queries =
+    lang === 'ja'
+      ? [number ? `${name} ${number} japonaise` : `${name} japonaise`, `${name} jap`, `${name} japonaise PSA`]
+      : [number ? `${name} ${number}` : name, ...(number ? [name] : []), `${name} PSA`, `${name} gradée`]
   setStatus('Recherche en cours sur Vinted, Leboncoin et eBay… (des onglets s\'ouvrent et se ferment en arrière-plan, c\'est normal)')
   const notes = []
   const found = new Map()
@@ -187,7 +202,7 @@ function visibleAds() {
   const maxAge = Number($('maxAge').value) * 86400000
   // Françaises : pas marquée anglaise/japonaise, et le nom français est dans l'annonce
   // (une annonce « M Venusaur EX 100/108 » est la version anglaise).
-  const frOnly = $('lang').value === 'fr'
+  const lang = $('lang').value
   // Sites cochés (« eBay » couvre aussi les ventes conclues eBay).
   const sites = new Set([...document.querySelectorAll('.site:checked')].map((c) => c.value))
   return allAds.filter(
@@ -195,7 +210,7 @@ function visibleAds() {
       (!groupFilter || BDX.groupOf(a) === groupFilter) &&
       (!$('exactOnly').checked || $('showLoose').checked || a.match === 'exact') &&
       sites.has(a.source.startsWith('eBay') ? 'eBay' : a.source) &&
-      (!frOnly || $('showLoose').checked || ((a.lang === 'FR' || a.lang === '?') && BDX.nameWords(a.text, lastName))) &&
+      ($('showLoose').checked || langOk(a, lang)) &&
       (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || a.match === 'nom' || $('showLoose').checked) && ($('showLots').checked || !a.lot) && a.price > 0,
   )
 }
@@ -213,7 +228,7 @@ function render() {
       else if (a.lot && !$('showLots').checked) why.lots += 1
       else if (a.date && maxAge && Date.now() - a.date > maxAge) why['trop anciennes'] += 1
       else if ($('exactOnly').checked && a.match !== 'exact' && a.match !== 'non') why['numéro non confirmé'] = (why['numéro non confirmé'] || 0) + 1
-      else if ($('lang').value === 'fr' && ((a.lang !== 'FR' && a.lang !== '?') || !BDX.nameWords(a.text, lastName))) why['pas en français'] = (why['pas en français'] || 0) + 1
+      else if (!langOk(a, $('lang').value)) why['autre langue'] = (why['autre langue'] || 0) + 1
       else why['autre carte ou numéro'] += 1
     }
     const graded = ads.filter((a) => a.grade).length
@@ -467,6 +482,7 @@ document.addEventListener('keydown', (e) => {
 // Reprend la dernière recherche ; accepte aussi ?name=…&number=… (lien depuis BubbleDex).
 ;(async () => {
   const p = new URLSearchParams(location.search)
+  if (p.get('lang') && ['fr', 'en', 'ja', 'all'].includes(p.get('lang'))) $('lang').value = p.get('lang')
   let last = p.get('name') ? { name: p.get('name'), number: p.get('number') || '' } : null
   if (!last) last = (await chrome.storage?.local.get('last'))?.last
   if (last?.name) {

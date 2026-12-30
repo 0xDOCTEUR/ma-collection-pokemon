@@ -565,6 +565,7 @@ export function CardDetailSheet({
                   baseNote={frenchBase != null ? 'À partir des ventes en France.' : undefined}
                   highlightedCondition={scannedCondition}
                   part="market"
+                  setLanguage={setLanguage}
                   fr={fr}
                   cardmarketUrl={cardmarketLink(card)}
                 />
@@ -658,6 +659,7 @@ export function CardDetailSheet({
                   stats={stats}
                   nmEur={liveCardmarket ?? (euroValue(card, 'normal') || null)}
                   part="grading"
+                  setLanguage={setLanguage}
                 >
                   <PopulationBlock
                     cardName={card.name}
