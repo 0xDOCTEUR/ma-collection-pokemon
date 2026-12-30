@@ -796,7 +796,11 @@ function GradedPricesTable({
         .map((x) => ({ x, real: x.fr?.sales ? x.fr.eur : market(x.key)?.eur }))
         .filter((o) => o.real)
         .sort((a, b) => Math.abs(a.x.note - r.note) - Math.abs(b.x.note - r.note))[0]
-      if (same) return { eur: same.real! * (r.us / same.x.us!), estimate: true, weight: -1 }
+      // Écart entre deux notes plafonné (×5 par note d'écart au plus) : une cote US gonflée ne
+      // doit pas donner une estimation délirante.
+      const steps = Math.max(1, Math.round(Math.abs(r.note - same.x.note)))
+      const ratio = Math.min(5 ** steps, Math.max(1 / 5 ** steps, r.us / same.x.us!))
+      if (same) return { eur: same.real! * ratio, estimate: true, weight: -1 }
     }
     if (r.us != null && usFactor) return { eur: r.us * usFactor, estimate: true, weight: -1 }
     if (r.us != null) return { eur: r.us, estimate: false, us: true, weight: 10 }
