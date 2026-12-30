@@ -36,6 +36,30 @@ function nearMintEuro(card: PokemonCard, stats: CardmarketLiveStats | null): num
 }
 
 /** Prix conseillé selon l'état, en tableau (Near Mint en doré). */
+type Priced = { eur: number; estimate: boolean; sold?: boolean; us?: boolean; weight?: number }
+/**
+ * Du meilleur au moins bon (Mint → Poor, 10 → 7) : un prix ne peut pas passer sous le suivant.
+ * Quand deux prix s'inversent, celui qui a le moins de données est recalculé à partir de
+ * l'autre, avec l'écart habituel entre les deux (ratio de la cote).
+ */
+function keepOrder(list: Array<Priced | null>, ratio: (i: number) => number): Array<Priced | null> {
+  const out = list.map((p) => (p ? { ...p } : null))
+  for (let pass = 0; pass < 8; pass += 1) {
+    let changed = false
+    for (let i = 0; i < out.length - 1; i += 1) {
+      const a = out[i]
+      const b = out[i + 1]
+      if (!a || !b || a.eur >= b.eur) continue
+      const r = Math.max(1, ratio(i))
+      if ((a.weight ?? 0) <= (b.weight ?? 0)) out[i] = { eur: b.eur * r, estimate: true, weight: b.weight }
+      else out[i + 1] = { eur: a.eur / r, estimate: true, weight: a.weight }
+      changed = true
+    }
+    if (!changed) break
+  }
+  return out
+}
+
 /** Petit chiffre : nombre d'annonces ; clic → comparateur filtré sur cet état / cette note. */
 function CountBadge({ listing, groupKey }: { listing: ListingPricesState | null; groupKey: string }) {
   const g = listing ? listingGroup(listing.result, groupKey) : null
@@ -99,12 +123,15 @@ export function ConditionTable({
     return m ? [m.eur / r.eur] : []
   }).sort((a, b) => a - b)
   const factor = anchors.length ? anchors[anchors.length >> 1] : null
-  const simplePrice = (row: (typeof rows)[number]): { eur: number; estimate: boolean; sold?: boolean } => {
+  const rawPrice = (row: (typeof rows)[number]): Priced => {
     const m = market(listingKey(row.id))
-    if (m) return { eur: m.eur, estimate: !m.sold, sold: m.sold }
-    if (factor) return { eur: row.eur * factor, estimate: true }
-    return { eur: row.eur, estimate: !row.reference }
+    const g = listing?.result ? listingGroup(listing.result, listingKey(row.id)) : null
+    if (m) return { eur: m.eur, estimate: !m.sold, sold: m.sold, weight: m.sold ? 100 + (g?.soldCount ?? 0) : (g?.count ?? 0) }
+    if (factor) return { eur: row.eur * factor, estimate: true, weight: -1 }
+    return { eur: row.eur, estimate: !row.reference, weight: row.reference ? 50 : -1 }
   }
+  const ordered = keepOrder(rows.map(rawPrice), (i) => rows[i].eur / rows[i + 1].eur)
+  const simplePrice = (row: (typeof rows)[number]): Priced => ordered[rows.indexOf(row)] ?? rawPrice(row)
   if (!detailed)
     return (
       <>
@@ -673,14 +700,26 @@ function GradedPricesTable({
     return m && r.us ? [m.eur / r.us] : []
   }).sort((a, b) => a - b)
   const usFactor = usFactors.length ? usFactors[usFactors.length >> 1] : null
-  const priceOf = (r: Row): { eur: number; estimate: boolean; us?: boolean } | null => {
-    if (r.fr?.sales) return { eur: r.fr.eur, estimate: false }
+  const rawPriceOf = (r: Row): Priced | null => {
+    const g = listingGroup(listing.result, r.key)
+    if (r.fr?.sales) return { eur: r.fr.eur, estimate: false, weight: 200 + r.fr.sales }
     const m = market(r.key)
-    if (m) return { eur: m.eur, estimate: !m.sold }
-    if (r.fr) return { eur: r.fr.eur, estimate: true }
-    if (r.us != null && usFactor) return { eur: r.us * usFactor, estimate: true }
-    if (r.us != null) return { eur: r.us, estimate: false, us: true }
+    if (m) return { eur: m.eur, estimate: !m.sold, weight: m.sold ? 100 + (g?.soldCount ?? 0) : (g?.count ?? 0) }
+    if (r.fr) return { eur: r.fr.eur, estimate: true, weight: -1 }
+    if (r.us != null && usFactor) return { eur: r.us * usFactor, estimate: true, weight: -1 }
+    if (r.us != null) return { eur: r.us, estimate: false, us: true, weight: 10 }
     return null
+  }
+  // Même société, de la meilleure note à la moins bonne : jamais un 10 moins cher qu'un 9.
+  const orderedRows = list.filter((r) => r.company === company).sort((a, b) => b.note - a.note)
+  const orderedPrices = keepOrder(orderedRows.map(rawPriceOf), (i) => {
+    const a = orderedRows[i].us
+    const b = orderedRows[i + 1].us
+    return a && b ? a / b : 1.1
+  })
+  const priceOf = (r: Row): Priced | null => {
+    const i = orderedRows.indexOf(r)
+    return i >= 0 ? orderedPrices[i] : rawPriceOf(r)
   }
   return (
     <>
