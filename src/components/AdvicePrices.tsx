@@ -529,61 +529,87 @@ function GradedPricesTable({
     return g?.mean && v ? [g.mean / v] : []
   }).sort((a, b) => a - b)
   const ratio = ratios.length ? ratios[Math.floor(ratios.length / 2)] : null
+  // Société affichée : celle qui a le plus de ventes (puis d'annonces) pour cette carte.
+  const companies = [...new Set(list.map((r) => r.company))]
+  const weight = (c: string) =>
+    list.filter((r) => r.company === c).reduce((n, r) => n + (r.fr?.sales ?? 0) * 2 + (listingGroup(listing.result, r.key)?.count ?? 0) + (r.us != null ? 1 : 0), 0)
+  const best = [...companies].sort((x, y) => weight(y) - weight(x))[0]
+  const [picked, setPicked] = useState<string | null>(null)
+  const company = picked && companies.includes(picked) ? picked : best
   if (!list.length) return <p className="pop-note">Pas encore de prix pour les versions gradées.</p>
   const withListing = Boolean(listing.result)
+  const shownRows = list.filter((r) => r.company === company)
   return (
-    <table className="pop-table advice-table graded-prices">
-      <thead>
-        <tr>
-          <th>Note</th>
-          <th title={useUs ? 'Ventes américaines (carte anglaise), en euros' : 'Ventes eBay en France ; « US » : cote américaine quand rien n’est vendu en France'}>
-            {useUs ? 'Cote US' : 'Ventes France'}
-          </th>
-          {withListing ? <th title="Prix moyen demandé sur Vinted, Leboncoin et eBay">Annonces</th> : null}
-        </tr>
-      </thead>
-      <tbody>
-        {list.map((r, i) => (
-          <tr key={r.key} className={i > 0 && list[i - 1].company !== r.company ? 'is-new-company' : undefined}>
-            <td>{r.key.replace(/(\d)\.(\d)/, '$1,$2')}</td>
-            <td className={r.fr && !r.fr.sales ? 'is-estimate' : undefined}>
-              {r.fr ? (
-                r.fr.sales ? (
-                  <>
-                    {roundEur(r.fr.eur)}
-                    <small className="listing-sold"> {r.fr.sales} ventes</small>
-                  </>
-                ) : (
-                  <span title="Pas assez de ventes : estimé d'après la carte non gradée">≈ {roundEur(r.fr.eur)}</span>
-                )
-              ) : r.us != null ? (
-                <>
-                  {roundEur(r.us)}
-                  {useUs ? null : <small className="listing-sold" title="Pas de vente en France : cote américaine (carte anglaise)"> US</small>}
-                </>
-              ) : (
-                <span className="muted">—</span>
-              )}
-            </td>
-            {withListing ? (
-              <td>
-                {listingGroup(listing.result, r.key) ? (
-                  <ListingCell state={listing} group={listingGroup(listing.result, r.key)} />
-                ) : ratio && ref(r) ? (
-                  <span className="is-estimate" title="Aucune annonce pour cette note : estimé d'après l'écart entre les annonces et les ventes des autres notes">
-                    ≈ {roundEur(ratio * ref(r)!)}
-                  </span>
-                ) : (
-                  <span className="muted">—</span>
-                )}
-              </td>
-            ) : null}
+    <>
+      {companies.length > 1 ? (
+        <div className="graded-tabs" role="tablist" aria-label="Société de gradation">
+          {companies.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="tab"
+              aria-selected={c === company}
+              className={c === company ? 'chip active-owned' : 'chip'}
+              onClick={() => setPicked(c)}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <table className="pop-table advice-table graded-prices">
+        <thead>
+          <tr>
+            <th>Note</th>
+            <th title={useUs ? 'Ventes américaines (carte anglaise), en euros' : 'Ventes eBay en France'}>
+              {useUs ? 'Cote US' : 'Ventes France'}
+            </th>
+            {withListing ? <th title="Prix moyen demandé sur Vinted, Leboncoin et eBay">Annonces</th> : null}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {shownRows.map((r) => {
+            const g = listingGroup(listing.result, r.key)
+            const v = ref(r)
+            return (
+              <tr key={r.key}>
+                <td>{r.key.replace(/(\d)\.(\d)/, '$1,$2')}</td>
+                <td>
+                  {r.fr?.sales ? (
+                    <>
+                      {roundEur(r.fr.eur)}
+                      <small className="listing-sold"> {r.fr.sales} ventes</small>
+                    </>
+                  ) : r.fr ? (
+                    <span className="is-estimate" title="Pas assez de ventes : estimé d'après la carte non gradée">≈ {roundEur(r.fr.eur)}</span>
+                  ) : r.us != null ? (
+                    roundEur(r.us)
+                  ) : g?.mean && ratio ? (
+                    <span className="is-estimate" title="Aucune vente : estimé d'après les annonces de cette note et l'écart annonces / ventes des autres notes">≈ {roundEur(g.mean / ratio)}</span>
+                  ) : (
+                    <span className="muted">—</span>
+                  )}
+                </td>
+                {withListing ? (
+                  <td>
+                    {g ? (
+                      <ListingCell state={listing} group={g} />
+                    ) : ratio && v ? (
+                      <span className="is-estimate" title="Aucune annonce pour cette note : estimé d'après l'écart annonces / ventes des autres notes">≈ {roundEur(ratio * v)}</span>
+                    ) : (
+                      <span className="muted">—</span>
+                    )}
+                  </td>
+                ) : null}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </>
   )
 }
+
 
 export function AdvicePrices({
   card,

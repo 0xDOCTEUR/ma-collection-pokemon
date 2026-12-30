@@ -16657,3 +16657,4 @@ a.price-chip:hover {
 .grading-more h4 { margin: 10px 0 6px; font-size: 0.9rem; }
 .graded-prices tr.is-new-company td { border-top: 2px solid rgba(255, 255, 255, 0.12); }
 .graded-prices td.is-estimate, .graded-prices .is-estimate { opacity: 0.75; font-style: italic; }
+.graded-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
