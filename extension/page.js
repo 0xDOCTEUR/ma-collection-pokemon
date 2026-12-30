@@ -41,7 +41,9 @@ async function vintedPhotos(ad) {
   return r.photos
 }
 
+let lastName = ''
 async function search(name, number) {
+  lastName = name
   wanted = BDX.parseNumber(number)
   // Gradées : souvent titrées « M Florizarre EX PSA 9 » sans le numéro, d'où des recherches à part.
   const queries = [number ? `${name} ${number}` : name, ...(number ? [name] : []), `${name} PSA`, `${name} gradée`]
@@ -112,8 +114,12 @@ function renderLinks(name, number) {
 
 function visibleAds() {
   const maxAge = Number($('maxAge').value) * 86400000
+  // Françaises : pas marquée anglaise/japonaise, et le nom français est dans l'annonce
+  // (une annonce « M Venusaur EX 100/108 » est la version anglaise).
+  const frOnly = $('lang').value === 'fr'
   return allAds.filter(
     (a) =>
+      (!frOnly || $('showLoose').checked || (a.lang !== 'EN' && a.lang !== 'JP' && BDX.nameWords(a.text, lastName))) &&
       (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || a.match === 'nom' || $('showLoose').checked) && ($('showLots').checked || !a.lot) && a.price > 0,
   )
 }
@@ -128,6 +134,7 @@ function render() {
       if (!(a.price > 0)) why['sans prix'] += 1
       else if (a.lot && !$('showLots').checked) why.lots += 1
       else if (a.date && maxAge && Date.now() - a.date > maxAge) why['trop anciennes'] += 1
+      else if ($('lang').value === 'fr' && (a.lang === 'EN' || a.lang === 'JP' || !BDX.nameWords(a.text, lastName))) why['pas en français'] = (why['pas en français'] || 0) + 1
       else why['autre carte ou numéro'] += 1
     }
     const graded = ads.filter((a) => a.grade).length
@@ -263,7 +270,7 @@ $('search').addEventListener('submit', (e) => {
   updateCompare()
   search($('name').value.trim(), $('number').value.trim())
 })
-;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated', 'view'].forEach((id) => $(id).addEventListener('change', render))
+;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated', 'view', 'lang'].forEach((id) => $(id).addEventListener('change', render))
 $('results').addEventListener('click', (e) => {
   const open = e.target.closest('[data-open]')
   if (open) openViewer([open.dataset.open])

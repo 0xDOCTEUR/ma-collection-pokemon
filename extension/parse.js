@@ -65,6 +65,15 @@
   }
 
   /** Les mots importants du nom (ex. "florizarre") sont-ils dans l'annonce ? */
+  /** Seulement les mots principaux du nom (ex. « florizarre ») : sert à voir si l'annonce est en français. */
+  function nameWords(text, name) {
+    const words = strip(name)
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4 && !['pokemon', 'carte', 'card'].includes(w))
+    const t = strip(text)
+    return words.every((w) => t.includes(w))
+  }
+
   function nameMatch(text, name) {
     const words = strip(name)
       .split(/[^a-z0-9]+/)
@@ -125,8 +134,9 @@
   function detectLang(text) {
     const t = strip(text)
     if (/\b(jap|japon|japonaise|jp|jpn)\b/.test(t)) return 'JP'
-    if (/\b(anglais|anglaise|english|eng|en)\b/.test(t)) return 'EN'
-    if (/\b(fr|francais|francaise|vf)\b/.test(t)) return 'FR'
+    // (pas de « en » seul : c'est aussi un mot français, « en très bon état »)
+    if (/\b(anglais|anglaise|english|eng|us version|version us)\b/.test(t)) return 'EN'
+    if (/\b(fr|francais|francaise|french|vf)\b/.test(t)) return 'FR'
     return '?'
   }
 
@@ -337,7 +347,7 @@
     return `il y a ${y} an${y > 1 ? 's' : ''}`
   }
 
-  const api = { trimmed, mean, fromEbay, parseFrDate, dateFromVintedPhoto, ageLabel, parseNumber, numberMatch, otherNumber, nameMatch, detectGrade, detectCondition, detectLang, isLot, groupOf, analyse, median, fromVinted, fromLbc, lbcAdsFromHtml, CONDITIONS }
+  const api = { trimmed, mean, fromEbay, parseFrDate, dateFromVintedPhoto, ageLabel, parseNumber, numberMatch, otherNumber, nameMatch, nameWords, detectGrade, detectCondition, detectLang, isLot, groupOf, analyse, median, fromVinted, fromLbc, lbcAdsFromHtml, CONDITIONS }
   root.BDX = api
   if (typeof module !== 'undefined') module.exports = api
 })(typeof globalThis !== 'undefined' ? globalThis : this)
