@@ -71,3 +71,25 @@ td .fav { font-size: 18px; }
 .hgrid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .hoverbox.n1 .hgrid { grid-template-columns: 1fr; }
 .hgrid img { width: 100%; max-height: 62vh; object-fit: contain; background: #000; border-radius: 6px; display: block; }
+
+.card.is-seen { border-color: #3d6b8f; }
+.card.is-seen .photo img { opacity: 0.75; }
+.card.is-last { outline: 3px solid #5ec8ff; outline-offset: 0; }
+.card.is-last .photo img { opacity: 1; }
+tr.is-seen td { background: rgba(94, 200, 255, 0.06); }
+tr.is-last td { background: rgba(94, 200, 255, 0.18); }
+.seen-tag { font-size: 11px; font-weight: 700; color: #5ec8ff; white-space: nowrap; }
+
+/* Annonces déjà ouvertes : contour comme une sélection. La dernière ouverte : contour épais. */
+.card.is-seen { outline: 2px solid rgba(94, 200, 255, 0.7); outline-offset: 2px; }
+.card.is-last { outline: 4px solid #5ec8ff; outline-offset: 2px; box-shadow: 0 0 18px rgba(94, 200, 255, 0.55); }
+.card.is-sel { outline: 3px solid #ffd56a; }
+.seen-tag { display: inline-block; justify-self: start; background: rgba(94, 200, 255, 0.15); padding: 1px 8px; border-radius: 99px; }
+tr.is-last td:first-child { box-shadow: inset 4px 0 0 #5ec8ff; }
+/* Contour uniquement sur la dernière annonce ouverte (les autres déjà vues gardent juste une étiquette). */
+.card.is-seen { outline: none; }
+.card.is-seen .photo img { opacity: 1; }
+.card.is-last { outline: 4px solid #5ec8ff; outline-offset: 2px; box-shadow: 0 0 18px rgba(94, 200, 255, 0.55); }
+.card.is-sel { outline: 3px solid #ffd56a; }
+tr.is-seen td { background: none; }
+tr.is-last td { background: rgba(94, 200, 255, 0.18); }

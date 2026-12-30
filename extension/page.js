@@ -6,6 +6,28 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 let allAds = []
 /** Favoris : annonces gardées à part (enregistrées dans le navigateur, gardées entre les recherches). */
 let favs = []
+/** Annonces déjà ouvertes (« Voir l'annonce ») : gardées entre les recherches. La dernière est mise en avant. */
+let seen = {}
+let lastSeen = null
+;(async () => {
+  try {
+    const d = await chrome.storage.local.get(['seen', 'lastSeen'])
+    seen = d.seen || {}
+    lastSeen = d.lastSeen || null
+  } catch {}
+})()
+function markSeen(id) {
+  seen[id] = Date.now()
+  lastSeen = id
+  try {
+    chrome.storage.local.set({ seen, lastSeen })
+  } catch {}
+  document.querySelectorAll('.card.is-last, tr.is-last').forEach((el) => el.classList.remove('is-last'))
+  render()
+  if (!$('favs').hidden) renderFavs()
+}
+const seenClass = (a) => (seen[a.id] ? ' is-seen' : '') + (lastSeen === a.id ? ' is-last' : '')
+const seenTag = (a) => (seen[a.id] ? `<span class="seen-tag">${lastSeen === a.id ? '◉ dernière ouverte' : '✓ déjà vue'}</span>` : '')
 const isFav = (id) => favs.some((f) => f.id === id)
 async function loadFavs() {
   try {
@@ -224,14 +246,14 @@ function listView(groups, sorter) {
       <thead><tr><th>Prix</th><th>Écart</th><th>Site</th><th>Annonce</th><th>Langue</th><th>Date</th><th></th></tr></thead>
       <tbody>${[...g.ads.slice().sort(sorter), ...g.sold.slice().sort((a, b) => (b.date ?? 0) - (a.date ?? 0))]
         .map(
-          (a) => `<tr class="${a.sold ? 'is-sold' : ''}">
+          (a) => `<tr class="${a.sold ? 'is-sold' : ''}${seenClass(a)}" data-id="${esc(a.id)}">
           <td><b>${euro(a.price)}</b></td>
           <td>${a.vsMedian == null ? '' : `<span class="badge ${a.vsMedian <= -0.2 ? 'good' : a.vsMedian >= 0.25 ? 'bad' : ''}">${a.vsMedian >= 0 ? '+' : ''}${Math.round(a.vsMedian * 100)} %</span>`}</td>
           <td>${esc(a.source)}</td>
           <td>${esc(a.title)}${a.match !== 'exact' ? ' <b class="warn">· numéro à vérifier</b>' : ''}</td>
           <td>${esc(a.lang)}</td>
           <td>${esc(BDX.ageLabel(a.date))}</td>
-          <td><a href="${esc(a.url)}" target="_blank" rel="noopener">voir ↗</a> ${a.sold ? '' : favBtn(a)}</td>
+          <td><a href="${esc(a.url)}" target="_blank" rel="noopener" data-visit="${esc(a.id)}">voir ↗</a> ${a.sold ? '' : favBtn(a)} ${seenTag(a)}</td>
         </tr>`,
         )
         .join('')}</tbody>
@@ -251,19 +273,20 @@ function card(a) {
           ? `<span class="badge bad">+${Math.round(a.vsMedian * 100)} % · cher</span>`
           : `<span class="badge">${a.vsMedian >= 0 ? '+' : ''}${Math.round(a.vsMedian * 100)} %</span>`
   return `
-  <article class="card${selected.has(a.id) ? ' is-sel' : ''}" data-id="${esc(a.id)}">
+  <article class="card${selected.has(a.id) ? ' is-sel' : ''}${seenClass(a)}" data-id="${esc(a.id)}">
     <button type="button" class="photo" data-open="${esc(a.id)}" title="Voir toutes les photos">
       <img src="${esc(a.thumb || a.photos[0] || '')}" loading="lazy" alt="" />
       <span class="nphotos">${a.photos.length > 1 ? `${a.photos.length} photos` : 'photos'} 🔍</span>
     </button>
     <div class="info">
+      ${seenTag(a)}
       <div class="price">${euro(a.price)} ${deal} ${favBtn(a)}</div>
       <div class="meta">${esc(a.source)} · ${esc(a.grade ? (a.grade.grade != null ? `${a.grade.grader} ${a.grade.grade}` : 'Gradée') : a.condition)} · ${esc(a.lang)}${a.match === 'non' || a.match === 'partiel' ? ' · <b class="warn">autre carte ?</b>' : a.match !== 'exact' ? ' · <b>numéro à vérifier</b>' : ''}${a.lot ? ' · <b>lot</b>' : ''}</div>
       <div class="title">${esc(a.title)}</div>
       <div class="date${a.date && Date.now() - a.date > 365 * 86400000 ? ' old' : ''}">🕒 ${esc(BDX.ageLabel(a.date))}${a.date ? ` · ${new Date(a.date).toLocaleDateString('fr-FR')}` : ''}</div>
       <div class="ship">${esc(a.shippingNote)}${a.priceWithFees ? ` · ${euro(a.priceWithFees)} avec frais Vinted` : ''}${a.place ? ` · ${esc(a.place)}` : ''}</div>
       <div class="row">
-        <a href="${esc(a.url)}" target="_blank" rel="noopener">Voir l'annonce ↗</a>
+        <a href="${esc(a.url)}" target="_blank" rel="noopener" data-visit="${esc(a.id)}">Voir l'annonce ↗</a>
         <label><input type="checkbox" data-sel="${esc(a.id)}" ${selected.has(a.id) ? 'checked' : ''}/> comparer</label>
       </div>
     </div>
@@ -284,7 +307,7 @@ async function openViewer(ids) {
       const photos = await photosOf(a)
       return `<div class="vcol">
         <div class="vhead"><b>${euro(a.price)}</b> · ${esc(a.source)} · ${esc(a.grade ? `${a.grade.grader} ${a.grade.grade ?? ''}` : a.condition)}
-          <a href="${esc(a.url)}" target="_blank" rel="noopener">annonce ↗</a></div>
+          <a href="${esc(a.url)}" target="_blank" rel="noopener" data-visit="${esc(a.id)}">annonce ↗</a></div>
         <div class="vtitle">${esc(a.title)}</div>
         ${photos.length < 2 ? '<div class="warn">Une seule photo : demande le verso et les coins au vendeur.</div>' : ''}
         ${photos.map((p) => `<a href="${esc(p)}" target="_blank" rel="noopener"><img src="${esc(p)}" alt="" /></a>`).join('')}
@@ -435,3 +458,13 @@ try {
 } catch {}
 
 // (Survol retiré : il ouvrait des pages d'annonces en arrière-plan.)
+
+// Clic sur « Voir l'annonce » (ou le lien de la grande vue) : l'annonce est marquée comme vue.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-visit]')
+  if (a) markSeen(a.dataset.visit)
+}, true)
+document.addEventListener('auxclick', (e) => {
+  const a = e.target.closest('[data-visit]')
+  if (a) markSeen(a.dataset.visit)
+}, true)
