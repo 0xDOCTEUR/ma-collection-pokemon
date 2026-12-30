@@ -16642,3 +16642,6 @@ a.price-chip:hover {
 .listing-prices-table th { color: var(--muted); font-weight: 600; }
 .listing-prices-note { margin: 0.5rem 0 0; font-size: var(--fs-tiny); color: var(--muted); }
 .listing-prices-warn { color: var(--gold); }
+.listing-prices-table tr.is-link { cursor: pointer; }
+.listing-prices-table tr.is-link:hover td { background: rgba(240, 194, 75, 0.08); }
+.listing-prices-table tr.is-link td:first-child::after { content: ' ↗'; color: var(--gold); }

@@ -151,3 +151,4 @@ h2.lh { margin-top: 24px; }
 .more summary::before { content: '⚙'; }
 .more[open] summary { border-color: rgba(240, 194, 75, 0.5); }
 .more .filters { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.group-chip { background: rgba(61, 214, 198, 0.15); border-color: rgba(61, 214, 198, 0.6); color: var(--mint); border-radius: 99px; padding: 5px 12px; }

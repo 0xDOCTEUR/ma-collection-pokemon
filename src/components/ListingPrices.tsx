@@ -93,6 +93,12 @@ export function ListingPrices({ cardKey, name, number }: { cardKey: string; name
     window.postMessage({ source: 'bubbledex-site', type: 'search', name, number, reqId: cardKey }, '*')
   }
 
+  // Clic sur une ligne : le comparateur s'ouvre sur les annonces de cet état / grade
+  // (il réutilise la dernière recherche s'il l'a faite il y a moins de 2 h).
+  const openGroup = (group: string) => {
+    window.postMessage({ source: 'bubbledex-site', type: 'open', name, number, group }, '*')
+  }
+
   const groups = (result?.groups ?? []).filter((g) => g.count > 0 || g.soldCount > 0)
   return (
     <div className="listing-prices">
@@ -136,7 +142,12 @@ export function ListingPrices({ cardKey, name, number }: { cardKey: string; name
               </thead>
               <tbody>
                 {groups.map((g) => (
-                  <tr key={g.key}>
+                  <tr
+                    key={g.key}
+                    className={ext ? 'is-link' : undefined}
+                    title={ext ? `Voir les annonces « ${g.key} » dans le comparateur` : undefined}
+                    onClick={() => ext && openGroup(g.key)}
+                  >
                     <td>{g.key}</td>
                     <td>{g.count || '—'}</td>
                     <td>
@@ -150,7 +161,7 @@ export function ListingPrices({ cardKey, name, number }: { cardKey: string; name
               </tbody>
             </table>
             <p className="muted listing-prices-note">
-              Prix demandés (hors prix extrêmes), cartes françaises, annonces de moins de 2 ans · « Vendu eBay » = prix
+              {ext ? 'Clique sur une ligne pour voir ces annonces avec leurs photos · ' : ''}Prix demandés (hors prix extrêmes), cartes françaises, annonces de moins de 2 ans · « Vendu eBay » = prix
               réellement payés · mis à jour {ago(result.at)}
               {Object.keys(result.bySite).length
                 ? ` · ${Object.entries(result.bySite)

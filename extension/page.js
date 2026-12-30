@@ -88,6 +88,28 @@ async function fetchEbay(query, sold) {
   return r.items.map(BDX.fromEbay)
 }
 
+let lastName = ''
+/** Groupe choisi depuis le site (ex. « Near Mint ») : on n'affiche que ces annonces. */
+let groupFilter = new URLSearchParams(location.search).get('group') || ''
+const cacheKey = (name, number) => `${name.trim().toLowerCase()}|${(number || '').trim()}`
+async function saveCache(name, number) {
+  try {
+    const cache = (await chrome.storage.local.get('cache')).cache || {}
+    cache[cacheKey(name, number)] = { at: Date.now(), ads: allAds, notes: lastNotes }
+    const keys = Object.keys(cache).sort((a, b) => cache[b].at - cache[a].at)
+    for (const k of keys.slice(10)) delete cache[k]
+    await chrome.storage.local.set({ cache })
+  } catch {}
+}
+async function readCache(name, number, maxAgeMs) {
+  try {
+    const c = ((await chrome.storage.local.get('cache')).cache || {})[cacheKey(name, number)]
+    return c && Date.now() - c.at < maxAgeMs ? c : null
+  } catch {
+    return null
+  }
+}
+let lastNotes = []
 async function search(name, number) {
   lastName = name
   wanted = BDX.parseNumber(number)
@@ -138,6 +160,7 @@ async function search(name, number) {
   )
   renderLinks(name, number)
   render()
+  saveCache(name, number)
   sendToSite()
   chrome.storage?.local.set({ last: { name, number } })
 }
@@ -169,6 +192,7 @@ function visibleAds() {
   const sites = new Set([...document.querySelectorAll('.site:checked')].map((c) => c.value))
   return allAds.filter(
     (a) =>
+      (!groupFilter || BDX.groupOf(a) === groupFilter) &&
       sites.has(a.source.startsWith('eBay') ? 'eBay' : a.source) &&
       (!frOnly || $('showLoose').checked || ((a.lang === 'FR' || a.lang === '?') && BDX.nameWords(a.text, lastName))) &&
       (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || a.match === 'nom' || $('showLoose').checked) && ($('showLots').checked || !a.lot) && a.price > 0,
@@ -446,7 +470,21 @@ document.addEventListener('keydown', (e) => {
   if (last?.name) {
     $('name').value = last.name
     $('number').value = last.number || ''
-    if (p.get('name')) search(last.name, last.number || '')
+    if (p.get('name')) {
+      // Ouvert depuis un prix de la fiche BubbleDex : on réutilise la recherche faite il y a
+      // moins de 2 h (aucune nouvelle requête), sinon on relance.
+      const cached = p.get('group') ? await readCache(last.name, last.number || '', 2 * 3600000) : null
+      if (cached) {
+        lastName = last.name
+        wanted = BDX.parseNumber(last.number || '')
+        allAds = cached.ads
+        lastNotes = cached.notes || []
+        setStatus(`Résultats de la recherche faite ${BDX.ageLabel(cached.at)} (pas de nouvelle requête). « Chercher » pour actualiser.`)
+        renderLinks(last.name, last.number || '')
+        render()
+      } else search(last.name, last.number || '')
+    }
+    renderGroupChip()
   }
 })()
 
@@ -531,4 +569,26 @@ function sendToSite() {
   for (const a of visibleAds()) bySite[a.source] = (bySite[a.source] || 0) + 1
   const result = { at: Date.now(), notes: lastNotes, name: lastName, number: $('number').value.trim(), groups, bySite, version: chrome.runtime.getManifest().version }
   chrome.runtime.sendMessage({ type: 'siteResult', tabId, reqId: p.get('reqId') || '', result })
+}
+
+// Filtre « seulement cet état / ce grade » (venu du site), avec une croix pour l'enlever.
+function renderGroupChip() {
+  let chip = $('groupChip')
+  if (!groupFilter) {
+    chip?.remove()
+    return
+  }
+  if (!chip) {
+    chip = document.createElement('button')
+    chip.type = 'button'
+    chip.id = 'groupChip'
+    chip.className = 'group-chip'
+    chip.addEventListener('click', () => {
+      groupFilter = ''
+      renderGroupChip()
+      render()
+    })
+    document.querySelector('.toolbar').prepend(chip)
+  }
+  chip.textContent = `Seulement : ${groupFilter} ✕`
 }

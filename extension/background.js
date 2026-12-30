@@ -231,6 +231,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       const q = new URLSearchParams({ name: msg.name || '', number: msg.number || '', replyTab: String(_sender.tab?.id ?? ''), reqId: msg.reqId || '' })
       chrome.tabs.create({ url: chrome.runtime.getURL(`page.html?${q}`), active: false })
       reply({ ok: true })
+    } else if (msg.type === 'siteOpen') {
+      const q = new URLSearchParams({ name: msg.name || '', number: msg.number || '', group: msg.group || '' })
+      chrome.tabs.create({ url: chrome.runtime.getURL(`page.html?${q}`), active: true })
+      reply({ ok: true })
     } else if (msg.type === 'siteResult') {
       if (msg.tabId) chrome.tabs.sendMessage(Number(msg.tabId), { type: 'siteResult', reqId: msg.reqId, result: msg.result }).catch(() => {})
       // Recherche lancée depuis le site : l'extension ne sert qu'à collecter, on referme son onglet.
