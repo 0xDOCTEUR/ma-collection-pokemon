@@ -120,7 +120,9 @@
     if (/abime|endommag|pli|plie|deterior|damaged|poor|played/.test(t)) return 'Abîmée'
     if (/\b(near\s*mint|nm|quasi\s*neu)/.test(t)) return 'Near Mint'
     if (/\b(mint|parfait etat|etat parfait|comme neu|neuve?|sortie? (du |de )?booster|direct booster)/.test(t)) return 'Neuve / Mint'
-    if (/\b(excellent|ex\b|tres bon etat|tbe)/.test(t)) return 'Excellent'
+    // « ex » seul n'est pas un état : c'est le nom de la carte (« Dracaufeu ex ») ! Seulement
+    // « état : ex », « cond. ex », « (ex) »…
+    if (/\b(excellent|tres bon etat|tbe)\b|\b(etat|condition|cond)\s*:?\s*ex\b|\(ex\)/.test(t)) return 'Excellent'
     if (/\b(bon etat|be\b|good)/.test(t)) return 'Bon état'
     if (s) {
       if (/neuf avec etiquette|neuf sans etiquette/.test(s)) return 'Neuve / Mint'

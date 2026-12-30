@@ -104,17 +104,23 @@ function RowDetail({ listing, groupKey, colSpan }: { listing: ListingPricesState
   const g = listingGroup(listing.result, groupKey)
   if (!g) return null
   const ads = [...(g.ads ?? [])].sort((a, b) => a.p - b.p)
+  // Prix suspects (moins du tiers ou plus du triple du prix médian : autre carte, lot, faute de
+  // frappe) : grisés et pas pris pour « dès ».
+  const med = ads.length ? ads[ads.length >> 1].p : 0
+  const odd = (p: number) => med > 0 && (p < med / 3 || p > med * 3)
+  const sane = ads.filter((a) => !odd(a.p) && !a.v)
+  const from = sane.length ? sane[0].p : g.min
   return (
     <tr className="row-detail">
       <td colSpan={colSpan}>
         <p className="row-detail-sum">
           {g.soldCount ? `${g.soldCount} vente${g.soldCount > 1 ? 's' : ''} eBay · moyenne ${formatEuro(g.soldMean ?? 0)}` : 'Aucune vente eBay'}
-          {g.count ? ` · ${g.count} annonce${g.count > 1 ? 's' : ''} dès ${formatEuro(g.min ?? 0)} (moyenne ${formatEuro(g.mean ?? 0)})` : ''}
+          {g.count ? ` · ${g.count} annonce${g.count > 1 ? 's' : ''} dès ${formatEuro(from ?? 0)} (moyenne ${formatEuro(g.mean ?? 0)})` : ''}
         </p>
         {ads.length ? (
           <ul className="row-detail-ads">
             {ads.map((a, i) => (
-              <li key={i}>
+              <li key={i} className={odd(a.p) ? 'is-odd' : undefined} title={odd(a.p) ? 'Prix suspect : sûrement une autre carte ou un lot' : undefined}>
                 <a href={a.u} target="_blank" rel="noopener noreferrer">
                   <b>{formatEuro(a.p)}</b>
                   <span className="site">{a.s}{a.v ? ' · vendue' : ''}</span>
@@ -186,6 +192,12 @@ export function ConditionTable({
   const rawPrice = (row: (typeof rows)[number]): Priced => {
     const m = market(listingKey(row.id))
     const g = listing?.result ? listingGroup(listing.result, listingKey(row.id)) : null
+    // Garde-fou : prix attendu = cote de l'état × écart entre la cote et le marché français de la
+    // carte. Un prix observé avec peu de données (moins de 5 ventes) qui s'en écarte de plus de
+    // 40 % est remplacé par ce prix attendu.
+    const expected = factor ? row.eur * factor : null
+    if (m && expected && Math.abs(m.eur / expected - 1) > 0.4 && (g?.soldCount ?? 0) < 5)
+      return { eur: expected, estimate: true, weight: 0 }
     if (m) return { eur: m.eur, estimate: !m.sold, sold: m.sold, weight: m.sold ? 100 + (g?.soldCount ?? 0) : (g?.count ?? 0) }
     if (factor) return { eur: row.eur * factor, estimate: true, weight: -1 }
     return { eur: row.eur, estimate: !row.reference, weight: row.reference ? 50 : -1 }
