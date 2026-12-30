@@ -152,7 +152,11 @@ export function InvestPanel({
             <li>
               {tooRecent
                 ? 'Série sortie il y a moins de 3 mois : la baisse suit souvent'
-                : 'Moins de 20 €, ou pas assez d’historique de prix'}
+                : rawEur != null && rawEur >= 20
+                  ? 'Pas assez d’historique de prix pour juger le moment (moins de 6 mois de ventes suivies)'
+                  : rawEur != null
+                    ? 'Moins de 20 € : les frais mangent le gain'
+                    : 'Pas assez d’historique de prix'}
             </li>
           ) : null}
           {opp?.reasons.map((r) => (
