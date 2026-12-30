@@ -1,3 +1,19 @@
+// Chrome refuse parfois de toucher aux onglets pendant que tu en déplaces un (« Tabs cannot be
+// edited right now ») : on réessaie quelques fois au lieu de planter.
+async function retryTabs(fn) {
+  for (let i = 0; ; i += 1) {
+    try {
+      return await fn()
+    } catch (e) {
+      if (i < 20 && /cannot be edited right now|dragging/i.test(String(e?.message || e))) {
+        await new Promise((r) => setTimeout(r, 300))
+        continue
+      }
+      throw e
+    }
+  }
+}
+
 // Clic sur l'icône : ouvre la page du comparateur.
 chrome.action.onClicked.addListener(() => openComparator(chrome.runtime.getURL('page.html')))
 
@@ -8,10 +24,10 @@ async function openComparator(url) {
     (t) => t.url?.startsWith(base) && t.windowId !== workerWin && !t.url.includes('replyTab='),
   )
   const t = tabs[0]
-  if (!t) return chrome.tabs.create({ url, active: true })
-  if (url !== base) await chrome.tabs.update(t.id, { url, active: true })
-  else await chrome.tabs.update(t.id, { active: true })
-  await chrome.windows.update(t.windowId, { focused: true }).catch(() => {})
+  if (!t) return retryTabs(() => chrome.tabs.create({ url, active: true }))
+  if (url !== base) await retryTabs(() => chrome.tabs.update(t.id, { url, active: true }))
+  else await retryTabs(() => chrome.tabs.update(t.id, { active: true }))
+  await retryTabs(() => chrome.windows.update(t.windowId, { focused: true })).catch(() => {})
 }
 
 // Les sites bloquent les requêtes venant de l'extension (403 anti-robot). On fait donc la
@@ -50,7 +66,7 @@ async function workerWindow() {
       workerWin = null
     }
   }
-  const w = await chrome.windows.create({ url: 'about:blank', state: 'minimized', focused: false })
+  const w = await retryTabs(() => chrome.windows.create({ url: 'about:blank', state: 'minimized', focused: false }))
   workerWin = w.id
   workerShown = false
   return workerWin
@@ -59,10 +75,10 @@ async function hiddenTab(url) {
   clearTimeout(closeTimer)
   try {
     const windowId = await workerWindow()
-    return await chrome.tabs.create({ windowId, url, active: false })
+    return await retryTabs(() => chrome.tabs.create({ windowId, url, active: false }))
   } catch {
     // Fenêtre impossible à créer : ancien comportement, onglet en arrière-plan.
-    return chrome.tabs.create({ url, active: false })
+    return retryTabs(() => chrome.tabs.create({ url, active: false }))
   }
 }
 /** Plus que la page vide dans la fenêtre de travail : on la ferme (sauf si elle est affichée). */
@@ -73,7 +89,7 @@ function closeWorkerSoon() {
     try {
       const tabs = await chrome.tabs.query({ windowId: workerWin })
       if (tabs.every((t) => !t.url || t.url === 'about:blank')) {
-        await chrome.windows.remove(workerWin)
+        await retryTabs(() => chrome.windows.remove(workerWin))
         workerWin = null
       }
     } catch {
@@ -82,7 +98,7 @@ function closeWorkerSoon() {
   }, 4000)
 }
 async function closeTab(id) {
-  await chrome.tabs.remove(id).catch(() => {})
+  await retryTabs(() => chrome.tabs.remove(id)).catch(() => {})
   closeWorkerSoon()
 }
 chrome.windows.onRemoved.addListener((id) => {
@@ -98,7 +114,7 @@ async function inTab(url, func, args = [], opts = {}) {
 }
 
 async function inTabOnce(url, func, args = [], { keepIfFails = false, hidden = true } = {}) {
-  const tab = hidden ? await hiddenTab(url) : await chrome.tabs.create({ url, active: false })
+  const tab = hidden ? await hiddenTab(url) : await retryTabs(() => chrome.tabs.create({ url, active: false }))
   try {
     await waitLoaded(tab.id)
     // Laisse le temps au site de finir de charger (et à une éventuelle vérification).
@@ -107,10 +123,10 @@ async function inTabOnce(url, func, args = [], { keepIfFails = false, hidden = t
     const value = res?.result
     if (value?.error && keepIfFails) {
       // Vérification anti-robot affichée : on laisse l'onglet ouvert et on le montre.
-      await chrome.tabs.update(tab.id, { active: true })
+      await retryTabs(() => chrome.tabs.update(tab.id, { active: true }))
       if (tab.windowId === workerWin) {
         workerShown = true
-        await chrome.windows.update(tab.windowId, { state: 'normal', focused: true }).catch(() => {})
+        await retryTabs(() => chrome.windows.update(tab.windowId, { state: 'normal', focused: true })).catch(() => {})
       }
       return { ...value, keptTab: true }
     }
@@ -289,6 +305,7 @@ async function ebayReadInPage(sold) {
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   ;(async () => {
+    try {
     if (msg.type === 'vinted') {
       reply(
         await inTab(
@@ -330,6 +347,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       // Recherche lancée depuis le site : l'extension ne sert qu'à collecter, on referme son onglet.
       if (_sender.tab?.id) closeTab(_sender.tab.id)
       reply({ ok: true })
+    }
+    } catch (e) {
+      // Toujours répondre, sinon la page attend pour rien (« message channel closed »).
+      try {
+        reply({ error: String(e?.message || e) })
+      } catch {}
     }
   })()
   return true // réponse asynchrone
