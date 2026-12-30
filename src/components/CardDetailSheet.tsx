@@ -711,7 +711,7 @@ export function CardDetailSheet({
                   psaTotal={
                     catalogRef?.total ?? primaryPrinting(population ?? undefined)?.total ?? null
                   }
-                  rawEur={liveCardmarket ?? (euroValue(card, 'normal') || null)}
+                  rawEur={sheetMarket?.eur ?? frenchBase ?? liveCardmarket ?? (euroValue(card, 'normal') || null)}
                 />
               </div>
             ) : null}

@@ -706,6 +706,12 @@ function buildResult() {
     median: g.median,
     soldCount: g.soldCount,
     soldMean: g.soldMean,
+    // Les annonces elles-mêmes (prix, site, lien), pour les voir sur la fiche, triées par prix.
+    ads: [...(g.ads || []), ...(g.sold || [])]
+      .filter((a) => a.price > 0)
+      .sort((x, y) => (x.priceWithFees || x.price) - (y.priceWithFees || y.price))
+      .slice(0, 15)
+      .map((a) => ({ p: Math.round((a.priceWithFees || a.price) * 100) / 100, s: a.source, t: String(a.title || '').slice(0, 80), u: a.url, v: !!a.sold })),
   }))
   const bySite = {}
   for (const a of visibleAds()) bySite[a.source] = (bySite[a.source] || 0) + 1

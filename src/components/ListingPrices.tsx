@@ -18,6 +18,8 @@ export interface ListingGroup {
   median: number | null
   soldCount: number
   soldMean: number | null
+  /** Annonces (extension 0.7.4+) : prix, site, titre, lien, vendue. Triées par prix. */
+  ads?: Array<{ p: number; s: string; t: string; u: string; v: boolean }>
 }
 export interface ListingResult {
   at: number

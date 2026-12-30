@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { gradeLabel, type FrGraded } from '../utils/frGraded'
 import { CompactGradeSelect } from './GradeChooser'
 import { gradeNumber } from '../utils/graded'
@@ -74,21 +74,54 @@ function keepOrder(list: Array<Priced | null>, ratio: (i: number) => number): Ar
   return out
 }
 
-/** Petit chiffre : nombre d'annonces ; clic → comparateur filtré sur cet état / cette note. */
-function CountBadge({ listing, groupKey }: { listing: ListingPricesState | null; groupKey: string }) {
-  const g = listing ? listingGroup(listing.result, groupKey) : null
-  // Place réservée même sans annonce : les prix restent alignés.
-  if (!g?.count) return listing?.result ? <span className="count-slot" /> : null
-  const title = `${g.count} annonce${g.count > 1 ? 's' : ''} en ce moment (moyenne ${formatEuro(g.mean ?? 0)})`
-  return <span className="count-slot">{listing!.ext ? (
-    <button type="button" className="count-badge" title={`${title}. Clique pour les voir.`} onClick={() => listing!.openGroup(g.key)}>
-      {g.count}
-    </button>
-  ) : (
-    <span className="count-badge" title={title}>
-      {g.count}
-    </span>
-  )}</span>
+/** Flèche d'une ligne : ouvre le détail des annonces de cet état / cette note. */
+function ExpandCell({ open, has, onToggle }: { open: boolean; has: boolean; onToggle: () => void }) {
+  return (
+    <td className="count-col">
+      {has ? (
+        <button type="button" className="row-expand" aria-expanded={open} onClick={onToggle} title="Voir les annonces">
+          {open ? '▾' : '▸'}
+        </button>
+      ) : null}
+    </td>
+  )
+}
+
+/** Détail d'une ligne : ventes et annonces triées par prix, lien vers le comparateur. */
+function RowDetail({ listing, groupKey, colSpan }: { listing: ListingPricesState; groupKey: string; colSpan: number }) {
+  const g = listingGroup(listing.result, groupKey)
+  if (!g) return null
+  const ads = [...(g.ads ?? [])].sort((a, b) => a.p - b.p)
+  return (
+    <tr className="row-detail">
+      <td colSpan={colSpan}>
+        <p className="row-detail-sum">
+          {g.soldCount ? `${g.soldCount} vente${g.soldCount > 1 ? 's' : ''} eBay · moyenne ${formatEuro(g.soldMean ?? 0)}` : 'Aucune vente eBay'}
+          {g.count ? ` · ${g.count} annonce${g.count > 1 ? 's' : ''} dès ${formatEuro(g.min ?? 0)} (moyenne ${formatEuro(g.mean ?? 0)})` : ''}
+        </p>
+        {ads.length ? (
+          <ul className="row-detail-ads">
+            {ads.map((a, i) => (
+              <li key={i}>
+                <a href={a.u} target="_blank" rel="noopener noreferrer">
+                  <b>{formatEuro(a.p)}</b>
+                  <span className="site">{a.s}{a.v ? ' · vendue' : ''}</span>
+                  <span className="t">{a.t}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="row-detail-sum muted">Relance « ↻ Annonces » pour voir les annonces une par une.</p>
+        )}
+        {listing.ext ? (
+          <button type="button" className="detail-toggle" onClick={() => listing.openGroup(g.key)}>
+            Voir dans le comparateur ↗
+          </button>
+        ) : null}
+      </td>
+    </tr>
+  )
 }
 
 /** Bouton « Détail » : tableau simple par défaut (état + prix), tout le détail sur demande. */
@@ -116,6 +149,7 @@ export function ConditionTable({
   listing?: ListingPricesState | null
 }) {
   const [detailed, setDetailed] = useState(false)
+  const [openRow, setOpenRow] = useState<string | null>(null)
   const withFr = detailed && Boolean(fr?.frListings?.conditions.length)
   const withListing = detailed && Boolean(listing?.result)
   // Une annonce dans un état moins bon ne peut pas valoir plus qu'une annonce en meilleur état :
@@ -161,8 +195,11 @@ export function ConditionTable({
             {rows.map((row) => {
               const abbr = LOOSE_CONDITIONS.find((c) => c.id === row.id)?.abbr ?? ''
               const cls = highlighted === row.id ? 'is-scan' : row.reference ? 'is-compared' : undefined
+              const gk = listingKey(row.id)
+              const has = Boolean(listing?.result && listingGroup(listing.result, gk))
               return (
-                <tr key={row.id} className={cls} title={row.hint}>
+                <Fragment key={row.id}>
+                <tr className={cls} title={row.hint}>
                   <td>
                     <span className="advice-abbr">{abbr}</span> {row.label}
                   </td>
@@ -184,10 +221,10 @@ export function ConditionTable({
                       </td>
                     )
                   })()}
-                  <td className="count-col">
-                    <CountBadge listing={listing} groupKey={listingKey(row.id)} />
-                  </td>
+                  <ExpandCell open={openRow === row.id} has={has} onToggle={() => setOpenRow(openRow === row.id ? null : row.id)} />
                 </tr>
+                {openRow === row.id && listing ? <RowDetail listing={listing} groupKey={gk} colSpan={3} /> : null}
+                </Fragment>
               )
             })}
           </tbody>
@@ -701,6 +738,7 @@ function GradedPricesTable({
   const best = [...companies].sort((x, y) => weight(y) - weight(x))[0]
   const [picked, setPicked] = useState<string | null>(null)
   const [detailed, setDetailed] = useState(false)
+  const [openRow, setOpenRow] = useState<string | null>(null)
   const company = picked && companies.includes(picked) ? picked : best
   if (!list.length) return <p className="pop-note">Pas encore de prix pour les versions gradées.</p>
   const withListing = detailed && Boolean(listing.result)
@@ -766,17 +804,19 @@ function GradedPricesTable({
             <tbody>
               {shownRows.map((r) => {
                 const p = priceOf(r)
+                const has = Boolean(listingGroup(listing.result, r.key))
                 return (
-                  <tr key={r.key}>
+                  <Fragment key={r.key}>
+                  <tr>
                     <td>{r.key.replace(/(\d)\.(\d)/, '$1,$2')}</td>
                     <td className={p?.estimate ? 'is-estimate' : undefined}>
                       {p ? `${p.estimate ? '≈ ' : ''}${roundEur(p.eur)}` : <span className="muted">—</span>}
                       {p?.us ? <small className="listing-sold"> US</small> : null}
                     </td>
-                    <td className="count-col">
-                      <CountBadge listing={listing} groupKey={r.key} />
-                    </td>
+                    <ExpandCell open={openRow === r.key} has={has} onToggle={() => setOpenRow(openRow === r.key ? null : r.key)} />
                   </tr>
+                  {openRow === r.key ? <RowDetail listing={listing} groupKey={r.key} colSpan={3} /> : null}
+                  </Fragment>
                 )
               })}
             </tbody>
