@@ -49,18 +49,54 @@ async function inTab(url, func, args = [], { keepIfFails = false } = {}) {
 async function vintedSearchInPage(query) {
   const url = (page) =>
     `/api/v2/catalog/items?search_text=${encodeURIComponent(query)}&per_page=96&page=${page}&order=relevance`
+  let apiError = ''
   try {
-    let res = await fetch(url(1), { credentials: 'include', headers: { accept: 'application/json' } })
-    if (!res.ok) return { error: `Vinted a répondu ${res.status}` }
-    let items = (await res.json()).items || []
-    if (items.length >= 96) {
-      res = await fetch(url(2), { credentials: 'include', headers: { accept: 'application/json' } })
-      if (res.ok) items = items.concat((await res.json()).items || [])
-    }
-    return { items }
+    const res = await fetch(url(1), { credentials: 'include', headers: { accept: 'application/json' } })
+    if (res.ok) {
+      const items = (await res.json()).items || []
+      if (items.length) return { items }
+    } else apiError = `API ${res.status}`
   } catch (e) {
-    return { error: String(e) }
+    apiError = String(e)
   }
+  // L'API ne répond pas : on lit les annonces affichées dans la page de recherche.
+  const fromDom = () => {
+    const byId = new Map()
+    for (const a of document.querySelectorAll('a[href*="/items/"]')) {
+      const m = a.href.match(/\/items\/(\d+)/)
+      if (!m || byId.has(m[1])) continue
+      const box = a.closest('[data-testid*="grid-item"], .feed-grid__item, .new-item-box__container') || a.parentElement || a
+      // Le titre du lien contient souvent tout : « titre, marque : …, état : …, 25,00 €, 26,95 € inclus »
+      const label = a.getAttribute('title') || a.getAttribute('aria-label') || ''
+      const text = `${label} ${box.innerText || ''}`
+      const prices = [...text.matchAll(/(\d[\d\s\u202f.]*,\d{2})\s*€/g)].map((x) => Number(x[1].replace(/[\s\u202f.]/g, '').replace(',', '.')))
+      const status = (label.match(/[ée]tat\s*:\s*([^,]+)/i) || [])[1] || ''
+      const img = box.querySelector('img')
+      byId.set(m[1], {
+        id: Number(m[1]),
+        title: label.split(',')[0] || (box.innerText || '').split('\n')[0],
+        description: text,
+        price: { amount: prices[0] || 0 },
+        total_item_price: prices[1] ? { amount: prices[1] } : null,
+        photo: { url: img?.currentSrc || img?.src || '', full_size_url: img?.currentSrc || img?.src || '' },
+        url: a.href,
+        status,
+      })
+    }
+    return [...byId.values()]
+  }
+  for (let i = 0; i < 20; i += 1) {
+    const items = fromDom()
+    if (items.length >= 8 || (items.length && i > 6)) {
+      // Fait défiler pour charger un peu plus d'annonces.
+      window.scrollTo(0, document.body.scrollHeight)
+      await new Promise((r) => setTimeout(r, 1200))
+      return { items: fromDom(), via: 'page' }
+    }
+    if (/aucun r[ée]sultat|pas de r[ée]sultat/i.test(document.body?.innerText || '') && i > 3) return { items: [] }
+    await new Promise((r) => setTimeout(r, 600))
+  }
+  return { error: `aucune annonce lue (${apiError || 'page vide'})` }
 }
 
 async function vintedItemInPage(id) {

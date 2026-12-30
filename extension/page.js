@@ -37,8 +37,8 @@ async function vintedPhotos(ad) {
 
 async function search(name, number) {
   wanted = BDX.parseNumber(number)
-  const queries = [number ? `${name} ${number}` : name]
-  if (number) queries.push(name)
+  // Gradées : souvent titrées « M Florizarre EX PSA 9 » sans le numéro, d'où des recherches à part.
+  const queries = [number ? `${name} ${number}` : name, ...(number ? [name] : []), `${name} PSA`, `${name} gradée`]
   setStatus('Recherche en cours sur Vinted et Leboncoin… (des onglets s\'ouvrent et se ferment en arrière-plan, c\'est normal)')
   const notes = []
   const found = new Map()
@@ -54,7 +54,12 @@ async function search(name, number) {
   }
   const tasks = [run('Vinted', fetchVinted), run('Leboncoin', fetchLbc)]
   await Promise.all(tasks)
-  allAds = [...found.values()].map((a) => ({ ...a, match: BDX.numberMatch(a.text, wanted) }))
+  allAds = [...found.values()].map((a) => {
+    let match = BDX.numberMatch(a.text, wanted)
+    // Carte gradée avec le bon nom mais sans numéro écrit (et sans autre numéro) : on la garde.
+    if (match !== 'exact' && a.grade && BDX.nameMatch(a.text, name) && !BDX.otherNumber(a.text, wanted)) match = 'gradée'
+    return { ...a, match }
+  })
   const notesUnique = [...new Set(notes)]
   const count = (src) => allAds.filter((a) => a.source === src).length
   setStatus(
@@ -86,7 +91,7 @@ function renderLinks(name, number) {
 
 function visibleAds() {
   return allAds.filter(
-    (a) => (a.match === 'exact' || ($('showLoose').checked && a.match !== 'non')) && ($('showLots').checked || !a.lot) && a.price > 0,
+    (a) => (a.match === 'exact' || a.match === 'gradée' || ($('showLoose').checked && a.match !== 'non')) && ($('showLots').checked || !a.lot) && a.price > 0,
   )
 }
 
@@ -133,7 +138,7 @@ function card(a) {
     </button>
     <div class="info">
       <div class="price">${euro(a.price)} ${deal}</div>
-      <div class="meta">${esc(a.source)} · ${esc(a.grade ? (a.grade.grade != null ? `${a.grade.grader} ${a.grade.grade}` : 'Gradée') : a.condition)} · ${esc(a.lang)}${a.match === 'partiel' ? ' · <b>numéro à vérifier</b>' : ''}${a.lot ? ' · <b>lot</b>' : ''}</div>
+      <div class="meta">${esc(a.source)} · ${esc(a.grade ? (a.grade.grade != null ? `${a.grade.grader} ${a.grade.grade}` : 'Gradée') : a.condition)} · ${esc(a.lang)}${a.match === 'partiel' || a.match === 'gradée' ? ' · <b>numéro à vérifier</b>' : ''}${a.lot ? ' · <b>lot</b>' : ''}</div>
       <div class="title">${esc(a.title)}</div>
       <div class="ship">${esc(a.shippingNote)}${a.priceWithFees ? ` · ${euro(a.priceWithFees)} avec frais Vinted` : ''}${a.place ? ` · ${esc(a.place)}` : ''}</div>
       <div class="row">

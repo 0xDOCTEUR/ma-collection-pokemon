@@ -32,15 +32,35 @@
     return 'non'
   }
 
+  /** Une autre carte numérotée est citée (ex. "12/108" quand on cherche 101/108) ? */
+  function otherNumber(text, wanted) {
+    if (!wanted) return false
+    const re = /(?:^|[^\d])0*(\d{1,4})\s*[/\\-]\s*0*(\d{1,4})(?!\d)/g
+    let m
+    const t = strip(text)
+    while ((m = re.exec(t))) if (Number(m[1]) !== wanted.num) return true
+    return false
+  }
+
+  /** Les mots importants du nom (ex. "florizarre") sont-ils dans l'annonce ? */
+  function nameMatch(text, name) {
+    const words = strip(name)
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4 && !['pokemon', 'carte', 'card'].includes(w))
+    if (!words.length) return true
+    const t = strip(text)
+    return words.every((w) => t.includes(w))
+  }
+
   const GRADERS = [
-    ['PSA', /\bpsa\b/],
-    ['PCA', /\bpca\b/],
-    ['CGC', /\bcgc\b/],
-    ['BGS', /\b(bgs|beckett)\b/],
-    ['CCC', /\bccc\b/],
+    ['PSA', /\bpsa(?![a-z])/],
+    ['PCA', /\bpca(?![a-z])/],
+    ['CGC', /\bcgc(?![a-z])/],
+    ['BGS', /\b(?:bgs|beckett)(?![a-z])/],
+    ['CCC', /\bccc(?![a-z])/],
     ['Collect Aura', /collect\s*aura/],
-    ['SFG', /\bsfg\b/],
-    ['AOG', /\baog\b/],
+    ['SFG', /\bsfg(?![a-z])/],
+    ['AOG', /\baog(?![a-z])/],
   ]
 
   /** "PSA 10", "PCA 9.5"… ou null */
@@ -185,7 +205,7 @@
     return sd?.ads || []
   }
 
-  const api = { parseNumber, numberMatch, detectGrade, detectCondition, detectLang, isLot, groupOf, analyse, median, fromVinted, fromLbc, lbcAdsFromHtml, CONDITIONS }
+  const api = { parseNumber, numberMatch, otherNumber, nameMatch, detectGrade, detectCondition, detectLang, isLot, groupOf, analyse, median, fromVinted, fromLbc, lbcAdsFromHtml, CONDITIONS }
   root.BDX = api
   if (typeof module !== 'undefined') module.exports = api
 })(typeof globalThis !== 'undefined' ? globalThis : this)
