@@ -57,46 +57,46 @@ function waitLoaded(tabId, timeoutMs = 25000) {
 let workerWin = null
 let workerShown = false
 let closeTimer = null
-async function workerWindow() {
-  if (workerWin != null) {
-    try {
-      await chrome.windows.get(workerWin)
-      return workerWin
-    } catch {
-      workerWin = null
-    }
+async function workerAlive() {
+  if (workerWin == null) return false
+  try {
+    await chrome.windows.get(workerWin)
+    return true
+  } catch {
+    workerWin = null
+    return false
   }
-  const w = await retryTabs(() => chrome.windows.create({ url: 'about:blank', state: 'minimized', focused: false }))
-  workerWin = w.id
-  workerShown = false
-  return workerWin
 }
+/**
+ * Onglet de recherche dans la fenêtre réduite. La fenêtre est créée directement avec la page à
+ * lire (plus de page vide « about:blank ») : quand son dernier onglet se ferme, Chrome ferme la
+ * fenêtre tout seul.
+ */
 async function hiddenTab(url) {
   clearTimeout(closeTimer)
   try {
-    const windowId = await workerWindow()
-    return await retryTabs(() => chrome.tabs.create({ windowId, url, active: false }))
+    if (await workerAlive()) return await retryTabs(() => chrome.tabs.create({ windowId: workerWin, url, active: false }))
+    const w = await retryTabs(() => chrome.windows.create({ url, state: 'minimized', focused: false }))
+    workerWin = w.id
+    workerShown = false
+    return w.tabs[0]
   } catch {
     // Fenêtre impossible à créer : ancien comportement, onglet en arrière-plan.
     return retryTabs(() => chrome.tabs.create({ url, active: false }))
   }
 }
-/** Plus que la page vide dans la fenêtre de travail : on la ferme (sauf si elle est affichée). */
-function closeWorkerSoon() {
-  clearTimeout(closeTimer)
-  closeTimer = setTimeout(async () => {
-    if (workerWin == null || workerShown) return
-    try {
-      const tabs = await chrome.tabs.query({ windowId: workerWin })
-      if (tabs.every((t) => !t.url || t.url === 'about:blank')) {
-        await retryTabs(() => chrome.windows.remove(workerWin))
-        workerWin = null
+function closeWorkerSoon() {}
+
+// Ménage : fenêtres réduites laissées par les anciennes versions avec seulement des pages vides.
+;(async () => {
+  try {
+    for (const w of await chrome.windows.getAll({ populate: true })) {
+      if (w.state === 'minimized' && w.tabs?.length && w.tabs.every((t) => !t.url || t.url === 'about:blank')) {
+        await chrome.windows.remove(w.id).catch(() => {})
       }
-    } catch {
-      workerWin = null
     }
-  }, 4000)
-}
+  } catch {}
+})()
 async function closeTab(id) {
   await retryTabs(() => chrome.tabs.remove(id)).catch(() => {})
   closeWorkerSoon()
