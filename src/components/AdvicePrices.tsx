@@ -810,14 +810,14 @@ function GradedPricesTable({
   return (
     <>
       {companies.length > 1 ? (
-        <div className="graded-tabs" role="tablist" aria-label="Société de gradation">
+        <div className="graded-seg" role="tablist" aria-label="Société de gradation">
           {companies.map((c) => (
             <button
               key={c}
               type="button"
               role="tab"
               aria-selected={c === company}
-              className={c === company ? 'chip active-owned' : 'chip'}
+              className={c === company ? 'is-on' : undefined}
               onClick={() => setPicked(c)}
             >
               {c}

@@ -500,6 +500,19 @@ export function CardDetailSheet({
             <PriceSummary
               cote={liveCardmarket ?? (euroValue(card, 'normal') || null)}
               market={sheetMarket}
+              psa10Fr={(() => {
+                const m = marketPrices(sheetListing.result)('PSA 10')
+                if (m) return m.eur
+                const i = frGradedData?.grades.indexOf('10') ?? -1
+                const p = i >= 0 ? frGradedData?.rows.find((r) => r.id === 'PSA')?.prices[i] : null
+                return p?.sales ? p.eur : null
+              })()}
+              nmFrom={(() => {
+                const ads = (sheetListing.result?.groups.find((g) => g.key === 'Near Mint')?.ads ?? []).filter((a) => !a.v).map((a) => a.p).sort((x, y) => x - y)
+                if (!ads.length) return null
+                const med = ads[ads.length >> 1]
+                return ads.find((p) => p >= med / 3) ?? null
+              })()}
               cardId={card.id}
               frListing={frListingFor(fr, 'NM')}
               ebayFr={soldInFrance}

@@ -10,6 +10,8 @@ import type { FrListing } from './FrenchMarket'
 export function PriceSummary({
   cote,
   market = null,
+  psa10Fr = null,
+  nmFrom = null,
   cardId,
   frListing,
   ebayFr,
@@ -19,6 +21,10 @@ export function PriceSummary({
   cote: number | null
   /** Prix Near Mint tiré des ventes / annonces françaises (recherche d'annonces faite). */
   market?: { eur: number; sold: boolean } | null
+  /** Prix d'une PSA 10 en France (ventes / annonces récupérées, ou ventes FR relevées). */
+  psa10Fr?: number | null
+  /** Annonce Near Mint la moins chère parmi les annonces récupérées. */
+  nmFrom?: number | null
   cardId: string
   frListing: FrListing | null
   ebayFr: { median: number | null; sales: number | null } | null
@@ -47,10 +53,7 @@ export function PriceSummary({
               {market.sold ? '' : '≈ '}
               {formatEuro(Math.round(market.eur * 100) / 100)}
             </strong>
-            <small>
-              Near Mint, {market.sold ? 'ventes eBay' : 'annonces'}
-              {cote != null ? ` · cote toutes langues ${formatEuro(cote)}` : ''}
-            </small>
+            <small>Near Mint, {market.sold ? 'ventes eBay en France' : 'annonces en France'}</small>
           </>
         ) : (
           <>
@@ -60,54 +63,74 @@ export function PriceSummary({
           </>
         )}
       </div>
+      {market ? (
+        // Prix France affiché : seulement ce qui ajoute une info (moins cher à vendre, PSA 10).
+        <div className="price-summary-chips">
+          {nmFrom != null ? (
+            <div className="price-chip" title="Annonce Near Mint la moins chère (Vinted, Leboncoin, eBay)">
+              <span>À vendre dès</span>
+              <strong>{formatEuro(nmFrom)}</strong>
+              <small>Near Mint</small>
+            </div>
+          ) : null}
+          {psa10Fr != null || psa10 != null ? (
+            <div className="price-chip is-psa">
+              <span>PSA 10</span>
+              <strong>{formatEuro((psa10Fr ?? psa10)!)}</strong>
+              <small>{psa10Fr != null ? 'en France' : 'ventes US'}</small>
+            </div>
+          ) : null}
+        </div>
+      ) : (
       <div className="price-summary-chips">
-        {frListing?.low != null ? (
-          <a
-            className="price-chip"
-            href={cardmarketUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Annonce française la moins chère en Near Mint"
-          >
-            <span>À vendre en FR</span>
-            <strong>{formatEuro(frListing.low)}</strong>
-            <small>Near Mint, relevé ↗</small>
-          </a>
-        ) : null}
-        {ebayFr?.median != null ? (
-          <a
-            className="price-chip"
-            href={ebayUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Prix médian des ventes eBay en France"
-          >
-            <span>Vendue en FR</span>
-            <strong>{formatEuro(ebayFr.median)}</strong>
-            <small>{ebayFr.sales ?? '?'} ventes eBay ↗</small>
-          </a>
-        ) : (
-          // Pas de ventes relevées pour cette carte : lien direct vers les dernières ventes.
-          <a
-            className="price-chip"
-            href={ebayUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Ventes eBay conclues en France, les plus récentes d'abord"
-          >
-            <span>Vendue en FR</span>
-            <strong>eBay</strong>
-            <small>dernières ventes ↗</small>
-          </a>
-        )}
-        {psa10 != null ? (
-          <div className="price-chip is-psa">
-            <span>PSA 10</span>
-            <strong>{formatEuro(psa10)}</strong>
-            <small>ventes US</small>
-          </div>
-        ) : null}
-      </div>
+          {frListing?.low != null ? (
+            <a
+              className="price-chip"
+              href={cardmarketUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Annonce française la moins chère en Near Mint"
+            >
+              <span>À vendre en FR</span>
+              <strong>{formatEuro(frListing.low)}</strong>
+              <small>Near Mint, relevé ↗</small>
+            </a>
+          ) : null}
+          {ebayFr?.median != null ? (
+            <a
+              className="price-chip"
+              href={ebayUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Prix médian des ventes eBay en France"
+            >
+              <span>Vendue en FR</span>
+              <strong>{formatEuro(ebayFr.median)}</strong>
+              <small>{ebayFr.sales ?? '?'} ventes eBay ↗</small>
+            </a>
+          ) : (
+            // Pas de ventes relevées pour cette carte : lien direct vers les dernières ventes.
+            <a
+              className="price-chip"
+              href={ebayUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Ventes eBay conclues en France, les plus récentes d'abord"
+            >
+              <span>Vendue en FR</span>
+              <strong>eBay</strong>
+              <small>dernières ventes ↗</small>
+            </a>
+          )}
+          {psa10 != null ? (
+            <div className="price-chip is-psa">
+              <span>PSA 10</span>
+              <strong>{formatEuro(psa10)}</strong>
+              <small>ventes US</small>
+            </div>
+          ) : null}
+        </div>
+      )}
     </section>
   )
 }
