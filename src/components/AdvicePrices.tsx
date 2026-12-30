@@ -32,6 +32,31 @@ function nearMintEuro(card: PokemonCard, stats: CardmarketLiveStats | null): num
 }
 
 /** Prix conseillé selon l'état, en tableau (Near Mint en doré). */
+/** Petit chiffre : nombre d'annonces ; clic → comparateur filtré sur cet état / cette note. */
+function CountBadge({ listing, groupKey }: { listing: ListingPricesState | null; groupKey: string }) {
+  const g = listing ? listingGroup(listing.result, groupKey) : null
+  if (!g?.count) return null
+  const title = `${g.count} annonce${g.count > 1 ? 's' : ''} en ce moment (moyenne ${formatEuro(g.mean ?? 0)})`
+  return listing!.ext ? (
+    <button type="button" className="count-badge" title={`${title}. Clique pour les voir.`} onClick={() => listing!.openGroup(g.key)}>
+      {g.count}
+    </button>
+  ) : (
+    <span className="count-badge" title={title}>
+      {g.count}
+    </span>
+  )
+}
+
+/** Bouton « Détail » : tableau simple par défaut (état + prix), tout le détail sur demande. */
+function DetailToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className="detail-toggle" aria-expanded={open} onClick={onToggle}>
+      {open ? 'Moins de détail ▴' : 'Détail ▾'}
+    </button>
+  )
+}
+
 export function ConditionTable({
   rows,
   highlighted = null,
@@ -47,8 +72,9 @@ export function ConditionTable({
   /** Moyennes des annonces Vinted / Leboncoin / eBay (extension). */
   listing?: ListingPricesState | null
 }) {
-  const withFr = Boolean(fr?.frListings?.conditions.length)
-  const withListing = Boolean(listing?.result)
+  const [detailed, setDetailed] = useState(false)
+  const withFr = detailed && Boolean(fr?.frListings?.conditions.length)
+  const withListing = detailed && Boolean(listing?.result)
   // Une annonce dans un état moins bon ne peut pas valoir plus qu'une annonce en meilleur état :
   // si c'est le cas (Poor à 299 € quand Played est à 150 €), c'est une erreur d'annonce, on l'écarte.
   const frByAbbr = new Map<string, number>()
@@ -59,8 +85,42 @@ export function ConditionTable({
     if (low <= cheapestBetter) frByAbbr.set(c.abbr, low)
     cheapestBetter = Math.min(cheapestBetter, low)
   }
+  const listingKey = (id: string) => Object.keys(LISTING_CONDITION).find((k) => LISTING_CONDITION[k] === id) ?? ''
+  if (!detailed)
+    return (
+      <>
+        <table className="pop-table advice-table condition-table is-simple">
+          <thead>
+            <tr>
+              <th>État</th>
+              <th>Prix</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const abbr = LOOSE_CONDITIONS.find((c) => c.id === row.id)?.abbr ?? ''
+              const cls = highlighted === row.id ? 'is-scan' : row.reference ? 'is-compared' : undefined
+              return (
+                <tr key={row.id} className={cls} title={row.hint}>
+                  <td>
+                    <span className="advice-abbr">{abbr}</span> {row.label}
+                  </td>
+                  <td className={row.reference ? undefined : 'is-estimate'}>
+                    {row.reference ? '' : '≈ '}
+                    {formatEuro(row.eur)}
+                    <CountBadge listing={listing} groupKey={listingKey(row.id)} />
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        <DetailToggle open={false} onToggle={() => setDetailed(true)} />
+      </>
+    )
   return (
-    <table className="pop-table advice-table condition-table">
+    <>
+    <table className="pop-table advice-table condition-table is-detailed">
       <thead>
         <tr>
           <th>État</th>
@@ -130,6 +190,8 @@ export function ConditionTable({
         })}
       </tbody>
     </table>
+    <DetailToggle open onToggle={() => setDetailed(false)} />
+    </>
   )
 }
 
@@ -535,10 +597,21 @@ function GradedPricesTable({
     list.filter((r) => r.company === c).reduce((n, r) => n + (r.fr?.sales ?? 0) * 2 + (listingGroup(listing.result, r.key)?.count ?? 0) + (r.us != null ? 1 : 0), 0)
   const best = [...companies].sort((x, y) => weight(y) - weight(x))[0]
   const [picked, setPicked] = useState<string | null>(null)
+  const [detailed, setDetailed] = useState(false)
   const company = picked && companies.includes(picked) ? picked : best
   if (!list.length) return <p className="pop-note">Pas encore de prix pour les versions gradées.</p>
-  const withListing = Boolean(listing.result)
+  const withListing = detailed && Boolean(listing.result)
   const shownRows = list.filter((r) => r.company === company)
+  /** Prix affiché en mode simple : vente française, sinon estimation, sinon cote US. */
+  const priceOf = (r: Row): { eur: number; estimate: boolean } | null => {
+    if (r.fr?.sales) return { eur: r.fr.eur, estimate: false }
+    if (r.fr) return { eur: r.fr.eur, estimate: true }
+    if (r.us != null) return { eur: r.us, estimate: false }
+    const g = listingGroup(listing.result, r.key)
+    if (g?.mean && ratio) return { eur: g.mean / ratio, estimate: true }
+    if (g?.mean) return { eur: g.mean, estimate: true }
+    return null
+  }
   return (
     <>
       {companies.length > 1 ? (
@@ -557,7 +630,35 @@ function GradedPricesTable({
           ))}
         </div>
       ) : null}
-      <table className="pop-table advice-table graded-prices">
+      {!detailed ? (
+        <>
+          <table className="pop-table advice-table graded-prices is-simple">
+            <thead>
+              <tr>
+                <th>Note</th>
+                <th>Prix</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shownRows.map((r) => {
+                const p = priceOf(r)
+                return (
+                  <tr key={r.key}>
+                    <td>{r.key.replace(/(\d)\.(\d)/, '$1,$2')}</td>
+                    <td className={p?.estimate ? 'is-estimate' : undefined}>
+                      {p ? `${p.estimate ? '≈ ' : ''}${roundEur(p.eur)}` : <span className="muted">—</span>}
+                      <CountBadge listing={listing} groupKey={r.key} />
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          <DetailToggle open={false} onToggle={() => setDetailed(true)} />
+        </>
+      ) : (
+      <>
+      <table className="pop-table advice-table graded-prices is-detailed">
         <thead>
           <tr>
             <th>Note</th>
@@ -606,6 +707,9 @@ function GradedPricesTable({
           })}
         </tbody>
       </table>
+      <DetailToggle open onToggle={() => setDetailed(false)} />
+      </>
+      )}
     </>
   )
 }
