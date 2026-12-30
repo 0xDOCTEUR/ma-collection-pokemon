@@ -58,6 +58,9 @@ async function search(name, number) {
     let match = BDX.numberMatch(a.text, wanted)
     // Carte gradée avec le bon nom mais sans numéro écrit (et sans autre numéro) : on la garde.
     if (match !== 'exact' && a.grade && BDX.nameMatch(a.text, name) && !BDX.otherNumber(a.text, wanted)) match = 'gradée'
+    // Bon nom, aucun autre numéro cité, mais numéro absent (titres Vinted souvent courts) :
+    // affichée avec « numéro à vérifier ».
+    else if (match !== 'exact' && BDX.nameMatch(a.text, name) && !BDX.otherNumber(a.text, wanted)) match = 'nom'
     return { ...a, match }
   })
   const notesUnique = [...new Set(notes)]
@@ -93,12 +96,26 @@ function visibleAds() {
   const maxAge = Number($('maxAge').value) * 86400000
   return allAds.filter(
     (a) =>
-      (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || ($('showLoose').checked && a.match !== 'non')) && ($('showLots').checked || !a.lot) && a.price > 0,
+      (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || a.match === 'nom' || ($('showLoose').checked && a.match !== 'non')) && ($('showLots').checked || !a.lot) && a.price > 0,
   )
 }
 
 function render() {
   const ads = visibleAds()
+  {
+    const maxAge = Number($('maxAge').value) * 86400000
+    const why = { 'autre carte ou numéro': 0, lots: 0, 'trop anciennes': 0, 'sans prix': 0 }
+    for (const a of allAds) {
+      if (ads.includes(a)) continue
+      if (!(a.price > 0)) why['sans prix'] += 1
+      else if (a.lot && !$('showLots').checked) why.lots += 1
+      else if (a.date && maxAge && Date.now() - a.date > maxAge) why['trop anciennes'] += 1
+      else why['autre carte ou numéro'] += 1
+    }
+    const graded = ads.filter((a) => a.grade).length
+    const parts = Object.entries(why).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`)
+    $('summary').textContent = `${ads.length} affichées (dont ${graded} gradées)${parts.length ? ` · écartées : ${parts.join(', ')}` : ''}`
+  }
   const groups = BDX.analyse(ads)
   const sort = $('sort').value
   const sorter = {
@@ -140,7 +157,7 @@ function card(a) {
     </button>
     <div class="info">
       <div class="price">${euro(a.price)} ${deal}</div>
-      <div class="meta">${esc(a.source)} · ${esc(a.grade ? (a.grade.grade != null ? `${a.grade.grader} ${a.grade.grade}` : 'Gradée') : a.condition)} · ${esc(a.lang)}${a.match === 'partiel' || a.match === 'gradée' ? ' · <b>numéro à vérifier</b>' : ''}${a.lot ? ' · <b>lot</b>' : ''}</div>
+      <div class="meta">${esc(a.source)} · ${esc(a.grade ? (a.grade.grade != null ? `${a.grade.grader} ${a.grade.grade}` : 'Gradée') : a.condition)} · ${esc(a.lang)}${a.match !== 'exact' ? ' · <b>numéro à vérifier</b>' : ''}${a.lot ? ' · <b>lot</b>' : ''}</div>
       <div class="title">${esc(a.title)}</div>
       <div class="date${a.date && Date.now() - a.date > 365 * 86400000 ? ' old' : ''}">🕒 ${esc(BDX.ageLabel(a.date))}${a.date ? ` · ${new Date(a.date).toLocaleDateString('fr-FR')}` : ''}</div>
       <div class="ship">${esc(a.shippingNote)}${a.priceWithFees ? ` · ${euro(a.priceWithFees)} avec frais Vinted` : ''}${a.place ? ` · ${esc(a.place)}` : ''}</div>

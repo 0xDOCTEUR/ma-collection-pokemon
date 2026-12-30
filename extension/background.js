@@ -67,7 +67,8 @@ async function vintedSearchInPage(query) {
       if (!m || byId.has(m[1])) continue
       const box = a.closest('[data-testid*="grid-item"], .feed-grid__item, .new-item-box__container') || a.parentElement || a
       // Le titre du lien contient souvent tout : « titre, marque : …, état : …, 25,00 €, 26,95 € inclus »
-      const label = a.getAttribute('title') || a.getAttribute('aria-label') || ''
+      const img0 = box.querySelector('img')
+      const label = [a.getAttribute('title'), a.getAttribute('aria-label'), img0?.getAttribute('alt')].filter(Boolean).join(' · ')
       const text = `${label} ${box.innerText || ''}`
       const prices = [...text.matchAll(/(\d[\d\s\u202f.]*,\d{2})\s*€/g)].map((x) => Number(x[1].replace(/[\s\u202f.]/g, '').replace(',', '.')))
       const status = (label.match(/[ée]tat\s*:\s*([^,]+)/i) || [])[1] || ''
