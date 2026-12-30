@@ -210,7 +210,13 @@ export function ConditionTable({
     if (factor) return { eur: row.eur * factor, estimate: true, weight: -1 }
     return { eur: row.eur, estimate: !row.reference, weight: row.reference ? 50 : -1 }
   }
-  const ordered = keepOrder(rows.map(rawPrice), (i) => rows[i].eur / rows[i + 1].eur)
+  // Écart Mint / Near Mint : plus marqué sur les cartes chères, où une Mint se paie nettement plus.
+  const mintGap = (nm: number) => (nm >= 100 ? 1.2 : nm >= 30 ? 1.15 : 1.08)
+  const ordered = keepOrder(rows.map(rawPrice), (i) =>
+    rows[i].id === 'mint' && rows[i + 1].id === 'nm'
+      ? mintGap(rawPrice(rows[i + 1]).eur)
+      : rows[i].eur / rows[i + 1].eur,
+  )
   const simplePrice = (row: (typeof rows)[number]): Priced => ordered[rows.indexOf(row)] ?? rawPrice(row)
   if (!detailed)
     return (
