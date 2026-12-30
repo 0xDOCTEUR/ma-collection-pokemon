@@ -457,7 +457,51 @@ try {
   $('version').textContent = `v${chrome.runtime.getManifest().version}`
 } catch {}
 
-// (Survol retiré : il ouvrait des pages d'annonces en arrière-plan.)
+// ---------- Survol (Leboncoin seulement) ----------
+// Leboncoin donne toutes les photos dès la recherche : le survol les affiche sans aucune
+// requête de plus. Vinted et eBay n'en donnent qu'une : pas de survol pour eux.
+let hoverId = null
+function adById(id) {
+  return allAds.find((a) => a.id === id) || favs.find((a) => a.id === id)
+}
+function placeHover(el) {
+  const box = $('hover')
+  const r = el.getBoundingClientRect()
+  const w = box.offsetWidth
+  const left = r.right + 12 + w < window.innerWidth ? r.right + 12 : Math.max(8, r.left - 12 - w)
+  const top = Math.min(Math.max(8, r.top), Math.max(8, window.innerHeight - box.offsetHeight - 8))
+  box.style.left = `${left}px`
+  box.style.top = `${top}px`
+}
+function hoverIn(el) {
+  const ad = adById(el.dataset.open)
+  if (!ad || ad.source !== 'Leboncoin') return
+  hoverId = ad.id
+  const photos = ad.photos
+  const n = photos.length
+  const box = $('hover')
+  box.className = `hoverbox n${Math.min(n, 6)}`
+  box.innerHTML =
+    `<div class="hhead"><b>${euro(ad.price)}</b> · Leboncoin · ${n} photo${n > 1 ? 's' : ''}</div>` +
+    `<div class="hgrid">${photos.slice(0, 12).map((p) => `<img src="${esc(p)}" alt="" />`).join('')}</div>`
+  box.hidden = false
+  placeHover(el)
+  box.querySelectorAll('img').forEach((img) => img.addEventListener('load', () => placeHover(el), { once: true }))
+}
+function hoverOut() {
+  hoverId = null
+  $('hover').hidden = true
+}
+for (const root of ['results', 'favs']) {
+  $(root).addEventListener('mouseover', (e) => {
+    const el = e.target.closest('.photo[data-open]')
+    if (el && el.dataset.open !== hoverId) hoverIn(el)
+  })
+  $(root).addEventListener('mouseout', (e) => {
+    const el = e.target.closest('.photo[data-open]')
+    if (el && !el.contains(e.relatedTarget)) hoverOut()
+  })
+}
 
 // Clic sur « Voir l'annonce » (ou le lien de la grande vue) : l'annonce est marquée comme vue.
 document.addEventListener('click', (e) => {
