@@ -157,7 +157,7 @@ function card(a) {
     </button>
     <div class="info">
       <div class="price">${euro(a.price)} ${deal}</div>
-      <div class="meta">${esc(a.source)} · ${esc(a.grade ? (a.grade.grade != null ? `${a.grade.grader} ${a.grade.grade}` : 'Gradée') : a.condition)} · ${esc(a.lang)}${a.match !== 'exact' ? ' · <b>numéro à vérifier</b>' : ''}${a.lot ? ' · <b>lot</b>' : ''}</div>
+      <div class="meta">${esc(a.source)} · ${esc(a.grade ? (a.grade.grade != null ? `${a.grade.grader} ${a.grade.grade}` : 'Gradée') : a.condition)} · ${esc(a.lang)}${a.match === 'non' || a.match === 'partiel' ? ' · <b class="warn">autre carte ?</b>' : a.match !== 'exact' ? ' · <b>numéro à vérifier</b>' : ''}${a.lot ? ' · <b>lot</b>' : ''}</div>
       <div class="title">${esc(a.title)}</div>
       <div class="date${a.date && Date.now() - a.date > 365 * 86400000 ? ' old' : ''}">🕒 ${esc(BDX.ageLabel(a.date))}${a.date ? ` · ${new Date(a.date).toLocaleDateString('fr-FR')}` : ''}</div>
       <div class="ship">${esc(a.shippingNote)}${a.priceWithFees ? ` · ${euro(a.priceWithFees)} avec frais Vinted` : ''}${a.place ? ` · ${esc(a.place)}` : ''}</div>

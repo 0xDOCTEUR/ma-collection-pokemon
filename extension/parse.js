@@ -47,9 +47,16 @@
     const words = strip(name)
       .split(/[^a-z0-9]+/)
       .filter((w) => w.length >= 4 && !['pokemon', 'carte', 'card'].includes(w))
-    if (!words.length) return true
     const t = strip(text)
-    return words.every((w) => t.includes(w))
+    if (words.length && !words.every((w) => t.includes(w))) return false
+    const n = strip(name)
+    // « M Florizarre » = Méga : il faut un M ou « méga » dans l'annonce, sinon c'est un autre Florizarre.
+    if (/(^|\s)(m|mega)(\s|$)/.test(n) && !/(^|[^a-z])(m|mega)(\s|-|$)/.test(t) && !/\bm[a-z]{4,}/.test(t.replace(/\bm\s*/, 'm'))) return false
+    // EX / GX / V / VMAX / VSTAR : il faut la même mention.
+    for (const tag of ['vmax', 'vstar', 'gx', 'ex', 'v']) {
+      if (new RegExp(`(^|\\s)${tag}(\\s|$)`).test(n) && !new RegExp(`(^|[^a-z])${tag}([^a-z]|$)`).test(t)) return false
+    }
+    return true
   }
 
   const GRADERS = [
