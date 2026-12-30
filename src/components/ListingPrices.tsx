@@ -220,7 +220,7 @@ export function ListingBar({ state, extra }: { state: ListingPricesState; extra?
         <span className={`listing-prices-note${result.kept ? '' : ' listing-prices-warn'}`}>
           {result.found != null
             ? `${result.found} annonces trouvées, ${result.kept ?? 0} gardées${result.lang ? ` (${({ fr: 'françaises', en: 'anglaises', ja: 'japonaises', all: 'toutes langues' } as Record<string, string>)[result.lang] ?? result.lang})` : ''}${result.why ? ` · ${result.why}` : ''}`
-            : 'Recherche faite avec une ancienne version : clique sur « ↻ Annonces » pour relancer.'}
+            : ''}
         </span>
       ) : null}
       {result?.notes?.length ? <span className="listing-prices-note listing-prices-warn">{result.notes.join(' ')}</span> : null}

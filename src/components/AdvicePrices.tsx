@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { gradeLabel, type FrGraded } from '../utils/frGraded'
 import { CompactGradeSelect } from './GradeChooser'
 import { gradeNumber } from '../utils/graded'
 import { parseGrade } from '../utils/inventory'
@@ -472,6 +473,118 @@ function GradeWorth({
   )
 }
 
+const COMPANY_ORDER = ['PSA', 'PCA', 'CCC', 'CGC', 'BGS', 'Collect Aura', 'SFG', 'AOG']
+const roundEur = (eur: number) =>
+  Math.round(eur).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+
+/**
+ * Un seul tableau pour les cartes gradées : une ligne par société et par note, avec les ventes
+ * en France et les annonces. Sans ventes françaises (cartes japonaises…), la cote américaine
+ * prend la place des ventes françaises.
+ */
+function GradedPricesTable({
+  frGraded,
+  quote,
+  listing,
+}: {
+  frGraded: FrGraded | null
+  quote: PsaPriceQuote | null
+  listing: ListingPricesState
+}) {
+  type Row = { key: string; company: string; note: number; fr?: { eur: number; sales: number } | null; us?: number | null }
+  const rows = new Map<string, Row>()
+  const add = (company: string, gradeText: string) => {
+    const key = `${company} ${gradeText}`
+    if (!rows.has(key)) rows.set(key, { key, company, note: parseFloat(gradeText.replace(',', '.')) + (/\+|gold|black|perfect/i.test(gradeText) ? 0.1 : 0) })
+    return rows.get(key)!
+  }
+  // Ventes françaises si on les a ; sinon (ligne par ligne) la cote américaine.
+  const useUs = !frGraded?.rows.length
+  if (frGraded) {
+    for (const r of frGraded.rows)
+      r.prices.forEach((p, i) => {
+        if (p) add(r.label, gradeLabel(frGraded.grades[i]).replace(',', '.')).fr = { eur: p.eur, sales: p.sales }
+      })
+  }
+  if (quote)
+    for (const r of quote.rows) {
+      const m = /^(\S+)\s+(.+)$/.exec(r.label)
+      if (m) add(m[1], m[2]).us = r.eur
+    }
+  for (const g of listing.result?.groups ?? []) {
+    if (!/\d/.test(g.key) || LISTING_CONDITION[g.key] || !g.count) continue
+    const m = /^(.+?)\s+([\d.,]+\+?)$/.exec(g.key)
+    if (m) add(m[1], m[2].replace(',', '.'))
+  }
+  const list = [...rows.values()].sort((a, b) => {
+    const ia = COMPANY_ORDER.indexOf(a.company)
+    const ib = COMPANY_ORDER.indexOf(b.company)
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.company.localeCompare(b.company) || b.note - a.note
+  })
+  // Note sans annonce : estimée d'après les autres annonces (écart moyen annonces / prix de référence).
+  const ref = (r: Row) => (r.fr && r.fr.sales ? r.fr.eur : (r.us ?? r.fr?.eur ?? null))
+  const ratios = list.flatMap((r) => {
+    const g = listingGroup(listing.result, r.key)
+    const v = ref(r)
+    return g?.mean && v ? [g.mean / v] : []
+  }).sort((a, b) => a - b)
+  const ratio = ratios.length ? ratios[Math.floor(ratios.length / 2)] : null
+  if (!list.length) return <p className="pop-note">Pas encore de prix pour les versions gradées.</p>
+  const withListing = Boolean(listing.result)
+  return (
+    <table className="pop-table advice-table graded-prices">
+      <thead>
+        <tr>
+          <th>Note</th>
+          <th title={useUs ? 'Ventes américaines (carte anglaise), en euros' : 'Ventes eBay en France ; « US » : cote américaine quand rien n’est vendu en France'}>
+            {useUs ? 'Cote US' : 'Ventes France'}
+          </th>
+          {withListing ? <th title="Prix moyen demandé sur Vinted, Leboncoin et eBay">Annonces</th> : null}
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((r, i) => (
+          <tr key={r.key} className={i > 0 && list[i - 1].company !== r.company ? 'is-new-company' : undefined}>
+            <td>{r.key.replace(/(\d)\.(\d)/, '$1,$2')}</td>
+            <td className={r.fr && !r.fr.sales ? 'is-estimate' : undefined}>
+              {r.fr ? (
+                r.fr.sales ? (
+                  <>
+                    {roundEur(r.fr.eur)}
+                    <small className="listing-sold"> {r.fr.sales} ventes</small>
+                  </>
+                ) : (
+                  <span title="Pas assez de ventes : estimé d'après la carte non gradée">≈ {roundEur(r.fr.eur)}</span>
+                )
+              ) : r.us != null ? (
+                <>
+                  {roundEur(r.us)}
+                  {useUs ? null : <small className="listing-sold" title="Pas de vente en France : cote américaine (carte anglaise)"> US</small>}
+                </>
+              ) : (
+                <span className="muted">—</span>
+              )}
+            </td>
+            {withListing ? (
+              <td>
+                {listingGroup(listing.result, r.key) ? (
+                  <ListingCell state={listing} group={listingGroup(listing.result, r.key)} />
+                ) : ratio && ref(r) ? (
+                  <span className="is-estimate" title="Aucune annonce pour cette note : estimé d'après l'écart entre les annonces et les ventes des autres notes">
+                    ≈ {roundEur(ratio * ref(r)!)}
+                  </span>
+                ) : (
+                  <span className="muted">—</span>
+                )}
+              </td>
+            ) : null}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 export function AdvicePrices({
   card,
   stats,
@@ -483,6 +596,8 @@ export function AdvicePrices({
   nmEur = null,
   baseNote,
   setLanguage = null,
+  frGraded = null,
+  details,
 }: {
   card: PokemonCard
   stats: CardmarketLiveStats | null
@@ -500,6 +615,10 @@ export function AdvicePrices({
   baseNote?: string
   /** Langue de la série : les annonces sont cherchées dans la même langue. */
   setLanguage?: string | null
+  /** Ventes françaises de cartes gradées (Gradation). */
+  frGraded?: FrGraded | null
+  /** Blocs secondaires de Gradation, rangés dans « Plus de détails ». */
+  details?: ReactNode
 }) {
   const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading')
@@ -570,29 +689,35 @@ export function AdvicePrices({
       ) : null}
 
       {part !== 'market' ? (
-        <section className="advice-block psa-block">
-          <h3>{state === 'ready' ? 'PSA, prix américains' : 'PSA'}</h3>
-          {state === 'loading' && <p className="pop-note">Chargement…</p>}
-          {state === 'ready' && shown && <PsaPriceTable quote={shown} listing={listing} />}
-          <ListingBar state={listing} />
-          {state === 'ready' && shown ? (
-            <p className="pop-note psa-source-note">
-              Cotes PSA : ventes américaines de cartes anglaises. Les cartes françaises se vendent
-              souvent à un autre prix : saisis ceux que tu trouves ci-dessous.
-            </p>
-          ) : null}
-          {state === 'ready' && shown ? (
-            <LooseVsGraded found={found} cote={base} quote={shown} />
-          ) : null}
-          {state === 'ready' && shown && (found.raw ?? base) != null ? (
-            <GradeWorth
-              raw={(found.raw ?? base)!}
-              rawLabel={found.raw != null ? 'Brute trouvée' : 'Brute'}
-              quote={shown}
-            />
-          ) : null}
-          {children}
-        </section>
+        <>
+          <section className="advice-block psa-block">
+            <h3>Prix des cartes gradées</h3>
+            {!frGraded?.rows.length && state === 'loading' ? <p className="pop-note">Chargement…</p> : null}
+            {frGraded?.rows.length || state !== 'loading' ? (
+              <GradedPricesTable frGraded={frGraded} quote={shown} listing={listing} />
+            ) : null}
+            <ListingBar state={listing} />
+          </section>
+          <details className="advice-block grading-more">
+            <summary>Plus de détails</summary>
+            {state === 'ready' && shown ? (
+              <>
+                <h4>Cote PSA américaine (carte anglaise)</h4>
+                <PsaPriceTable quote={shown} />
+                <LooseVsGraded found={found} cote={base} quote={shown} />
+                {(found.raw ?? base) != null ? (
+                  <GradeWorth
+                    raw={(found.raw ?? base)!}
+                    rawLabel={found.raw != null ? 'Brute trouvée' : 'Brute'}
+                    quote={shown}
+                  />
+                ) : null}
+              </>
+            ) : null}
+            {children}
+            {details}
+          </details>
+        </>
       ) : null}
     </>
   )

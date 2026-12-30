@@ -34,7 +34,7 @@ import { buildTrendPoints, recordPriceSnapshot } from '../utils/priceHistory'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { printedNumber } from '../utils/cardNumber'
 import { PriceTrendChart } from './PriceTrendChart'
-import { useFrGraded } from '../utils/frGraded'
+import { toFrGraded, useFrGraded } from '../utils/frGraded'
 import { frenchCardId, useFrSales } from '../utils/frSales'
 import { InvestPanel } from './InvestPanel'
 import { AdvicePrices } from './AdvicePrices'
@@ -272,6 +272,11 @@ export function CardDetailSheet({
   const soldInFrance = fr?.ebayFr?.median != null ? fr.ebayFr : (frSales?.recent ?? null)
   const frenchBase =
     soldInFrance?.median != null && (soldInFrance.sales ?? 0) >= 5 ? soldInFrance.median : null
+  const frGradedId = setLanguage !== 'ja' ? frenchCardId(card) : undefined
+  const frGradedData = useMemo(
+    () => (frGraded && frGradedId ? toFrGraded(frGraded, frGradedId, frenchBase) : null),
+    [frGraded, frGradedId, frenchBase],
+  )
   const american = !french && rareboxPoints.length >= cmPoints.length && rareboxPoints.length > 0
   const points = french ? frPoints : american ? rareboxPoints : cmPoints
   // Sans variante : la meilleure grande image (le dos de carte du catalogue passe en dernier).
@@ -646,20 +651,27 @@ export function CardDetailSheet({
 
             {tab === 'grading' ? (
               <div role="tabpanel" className="sheet-tab-panel">
-                {setLanguage !== 'ja' ? (
-                  <FrGradedBlock
-                    file={frGraded}
-                    cardId={frenchCardId(card)}
-                    quoteId={card.id}
-                    rawEur={frenchBase}
-                  />
-                ) : null}
                 <AdvicePrices
                   card={card}
                   stats={stats}
                   nmEur={liveCardmarket ?? (euroValue(card, 'normal') || null)}
                   part="grading"
                   setLanguage={setLanguage}
+                  frGraded={frGradedData}
+                  details={
+                    <>
+                      {setLanguage !== 'ja' ? (
+                        <FrGradedBlock
+                          file={frGraded}
+                          cardId={frenchCardId(card)}
+                          quoteId={card.id}
+                          rawEur={frenchBase}
+                          detailsOnly
+                        />
+                      ) : null}
+                      <LanguageCompare hunt={hunt} cardId={card.id} frPrices={frPrices} />
+                    </>
+                  }
                 >
                   <PopulationBlock
                     cardName={card.name}
@@ -669,7 +681,6 @@ export function CardDetailSheet({
                     comparableCount={comparableCount}
                   />
                 </AdvicePrices>
-                <LanguageCompare hunt={hunt} cardId={card.id} frPrices={frPrices} />
               </div>
             ) : null}
 

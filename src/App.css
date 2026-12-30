@@ -16652,3 +16652,8 @@ a.price-chip:hover {
 .listing-cell:hover { text-decoration: underline; }
 .listing-sold { display: block; color: var(--muted); font-size: var(--fs-tiny); }
 .listing-extra-title { margin: 14px 0 6px; font-size: 0.85rem; font-weight: 600; color: var(--muted, #8a8f98); }
+.grading-more > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.grading-more[open] > summary { margin-bottom: 10px; }
+.grading-more h4 { margin: 10px 0 6px; font-size: 0.9rem; }
+.graded-prices tr.is-new-company td { border-top: 2px solid rgba(255, 255, 255, 0.12); }
+.graded-prices td.is-estimate, .graded-prices .is-estimate { opacity: 0.75; font-style: italic; }

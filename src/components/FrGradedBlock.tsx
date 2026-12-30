@@ -105,7 +105,10 @@ export function FrGradedBlock({
   cardId,
   quoteId,
   rawEur,
+  detailsOnly = false,
 }: {
+  /** Seulement « Quelle société se revend le mieux » et la source (le tableau est ailleurs). */
+  detailsOnly?: boolean
   file: FrGradedFile | null
   cardId: string | undefined
   /** Identifiant de la carte pour les prix américains. */
@@ -149,8 +152,8 @@ export function FrGradedBlock({
   const day = new Date(`${data.updated}T12:00:00`).toLocaleDateString('fr-FR')
   return (
     <section className="advice-block fr-graded">
-      <h3>Cartes gradées en France</h3>
-      {data.rows.length ? (
+      {detailsOnly ? null : <h3>Cartes gradées en France</h3>}
+      {!detailsOnly && data.rows.length ? (
         <table className="pop-table fr-graded-table">
           <thead>
             <tr>
@@ -197,13 +200,13 @@ export function FrGradedBlock({
         </table>
       ) : null}
       {gap ? <p className="fr-graded-gap">{gap}</p> : null}
-      {data.estimated ? (
+      {!detailsOnly && data.estimated ? (
         <p className="pop-note">
           ≈ : pas assez de ventes, estimé d’après la carte non gradée ({formatEuro(rawEur!)}). Le
           vrai prix s’en écarte souvent de 15 à 25&nbsp;%.
         </p>
       ) : null}
-      {data.series.length ? (
+      {!detailsOnly && data.series.length ? (
         <>
           <div className="fr-graded-picks" role="group" aria-label="Courbes affichées">
             {data.series.map((s) => (
