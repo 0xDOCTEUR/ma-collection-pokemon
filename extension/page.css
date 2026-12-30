@@ -205,3 +205,15 @@ select option { background: #121925; color: var(--text); }
 .more .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .more summary { font-weight: 600; padding: 6px 14px; }
 .more summary::-webkit-details-marker { display: none; }
+
+/* Filtres sur la même ligne que les autres boutons, ouverts en menu déroulant. */
+.toolbar .more { margin-top: 0; position: relative; }
+.toolbar .more .filters { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(560px, 90vw); margin-top: 0; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); }
+/* Historique des recherches */
+.hist-list { display: grid; gap: 8px; padding: 14px 0; }
+.hist-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); cursor: pointer; }
+.hist-row:hover { border-color: rgba(240, 194, 75, 0.5); }
+.hist-row b { font-size: 0.95rem; }
+.hist-row .when { color: var(--muted); font-size: 0.78rem; margin-left: auto; }
+.hist-row .prices { color: var(--gold); font-size: 0.82rem; }
+.hist-row .del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 0.9rem; }

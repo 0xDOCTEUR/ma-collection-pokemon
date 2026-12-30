@@ -33,34 +33,34 @@
         <option value="recent">Plus récentes</option>
       </select>
       <button type="button" id="compareBtn" disabled>Comparer (0)</button>
+      <details class="more">
+        <summary>Filtres</summary>
+        <div class="filters">
+          <label>Langue
+            <select id="lang">
+              <option value="fr" selected>Françaises</option>
+              <option value="en">Anglaises</option>
+              <option value="ja">Japonaises</option>
+              <option value="all">Toutes</option>
+            </select>
+          </label>
+          <label>Annonces de moins de
+            <select id="maxAge">
+              <option value="0">toutes</option>
+              <option value="90">3 mois</option>
+              <option value="180">6 mois</option>
+              <option value="365">1 an</option>
+              <option value="730" selected>2 ans</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="exactOnly" checked /> Numéro confirmé seulement</label>
+          <label><input type="checkbox" id="hideUndated" /> Masquer les dates inconnues</label>
+          <label><input type="checkbox" id="showLots" /> Afficher les lots</label>
+          <label><input type="checkbox" id="showLoose" /> Tout afficher (même les autres cartes)</label>
+        </div>
+      </details>
       <button type="button" id="sendSite" disabled title="Ajoute ces moyennes à la fiche de la carte sur BubbleDex">Envoyer vers BubbleDex</button>
     </div>
-    <details class="more">
-      <summary>Filtres</summary>
-      <div class="filters">
-        <label>Langue
-          <select id="lang">
-            <option value="fr" selected>Françaises</option>
-            <option value="en">Anglaises</option>
-            <option value="ja">Japonaises</option>
-            <option value="all">Toutes</option>
-          </select>
-        </label>
-        <label>Annonces de moins de
-          <select id="maxAge">
-            <option value="0">toutes</option>
-            <option value="90">3 mois</option>
-            <option value="180">6 mois</option>
-            <option value="365">1 an</option>
-            <option value="730" selected>2 ans</option>
-          </select>
-        </label>
-        <label><input type="checkbox" id="exactOnly" checked /> Numéro confirmé seulement</label>
-        <label><input type="checkbox" id="hideUndated" /> Masquer les dates inconnues</label>
-        <label><input type="checkbox" id="showLots" /> Afficher les lots</label>
-        <label><input type="checkbox" id="showLoose" /> Tout afficher (même les autres cartes)</label>
-      </div>
-    </details>
     <div id="status" class="status"></div>
     <div id="summary" class="status"></div>
     <div id="links" class="links"></div>
@@ -68,9 +68,11 @@
   <nav class="tabs">
     <button type="button" id="tabResults" class="tab is-on">Résultats</button>
     <button type="button" id="tabFavs" class="tab">★ Favoris (0)</button>
+    <button type="button" id="tabHist" class="tab">🕘 Historique</button>
   </nav>
   <main id="results"></main>
   <main id="favs" hidden></main>
+  <main id="hist" hidden></main>
 
   <div id="hover" class="hoverbox" hidden></div>
 

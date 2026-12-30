@@ -105,6 +105,84 @@ function langOk(a, lang) {
 /** Groupe choisi depuis le site (ex. « Near Mint ») : on n'affiche que ces annonces. */
 let groupFilter = new URLSearchParams(location.search).get('group') || ''
 const cacheKey = (name, number) => `${name.trim().toLowerCase()}|${(number || '').trim()}|${$('lang').value}`
+// ---------- Historique des recherches (50 dernières, gardées dans le navigateur) ----------
+const LANG_LABEL = { fr: 'FR', en: 'EN', ja: 'JP', all: 'toutes langues' }
+async function saveHistory(name, number) {
+  try {
+    const hist = (await chrome.storage.local.get('hist')).hist || []
+    const groups = BDX.analyse(visibleAds())
+      .filter((g) => g.count && g.mean)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 4)
+      .map((g) => ({ key: g.key, mean: g.mean, count: g.count }))
+    const lang = $('lang').value
+    const entry = { name, number, lang, altName, at: Date.now(), found: allAds.length, kept: visibleAds().length, groups }
+    const same = (h) => h.name.toLowerCase() === name.toLowerCase() && (h.number || '') === (number || '') && h.lang === lang
+    // Une même carte : on garde ses anciens passages (petit historique des prix), 50 lignes au plus.
+    hist.unshift(entry)
+    const kept = []
+    let perCard = 0
+    for (const h of hist) {
+      if (same(h)) perCard += 1
+      if (same(h) && perCard > 5) continue
+      kept.push(h)
+    }
+    await chrome.storage.local.set({ hist: kept.slice(0, 50) })
+  } catch {}
+}
+async function renderHist() {
+  const hist = (await chrome.storage.local.get('hist')).hist || []
+  if (!hist.length) {
+    $('hist').innerHTML = '<p class="empty">Aucune recherche pour l\'instant.</p>'
+    return
+  }
+  $('hist').innerHTML =
+    '<div class="hist-list">' +
+    hist
+      .map(
+        (h, i) => `<div class="hist-row" data-hist="${i}">
+      <b>${esc(h.name)}${h.number ? ' ' + esc(h.number) : ''}</b>
+      <span class="muted">${esc(LANG_LABEL[h.lang] || h.lang)} · ${h.kept} annonce${h.kept > 1 ? 's' : ''}</span>
+      <span class="prices">${(h.groups || []).map((g) => `${esc(g.key)} ${Math.round(g.mean)} € (${g.count})`).join(' · ')}</span>
+      <span class="when">${esc(BDX.ageLabel(h.at))}</span>
+      <button type="button" class="del" data-histdel="${i}" title="Retirer de l'historique">✕</button>
+    </div>`,
+      )
+      .join('') +
+    '</div>'
+}
+$('hist').addEventListener('click', async (e) => {
+  const hist = (await chrome.storage.local.get('hist')).hist || []
+  const del = e.target.closest('[data-histdel]')
+  if (del) {
+    hist.splice(Number(del.dataset.histdel), 1)
+    await chrome.storage.local.set({ hist })
+    renderHist()
+    return
+  }
+  const row = e.target.closest('[data-hist]')
+  if (!row) return
+  const h = hist[Number(row.dataset.hist)]
+  if (!h) return
+  $('name').value = h.name
+  $('number').value = h.number || ''
+  $('lang').value = h.lang || 'fr'
+  altName = h.altName || ''
+  showTab('results')
+  // Moins de 2 h : on reprend les annonces gardées, sans nouvelle requête.
+  const cached = await readCache(h.name, h.number || '', 2 * 3600000)
+  if (cached) {
+    lastName = h.name
+    wanted = BDX.parseNumber(h.number || '')
+    allAds = cached.ads
+    lastNotes = cached.notes || []
+    setStatus(`Résultats de la recherche faite ${BDX.ageLabel(cached.at)} (pas de nouvelle requête). « Chercher » pour actualiser.`)
+    renderLinks(h.name, h.number || '')
+    render()
+    $('sendSite').disabled = false
+  } else search(h.name, h.number || '')
+})
+
 async function saveCache(name, number) {
   try {
     const cache = (await chrome.storage.local.get('cache')).cache || {}
@@ -181,6 +259,7 @@ async function search(name, number) {
   renderLinks(name, number)
   render()
   saveCache(name, number)
+  saveHistory(name, number)
   sendToSite()
   chrome.storage?.local.set({ last: { name, number } })
 }
@@ -456,12 +535,16 @@ $('favs').addEventListener('change', (e) => {
 function showTab(which) {
   $('results').hidden = which !== 'results'
   $('favs').hidden = which !== 'favs'
+  $('hist').hidden = which !== 'hist'
   $('tabResults').classList.toggle('is-on', which === 'results')
   $('tabFavs').classList.toggle('is-on', which === 'favs')
+  $('tabHist').classList.toggle('is-on', which === 'hist')
   if (which === 'favs') renderFavs()
+  if (which === 'hist') renderHist()
 }
 $('tabResults').addEventListener('click', () => showTab('results'))
 $('tabFavs').addEventListener('click', () => showTab('favs'))
+$('tabHist').addEventListener('click', () => showTab('hist'))
 loadFavs()
 $('results').addEventListener('change', (e) => {
   const id = e.target.dataset?.sel
