@@ -574,6 +574,23 @@ export function CardDetailSheet({
                   fr={fr}
                   cardmarketUrl={cardmarketLink(card)}
                 />
+                <div className="buy-bar">
+                  <span className="buy-label">Acheter</span>
+                  {buyLinks.map((link) => (
+                    <a
+                      key={link.id}
+                      className={`buy-pill is-${link.id}`}
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={cardBuyQuery(card, link.id)}
+                    >
+                      {link.label} ↗
+                    </a>
+                  ))}
+                </div>
+                <details className="advice-block grading-more">
+                  <summary>Plus de détails</summary>
                 {fr?.ebayFr?.median != null ? (
                   <p className="sheet-line">
                     <a href={ebaySoldLink(card)} target="_blank" rel="noopener noreferrer">
@@ -592,8 +609,7 @@ export function CardDetailSheet({
                     <span>les plus récentes en premier</span>
                   </p>
                 )}
-                <details className="sheet-details">
-                  <summary>Détails des prix</summary>
+                  <h4>Autres cotes</h4>
                   <table className="pop-table advice-table">
                     <tbody>
                       {card.hasReverse && (
@@ -626,26 +642,11 @@ export function CardDetailSheet({
                       </tr>
                     </tbody>
                   </table>
-                </details>
-                <div className="buy-bar">
-                  <span className="buy-label">Acheter</span>
-                  {buyLinks.map((link) => (
-                    <a
-                      key={link.id}
-                      className={`buy-pill is-${link.id}`}
-                      href={link.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={cardBuyQuery(card, link.id)}
-                    >
-                      {link.label} ↗
-                    </a>
-                  ))}
-                </div>
                 <p className="sheet-sources">
                   Cote Cardmarket toutes langues
                   {fr ? ` · marché français ValoTCG, relevé du ${frShortDate(fr.observedAt)}` : ''}
                 </p>
+                </details>
               </div>
             ) : null}
 

@@ -221,23 +221,17 @@ export function ListingButton({ state }: { state: ListingPricesState }) {
   )
 }
 
-export function ListingBar({ state, extra }: { state: ListingPricesState; extra?: string }) {
-  const { result, ext, waiting } = state
-  if (!ext && !result) return null
+export function ListingBar({ state }: { state: ListingPricesState; extra?: string }) {
+  const { result, waiting } = state
+  // Seulement ce qui demande ton attention : recherche en cours, rien de gardé, site bloqué.
+  const empty = result && !waiting && result.found != null && !result.kept
+  if (!waiting && !empty && !result?.notes?.length) return null
   return (
     <div className="listing-bar">
-      <span className="listing-prices-note">
-        {waiting
-          ? 'Vinted, Leboncoin et eBay (une trentaine de secondes)…'
-          : result
-            ? `Le petit chiffre : nombre d'annonces Vinted, Leboncoin et eBay (clique dessus pour les voir)${extra ? ` · ${extra}` : ''}`
-            : ''}
-      </span>
-      {result && !waiting ? (
-        <span className={`listing-prices-note${result.kept ? '' : ' listing-prices-warn'}`}>
-          {result.found != null
-            ? `${result.found} annonces trouvées, ${result.kept ?? 0} gardées${result.lang ? ` (${({ fr: 'françaises', en: 'anglaises', ja: 'japonaises', all: 'toutes langues' } as Record<string, string>)[result.lang] ?? result.lang})` : ''}${result.why ? ` · ${result.why}` : ''}`
-            : ''}
+      {waiting ? <span className="listing-prices-note">Recherche sur Vinted, Leboncoin et eBay (une trentaine de secondes)…</span> : null}
+      {empty ? (
+        <span className="listing-prices-note listing-prices-warn">
+          {`${result!.found} annonces trouvées, aucune gardée${result!.why ? ` · ${result!.why}` : ''}`}
         </span>
       ) : null}
       {result?.notes?.length ? <span className="listing-prices-note listing-prices-warn">{result.notes.join(' ')}</span> : null}
