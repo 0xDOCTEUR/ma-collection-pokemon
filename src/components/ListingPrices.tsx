@@ -143,7 +143,7 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
   useEffect(() => {
     const onUpdate = (e: Event) => {
       const k = (e as CustomEvent<string>).detail
-      if (k !== cardKey && k !== byName) return
+      if (k !== '*' && k !== cardKey && k !== byName) return
       setResult(pick())
       setWaiting(false)
     }

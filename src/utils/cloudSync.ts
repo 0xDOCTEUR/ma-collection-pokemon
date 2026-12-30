@@ -14,12 +14,15 @@ const SUPABASE_KEY = 'sb_publishable_aDSCSZGfYC_H1y4wwrlZvw_oCxrumoV'
 const TABLE = 'pokedoc_state'
 
 /** Ce qui est synchronisé : collection, listes, historique de valeur du classeur. */
+const LISTING_KEY = 'bubbledex-listing-prices'
 const KEYS = [
   'pokemon-collection-v2',
   'pokemon-custom-lists-v1',
   'pokedoc-collection-value-v1',
   'pokedoc-graded-v1',
   INVENTORY_KEY,
+  // Prix des annonces récupérés par l'extension (ordinateur) : visibles aussi sur téléphone.
+  LISTING_KEY,
 ]
 const META_KEY = 'pokedoc-sync-meta'
 
@@ -119,14 +122,29 @@ function mergeValueHistory(a: unknown, b: unknown): ValueDay[] {
   return [...byDate.values()].sort((x, y) => x.date.localeCompare(y.date))
 }
 
+/** Prix d'annonces : pour chaque carte, la recherche la plus récente ; 400 cartes au plus. */
+function mergeListingPrices(a: unknown, b: unknown): Record<string, { at?: number }> {
+  const out: Record<string, { at?: number }> = {}
+  for (const src of [a, b] as Array<Record<string, { at?: number }> | null>) {
+    for (const [key, r] of Object.entries(src ?? {})) {
+      if (!r) continue
+      if (!out[key] || (r.at ?? 0) > (out[key].at ?? 0)) out[key] = r
+    }
+  }
+  const keys = Object.keys(out).sort((x, y) => (out[y].at ?? 0) - (out[x].at ?? 0))
+  for (const k of keys.slice(400)) delete out[k]
+  return out
+}
+
 function merge(local: Payload, remote: Payload): Payload {
-  const [c, l, v, g, inv] = KEYS
+  const [c, l, v, g, inv, lp] = KEYS
   return {
     [c]: mergeCollections(remote[c], local[c]),
     [l]: mergeLists(remote[l], local[l]),
     [v]: mergeValueHistory(remote[v], local[v]),
     [g]: { ...((remote[g] as object) ?? {}), ...((local[g] as object) ?? {}) },
     [inv]: mergeInventory(remote[inv], local[inv]),
+    [lp]: mergeListingPrices(remote[lp], local[lp]),
   }
 }
 
@@ -191,7 +209,12 @@ export async function syncOnce(session: Session): Promise<{ changedLocal: boolea
   let at = remote.updatedAt
   if (nextHash !== hash(remote.data)) at = await pushRemote(userId, next)
   writeMeta({ lastSyncedAt: at, lastPushedHash: nextHash })
-  return { changedLocal: nextHash !== localHash, at }
+  // Seuls les prix d'annonces ont changé : pas besoin de recharger la page, les fiches se
+  // mettent à jour toutes seules.
+  const core = (p: Payload) => JSON.stringify(KEYS.filter((k) => k !== LISTING_KEY).map((k) => p[k] ?? null))
+  if (JSON.stringify(next[LISTING_KEY] ?? null) !== JSON.stringify(local[LISTING_KEY] ?? null))
+    window.dispatchEvent(new CustomEvent('bubbledex-listing-update', { detail: '*' }))
+  return { changedLocal: core(next) !== core(local), at }
 }
 
 export async function sendLoginLink(email: string): Promise<void> {
