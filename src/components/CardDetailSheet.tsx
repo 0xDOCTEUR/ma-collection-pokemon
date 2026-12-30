@@ -30,6 +30,7 @@ import type {
 } from '../types'
 import { buildVisualVariants } from '../utils/cardVariants'
 import { buyLinksForCard, cardBuyQuery } from '../utils/marketplace'
+import { ListingPrices } from './ListingPrices'
 import { buildTrendPoints, recordPriceSnapshot } from '../utils/priceHistory'
 import { FRENCH_SETS } from '../utils/frenchSets'
 import { printedNumber } from '../utils/cardNumber'
@@ -621,6 +622,11 @@ export function CardDetailSheet({
                     </tbody>
                   </table>
                 </details>
+                <ListingPrices
+                  cardKey={`${card.setId}:${card.id}`}
+                  name={card.name}
+                  number={card.printedTotal ? printedNumber(card) : card.number}
+                />
                 <div className="buy-bar">
                   <span className="buy-label">Acheter</span>
                   {buyLinks.map((link) => (

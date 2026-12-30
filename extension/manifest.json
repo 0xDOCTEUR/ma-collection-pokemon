@@ -1,10 +1,44 @@
 {
   "manifest_version": 3,
   "name": "BubbleDex – Comparateur d'annonces",
-  "version": "0.5.6",
+  "version": "0.6.0",
   "description": "Toutes les annonces Vinted et Leboncoin d'une carte Pokémon, avec photos, prix par état et par grade, et bonnes affaires.",
-  "permissions": ["storage", "scripting", "tabs"],
-  "host_permissions": ["https://www.vinted.fr/*", "https://www.leboncoin.fr/*", "https://www.ebay.fr/*"],
-  "background": { "service_worker": "background.js" },
-  "action": { "default_title": "BubbleDex – Comparateur" }
+  "permissions": [
+    "storage",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://www.vinted.fr/*",
+    "https://www.leboncoin.fr/*",
+    "https://www.ebay.fr/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "BubbleDex – Comparateur",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://0xdocteur.github.io/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
 }

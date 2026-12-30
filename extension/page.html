@@ -7,47 +7,54 @@
 </head>
 <body>
   <header class="top">
-    <h1>BubbleDex <span>Comparateur</span></h1>
+    <h1><img src="logo.svg" alt="" class="logo" /><span class="word">BubbleDex</span> <span class="sub">Comparateur</span></h1>
     <div id="version" class="version"></div>
     <form id="search">
       <input id="name" placeholder="Nom de la carte (ex. M Dracaufeu EX)" required />
       <input id="number" placeholder="Numéro (ex. 101/108)" />
-      <button type="submit">Chercher</button>
+      <button type="submit" class="primary">Chercher</button>
     </form>
-    <div class="filters">
-      <label><input type="checkbox" id="showLoose" /> Tout afficher (même les autres cartes)</label>
-      <label><input type="checkbox" id="showLots" /> Afficher les lots</label>
-      <label>Annonces de moins de
-        <select id="maxAge">
-          <option value="0">toutes</option>
-          <option value="90">3 mois</option>
-          <option value="180">6 mois</option>
-          <option value="365">1 an</option>
-          <option value="730" selected>2 ans</option>
-        </select>
-      </label>
-      <label><input type="checkbox" id="hideUndated" /> Masquer les dates inconnues</label>
-      <label>Langue
-        <select id="lang">
-          <option value="fr" selected>Françaises seulement</option>
-          <option value="all">Toutes</option>
-        </select>
-      </label>
-      <label>Vue
-        <select id="view">
-          <option value="photos">Photos</option>
-          <option value="list">Liste par état / grade</option>
-        </select>
-      </label>
-      <label>Tri
-        <select id="sort">
-          <option value="deal">Meilleures affaires</option>
-          <option value="price">Prix croissant</option>
-          <option value="recent">Plus récentes</option>
-        </select>
-      </label>
+    <div class="toolbar">
+      <span class="sites">
+        <label class="site-chip"><input type="checkbox" class="site" value="Vinted" checked /> Vinted</label>
+        <label class="site-chip"><input type="checkbox" class="site" value="Leboncoin" checked /> Leboncoin</label>
+        <label class="site-chip"><input type="checkbox" class="site" value="eBay" checked /> eBay</label>
+      </span>
+      <span class="sep"></span>
+      <select id="view" title="Vue">
+        <option value="photos">Vue photos</option>
+        <option value="list">Vue liste (par état / grade)</option>
+      </select>
+      <select id="sort" title="Tri">
+        <option value="deal">Meilleures affaires</option>
+        <option value="price">Prix croissant</option>
+        <option value="recent">Plus récentes</option>
+      </select>
       <button type="button" id="compareBtn" disabled>Comparer (0)</button>
     </div>
+    <details class="more">
+      <summary>Filtres</summary>
+      <div class="filters">
+        <label>Langue
+          <select id="lang">
+            <option value="fr" selected>Françaises seulement</option>
+            <option value="all">Toutes</option>
+          </select>
+        </label>
+        <label>Annonces de moins de
+          <select id="maxAge">
+            <option value="0">toutes</option>
+            <option value="90">3 mois</option>
+            <option value="180">6 mois</option>
+            <option value="365">1 an</option>
+            <option value="730" selected>2 ans</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="hideUndated" /> Masquer les dates inconnues</label>
+        <label><input type="checkbox" id="showLots" /> Afficher les lots</label>
+        <label><input type="checkbox" id="showLoose" /> Tout afficher (même les autres cartes)</label>
+      </div>
+    </details>
     <div id="status" class="status"></div>
     <div id="summary" class="status"></div>
     <div id="links" class="links"></div>

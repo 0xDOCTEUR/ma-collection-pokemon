@@ -106,17 +106,6 @@ async function vintedSearchInPage(query) {
   return { error: `aucune annonce lue (${apiError || 'page vide'})` }
 }
 
-async function vintedItemInPage(id) {
-  try {
-    const res = await fetch(`/api/v2/items/${id}`, { credentials: 'include', headers: { accept: 'application/json' } })
-    if (!res.ok) return { error: `Vinted a répondu ${res.status}` }
-    const item = (await res.json()).item || {}
-    return { photos: (item.photos || []).map((p) => p.full_size_url || p.url).filter(Boolean), description: item.description || '' }
-  } catch (e) {
-    return { error: String(e) }
-  }
-}
-
 async function lbcReadInPage() {
   // Cherche n'importe où dans les données de la page un tableau d'annonces (list_id + subject) :
   // Leboncoin change souvent l'organisation de ses données.
@@ -220,70 +209,6 @@ async function ebayReadInPage(sold) {
   return { error: 'aucune annonce lue dans la page eBay' }
 }
 
-// Toutes les photos d'une annonce, lues sur la page de l'annonce (la recherche n'en montre qu'une).
-async function photosInPage(site) {
-  const uniq = (list) => {
-    const seen = new Set()
-    const out = []
-    for (const u of list) {
-      if (!u || u.startsWith('data:')) continue
-      const key = u.replace(/\?.*$/, '').replace(/\/(?:f\d+|t\d+x\d+|s-l\d+)[^/]*$/, '')
-      if (seen.has(key)) continue
-      seen.add(key)
-      out.push(u)
-    }
-    return out
-  }
-  const big = (img) =>
-    img.getAttribute('data-zoom-src') ||
-    (img.getAttribute('srcset') || '').split(',').map((x) => x.trim().split(' ')[0]).filter(Boolean).pop() ||
-    img.currentSrc ||
-    img.src
-  const read = async () => {
-    if (site === 'lbc') {
-      // Les données de l'annonce contiennent la liste complète des grandes photos.
-      for (const sc of document.querySelectorAll('script')) {
-        const m = (sc.textContent || '').match(/"urls_large"\s*:\s*(\[[^\]]*\])/)
-        if (m) {
-          try {
-            const list = JSON.parse(m[1])
-            if (list.length) return list
-          } catch {}
-        }
-      }
-      return uniq([...document.querySelectorAll('[data-qa-id*="adview"] img, [data-test-id*="image"] img, picture img')].map(big).filter((u) => /leboncoin|lbc/.test(u)))
-    }
-    if (site === 'vinted') {
-      const id = (location.pathname.match(/\/items\/(\d+)/) || [])[1]
-      try {
-        const res = await fetch(`/api/v2/items/${id}`, { credentials: 'include', headers: { accept: 'application/json' } })
-        if (res.ok) {
-          const item = (await res.json()).item || {}
-          const list = (item.photos || []).map((p) => p.full_size_url || p.url).filter(Boolean)
-          if (list.length) return list
-        }
-      } catch {}
-      // Galerie de l'annonce (pas les autres articles du vendeur plus bas).
-      const gallery = [...document.querySelectorAll('[data-testid^="item-photo"] img, .item-photos img, [class*="item-photo"] img, [data-testid="item-photos"] img')]
-      const list = uniq(gallery.map(big).filter((u) => /vinted/.test(u)))
-      if (list.length) return list
-      const og = document.querySelector('meta[property="og:image"]')?.content
-      return og ? [og] : []
-    }
-    if (site === 'ebay') {
-      const imgs = [...document.querySelectorAll('.ux-image-carousel img, #PicturePanel img, .ux-image-filmstrip-carousel img, [data-testid="ux-image-carousel"] img')]
-      return uniq(imgs.map(big).filter((u) => /ebayimg/.test(u)).map((u) => u.replace(/s-l\d+\./, 's-l1600.')))
-    }
-    return []
-  }
-  for (let i = 0; i < 12; i += 1) {
-    const list = await read()
-    if (list.length) return { photos: list }
-    await new Promise((r) => setTimeout(r, 500))
-  }
-  return { photos: [] }
-}
-
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   ;(async () => {
     if (msg.type === 'vinted') {
@@ -300,10 +225,17 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     } else if (msg.type === 'ebay') {
       const extra = msg.sold ? '&LH_Sold=1&LH_Complete=1' : ''
       reply(await inTab(`https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent(msg.query)}&_ipg=120${extra}`, ebayReadInPage, [!!msg.sold], { keepIfFails: true }))
-    } else if (msg.type === 'vintedItem') {
-      reply(await inTab(`https://www.vinted.fr/items/${msg.id}`, photosInPage, ['vinted']))
-    } else if (msg.type === 'photos') {
-      reply(await inTab(msg.url, photosInPage, [msg.site]))
+    } else if (msg.type === 'siteSearch') {
+      // Demande venant du site BubbleDex : on ouvre le comparateur avec la recherche lancée ;
+      // il renverra les moyennes à l'onglet du site.
+      const q = new URLSearchParams({ name: msg.name || '', number: msg.number || '', replyTab: String(_sender.tab?.id ?? ''), reqId: msg.reqId || '' })
+      chrome.tabs.create({ url: chrome.runtime.getURL(`page.html?${q}`), active: false })
+      reply({ ok: true })
+    } else if (msg.type === 'siteResult') {
+      if (msg.tabId) chrome.tabs.sendMessage(Number(msg.tabId), { type: 'siteResult', reqId: msg.reqId, result: msg.result }).catch(() => {})
+      // Recherche lancée depuis le site : l'extension ne sert qu'à collecter, on referme son onglet.
+      if (_sender.tab?.id) chrome.tabs.remove(_sender.tab.id).catch(() => {})
+      reply({ ok: true })
     }
   })()
   return true // réponse asynchrone

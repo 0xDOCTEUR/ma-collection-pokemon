@@ -88,15 +88,6 @@ async function fetchEbay(query, sold) {
   return r.items.map(BDX.fromEbay)
 }
 
-/** Photos complètes d'une annonce Vinted (la recherche n'en donne qu'une). */
-async function vintedPhotos(ad) {
-  const r = await ask({ type: 'vintedItem', id: ad.rawId })
-  if (!r || r.error || !r.photos?.length) return ad.photos
-  if (r.description) ad.text = `${ad.title} ${r.description}`
-  return r.photos
-}
-
-let lastName = ''
 async function search(name, number) {
   lastName = name
   wanted = BDX.parseNumber(number)
@@ -139,6 +130,7 @@ async function search(name, number) {
     return { ...a, match }
   })
   const notesUnique = [...new Set(notes)]
+  lastNotes = notesUnique
   const count = (src) => allAds.filter((a) => a.source === src).length
   setStatus(
     `${count('Vinted')} annonces Vinted, ${count('Leboncoin')} Leboncoin, ${count('eBay')} eBay en vente, ${count('eBay (vendu)')} ventes eBay conclues.` +
@@ -146,6 +138,7 @@ async function search(name, number) {
   )
   renderLinks(name, number)
   render()
+  sendToSite()
   chrome.storage?.local.set({ last: { name, number } })
 }
 
@@ -172,8 +165,11 @@ function visibleAds() {
   // Françaises : pas marquée anglaise/japonaise, et le nom français est dans l'annonce
   // (une annonce « M Venusaur EX 100/108 » est la version anglaise).
   const frOnly = $('lang').value === 'fr'
+  // Sites cochés (« eBay » couvre aussi les ventes conclues eBay).
+  const sites = new Set([...document.querySelectorAll('.site:checked')].map((c) => c.value))
   return allAds.filter(
     (a) =>
+      sites.has(a.source.startsWith('eBay') ? 'eBay' : a.source) &&
       (!frOnly || $('showLoose').checked || ((a.lang === 'FR' || a.lang === '?') && BDX.nameWords(a.text, lastName))) &&
       (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || a.match === 'nom' || $('showLoose').checked) && ($('showLots').checked || !a.lot) && a.price > 0,
   )
@@ -184,8 +180,10 @@ function render() {
   {
     const maxAge = Number($('maxAge').value) * 86400000
     const why = { 'autre carte ou numéro': 0, lots: 0, 'trop anciennes': 0, 'sans prix': 0 }
+    const sites = new Set([...document.querySelectorAll('.site:checked')].map((c) => c.value))
     for (const a of allAds) {
       if (ads.includes(a)) continue
+      if (!sites.has(a.source.startsWith('eBay') ? 'eBay' : a.source)) continue
       if (!(a.price > 0)) why['sans prix'] += 1
       else if (a.lot && !$('showLots').checked) why.lots += 1
       else if (a.date && maxAge && Date.now() - a.date > maxAge) why['trop anciennes'] += 1
@@ -512,3 +510,25 @@ document.addEventListener('auxclick', (e) => {
   const a = e.target.closest('[data-visit]')
   if (a) markSeen(a.dataset.visit)
 }, true)
+
+document.querySelectorAll('.site').forEach((c) => c.addEventListener('change', render))
+
+// ---------- Renvoi des moyennes au site BubbleDex (quand la recherche vient du site) ----------
+function sendToSite() {
+  const p = new URLSearchParams(location.search)
+  const tabId = p.get('replyTab')
+  if (!tabId) return
+  const groups = BDX.analyse(visibleAds()).map((g) => ({
+    key: g.key,
+    count: g.count,
+    min: g.min,
+    mean: g.mean,
+    median: g.median,
+    soldCount: g.soldCount,
+    soldMean: g.soldMean,
+  }))
+  const bySite = {}
+  for (const a of visibleAds()) bySite[a.source] = (bySite[a.source] || 0) + 1
+  const result = { at: Date.now(), notes: lastNotes, name: lastName, number: $('number').value.trim(), groups, bySite, version: chrome.runtime.getManifest().version }
+  chrome.runtime.sendMessage({ type: 'siteResult', tabId, reqId: p.get('reqId') || '', result })
+}

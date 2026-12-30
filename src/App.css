@@ -16631,3 +16631,14 @@ a.price-chip:hover {
 .scan-angle-mark.is-ok { background: #4ade80; }
 .scan-angle-legend { display: flex; justify-content: space-between; font-size: 0.72rem; color: #ddd; margin-top: 0.25rem; }
 .scan-angle-legend strong { color: #fff; font-size: 0.9rem; }
+
+/* Prix des annonces FR (extension Comparateur) : à côté des cotes des API. */
+.listing-prices { margin: 0.9rem 0; padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(240, 194, 75, 0.05); }
+.listing-prices-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.listing-prices-head .muted { font-size: var(--fs-small); color: var(--muted); }
+.listing-prices-btn { margin-left: auto; padding: 0.35rem 0.8rem !important; font-size: var(--fs-small); }
+.listing-prices-table { width: 100%; border-collapse: collapse; margin-top: 0.6rem; font-size: var(--fs-small); }
+.listing-prices-table th, .listing-prices-table td { text-align: left; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--line); }
+.listing-prices-table th { color: var(--muted); font-weight: 600; }
+.listing-prices-note { margin: 0.5rem 0 0; font-size: var(--fs-tiny); color: var(--muted); }
+.listing-prices-warn { color: var(--gold); }
