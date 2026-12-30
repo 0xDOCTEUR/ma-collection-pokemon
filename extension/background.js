@@ -325,11 +325,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     } else if (msg.type === 'siteSearch') {
       // Demande venant du site BubbleDex : on ouvre le comparateur avec la recherche lancée ;
       // il renverra les moyennes à l'onglet du site.
-      const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', replyTab: String(_sender.tab?.id ?? ''), reqId: msg.reqId || '' })
+      const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', reprint: msg.reprint ? '1' : '', replyTab: String(_sender.tab?.id ?? ''), reqId: msg.reqId || '' })
       hiddenTab(chrome.runtime.getURL(`page.html?${q}`))
       reply({ ok: true })
     } else if (msg.type === 'siteOpen') {
-      const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', group: msg.group || '' })
+      const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', reprint: msg.reprint ? '1' : '', group: msg.group || '' })
       await openComparator(chrome.runtime.getURL(`page.html?${q}`))
       reply({ ok: true })
     } else if (msg.type === 'siteSync') {

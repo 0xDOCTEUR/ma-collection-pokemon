@@ -1595,8 +1595,18 @@ export default function App() {
     window.setTimeout(() => window.scrollTo({ top: snap.scroll }), 60)
   }
 
+  // Dans une série sans historique (page rechargée, lien direct…) : Retour ramène à la liste des séries.
+  const canGoUp = navDepth === 0 && selectedSetId !== 'all'
   const goBack = () => {
-    if (navStack.current.length === 0) return
+    if (navStack.current.length === 0) {
+      if (selectedSetId !== 'all') {
+        setDetailCard(null)
+        setCatalogCard(null)
+        setSelectedSetId('all')
+        window.scrollTo({ top: 0 })
+      }
+      return
+    }
     // Passe par l'historique du navigateur : le geste « retour » du téléphone fait pareil.
     window.history.back()
   }
@@ -1901,8 +1911,8 @@ export default function App() {
                   type="button"
                   className="back-btn"
                   onClick={goBack}
-                  disabled={navDepth === 0}
-                  aria-hidden={navDepth === 0}
+                  disabled={navDepth === 0 && !canGoUp}
+                  aria-hidden={navDepth === 0 && !canGoUp}
                   aria-label="Retour"
                   title="Retour"
                 >

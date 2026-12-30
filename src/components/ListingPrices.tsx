@@ -218,10 +218,10 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
     launch: () => {
       setWaiting(true)
       window.setTimeout(() => setWaiting(false), 180000)
-      window.postMessage({ source: 'bubbledex-site', type: 'search', name, altName, number, lang, reqId: cardKey }, '*')
+      window.postMessage({ source: 'bubbledex-site', type: 'search', name, altName, number, lang, reprint: classic ? 1 : 0, reqId: cardKey }, '*')
     },
     openGroup: (group: string) => {
-      window.postMessage({ source: 'bubbledex-site', type: 'open', name, altName, number, lang, group }, '*')
+      window.postMessage({ source: 'bubbledex-site', type: 'open', name, altName, number, lang, reprint: classic ? 1 : 0, group }, '*')
     },
   }
 }

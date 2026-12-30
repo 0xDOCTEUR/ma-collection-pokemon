@@ -89,7 +89,11 @@ async function fetchEbay(query, sold) {
 }
 
 let lastName = ''
-let altName = '' // nom anglais d'une carte japonaise (« Charizard VSTAR »)
+let altName = ''
+// Réédition (collection classique) : écarter l'ancienne version (2002, Aquapolis…).
+let reprint = new URLSearchParams(location.search).get('reprint') === '1'
+const OLD_ERA = /\b(19\d\d|200[0-9]|aquapolis|skyridge|expedition|wizards|wotc|e-?reader|1st edition|1ere edition|edition 1|set de base|base set|neo)\b/
+const REPRINT_WORDS = /\b(30(e|eme)? ?(ans|anniv)|30th|anniversaire|anniversary|classique|classic|celebrations?|celebration|25 ?ans|25th|reimpression|reprint|2021|2026)\b/ // nom anglais d'une carte japonaise (« Charizard VSTAR »)
 const nameOk = (t, n) => BDX.nameMatch(t, n) || (altName && BDX.nameMatch(t, altName))
 /**
  * Langue voulue : française / anglaise = pas d'autre langue indiquée et le nom (dans cette
@@ -278,6 +282,10 @@ async function searchInner(name, number) {
     let match = BDX.numberMatch(a.text, wanted)
     // « Dracaufeu VSTAR 212 » : bon nom + bon numéro, mais sans le total → gardée (« sans total »).
     if (match === 'partiel' && nameOk(a.text, name) && !BDX.otherNumber(a.text, wanted)) match = 'numéro'
+    if (reprint && match !== 'non') {
+      const t = a.text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      if (OLD_ERA.test(t) && !REPRINT_WORDS.test(t)) match = 'non'
+    }
     // Carte gradée avec le bon nom mais sans numéro écrit (et sans autre numéro) : on la garde.
     if (match !== 'exact' && a.grade && nameOk(a.text, name) && !BDX.otherNumber(a.text, wanted)) match = 'gradée'
     // Bon nom, aucun autre numéro cité, mais numéro absent (titres Vinted souvent courts) :
@@ -494,7 +502,10 @@ $('search').addEventListener('submit', (e) => {
   e.preventDefault()
   selected.clear()
   updateCompare()
-  if ($('name').value.trim() !== lastName) altName = ''
+  if ($('name').value.trim() !== lastName) {
+    altName = ''
+    reprint = false
+  }
   groupFilter = ''
   renderGroupChip()
   search($('name').value.trim(), $('number').value.trim())
