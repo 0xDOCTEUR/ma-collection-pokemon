@@ -176,7 +176,9 @@ const isPending = (key: string) => {
 export function useListingPrices(card: PokemonCard, setLanguage?: string | null): ListingPricesState {
   const cardKey = `${card.setId}:${card.id}`
   // Langue de la carte : on cherche la même version (française, anglaise ou japonaise).
-  const lang = setLanguage === 'ja' || card.setId.startsWith('jp-') ? 'ja' : setLanguage === 'en' ? 'en' : 'fr'
+  // Séries du catalogue international (marquées « en ») : affichées en français, et Doc collectionne
+  // la version française. On cherche donc les annonces françaises, pas anglaises.
+  const lang = setLanguage === 'ja' || card.setId.startsWith('jp-') ? 'ja' : 'fr'
   // Cartes japonaises : le catalogue a le nom anglais (« Charizard VSTAR ») et un total souvent
   // faux (212/230 au lieu de 212/172) : on cherche le nom français + l'anglais, et le numéro seul.
   const name = lang === 'ja' ? frenchCardName(card.name) : card.name
