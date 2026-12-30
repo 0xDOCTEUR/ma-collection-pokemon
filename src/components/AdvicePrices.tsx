@@ -203,6 +203,9 @@ export function ConditionTable({
     const expected = factor ? row.eur * factor : null
     if (m && expected && Math.abs(m.eur / expected - 1) > 0.4 && (g?.soldCount ?? 0) < 5)
       return { eur: expected, estimate: true, weight: 0 }
+    // Moins de 3 ventes : prix fragile, l'écart habituel avec les états voisins peut le corriger.
+    if (m && m.sold && (g?.soldCount ?? 0) < 3)
+      return { eur: m.eur, estimate: true, sold: true, weight: 50 + (g?.soldCount ?? 0) }
     if (m) return { eur: m.eur, estimate: !m.sold, sold: m.sold, weight: m.sold ? 100 + (g?.soldCount ?? 0) : (g?.count ?? 0) }
     if (factor) return { eur: row.eur * factor, estimate: true, weight: -1 }
     return { eur: row.eur, estimate: !row.reference, weight: row.reference ? 50 : -1 }

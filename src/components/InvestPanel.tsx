@@ -1,3 +1,4 @@
+import type { PriceHistoryPoint } from '../types'
 import { useEffect, useMemo, useState } from 'react'
 import type { PokemonCard } from '../types'
 import { formatAdvice, potentialSignal } from '../utils/investSignal'
@@ -53,6 +54,31 @@ interface Props {
   /** Prix PSA 10 / PSA 9 français (ventes ou annonces récupérées), prioritaires sur la cote US. */
   psa10Fr?: number | null
   psa9Fr?: number | null
+  /** Ventes françaises par mois (médiane) : pour juger si c'est le bon moment. */
+  frHistory?: PriceHistoryPoint[] | null
+}
+
+/** Le bon moment, d'après les ventes françaises : prix actuel vs moyenne des 6 derniers mois et plus haut. */
+function frMoment(now: number | null | undefined, points: PriceHistoryPoint[] | null | undefined) {
+  if (!now || !points || points.length < 4) return null
+  const last6 = points.slice(-6).map((p) => p.value)
+  const avg = last6.reduce((a, b) => a + b, 0) / last6.length
+  const high = Math.max(...points.map((p) => p.value))
+  const vsAvg = now / avg - 1
+  const vsHigh = now / high - 1
+  const verdict =
+    vsAvg <= -0.1 ? 'Bon point d’entrée' : vsAvg >= 0.15 ? 'Plutôt cher' : 'Dans la moyenne'
+  const cls = vsAvg <= -0.1 ? 'buy' : vsAvg >= 0.15 ? 'avoid' : 'watch'
+  const pct = (v: number) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)} %`
+  return {
+    verdict,
+    cls,
+    reasons: [
+      `Prix actuel ${euro(now)} : ${pct(vsAvg)} par rapport à la moyenne des 6 derniers mois (${euro(avg)})`,
+      `${pct(vsHigh)} par rapport à son plus haut (${euro(high)})`,
+      `Sur ${points.length} mois de ventes en France`,
+    ],
+  }
 }
 
 const euro = (v: number) =>
@@ -73,7 +99,9 @@ export function InvestPanel({
   owned = false,
   psa10Fr = null,
   psa9Fr = null,
+  frHistory = null,
 }: Props) {
+  const moment = frMoment(rawEur, frHistory)
   const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
   useEffect(() => {
     let cancelled = false
@@ -133,6 +161,19 @@ export function InvestPanel({
 
   return (
     <div className="invest-panel">
+      {moment ? (
+        <section className={`invest-block is-${moment.cls}`}>
+          <header>
+            <span>Le bon moment ?</span>
+            <b>{moment.verdict}</b>
+          </header>
+          <ul>
+            {moment.reasons.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        </section>
+      ) : (
       <section
         className={`invest-block is-${tooRecent || opp?.verdict === 'avoid' ? 'sell' : opp?.verdict === 'watch' ? 'wait' : (opp?.verdict ?? 'none')}`}
       >
@@ -182,16 +223,22 @@ export function InvestPanel({
           </p>
         ) : null}
       </section>
+      )}
 
       <section className={`invest-block is-${potential.verdict}`}>
         <header>
-          <span>Potentiel (avis)</span>
+          <span>Potentiel</span>
           <b>{potential.label}</b>
         </header>
+        <div className="invest-proscons">
+          <ul className="pros">
+            {potential.pros.length ? potential.pros.map((r) => <li key={r}>{r}</li>) : <li className="muted">Rien de marquant</li>}
+          </ul>
+          <ul className="cons">
+            {potential.cons.length ? potential.cons.map((r) => <li key={r}>{r}</li>) : <li className="muted">Rien de marquant</li>}
+          </ul>
+        </div>
         <ul>
-          {potential.reasons.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
           {potential.packsPerCard ? (
             <li>
               Tirage : 1 booster sur ~{potential.packsPerCard.toLocaleString('fr-FR')}

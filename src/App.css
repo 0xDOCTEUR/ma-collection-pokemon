@@ -16694,3 +16694,9 @@ button.count-badge:hover { background: rgba(240, 194, 75, 0.3); }
 .listing-cell { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
 .listing-cell .listing-from { font-weight: 700; color: #f0c24b; }
 .listing-cell .listing-sold { display: block; }
+.invest-proscons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0; }
+.invest-proscons ul { margin: 0; padding: 0 0 0 4px; list-style: none; display: grid; gap: 4px; font-size: 0.85rem; }
+.invest-proscons .pros li::before { content: '＋ '; color: #4ade80; font-weight: 700; }
+.invest-proscons .cons li::before { content: '− '; color: #f87171; font-weight: 700; }
+.invest-proscons li.muted::before { content: ''; }
+@media (max-width: 520px) { .invest-proscons { grid-template-columns: 1fr; } }

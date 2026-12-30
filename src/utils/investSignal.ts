@@ -9,6 +9,9 @@ export interface PotentialSignal {
   verdict: PotentialVerdict
   label: string
   reasons: string[]
+  /** Points forts / points faibles, pour les montrer côte à côte. */
+  pros: string[]
+  cons: string[]
   /** « 1 booster sur ~N » pour cette carte précise, si le taux de la rareté est connu. */
   packsPerCard: number | null
   /** Taux relevés pour cette série (sinon moyenne des séries récentes). */
@@ -194,6 +197,8 @@ export function potentialSignal(input: {
           ? 'Potentiel moyen'
           : 'Potentiel faible',
     reasons,
+    pros: scored.filter(([s]) => s > 0).map(([, r]) => r),
+    cons: scored.filter(([s]) => s < 0).map(([, r]) => r),
     packsPerCard,
     packsMeasured,
   }

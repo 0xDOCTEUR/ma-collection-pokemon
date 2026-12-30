@@ -724,6 +724,7 @@ export function CardDetailSheet({
                 <InvestPanel
                   card={card}
                   psa10Fr={psaFr('10')}
+                  frHistory={frSales?.points ?? null}
                   psa9Fr={psaFr('9')}
                   catalogRef={catalogRef}
                   owned={owned}
