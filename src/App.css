@@ -16651,3 +16651,4 @@ a.price-chip:hover {
 .listing-cell { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; color: var(--gold); font: inherit; font-weight: 700; cursor: pointer; }
 .listing-cell:hover { text-decoration: underline; }
 .listing-sold { display: block; color: var(--muted); font-size: var(--fs-tiny); }
+.listing-extra-title { margin: 14px 0 6px; font-size: 0.85rem; font-weight: 600; color: var(--muted, #8a8f98); }

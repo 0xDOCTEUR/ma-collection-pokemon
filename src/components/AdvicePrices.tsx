@@ -140,7 +140,11 @@ export function PsaPriceTable({ quote, listing = null }: { quote: PsaPriceQuote;
   const extraGrades = withListing
     ? listing!.result!.groups.filter(
         (g) => /\d/.test(g.key) && g.count > 0 && !LISTING_CONDITION[g.key] && !quote.rows.some((r) => r.label === g.key),
-      )
+      ).sort((a, b) => {
+        const [ca, na] = [a.key.replace(/[\d.,\s]+$/, ''), parseFloat(a.key.replace(/^\D+/, '').replace(',', '.'))]
+        const [cb, nb] = [b.key.replace(/[\d.,\s]+$/, ''), parseFloat(b.key.replace(/^\D+/, '').replace(',', '.'))]
+        return ca.localeCompare(cb) || nb - na
+      })
     : []
   return (
     <>
@@ -180,19 +184,31 @@ export function PsaPriceTable({ quote, listing = null }: { quote: PsaPriceQuote;
               ) : null}
             </tr>
           ))}
-          {extraGrades.map((g) => (
-            <tr key={g.key}>
-              <td>{g.key}</td>
-              <td>
-                <span className="muted">—</span>
-              </td>
-              <td>
-                <ListingCell state={listing!} group={g} />
-              </td>
-            </tr>
-          ))}
         </tbody>
       </table>
+      {extraGrades.length ? (
+        <>
+          <h4 className="listing-extra-title">Autres sociétés de gradation · annonces</h4>
+          <table className="pop-table advice-table">
+            <thead>
+              <tr>
+                <th>Note</th>
+                <th title="Prix moyen demandé sur Vinted, Leboncoin et eBay">Annonces</th>
+              </tr>
+            </thead>
+            <tbody>
+              {extraGrades.map((g) => (
+                <tr key={g.key}>
+                  <td>{g.key}</td>
+                  <td>
+                    <ListingCell state={listing!} group={g} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : null}
     </>
   )
 }
