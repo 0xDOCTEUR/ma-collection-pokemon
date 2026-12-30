@@ -258,8 +258,10 @@ async function search(name, number) {
   )
   renderLinks(name, number)
   render()
-  saveCache(name, number)
-  saveHistory(name, number)
+  // D'abord enregistrer (cache + historique) : lancée depuis le site, cette page se ferme
+  // dès que les prix sont envoyés, et l'enregistrement était perdu.
+  await saveCache(name, number)
+  await saveHistory(name, number)
   sendToSite()
   chrome.storage?.local.set({ last: { name, number } })
 }
