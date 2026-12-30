@@ -164,14 +164,20 @@ $('hist').addEventListener('click', async (e) => {
   if (!row) return
   const h = hist[Number(row.dataset.hist)]
   if (!h) return
+  showTab('results')
+  if (!(await showFromHistory(h, 2 * 3600000))) search(h.name, h.number || '')
+})
+
+/** Affiche une recherche déjà faite (gardée en mémoire), sans nouvelle requête. */
+let searching = false
+async function showFromHistory(h, maxAgeMs) {
+  const cached = await readCache(h.name, h.number || '', maxAgeMs)
+  if (!cached) return false
   $('name').value = h.name
   $('number').value = h.number || ''
   $('lang').value = h.lang || 'fr'
   altName = h.altName || ''
-  showTab('results')
-  // Moins de 2 h : on reprend les annonces gardées, sans nouvelle requête.
-  const cached = await readCache(h.name, h.number || '', 2 * 3600000)
-  if (cached) {
+  {
     lastName = h.name
     wanted = BDX.parseNumber(h.number || '')
     allAds = cached.ads
@@ -180,7 +186,22 @@ $('hist').addEventListener('click', async (e) => {
     renderLinks(h.name, h.number || '')
     render()
     $('sendSite').disabled = false
-  } else search(h.name, h.number || '')
+  }
+  return true
+}
+
+// Une recherche lancée depuis BubbleDex se termine : si ce comparateur est ouvert et ne fait
+// rien, il l'affiche tout de suite.
+const ownPage = new URLSearchParams(location.search).get('replyTab')
+chrome.storage.onChanged.addListener((changes) => {
+  if (ownPage || searching || !changes.hist?.newValue?.length) return
+  const h = changes.hist.newValue[0]
+  const prev = changes.hist.oldValue?.[0]
+  if (prev && prev.at === h.at) return
+  showFromHistory(h, 10 * 60000).then((ok) => {
+    if (ok) setStatus(`Recherche reçue de BubbleDex (${BDX.ageLabel(h.at)}). « Chercher » pour actualiser.`)
+  })
+  if (!$('hist').hidden) renderHist()
 })
 
 async function saveCache(name, number) {
@@ -202,6 +223,14 @@ async function readCache(name, number, maxAgeMs) {
 }
 let lastNotes = []
 async function search(name, number) {
+  searching = true
+  try {
+    return await searchInner(name, number)
+  } finally {
+    searching = false
+  }
+}
+async function searchInner(name, number) {
   lastName = name
   wanted = BDX.parseNumber(number)
   // Gradées : souvent titrées « M Florizarre EX PSA 9 » sans le numéro, d'où des recherches à part.
@@ -577,7 +606,12 @@ document.addEventListener('keydown', (e) => {
   if (p.get('lang') && ['fr', 'en', 'ja', 'all'].includes(p.get('lang'))) $('lang').value = p.get('lang')
   altName = p.get('altName') || ''
   let last = p.get('name') ? { name: p.get('name'), number: p.get('number') || '' } : null
-  if (!last) last = (await chrome.storage?.local.get('last'))?.last
+  if (!last) {
+    // Ouvert à la main : on affiche tout de suite la dernière recherche (même lancée depuis le site).
+    const h = ((await chrome.storage.local.get('hist')).hist || [])[0]
+    if (h && (await showFromHistory(h, 7 * 86400000))) return
+    last = (await chrome.storage?.local.get('last'))?.last
+  }
   if (last?.name) {
     $('name').value = last.name
     $('number').value = last.number || ''
