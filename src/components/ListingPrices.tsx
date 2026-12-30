@@ -111,6 +111,11 @@ export function allListingResults(): ListingResult[] {
   return Object.values(loadAll())
 }
 
+/** Résultats enregistrés avec leur clé (« série:carte », ou « name:… » pour un envoi manuel). */
+export function listingResultsByKey(): Record<string, ListingResult> {
+  return loadAll()
+}
+
 // Au chargement : récupère les recherches terminées pendant que la page était fermée ou
 // rechargée (plus besoin de « Envoyer vers BubbleDex »). On ne demande que les plus récentes.
 if (typeof window !== 'undefined') {

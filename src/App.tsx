@@ -63,6 +63,7 @@ import { printedNumber } from './utils/cardNumber'
 import { useCollection } from './hooks/useCollection'
 import { parseListItemKey, useCustomLists } from './hooks/useCustomLists'
 import { SETS, type AppTab } from './sets'
+import { PriceCheck } from './components/PriceCheck'
 import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from './types'
 import { matchesSearchText } from './utils/frenchNames'
 import { correctSearchQuery } from './utils/generations'
@@ -173,6 +174,7 @@ function readInitialTab(): AppTab {
       savedTab === 'listes' ||
       savedTab === 'doublons' ||
       savedTab === 'inventaire' ||
+      savedTab === 'controle' ||
       savedTab === 'bulles' ||
       savedTab === 'pepites' ||
       savedTab === 'pregrade'
@@ -1826,7 +1828,7 @@ export default function App() {
                 <button
                   type="button"
                   className={
-                    tab === 'estimation' || tab === 'listes' || tab === 'doublons' || tab === 'inventaire'
+                    tab === 'estimation' || tab === 'listes' || tab === 'doublons' || tab === 'inventaire' || tab === 'controle'
                       ? 'tab active tab-binder'
                       : 'tab tab-binder'
                   }
@@ -2090,7 +2092,7 @@ export default function App() {
                     }}
                   />
                 )
-              ) : tab === 'estimation' || tab === 'listes' || tab === 'doublons' || tab === 'inventaire' ? (
+              ) : tab === 'estimation' || tab === 'listes' || tab === 'doublons' || tab === 'inventaire' || tab === 'controle' ? (
                 <>
                   {/* Les listes d'achat font partie du Classeur : un seul onglet en bas. */}
                   <div className="binder-switch bubbles-seg" role="group" aria-label="Collection">
@@ -2122,8 +2124,24 @@ export default function App() {
                     >
                       Mon inventaire
                     </button>
+                    <button
+                      type="button"
+                      className={tab === 'controle' ? 'is-on' : undefined}
+                      onClick={() => setTab('controle')}
+                    >
+                      Contrôle
+                    </button>
                   </div>
-                  {tab === 'inventaire' ? (
+                  {tab === 'controle' ? (
+                    <PriceCheck
+                      cardsBySet={allCardsBySet}
+                      onOpen={(card) => {
+                        setScannedCondition(null)
+                        setDetailGrade(null)
+                        setDetailCard(card)
+                      }}
+                    />
+                  ) : tab === 'inventaire' ? (
                     <Inventory
                       frPrices={frPrices}
                       onOpenCard={(set, num) => openFrenchCard(`${set}-${num}`, num)}
