@@ -50,6 +50,9 @@ interface Props {
   } | null
   /** Carte possédée : l'avis devient « garder » ou « vente possible ». */
   owned?: boolean
+  /** Prix PSA 10 / PSA 9 français (ventes ou annonces récupérées), prioritaires sur la cote US. */
+  psa10Fr?: number | null
+  psa9Fr?: number | null
 }
 
 const euro = (v: number) =>
@@ -68,6 +71,8 @@ export function InvestPanel({
   psaTotal,
   catalogRef = null,
   owned = false,
+  psa10Fr = null,
+  psa9Fr = null,
 }: Props) {
   const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
   useEffect(() => {
@@ -86,12 +91,12 @@ export function InvestPanel({
     const row = (label: string) => quote?.rows.find((r) => r.label === label)?.eur ?? null
     return formatAdvice({
       rawEur: rawEur ?? null,
-      psa10Eur: row('PSA 10'),
-      psa9Eur: row('PSA 9'),
+      psa10Eur: psa10Fr ?? row('PSA 10'),
+      psa9Eur: psa9Fr ?? row('PSA 9'),
       gemRate: psaTotal && psa10Pop != null && psaTotal >= 30 ? psa10Pop / psaTotal : null,
       psa10Pop,
     })
-  }, [quote, rawEur, psaTotal, psa10Pop])
+  }, [quote, rawEur, psaTotal, psa10Pop, psa10Fr, psa9Fr])
   const releaseDate = releaseDateOf(catalogRef?.setId ?? card.setId) ?? releaseDateOf(card.setId)
   const opp = useOpportunity(
     catalogRef?.cardId ?? card.id,

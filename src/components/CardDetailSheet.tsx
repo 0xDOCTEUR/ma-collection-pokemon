@@ -275,6 +275,14 @@ export function CardDetailSheet({
     soldInFrance?.median != null && (soldInFrance.sales ?? 0) >= 5 ? soldInFrance.median : null
   const sheetListing = useListingPrices(card, setLanguage)
   const sheetMarket = marketPrices(sheetListing.result)('Near Mint')
+  /** Prix PSA français d'une note : annonces / ventes récupérées, sinon ventes FR relevées. */
+  const psaFr = (note: string): number | null => {
+    const m = marketPrices(sheetListing.result)(`PSA ${note}`)
+    if (m) return m.eur
+    const i = frGradedData?.grades.indexOf(note) ?? -1
+    const p = i >= 0 ? frGradedData?.rows.find((r) => r.id === 'PSA')?.prices[i] : null
+    return p?.sales ? p.eur : null
+  }
   const frGradedId = setLanguage !== 'ja' ? frenchCardId(card) : undefined
   const frGradedData = useMemo(
     () => (frGraded && frGradedId ? toFrGraded(frGraded, frGradedId, frenchBase) : null),
@@ -715,6 +723,8 @@ export function CardDetailSheet({
               <div role="tabpanel" className="sheet-tab-panel">
                 <InvestPanel
                   card={card}
+                  psa10Fr={psaFr('10')}
+                  psa9Fr={psaFr('9')}
                   catalogRef={catalogRef}
                   owned={owned}
                   setCards={setCards}

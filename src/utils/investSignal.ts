@@ -234,7 +234,11 @@ export function formatAdvice(input: {
     return {
       verdict: 'unknown',
       label: 'Pas assez de prix',
-      reasons: ['Il manque la cote brute ou la cote PSA 10 pour comparer'],
+      reasons: [
+        !raw || raw <= 0
+          ? 'Il manque le prix de la carte brute pour comparer'
+          : 'Il manque le prix d’une PSA 10 pour comparer (relance « Annonces » pour en trouver)',
+      ],
     }
   }
   const premium = p10 / raw
