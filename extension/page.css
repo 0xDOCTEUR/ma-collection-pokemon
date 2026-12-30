@@ -152,3 +152,56 @@ h2.lh { margin-top: 24px; }
 .more[open] summary { border-color: rgba(240, 194, 75, 0.5); }
 .more .filters { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .group-chip { background: rgba(61, 214, 198, 0.15); border-color: rgba(61, 214, 198, 0.6); color: var(--mint); border-radius: 99px; padding: 5px 12px; }
+
+/* ---------- Filtres au style BubbleDex : pastilles et menus arrondis ---------- */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 7px 34px 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23f0c24b' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center,
+    #121925;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+select:hover { border-color: rgba(240, 194, 75, 0.45); }
+select option { background: #121925; color: var(--text); }
+
+/* Cases à cocher → pastilles qu'on allume / éteint (comme les filtres du site). */
+.filters label:has(input[type='checkbox']),
+.site-chip {
+  position: relative;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  user-select: none;
+}
+.filters label:has(input[type='checkbox']) input,
+.site-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.filters label:has(input:checked),
+.site-chip:has(input:checked) {
+  background: rgba(240, 194, 75, 0.12);
+  border-color: rgba(240, 194, 75, 0.55);
+  color: var(--text);
+}
+.filters label:has(input:checked)::before,
+.site-chip:has(input:checked)::before { content: '✓ '; color: var(--gold); }
+.filters label:has(input[type='checkbox']):hover,
+.site-chip:hover { border-color: rgba(255, 255, 255, 0.22); }
+
+/* Menus « Langue » et « Ancienneté » : petit libellé + menu. */
+.filters label:has(select) { color: var(--faint); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; gap: 8px; }
+.filters label:has(select) select { text-transform: none; letter-spacing: 0; color: var(--text); }
+.more .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.more summary { font-weight: 600; padding: 6px 14px; }
+.more summary::-webkit-details-marker { display: none; }

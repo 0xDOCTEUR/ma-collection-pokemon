@@ -193,6 +193,7 @@ function visibleAds() {
   return allAds.filter(
     (a) =>
       (!groupFilter || BDX.groupOf(a) === groupFilter) &&
+      (!$('exactOnly').checked || $('showLoose').checked || a.match === 'exact') &&
       sites.has(a.source.startsWith('eBay') ? 'eBay' : a.source) &&
       (!frOnly || $('showLoose').checked || ((a.lang === 'FR' || a.lang === '?') && BDX.nameWords(a.text, lastName))) &&
       (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || a.match === 'nom' || $('showLoose').checked) && ($('showLots').checked || !a.lot) && a.price > 0,
@@ -211,6 +212,7 @@ function render() {
       if (!(a.price > 0)) why['sans prix'] += 1
       else if (a.lot && !$('showLots').checked) why.lots += 1
       else if (a.date && maxAge && Date.now() - a.date > maxAge) why['trop anciennes'] += 1
+      else if ($('exactOnly').checked && a.match !== 'exact' && a.match !== 'non') why['numéro non confirmé'] = (why['numéro non confirmé'] || 0) + 1
       else if ($('lang').value === 'fr' && ((a.lang !== 'FR' && a.lang !== '?') || !BDX.nameWords(a.text, lastName))) why['pas en français'] = (why['pas en français'] || 0) + 1
       else why['autre carte ou numéro'] += 1
     }
@@ -348,7 +350,7 @@ $('search').addEventListener('submit', (e) => {
   updateCompare()
   search($('name').value.trim(), $('number').value.trim())
 })
-;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated', 'view', 'lang'].forEach((id) => $(id).addEventListener('change', render))
+;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated', 'view', 'lang', 'exactOnly'].forEach((id) => $(id).addEventListener('change', render))
 $('results').addEventListener('click', (e) => {
   const fav = e.target.closest('[data-fav]')
   if (fav) return toggleFav(fav.dataset.fav)
