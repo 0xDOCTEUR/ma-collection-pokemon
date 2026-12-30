@@ -13,9 +13,22 @@
     return { num: Number(m[1]), total: m[2] ? Number(m[2]) : null }
   }
 
+  /** Suites de chiffres d'un texte, sans les points de vie (« 230 PV ») ni les années. */
+  function digitRuns(t) {
+    const out = []
+    const re = /(?:^|[^\d])(\d{3,7})(?!\d)(\s*(?:pv|hp))?/g
+    let m
+    while ((m = re.exec(t))) {
+      if (m[2]) continue
+      if (/^(19[89]\d|20[0-3]\d)$/.test(m[1])) continue // année
+      out.push(m[1])
+    }
+    return out
+  }
+
   /**
-   * L'annonce parle-t-elle de ce numéro ? exact = "101/108" (ou "101-108") trouvé ;
-   * partiel = "101" seul (sans autre total) ; non = autre numéro ou rien.
+   * L'annonce parle-t-elle de ce numéro ? exact = "101/108", "101-108" ou collé "101108" ;
+   * partiel = "101" seul ; non = rien.
    */
   function numberMatch(text, wanted) {
     if (!wanted) return 'exact'
@@ -27,18 +40,27 @@
       const b = Number(m[2])
       if (a === wanted.num && (wanted.total == null || b === wanted.total)) return 'exact'
     }
-    // Le numéro seul (sans "/total") : peut-être la bonne carte, à vérifier.
+    if (wanted.total != null && new RegExp(`(?:^|[^\\d])0*${wanted.num}0*${wanted.total}(?!\\d)`).test(t)) return 'exact'
     if (new RegExp(`(?:^|[^\\d/])0*${wanted.num}(?![\\d/])`).test(t)) return 'partiel'
     return 'non'
   }
 
-  /** Une autre carte numérotée est citée (ex. "12/108" quand on cherche 101/108) ? */
+  /**
+   * Une autre carte numérotée est citée ? « 12/108 », ou collé comme sur Vinted : « 2108 »
+   * (2/108), « 155132 » (155/132), « 283 » (2/83)… ou un code de série récente (m1l, sv…).
+   */
   function otherNumber(text, wanted) {
     if (!wanted) return false
+    const t = strip(text)
     const re = /(?:^|[^\d])0*(\d{1,4})\s*[/\\-]\s*0*(\d{1,4})(?!\d)/g
     let m
-    const t = strip(text)
     while ((m = re.exec(t))) if (Number(m[1]) !== wanted.num) return true
+    for (const d of digitRuns(t)) {
+      if (d.replace(/^0+/, '') === String(wanted.num)) continue
+      if (wanted.total != null && new RegExp(`^0*${wanted.num}0*${wanted.total}$`).test(d)) continue
+      return true
+    }
+    if (/\b(m\d[a-z]|sv\d+[a-z]*|me\d+)\b/.test(t)) return true
     return false
   }
 
