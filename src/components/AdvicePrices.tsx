@@ -201,11 +201,14 @@ export function ConditionTable({
     // carte. Un prix observé avec peu de données (moins de 5 ventes) qui s'en écarte de plus de
     // 40 % est remplacé par ce prix attendu.
     const expected = factor ? row.eur * factor : null
-    if (m && expected && Math.abs(m.eur / expected - 1) > 0.4 && (g?.soldCount ?? 0) < 5)
+    // Avec 3 annonces ou plus, ce sont elles qui comptent, pas la cote.
+    if (m && expected && Math.abs(m.eur / expected - 1) > 0.4 && (g?.soldCount ?? 0) < 5 && (g?.count ?? 0) < 3)
       return { eur: expected, estimate: true, weight: 0 }
     // Moins de 3 ventes : prix fragile, l'écart habituel avec les états voisins peut le corriger.
     if (m && m.sold && (g?.soldCount ?? 0) < 3)
       return { eur: m.eur, estimate: true, sold: true, weight: 50 + (g?.soldCount ?? 0) }
+    // Annonces seules : jamais sous la moins chère quand il y en a au moins 3 (−10 % de négociation au plus).
+    if (m && !m.sold && g?.min && (g.count ?? 0) >= 3) return { eur: Math.max(m.eur, g.min * 0.9), estimate: true, weight: g.count }
     if (m) return { eur: m.eur, estimate: !m.sold, sold: m.sold, weight: m.sold ? 100 + (g?.soldCount ?? 0) : (g?.count ?? 0) }
     if (factor) return { eur: row.eur * factor, estimate: true, weight: -1 }
     return { eur: row.eur, estimate: !row.reference, weight: row.reference ? 50 : -1 }

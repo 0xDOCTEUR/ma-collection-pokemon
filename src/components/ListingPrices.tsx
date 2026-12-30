@@ -95,7 +95,9 @@ export function marketPrices(result: ListingResult | null): (key: string) => { e
     const g = result.groups.find((x) => x.key === key)
     if (!g) return null
     if (g.soldCount > 0 && g.soldMean) return { eur: g.soldMean, sold: true }
-    if (g.mean) return { eur: g.mean * sellRatio, sold: false }
+    // Annonces seules : la médiane, moins sensible aux quelques annonces hors de prix.
+    const ask = g.median ?? g.mean
+    if (ask) return { eur: ask * sellRatio, sold: false }
     return null
   }
 }
