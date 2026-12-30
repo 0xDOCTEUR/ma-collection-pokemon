@@ -12,6 +12,7 @@ export function PriceSummary({
   market = null,
   psa10Fr = null,
   nmFrom = null,
+  nmGroup = null,
   cardId,
   frListing,
   ebayFr,
@@ -25,6 +26,8 @@ export function PriceSummary({
   psa10Fr?: number | null
   /** Annonce Near Mint la moins chère parmi les annonces récupérées. */
   nmFrom?: number | null
+  /** Groupe Near Mint des annonces récupérées (ventes, annonces), pour la fiabilité. */
+  nmGroup?: { soldCount: number; soldMean: number | null; count: number; median: number | null } | null
   cardId: string
   frListing: FrListing | null
   ebayFr: { median: number | null; sales: number | null } | null
@@ -43,6 +46,7 @@ export function PriceSummary({
     }
   }, [cardId])
 
+  const trust = market ? reliability(market.eur, nmGroup, cote) : null
   return (
     <section className="price-summary" aria-label="Résumé des prix">
       <div className="price-summary-main">
@@ -54,6 +58,13 @@ export function PriceSummary({
               {formatEuro(Math.round(market.eur * 100) / 100)}
             </strong>
             <small>Near Mint · {market.sold ? 'ventes eBay' : 'annonces'}</small>
+            {trust ? (
+              <span className={`trust-badge is-${trust.level}`} title={trust.why.join('\n')}>
+                <i aria-hidden="true">{trust.level === 'high' ? '▮▮▮' : trust.level === 'mid' ? '▮▮▯' : '▮▯▯'}</i>
+                Fiabilité {trust.level === 'high' ? 'élevée' : trust.level === 'mid' ? 'moyenne' : 'faible'}
+              </span>
+            ) : null}
+            {trust?.sources.length ? <small className="trust-sources">{trust.sources.join(' · ')}</small> : null}
           </>
         ) : (
           <>
@@ -133,4 +144,30 @@ export function PriceSummary({
       )}
     </section>
   )
+}
+
+/**
+ * Fiabilité du prix Near Mint, façon « recoupement » : on part des ventes eBay, et la fiabilité
+ * monte quand les autres sources (annonces en vente, cote Cardmarket) disent la même chose
+ * (écart de 30 % au plus).
+ */
+function reliability(
+  eur: number,
+  g: { soldCount: number; soldMean: number | null; count: number; median: number | null } | null,
+  cote: number | null,
+): { level: 'high' | 'mid' | 'low'; why: string[]; sources: string[] } {
+  const near = (v: number | null | undefined) => v != null && v > 0 && Math.abs(v / eur - 1) <= 0.3
+  const sold = g?.soldCount ?? 0
+  const asking = g && g.count - sold > 0 ? g.median : null
+  const agree = [asking != null && (g!.count - sold) >= 2 && near(asking), near(cote)].filter(Boolean).length
+  const why: string[] = []
+  const sources: string[] = []
+  if (sold) sources.push(`${sold} vente${sold > 1 ? 's' : ''} eBay ${formatEuro(g!.soldMean ?? eur)}`)
+  if (asking != null) sources.push(`annonces ${formatEuro(asking)}`)
+  if (cote) sources.push(`Cardmarket ${formatEuro(cote)}`)
+  why.push(sold ? `${sold} vente${sold > 1 ? 's' : ''} eBay conclue${sold > 1 ? 's' : ''}` : 'Aucune vente conclue : prix tiré des annonces')
+  if (asking != null) why.push(near(asking) ? 'Les annonces en vente confirment le prix' : 'Les annonces en vente sont loin de ce prix')
+  if (cote) why.push(near(cote) ? 'La cote Cardmarket confirme le prix' : 'La cote Cardmarket (toutes langues) est loin de ce prix')
+  const level = sold >= 5 && agree >= 1 ? 'high' : sold >= 3 || (sold >= 1 && agree >= 1) || ((g?.count ?? 0) >= 3 && agree >= 1) ? 'mid' : 'low'
+  return { level, why, sources }
 }
