@@ -9,6 +9,7 @@ import type { FrListing } from './FrenchMarket'
  */
 export function PriceSummary({
   cote,
+  market = null,
   cardId,
   frListing,
   ebayFr,
@@ -16,6 +17,8 @@ export function PriceSummary({
   ebayUrl,
 }: {
   cote: number | null
+  /** Prix Near Mint tiré des ventes / annonces françaises (recherche d'annonces faite). */
+  market?: { eur: number; sold: boolean } | null
   cardId: string
   frListing: FrListing | null
   ebayFr: { median: number | null; sales: number | null } | null
@@ -37,9 +40,25 @@ export function PriceSummary({
   return (
     <section className="price-summary" aria-label="Résumé des prix">
       <div className="price-summary-main">
-        <span className="price-summary-label">Cote</span>
-        <strong>{cote != null ? formatEuro(cote) : '—'}</strong>
-        <small>Cardmarket, toutes langues</small>
+        {market ? (
+          <>
+            <span className="price-summary-label">Prix en France</span>
+            <strong>
+              {market.sold ? '' : '≈ '}
+              {formatEuro(Math.round(market.eur * 100) / 100)}
+            </strong>
+            <small>
+              Near Mint, {market.sold ? 'ventes eBay' : 'annonces'}
+              {cote != null ? ` · cote toutes langues ${formatEuro(cote)}` : ''}
+            </small>
+          </>
+        ) : (
+          <>
+            <span className="price-summary-label">Cote</span>
+            <strong>{cote != null ? formatEuro(cote) : '—'}</strong>
+            <small>Cardmarket, toutes langues</small>
+          </>
+        )}
       </div>
       <div className="price-summary-chips">
         {frListing?.low != null ? (

@@ -90,6 +90,12 @@ export function marketPrices(result: ListingResult | null): (key: string) => { e
   }
 }
 
+/** Prix Near Mint « marché français » d'une carte, si une recherche d'annonces a été faite. */
+export function listingNmPrice(card: { setId: string; id: string }): { eur: number; sold: boolean } | null {
+  const r = loadAll()[`${card.setId}:${card.id}`]
+  return r ? marketPrices(r)('Near Mint') : null
+}
+
 /** Tous les résultats d'annonces enregistrés (toutes fiches). */
 export function allListingResults(): ListingResult[] {
   return Object.values(loadAll())

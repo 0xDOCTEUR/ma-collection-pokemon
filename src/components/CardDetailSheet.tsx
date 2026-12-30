@@ -46,6 +46,7 @@ import {
   frShortDate,
   useFrenchMarket,
 } from './FrenchMarket'
+import { marketPrices, useListingPrices } from './ListingPrices'
 import { PriceSummary } from './PriceSummary'
 import { FrGradedBlock } from './FrGradedBlock'
 import { RecentSetNotice } from './RecentSetNotice'
@@ -272,6 +273,8 @@ export function CardDetailSheet({
   const soldInFrance = fr?.ebayFr?.median != null ? fr.ebayFr : (frSales?.recent ?? null)
   const frenchBase =
     soldInFrance?.median != null && (soldInFrance.sales ?? 0) >= 5 ? soldInFrance.median : null
+  const sheetListing = useListingPrices(card, setLanguage)
+  const sheetMarket = marketPrices(sheetListing.result)('Near Mint')
   const frGradedId = setLanguage !== 'ja' ? frenchCardId(card) : undefined
   const frGradedData = useMemo(
     () => (frGraded && frGradedId ? toFrGraded(frGraded, frGradedId, frenchBase) : null),
@@ -496,6 +499,7 @@ export function CardDetailSheet({
 
             <PriceSummary
               cote={liveCardmarket ?? (euroValue(card, 'normal') || null)}
+              market={sheetMarket}
               cardId={card.id}
               frListing={frListingFor(fr, 'NM')}
               ebayFr={soldInFrance}

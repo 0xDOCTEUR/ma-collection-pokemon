@@ -1,3 +1,4 @@
+import { listingNmPrice } from './ListingPrices'
 import { cardImageChain } from '../utils/cardImages'
 import { printedNumber } from '../utils/cardNumber'
 import type { ReactElement, ReactNode } from 'react'
@@ -172,6 +173,12 @@ function nextFallback(img: HTMLImageElement, card: PokemonCard): boolean {
   return true
 }
 
+/** Prix affiché sur la vignette : prix France (annonces récupérées) sinon la cote. */
+function tilePrice(card: PokemonCard): string {
+  const m = listingNmPrice(card)
+  return m ? `${m.sold ? '' : '≈ '}${Math.round(m.eur).toLocaleString('fr-FR')} €` : formatPrice(card, 'normal')
+}
+
 export function CheckIcon() {
   return (
     <svg className="tile-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -332,7 +339,7 @@ function TileInner({
       <div className="tile-body">
         <div className="tile-copy">
           <div className="tile-top">
-            <span className="tile-price tile-price-inline">{formatPrice(card, 'normal')}</span>
+            <span className="tile-price tile-price-inline">{tilePrice(card)}</span>
           </div>
           <h3 className="tile-name" title={`${card.name} ${printedNumber(card)}`}>
             {card.name} <span className="tile-name-num">{printedNumber(card)}</span>
@@ -358,7 +365,7 @@ function TileInner({
         </div>
 
         <div className="tile-price-stack" aria-label="Prix">
-          <span className="tile-price">{formatPrice(card, 'normal')}</span>
+          <span className="tile-price">{tilePrice(card)}</span>
           {card.hasReverse ? (
             <span className="tile-price-reverse">Rev. {formatPrice(card, 'reverse')}</span>
           ) : null}

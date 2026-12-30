@@ -1,7 +1,18 @@
 // Clic sur l'icône : ouvre la page du comparateur.
-chrome.action.onClicked.addListener(() => {
-  chrome.tabs.create({ url: chrome.runtime.getURL('page.html') })
-})
+chrome.action.onClicked.addListener(() => openComparator(chrome.runtime.getURL('page.html')))
+
+/** Réutilise l'onglet du comparateur déjà ouvert (hors fenêtre de travail) au lieu d'en ouvrir un nouveau. */
+async function openComparator(url) {
+  const base = chrome.runtime.getURL('page.html')
+  const tabs = (await chrome.tabs.query({})).filter(
+    (t) => t.url?.startsWith(base) && t.windowId !== workerWin && !t.url.includes('replyTab='),
+  )
+  const t = tabs[0]
+  if (!t) return chrome.tabs.create({ url, active: true })
+  if (url !== base) await chrome.tabs.update(t.id, { url, active: true })
+  else await chrome.tabs.update(t.id, { active: true })
+  await chrome.windows.update(t.windowId, { focused: true }).catch(() => {})
+}
 
 // Les sites bloquent les requêtes venant de l'extension (403 anti-robot). On fait donc la
 // recherche dans un vrai onglet du site, ouvert en arrière-plan : c'est exactement comme si
@@ -78,8 +89,16 @@ chrome.windows.onRemoved.addListener((id) => {
   if (id === workerWin) workerWin = null
 })
 
-async function inTab(url, func, args = [], { keepIfFails = false } = {}) {
-  const tab = await hiddenTab(url)
+async function inTab(url, func, args = [], opts = {}) {
+  const first = await inTabOnce(url, func, args, { ...opts, keepIfFails: false, hidden: true })
+  // Rien reçu ou erreur dans la fenêtre réduite (Chrome y freine certaines pages, Leboncoin
+  // surtout) : on refait une fois dans un onglet en arrière-plan de ta fenêtre.
+  if (first && !first.error) return first
+  return inTabOnce(url, func, args, { ...opts, hidden: false })
+}
+
+async function inTabOnce(url, func, args = [], { keepIfFails = false, hidden = true } = {}) {
+  const tab = hidden ? await hiddenTab(url) : await chrome.tabs.create({ url, active: false })
   try {
     await waitLoaded(tab.id)
     // Laisse le temps au site de finir de charger (et à une éventuelle vérification).
@@ -292,7 +311,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       reply({ ok: true })
     } else if (msg.type === 'siteOpen') {
       const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', group: msg.group || '' })
-      chrome.tabs.create({ url: chrome.runtime.getURL(`page.html?${q}`), active: true })
+      await openComparator(chrome.runtime.getURL(`page.html?${q}`))
       reply({ ok: true })
     } else if (msg.type === 'siteBroadcast') {
       const tabs = await chrome.tabs.query({ url: ['https://0xdocteur.github.io/*', 'http://localhost/*', 'http://127.0.0.1/*'] })
