@@ -787,6 +787,17 @@ function GradedPricesTable({
     const m = market(r.key)
     if (m) return { eur: m.eur, estimate: !m.sold, weight: m.sold ? 100 + (g?.soldCount ?? 0) : (g?.count ?? 0) }
     if (r.fr) return { eur: r.fr.eur, estimate: true, weight: -1 }
+    // Note sans vente ni annonce : on part de la note voisine qui a un vrai prix (même société),
+    // avec l'écart entre ces deux notes dans la cote US. Un seul facteur pour toutes les notes
+    // donnait n'importe quoi (PSA 10 estimée à 60 000 €).
+    if (r.us != null) {
+      const same = list
+        .filter((x) => x.company === r.company && x !== r && x.us)
+        .map((x) => ({ x, real: x.fr?.sales ? x.fr.eur : market(x.key)?.eur }))
+        .filter((o) => o.real)
+        .sort((a, b) => Math.abs(a.x.note - r.note) - Math.abs(b.x.note - r.note))[0]
+      if (same) return { eur: same.real! * (r.us / same.x.us!), estimate: true, weight: -1 }
+    }
     if (r.us != null && usFactor) return { eur: r.us * usFactor, estimate: true, weight: -1 }
     if (r.us != null) return { eur: r.us, estimate: false, us: true, weight: 10 }
     return null
