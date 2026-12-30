@@ -142,10 +142,12 @@
     if (/\b(excellent|tres bon etat|tbe)\b|\b(etat|condition|cond)\s*:?\s*ex\b|\(ex\)/.test(t)) return 'Excellent'
     if (/\b(bon etat|be\b|good)/.test(t)) return 'Bon état'
     if (s) {
-      if (/neuf avec etiquette|neuf sans etiquette/.test(s)) return 'Neuve / Mint'
-      if (/tres bon/.test(s)) return 'Excellent'
-      if (/bon etat/.test(s)) return 'Bon état'
-      if (/satisfaisant/.test(s)) return 'Abîmée'
+      // Case « état » de Vinted / Leboncoin : pensée pour les vêtements. Pour une carte, « très bon
+      // état » veut presque toujours dire Near Mint, et « bon état » plutôt Excellent.
+      if (/neuf avec etiquette|neuf sans etiquette|^neuf/.test(s)) return 'Neuve / Mint'
+      if (/tres bon/.test(s)) return 'Near Mint'
+      if (/bon etat/.test(s)) return 'Excellent'
+      if (/satisfaisant|etat correct|usage/.test(s)) return 'Bon état'
     }
     return 'État non précisé'
   }

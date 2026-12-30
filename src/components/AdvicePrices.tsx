@@ -838,9 +838,15 @@ function GradedPricesTable({
     const b = orderedRows[i + 1].us
     return a && b ? Math.max(3, (a / b) * 3) : 8
   })
+  // Une carte gradée estimée ne vaut jamais moins que la même carte brute : plancher à partir du
+  // Near Mint des annonces (note 10 : +50 %, 9 : prix du NM, 8 : −10 %, en dessous : −30 %).
+  const rawNm = market('Near Mint')?.eur ?? null
+  const floorFor = (note: number) => (rawNm ? rawNm * (note >= 10 ? 1.5 : note >= 9 ? 1 : note >= 8 ? 0.9 : 0.7) : 0)
   const priceOf = (r: Row): Priced | null => {
     const i = orderedRows.indexOf(r)
-    return i >= 0 ? orderedPrices[i] : rawPriceOf(r)
+    const p = i >= 0 ? orderedPrices[i] : rawPriceOf(r)
+    if (p && (p.weight ?? 0) < 100 && p.eur < floorFor(r.note)) return { ...p, eur: floorFor(r.note), estimate: true }
+    return p
   }
   return (
     <>
