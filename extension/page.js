@@ -110,13 +110,13 @@ const LANG_LABEL = { fr: 'FR', en: 'EN', ja: 'JP', all: 'toutes langues' }
 async function saveHistory(name, number) {
   try {
     const hist = (await chrome.storage.local.get('hist')).hist || []
-    const groups = BDX.analyse(visibleAds())
+    const groups = BDX.analyse(visibleAds(true))
       .filter((g) => g.count && g.mean)
       .sort((a, b) => b.count - a.count)
       .slice(0, 4)
       .map((g) => ({ key: g.key, mean: g.mean, count: g.count }))
     const lang = $('lang').value
-    const entry = { name, number, lang, altName, at: Date.now(), found: allAds.length, kept: visibleAds().length, groups }
+    const entry = { name, number, lang, altName, at: Date.now(), found: allAds.length, kept: visibleAds(true).length, groups }
     const same = (h) => h.name.toLowerCase() === name.toLowerCase() && (h.number || '') === (number || '') && h.lang === lang
     // Une même carte : on garde ses anciens passages (petit historique des prix), 50 lignes au plus.
     hist.unshift(entry)
@@ -317,7 +317,8 @@ function renderLinks(name, number) {
     'Comparer ailleurs : ' + links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')
 }
 
-function visibleAds() {
+/** Annonces gardées par les filtres. allStates : sans le filtre « seulement cet état » (historique, fiche). */
+function visibleAds(allStates = false) {
   const maxAge = Number($('maxAge').value) * 86400000
   // Françaises : pas marquée anglaise/japonaise, et le nom français est dans l'annonce
   // (une annonce « M Venusaur EX 100/108 » est la version anglaise).
@@ -326,7 +327,7 @@ function visibleAds() {
   const sites = new Set([...document.querySelectorAll('.site:checked')].map((c) => c.value))
   return allAds.filter(
     (a) =>
-      (!groupFilter || BDX.groupOf(a) === groupFilter) &&
+      (allStates || !groupFilter || BDX.groupOf(a) === groupFilter) &&
       (!$('exactOnly').checked || $('showLoose').checked || a.match === 'exact' || a.match === 'numéro') &&
       sites.has(a.source.startsWith('eBay') ? 'eBay' : a.source) &&
       ($('showLoose').checked || langOk(a, lang)) &&
@@ -713,7 +714,7 @@ document.querySelectorAll('.site').forEach((c) => c.addEventListener('change', r
 
 // ---------- Renvoi des moyennes au site BubbleDex (quand la recherche vient du site) ----------
 function buildResult() {
-  const groups = BDX.analyse(visibleAds()).map((g) => ({
+  const groups = BDX.analyse(visibleAds(true)).map((g) => ({
     key: g.key,
     count: g.count,
     min: g.min,
@@ -729,8 +730,8 @@ function buildResult() {
       .map((a) => ({ p: Math.round((a.priceWithFees || a.price) * 100) / 100, s: a.source, t: String(a.title || '').slice(0, 80), u: a.url, v: !!a.sold })),
   }))
   const bySite = {}
-  for (const a of visibleAds()) bySite[a.source] = (bySite[a.source] || 0) + 1
-  const result = { at: Date.now(), manual: !new URLSearchParams(location.search).get('replyTab'), found: allAds.length, kept: visibleAds().length, why: $('summary').textContent, lang: $('lang').value, notes: lastNotes, name: lastName, number: $('number').value.trim(), groups, bySite, version: chrome.runtime.getManifest().version }
+  for (const a of visibleAds(true)) bySite[a.source] = (bySite[a.source] || 0) + 1
+  const result = { at: Date.now(), manual: !new URLSearchParams(location.search).get('replyTab'), found: allAds.length, kept: visibleAds(true).length, why: $('summary').textContent, lang: $('lang').value, notes: lastNotes, name: lastName, number: $('number').value.trim(), groups, bySite, version: chrome.runtime.getManifest().version }
   return result
 }
 
