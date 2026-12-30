@@ -69,13 +69,15 @@ async function vintedSearchInPage(query) {
       // Le titre du lien contient souvent tout : « titre, marque : …, état : …, 25,00 €, 26,95 € inclus »
       const img0 = box.querySelector('img')
       const label = [a.getAttribute('title'), a.getAttribute('aria-label'), img0?.getAttribute('alt')].filter(Boolean).join(' · ')
-      const text = `${label} ${box.innerText || ''}`
+      // L'adresse de l'annonce contient le titre : /items/123-m-florizarre-ex-100-108
+      const slug = decodeURIComponent((a.pathname.match(/\/items\/\d+-([^/?#]+)/) || [])[1] || '').replace(/-/g, ' ')
+      const text = `${slug} ${label} ${box.innerText || ''}`
       const prices = [...text.matchAll(/(\d[\d\s\u202f.]*,\d{2})\s*€/g)].map((x) => Number(x[1].replace(/[\s\u202f.]/g, '').replace(',', '.')))
       const status = (label.match(/[ée]tat\s*:\s*([^,]+)/i) || [])[1] || ''
       const img = box.querySelector('img')
       byId.set(m[1], {
         id: Number(m[1]),
-        title: label.split(',')[0] || (box.innerText || '').split('\n')[0],
+        title: label.split(',')[0] || slug || (box.innerText || '').split('\n')[0],
         description: text,
         price: { amount: prices[0] || 0 },
         total_item_price: prices[1] ? { amount: prices[1] } : null,

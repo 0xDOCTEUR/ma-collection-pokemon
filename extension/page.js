@@ -96,7 +96,7 @@ function visibleAds() {
   const maxAge = Number($('maxAge').value) * 86400000
   return allAds.filter(
     (a) =>
-      (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || a.match === 'nom' || ($('showLoose').checked && a.match !== 'non')) && ($('showLots').checked || !a.lot) && a.price > 0,
+      (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || a.match === 'nom' || $('showLoose').checked) && ($('showLots').checked || !a.lot) && a.price > 0,
   )
 }
 
