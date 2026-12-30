@@ -81,7 +81,11 @@ async function vintedSearchInPage(query) {
         description: text,
         price: { amount: prices[0] || 0 },
         total_item_price: prices[1] ? { amount: prices[1] } : null,
-        photo: { url: img?.currentSrc || img?.src || '', full_size_url: img?.currentSrc || img?.src || '' },
+        // srcset contient l'adresse complète (avec l'heure d'envoi, qui donne la date de l'annonce).
+        photo: {
+          url: img?.currentSrc || img?.src || '',
+          full_size_url: (img?.getAttribute('srcset') || '').split(',').map((x) => x.trim().split(' ')[0]).filter(Boolean).pop() || img?.currentSrc || img?.src || '',
+        },
         url: a.href,
         status,
       })
@@ -168,6 +172,54 @@ async function lbcReadInPage() {
   return { error: 'aucune annonce lue dans la page (vérification anti-robot ?)' }
 }
 
+async function ebayReadInPage(sold) {
+  const num = (t) => {
+    const m = String(t || '').replace(/\u202f|\u00a0/g, ' ').match(/(\d[\d\s.]*,\d{2}|\d+(?:\.\d{2})?)\s*(?:EUR|€)/)
+    return m ? Number(m[1].replace(/[\s.]/g, '').replace(',', '.')) : null
+  }
+  const read = () => {
+    const out = []
+    const seen = new Set()
+    for (const li of document.querySelectorAll('li.s-item, li.s-card, li[data-listingid], .srp-results li')) {
+      const a = li.querySelector('a[href*="/itm/"]')
+      if (!a) continue
+      const id = (a.href.match(/\/itm\/(?:[^/]+\/)?(\d{9,})/) || [])[1]
+      if (!id || seen.has(id)) continue
+      seen.add(id)
+      const text = li.innerText || ''
+      const title = (li.querySelector('.s-item__title, .s-card__title, [role="heading"]')?.innerText || text.split('\n')[0] || '').replace(/^Nouvelle annonce\s*/i, '').replace(/La page s'ouvre.*$/i, '').trim()
+      if (/^Achetez sur eBay/i.test(title)) continue
+      const priceEl = li.querySelector('.s-item__price, .s-card__price')
+      const price = num(priceEl?.innerText || text)
+      const shipText = (text.match(/(?:\+\s*)?([\d.,\s]+(?:EUR|€))\s*(?:de\s*)?(?:livraison|frais de port)/i) || [])[0] || ''
+      const shipping = /livraison gratuite/i.test(text) ? 0 : shipText ? num(shipText) : null
+      const img = li.querySelector('img')
+      const image = img?.getAttribute('data-src') || img?.currentSrc || img?.src || ''
+      const soldDate = (text.match(/Vendu le\s+([^\n]+)/i) || [])[1] || ''
+      out.push({
+        id,
+        title,
+        extra: text,
+        price,
+        shipping,
+        image: image.replace(/s-l\d+\./, 's-l1600.'),
+        url: a.href.split('?')[0],
+        sold,
+        soldDate,
+        condition: li.querySelector('.SECONDARY_INFO, .s-card__subtitle')?.innerText || '',
+      })
+    }
+    return out
+  }
+  for (let i = 0; i < 15; i += 1) {
+    const items = read()
+    if (items.length) return { items }
+    if (/aucun objet trouvé|0 résultat/i.test(document.body?.innerText || '') && i > 2) return { items: [] }
+    await new Promise((r) => setTimeout(r, 600))
+  }
+  return { error: 'aucune annonce lue dans la page eBay' }
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   ;(async () => {
     if (msg.type === 'vinted') {
@@ -181,6 +233,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       )
     } else if (msg.type === 'lbc') {
       reply(await inTab(`https://www.leboncoin.fr/recherche?text=${encodeURIComponent(msg.query)}`, lbcReadInPage, [], { keepIfFails: true }))
+    } else if (msg.type === 'ebay') {
+      const extra = msg.sold ? '&LH_Sold=1&LH_Complete=1' : ''
+      reply(await inTab(`https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent(msg.query)}&_ipg=120${extra}`, ebayReadInPage, [!!msg.sold], { keepIfFails: true }))
     } else if (msg.type === 'vintedItem') {
       reply(await inTab(`https://www.vinted.fr/items/${msg.id}`, vintedItemInPage, [msg.id]))
     }

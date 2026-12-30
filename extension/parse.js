@@ -148,6 +148,19 @@
   }
 
   /** Statistiques par groupe + écart de chaque annonce à la médiane de son groupe. */
+  /** Prix sans les extrêmes : hors de [Q1 − 1,5·écart, Q3 + 1,5·écart], et hors de ÷3 / ×3 la médiane. */
+  function trimmed(values) {
+    const v = values.filter((x) => x > 0).sort((a, b) => a - b)
+    if (v.length < 3) return v
+    const q = (f) => v[Math.min(v.length - 1, Math.max(0, Math.round(f * (v.length - 1))))]
+    const q1 = q(0.25)
+    const q3 = q(0.75)
+    const iqr = q3 - q1
+    const med = median(v)
+    return v.filter((x) => x >= q1 - 1.5 * iqr && x <= q3 + 1.5 * iqr && x >= med / 3 && x <= med * 3)
+  }
+  const mean = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null)
+
   function analyse(ads) {
     const groups = new Map()
     for (const ad of ads) {
@@ -157,10 +170,28 @@
     }
     const out = []
     for (const [key, list] of groups) {
-      const prices = list.map((a) => a.price).filter((p) => p > 0)
-      const med = median(prices)
-      for (const a of list) a.vsMedian = med && list.length >= 3 ? a.price / med - 1 : null
-      out.push({ key, ads: list, count: list.length, min: prices.length ? Math.min(...prices) : null, median: med })
+      // Annonces en vente (les ventes conclues eBay sont à part : on ne peut plus les acheter).
+      const forSale = list.filter((a) => !a.sold)
+      const prices = forSale.map((a) => a.price).filter((p) => p > 0)
+      const clean = trimmed(prices)
+      const med = median(clean)
+      for (const a of forSale) a.vsMedian = med && clean.length >= 3 ? a.price / med - 1 : null
+      const soldList = list.filter((a) => a.sold)
+      const soldClean = trimmed(soldList.map((a) => a.price))
+      out.push({
+        key,
+        ads: forSale,
+        sold: soldList,
+        count: forSale.length,
+        min: prices.length ? Math.min(...prices) : null,
+        median: med,
+        mean: mean(clean),
+        excluded: prices.length - clean.length,
+        soldCount: soldList.length,
+        soldMean: mean(soldClean),
+        soldMedian: median(soldClean),
+        lastSold: soldList.reduce((m, a) => (a.date && (!m || a.date > m.date) ? a : m), null),
+      })
     }
     const order = (k) => {
       const g = k.match(/(\d+(?:\.\d)?)$/)
@@ -229,6 +260,32 @@
     }
   }
 
+  /** Annonce eBay (lue dans la page de résultats) → format commun. */
+  function fromEbay(it) {
+    const text = `${it.title || ''} ${it.extra || ''}`
+    return {
+      source: it.sold ? 'eBay (vendu)' : 'eBay',
+      sold: !!it.sold,
+      id: `e${it.sold ? 's' : ''}${it.id}`,
+      rawId: it.id,
+      title: it.title || '',
+      text,
+      price: it.price || 0,
+      priceWithFees: it.shipping != null && it.price ? it.price + it.shipping : null,
+      shippingNote: it.shipping == null ? 'port ?' : it.shipping === 0 ? 'livraison gratuite' : `+ ${it.shipping.toLocaleString('fr-FR')} € de port`,
+      photos: [it.image].filter(Boolean),
+      thumb: it.image || '',
+      url: it.url,
+      date: it.soldDate ? parseFrDate(it.soldDate) : null,
+      status: it.condition || '',
+      condition: detectCondition(text, it.condition),
+      grade: detectGrade(text),
+      lang: detectLang(text),
+      lot: isLot(text),
+      place: it.country || '',
+    }
+  }
+
   /** Extrait les annonces du JSON caché dans la page de recherche Leboncoin. */
   function lbcAdsFromHtml(html) {
     const m = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)
@@ -280,7 +337,7 @@
     return `il y a ${y} an${y > 1 ? 's' : ''}`
   }
 
-  const api = { parseFrDate, dateFromVintedPhoto, ageLabel, parseNumber, numberMatch, otherNumber, nameMatch, detectGrade, detectCondition, detectLang, isLot, groupOf, analyse, median, fromVinted, fromLbc, lbcAdsFromHtml, CONDITIONS }
+  const api = { trimmed, mean, fromEbay, parseFrDate, dateFromVintedPhoto, ageLabel, parseNumber, numberMatch, otherNumber, nameMatch, detectGrade, detectCondition, detectLang, isLot, groupOf, analyse, median, fromVinted, fromLbc, lbcAdsFromHtml, CONDITIONS }
   root.BDX = api
   if (typeof module !== 'undefined') module.exports = api
 })(typeof globalThis !== 'undefined' ? globalThis : this)

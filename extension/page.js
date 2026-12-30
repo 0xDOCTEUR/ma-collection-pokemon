@@ -27,6 +27,12 @@ async function fetchLbc(query) {
   return r.ads.map(BDX.fromLbc)
 }
 
+async function fetchEbay(query, sold) {
+  const r = await ask({ type: 'ebay', query, sold })
+  if (!r || r.error) throw Object.assign(new Error(r?.error || 'pas de réponse'), { kept: r?.keptTab })
+  return r.items.map(BDX.fromEbay)
+}
+
 /** Photos complètes d'une annonce Vinted (la recherche n'en donne qu'une). */
 async function vintedPhotos(ad) {
   const r = await ask({ type: 'vintedItem', id: ad.rawId })
@@ -39,7 +45,7 @@ async function search(name, number) {
   wanted = BDX.parseNumber(number)
   // Gradées : souvent titrées « M Florizarre EX PSA 9 » sans le numéro, d'où des recherches à part.
   const queries = [number ? `${name} ${number}` : name, ...(number ? [name] : []), `${name} PSA`, `${name} gradée`]
-  setStatus('Recherche en cours sur Vinted et Leboncoin… (des onglets s\'ouvrent et se ferment en arrière-plan, c\'est normal)')
+  setStatus('Recherche en cours sur Vinted, Leboncoin et eBay… (des onglets s\'ouvrent et se ferment en arrière-plan, c\'est normal)')
   const notes = []
   const found = new Map()
   const run = async (site, fetcher) => {
@@ -52,7 +58,19 @@ async function search(name, number) {
       }
     }
   }
-  const tasks = [run('Vinted', fetchVinted), run('Leboncoin', fetchLbc)]
+  // eBay : moins de recherches (le site est très large), en vente + ventes conclues (vrais prix payés).
+  const ebayQueries = queries.slice(0, 2)
+  const runEbay = async (sold) => {
+    for (const q of ebayQueries) {
+      try {
+        ;(await fetchEbay(q, sold)).forEach((a) => found.set(a.id, a))
+      } catch (e) {
+        notes.push(`eBay : ${e.message}.`)
+        return
+      }
+    }
+  }
+  const tasks = [run('Vinted', fetchVinted), run('Leboncoin', fetchLbc), runEbay(false), runEbay(true)]
   await Promise.all(tasks)
   allAds = [...found.values()].map((a) => {
     let match = BDX.numberMatch(a.text, wanted)
@@ -66,7 +84,7 @@ async function search(name, number) {
   const notesUnique = [...new Set(notes)]
   const count = (src) => allAds.filter((a) => a.source === src).length
   setStatus(
-    `${count('Vinted')} annonces Vinted, ${count('Leboncoin')} Leboncoin.` +
+    `${count('Vinted')} annonces Vinted, ${count('Leboncoin')} Leboncoin, ${count('eBay')} eBay en vente, ${count('eBay (vendu)')} ventes eBay conclues.` +
       (notesUnique.length ? `<br><span class="warn">${notesUnique.map(esc).join('<br>')}</span>` : ''),
   )
   renderLinks(name, number)
@@ -129,15 +147,58 @@ function render() {
       : ''
     return
   }
+  if ($('view').value === 'list') {
+    $('results').innerHTML = listView(groups, sorter)
+    return
+  }
   $('results').innerHTML = groups
+    .filter((g) => g.ads.length)
     .map(
       (g) => `
     <section class="group">
-      <h2>${esc(g.key)} <small>${g.count} annonce${g.count > 1 ? 's' : ''} · dès ${euro(g.min)} · médiane ${euro(g.median)}</small></h2>
+      <h2>${esc(g.key)} <small>${g.count} annonce${g.count > 1 ? 's' : ''} · dès ${euro(g.min)} · moyenne ${euro(g.mean)} · médiane ${euro(g.median)}${g.soldCount ? ` · vendu en moyenne ${euro(g.soldMean)} sur eBay (${g.soldCount})` : ''}</small></h2>
       <div class="grid">${g.ads.slice().sort(sorter).map(card).join('')}</div>
     </section>`,
     )
     .join('')
+}
+
+/** Vue liste : par état / grade, prix moyens hors prix extrêmes, puis chaque annonce sur une ligne. */
+function listView(groups, sorter) {
+  const r = (n) => (n == null ? '—' : euro(Math.round(n * 100) / 100))
+  const summary = `
+  <table class="sum">
+    <thead><tr><th>État / grade</th><th>Annonces</th><th>Dès</th><th>Prix moyen</th><th>Médiane</th><th>Écartés (extrêmes)</th><th>Vendu eBay (moy.)</th><th>Ventes eBay</th></tr></thead>
+    <tbody>${groups
+      .map(
+        (g) => `<tr><td><b>${esc(g.key)}</b></td><td>${g.count}</td><td>${r(g.min)}</td><td><b>${r(g.mean)}</b></td><td>${r(g.median)}</td><td>${g.excluded || ''}</td><td><b>${r(g.soldMean)}</b></td><td>${g.soldCount || ''}${g.lastSold ? ` <small>(dernière : ${r(g.lastSold.price)}, ${esc(BDX.ageLabel(g.lastSold.date))})</small>` : ''}</td></tr>`,
+      )
+      .join('')}</tbody>
+  </table>
+  <p class="empty">Prix moyen et médiane calculés sans les prix extrêmes (trop bas ou exorbitants). « Vendu eBay » = prix réellement payés.</p>`
+  const rows = groups
+    .map(
+      (g) => `
+    <h2 class="lh">${esc(g.key)}</h2>
+    <table class="list">
+      <thead><tr><th>Prix</th><th>Écart</th><th>Site</th><th>Annonce</th><th>Langue</th><th>Date</th><th></th></tr></thead>
+      <tbody>${[...g.ads.slice().sort(sorter), ...g.sold.slice().sort((a, b) => (b.date ?? 0) - (a.date ?? 0))]
+        .map(
+          (a) => `<tr class="${a.sold ? 'is-sold' : ''}">
+          <td><b>${euro(a.price)}</b></td>
+          <td>${a.vsMedian == null ? '' : `<span class="badge ${a.vsMedian <= -0.2 ? 'good' : a.vsMedian >= 0.25 ? 'bad' : ''}">${a.vsMedian >= 0 ? '+' : ''}${Math.round(a.vsMedian * 100)} %</span>`}</td>
+          <td>${esc(a.source)}</td>
+          <td>${esc(a.title)}${a.match !== 'exact' ? ' <b class="warn">· numéro à vérifier</b>' : ''}</td>
+          <td>${esc(a.lang)}</td>
+          <td>${esc(BDX.ageLabel(a.date))}</td>
+          <td><a href="${esc(a.url)}" target="_blank" rel="noopener">voir ↗</a></td>
+        </tr>`,
+        )
+        .join('')}</tbody>
+    </table>`,
+    )
+    .join('')
+  return summary + rows
 }
 
 function card(a) {
@@ -202,7 +263,7 @@ $('search').addEventListener('submit', (e) => {
   updateCompare()
   search($('name').value.trim(), $('number').value.trim())
 })
-;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated'].forEach((id) => $(id).addEventListener('change', render))
+;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated', 'view'].forEach((id) => $(id).addEventListener('change', render))
 $('results').addEventListener('click', (e) => {
   const open = e.target.closest('[data-open]')
   if (open) openViewer([open.dataset.open])
