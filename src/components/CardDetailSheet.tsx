@@ -527,7 +527,7 @@ export function CardDetailSheet({
               points={points}
               range={range}
               onRangeChange={setRange}
-              title={french ? 'Ventes en France' : undefined}
+              title={french ? 'Ventes' : undefined}
               note={
                 french
                   ? `Prix médian par mois, tous états · ${frSales!.sales} ventes eBay`

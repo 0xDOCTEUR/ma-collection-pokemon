@@ -864,7 +864,7 @@ function GradedPricesTable({
           <tr>
             <th>Note</th>
             <th title={useUs ? 'Ventes américaines (carte anglaise), en euros' : 'Ventes eBay en France'}>
-              {useUs ? 'Cote US' : 'Ventes France'}
+              {useUs ? 'Cote US' : 'Ventes'}
             </th>
             {withListing ? <th title="Prix moyen demandé sur Vinted, Leboncoin et eBay">Annonces</th> : null}
           </tr>

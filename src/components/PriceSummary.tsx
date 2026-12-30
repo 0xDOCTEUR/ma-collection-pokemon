@@ -48,12 +48,12 @@ export function PriceSummary({
       <div className="price-summary-main">
         {market ? (
           <>
-            <span className="price-summary-label">Prix en France</span>
+            <span className="price-summary-label">Prix</span>
             <strong>
               {market.sold ? '' : '≈ '}
               {formatEuro(Math.round(market.eur * 100) / 100)}
             </strong>
-            <small>Near Mint, {market.sold ? 'ventes eBay en France' : 'annonces en France'}</small>
+            <small>Near Mint · {market.sold ? 'ventes eBay' : 'annonces'}</small>
           </>
         ) : (
           <>
@@ -77,7 +77,7 @@ export function PriceSummary({
             <div className="price-chip is-psa">
               <span>PSA 10</span>
               <strong>{formatEuro((psa10Fr ?? psa10)!)}</strong>
-              <small>{psa10Fr != null ? 'en France' : 'ventes US'}</small>
+              <small>{psa10Fr != null ? 'ventes' : 'US'}</small>
             </div>
           ) : null}
         </div>
