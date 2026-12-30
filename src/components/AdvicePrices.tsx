@@ -14,6 +14,7 @@ import {
   allListingResults,
   LISTING_CONDITION,
   ListingBar,
+  ListingButton,
   ListingCell,
   listingGroup,
   useListingPrices,
@@ -842,7 +843,10 @@ export function AdvicePrices({
     <>
       {part !== 'grading' ? (
         <section className="advice-block">
-          <h3>Prix selon l’état</h3>
+          <div className="advice-head">
+            <h3>Prix selon l’état</h3>
+            <ListingButton state={listing} />
+          </div>
           {baseNote ? <p className="pop-note">{baseNote}</p> : null}
           {loose.length === 0 ? (
             <p className="pop-note">Pas de prix pour cette carte.</p>
@@ -865,7 +869,10 @@ export function AdvicePrices({
       {part !== 'market' ? (
         <>
           <section className="advice-block psa-block">
-            <h3>Prix des cartes gradées</h3>
+            <div className="advice-head">
+              <h3>Prix des cartes gradées</h3>
+              <ListingButton state={listing} />
+            </div>
             {!frGraded?.rows.length && state === 'loading' ? <p className="pop-note">Chargement…</p> : null}
             {frGraded?.rows.length || state !== 'loading' ? (
               <GradedPricesTable frGraded={frGraded} quote={shown} listing={listing} />

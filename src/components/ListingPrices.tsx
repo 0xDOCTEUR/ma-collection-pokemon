@@ -204,22 +204,34 @@ export function ListingCell({ state, group }: { state: ListingPricesState; group
 }
 
 /** Petite barre : bouton de recherche, date, avertissements. Rien si l'extension n'est pas là. */
+/** Bouton bien visible en haut du tableau : lance (ou relance) la recherche d'annonces. */
+export function ListingButton({ state }: { state: ListingPricesState }) {
+  const { result, ext, waiting } = state
+  if (!ext) return null
+  return (
+    <button
+      type="button"
+      className="listing-main-btn"
+      onClick={state.launch}
+      disabled={waiting}
+      title="Cherche les annonces Vinted, Leboncoin et eBay de cette carte (une trentaine de secondes)"
+    >
+      {waiting ? 'Recherche…' : result ? `↻ Annonces · ${ago(result.at)}` : '🔎 Chercher les annonces'}
+    </button>
+  )
+}
+
 export function ListingBar({ state, extra }: { state: ListingPricesState; extra?: string }) {
   const { result, ext, waiting } = state
   if (!ext && !result) return null
   return (
     <div className="listing-bar">
-      {ext ? (
-        <button type="button" className="btn ghost listing-prices-btn" onClick={state.launch} disabled={waiting}>
-          {waiting ? 'Recherche des annonces…' : result ? '↻ Annonces' : 'Chercher les prix des annonces'}
-        </button>
-      ) : null}
       <span className="listing-prices-note">
         {waiting
           ? 'Vinted, Leboncoin et eBay (une trentaine de secondes)…'
           : result
-            ? `Colonne « Annonces » : prix moyen demandé (nombre d'annonces) et ventes eBay conclues, numéro confirmé, hors prix extrêmes · ${ago(result.at)}${extra ? ` · ${extra}` : ''}`
-            : 'Ajoute une colonne « Annonces » : moyenne des annonces Vinted, Leboncoin et eBay, dans la langue de la carte.'}
+            ? `Le petit chiffre : nombre d'annonces Vinted, Leboncoin et eBay (clique dessus pour les voir)${extra ? ` · ${extra}` : ''}`
+            : ''}
       </span>
       {result && !waiting ? (
         <span className={`listing-prices-note${result.kept ? '' : ' listing-prices-warn'}`}>
