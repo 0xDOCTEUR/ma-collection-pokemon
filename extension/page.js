@@ -270,23 +270,9 @@ function card(a) {
   </article>`
 }
 
-/** Toutes les photos : lues une fois sur la page de l'annonce (onglet en arrière-plan), puis gardées. */
+/** Photos déjà connues (celles de la recherche). Plus aucune page d'annonce ouverte en arrière-plan. */
 async function photosOf(ad) {
-  if (ad.fullPhotos) return ad.fullPhotos
-  if (ad.sold) return ad.photos
-  const site = ad.source === 'Vinted' ? 'vinted' : ad.source === 'Leboncoin' ? 'lbc' : ad.source === 'eBay' ? 'ebay' : null
-  // Leboncoin donne parfois déjà toutes les photos dans la recherche.
-  if (!site || (site === 'lbc' && ad.photos.length > 1)) return (ad.fullPhotos = ad.photos)
-  const r = await ask({ type: 'photos', site, url: ad.url })
-  const list = r?.photos?.length ? r.photos : ad.photos
-  ad.fullPhotos = list
-  // Garde aussi les photos dans le favori correspondant.
-  const f = favs.find((x) => x.id === ad.id)
-  if (f) {
-    f.fullPhotos = list
-    saveFavs()
-  }
-  return list
+  return ad.fullPhotos || ad.photos
 }
 
 async function openViewer(ids) {
@@ -448,65 +434,4 @@ try {
   $('version').textContent = `v${chrome.runtime.getManifest().version}`
 } catch {}
 
-// ---------- Survol : toutes les photos de l'annonce, sans cliquer ----------
-// Leboncoin donne toutes les photos tout de suite. Vinted n'en donne qu'une dans la recherche :
-// les autres sont chargées si la souris reste ~0,6 s (un onglet Vinted s'ouvre une fois, en arrière-plan).
-let hoverTimer = null
-let hoverId = null
-function adById(id) {
-  return allAds.find((a) => a.id === id) || favs.find((a) => a.id === id)
-}
-function placeHover(el) {
-  const box = $('hover')
-  const r = el.getBoundingClientRect()
-  const w = box.offsetWidth
-  const left = r.right + 12 + w < window.innerWidth ? r.right + 12 : Math.max(8, r.left - 12 - w)
-  const top = Math.min(Math.max(8, r.top), Math.max(8, window.innerHeight - box.offsetHeight - 8))
-  box.style.left = `${left}px`
-  box.style.top = `${top}px`
-}
-function showHover(el, ad, photos, loading) {
-  const box = $('hover')
-  const n = photos.length
-  box.className = `hoverbox n${Math.min(n, 6)}`
-  box.innerHTML =
-    `<div class="hhead"><b>${euro(ad.price)}</b> · ${esc(ad.source)} · ${n} photo${n > 1 ? 's' : ''}${loading ? ' · chargement des autres…' : ''}</div>` +
-    `<div class="hgrid">${photos.slice(0, 12).map((p) => `<img src="${esc(p)}" alt="" />`).join('')}</div>` +
-    (n < 2 && !loading ? '<div class="warn">Une seule photo sur cette annonce.</div>' : '')
-  box.hidden = false
-  placeHover(el)
-  // Les images changent la taille de la boîte une fois chargées : on la replace.
-  box.querySelectorAll('img').forEach((img) => img.addEventListener('load', () => placeHover(el), { once: true }))
-}
-function hoverIn(el) {
-  const id = el.dataset.open
-  const ad = adById(id)
-  if (!ad) return
-  hoverId = id
-  const known = ad.fullPhotos || ad.photos
-  const needMore = !ad.fullPhotos && !ad.sold && !(ad.source === 'Leboncoin' && ad.photos.length > 1)
-  showHover(el, ad, known, needMore)
-  clearTimeout(hoverTimer)
-  if (needMore) {
-    hoverTimer = setTimeout(async () => {
-      const photos = await photosOf(ad)
-      if (hoverId === id && !$('hover').hidden) showHover(el, ad, photos, false)
-    }, 600)
-  }
-}
-function hoverOut() {
-  clearTimeout(hoverTimer)
-  hoverId = null
-  $('hover').hidden = true
-}
-for (const root of ['results', 'favs']) {
-  $(root).addEventListener('mouseover', (e) => {
-    const el = e.target.closest('.photo[data-open]')
-    if (el && el.dataset.open !== hoverId) hoverIn(el)
-  })
-  $(root).addEventListener('mouseout', (e) => {
-    const el = e.target.closest('.photo[data-open]')
-    if (el && !el.contains(e.relatedTarget)) hoverOut()
-  })
-}
-// (pas de masquage au défilement : la boîte suit la photo)
+// (Survol retiré : il ouvrait des pages d'annonces en arrière-plan.)
