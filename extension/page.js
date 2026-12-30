@@ -152,7 +152,7 @@ function visibleAds() {
   const frOnly = $('lang').value === 'fr'
   return allAds.filter(
     (a) =>
-      (!frOnly || $('showLoose').checked || (a.lang !== 'EN' && a.lang !== 'JP' && BDX.nameWords(a.text, lastName))) &&
+      (!frOnly || $('showLoose').checked || ((a.lang === 'FR' || a.lang === '?') && BDX.nameWords(a.text, lastName))) &&
       (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || a.match === 'nom' || $('showLoose').checked) && ($('showLots').checked || !a.lot) && a.price > 0,
   )
 }
@@ -167,7 +167,7 @@ function render() {
       if (!(a.price > 0)) why['sans prix'] += 1
       else if (a.lot && !$('showLots').checked) why.lots += 1
       else if (a.date && maxAge && Date.now() - a.date > maxAge) why['trop anciennes'] += 1
-      else if ($('lang').value === 'fr' && (a.lang === 'EN' || a.lang === 'JP' || !BDX.nameWords(a.text, lastName))) why['pas en français'] = (why['pas en français'] || 0) + 1
+      else if ($('lang').value === 'fr' && ((a.lang !== 'FR' && a.lang !== '?') || !BDX.nameWords(a.text, lastName))) why['pas en français'] = (why['pas en français'] || 0) + 1
       else why['autre carte ou numéro'] += 1
     }
     const graded = ads.filter((a) => a.grade).length

@@ -133,7 +133,14 @@
 
   function detectLang(text) {
     const t = strip(text)
-    if (/\b(jap|japon|japonaise|jp|jpn)\b/.test(t)) return 'JP'
+    if (/\b(jap|japon|japonais|japonaise|jp|jpn|japanese)\b/.test(t)) return 'JP'
+    if (/\b(ita|italien|italienne|italiano|italiana|italian|carta|versione)\b/.test(t)) return 'IT'
+    if (/\b(allemand|allemande|deutsch|deutsche|german|ger|karte)\b/.test(t)) return 'DE'
+    if (/\b(espagnol|espagnole|espanol|espanola|spanish|esp|carta)\b/.test(t)) return 'ES'
+    if (/\b(portugais|portugaise|portugues|portuguese)\b/.test(t)) return 'PT'
+    if (/\b(coreen|coreenne|korean|kor)\b/.test(t)) return 'KR'
+    if (/\b(chinois|chinoise|chinese|chn|simplified|traditional)\b/.test(t)) return 'CN'
+    if (/\b(neerlandais|dutch|nl)\b/.test(t)) return 'NL'
     // (pas de « en » seul : c'est aussi un mot français, « en très bon état »)
     if (/\b(anglais|anglaise|english|eng|us version|version us)\b/.test(t)) return 'EN'
     if (/\b(fr|francais|francaise|french|vf)\b/.test(t)) return 'FR'
