@@ -232,31 +232,26 @@ const euro = (n: number | null) =>
 /** Cellule « Annonces FR » : moyenne (nombre), cliquable pour voir ces annonces. */
 export function ListingCell({ state, group }: { state: ListingPricesState; group: ListingGroup | null }) {
   if (!group) return <span className="muted">—</span>
-  // Ventes eBay conclues (prix réellement payés), sous la moyenne des annonces.
-  const sold = group.soldCount ? (
-    <small className="listing-sold" title="Moyenne des ventes eBay conclues (environ 90 derniers jours)">
-      vendu {euro(group.soldMean)} ({group.soldCount})
-    </small>
-  ) : null
-  if (!group.count) return sold ?? <span className="muted">—</span>
-  const label = `${euro(group.mean)} (${group.count})`
+  // Lisible d'un coup d'œil : le moins cher en gros, puis la médiane et les ventes conclues.
+  const sold = group.soldCount ? `vendu ${euro(group.soldMean)} (${group.soldCount})` : ''
+  if (!group.count)
+    return sold ? <small className="listing-sold" title="Moyenne des ventes eBay conclues (environ 90 jours)">{sold}</small> : <span className="muted">—</span>
+  const sub = [`méd. ${euro(group.median)} (${group.count})`, sold].filter(Boolean).join(' · ')
+  const title = `${group.count} annonce${group.count > 1 ? 's' : ''} : dès ${euro(group.min)}, médiane ${euro(group.median)}, moyenne ${euro(group.mean)}${sold ? ` · ${sold}` : ''}`
+  const body = (
+    <>
+      <span className="listing-from">dès {euro(group.min)}</span>
+      <small className="listing-sold">{sub}</small>
+    </>
+  )
   return state.ext ? (
-    <>
-    <button
-      type="button"
-      className="listing-cell"
-      title={`Prix moyen de ${group.count} annonce${group.count > 1 ? 's' : ''} · médiane ${euro(group.median)} · dès ${euro(group.min)}. Clique pour les voir avec leurs photos.`}
-      onClick={() => state.openGroup(group.key)}
-    >
-      {label} ↗
+    <button type="button" className="listing-cell" title={`${title}. Clique pour les voir avec leurs photos.`} onClick={() => state.openGroup(group.key)}>
+      {body}
     </button>
-    {sold}
-    </>
   ) : (
-    <>
-      <span title={`médiane ${euro(group.median)} · dès ${euro(group.min)}`}>{label}</span>
-      {sold}
-    </>
+    <span className="listing-cell" title={title}>
+      {body}
+    </span>
   )
 }
 

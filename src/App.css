@@ -16691,3 +16691,6 @@ button.count-badge:hover { background: rgba(240, 194, 75, 0.3); }
 .graded-seg button { flex: 1 0 auto; border: 0; background: none; color: var(--muted, #8a8f98); font: inherit; font-size: 0.82rem; font-weight: 600; padding: 7px 10px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
 .graded-seg button:hover { color: inherit; }
 .graded-seg button.is-on { background: rgba(240, 194, 75, 0.16); color: #f0c24b; }
+.listing-cell { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.listing-cell .listing-from { font-weight: 700; color: #f0c24b; }
+.listing-cell .listing-sold { display: block; }
