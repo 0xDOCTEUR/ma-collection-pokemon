@@ -8,7 +8,11 @@
 
   /** "101/108" → { num: 101, total: 108 } ; "101" → { num: 101, total: null } */
   function parseNumber(input) {
-    const m = String(input || '').match(/(\d{1,4})\s*(?:\/\s*(\d{1,4}))?/)
+    const s = String(input || '')
+    // Promos : « XY124 », « SM210 », « SWSH020 », « SVP 044 »… (lettres collées au numéro).
+    const p = s.match(/^\s*([a-z]{2,5})\s*-?\s*0*(\d{1,4})\s*$/i)
+    if (p) return { num: Number(p[2]), total: null, prefix: p[1].toLowerCase() }
+    const m = s.match(/(\d{1,4})\s*(?:\/\s*(\d{1,4}))?/)
     if (!m) return null
     return { num: Number(m[1]), total: m[2] ? Number(m[2]) : null }
   }
@@ -33,6 +37,12 @@
   function numberMatch(text, wanted) {
     if (!wanted) return 'exact'
     const t = strip(text)
+    if (wanted.prefix) {
+      // Promo : « xy124 », « xy 124 », « xy-124 », « xy0124 ».
+      if (new RegExp(`\\b${wanted.prefix}\\s*-?\\s*0*${wanted.num}(?!\\d)`).test(t)) return 'exact'
+      if (new RegExp(`(?:^|[^\\d/])0*${wanted.num}(?![\\d/])`).test(t)) return 'partiel'
+      return 'non'
+    }
     const re = /(?:^|[^\d])0*(\d{1,4})\s*[/\\-]\s*0*(\d{1,4})(?!\d)/g
     let m
     while ((m = re.exec(t))) {
@@ -52,6 +62,13 @@
   function otherNumber(text, wanted) {
     if (!wanted) return false
     const t = strip(text)
+    if (wanted.prefix) {
+      // Une autre promo de la même série (« xy121 ») = une autre carte.
+      const pr = new RegExp(`\\b${wanted.prefix}\\s*-?\\s*0*(\\d{1,4})(?!\\d)`, 'g')
+      let q
+      while ((q = pr.exec(t))) if (Number(q[1]) !== wanted.num) return true
+      return false
+    }
     const re = /(?:^|[^\d])0*(\d{1,4})\s*[/\\-]\s*0*(\d{1,4})(?!\d)/g
     let m
     while ((m = re.exec(t))) if (Number(m[1]) !== wanted.num) return true
