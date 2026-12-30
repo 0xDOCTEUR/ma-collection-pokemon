@@ -168,6 +168,8 @@
   function detectLang(text) {
     const t = strip(text)
     if (/\b(jap|japon|japonais|japonaise|jp|jpn|japanese)\b/.test(t)) return 'JP'
+    // « IT » / « iT » en code langue (mais pas « it » anglais, en minuscules).
+    if (/(^|[^A-Za-z])(IT|iT)([^A-Za-z]|$)/.test(text || '')) return 'IT'
     if (/\b(ita|italien|italienne|italiano|italiana|italian|carta|versione|destino|rara segreta|rara illustrazione|scarlatto|violetto)\b/.test(t)) return 'IT'
     if (/\b(allemand|allemande|deutsch|deutsche|german|ger|karte)\b/.test(t)) return 'DE'
     if (/\b(espagnol|espagnole|espanol|espanola|spanish|esp|carta)\b/.test(t)) return 'ES'
