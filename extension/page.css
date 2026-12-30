@@ -218,3 +218,11 @@ select option { background: #121925; color: var(--text); }
 .hist-row .prices { color: var(--gold); font-size: 0.82rem; }
 .hist-row .del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 0.9rem; }
 .link-btn { background: none; border: 0; color: var(--gold); cursor: pointer; font: inherit; text-decoration: underline; padding: 0; }
+.valo-box { margin: 6px 0 10px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.03); font-size: .9rem; }
+.valo-box strong { margin: 0 2px; }
+.valo-box.is-high { border-color: rgba(74,222,128,.5); }
+.valo-box.is-medium { border-color: rgba(248,184,78,.5); }
+.valo-box.is-low { border-color: rgba(248,113,113,.5); }
+.valo-key { display: flex; flex-direction: column; gap: 4px; }
+.valo-key input { width: 100%; }
+.valo-key small { opacity: .7; }

@@ -508,6 +508,7 @@ export function CardDetailSheet({
             <PriceSummary
               cote={liveCardmarket ?? (euroValue(card, 'normal') || null)}
               market={sheetMarket}
+              valo={sheetListing.result?.valo ?? null}
               nmGroup={sheetListing.result?.groups.find((g) => g.key === 'Near Mint') ?? null}
               psa10Fr={(() => {
                 const m = marketPrices(sheetListing.result)('PSA 10')

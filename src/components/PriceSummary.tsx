@@ -13,6 +13,7 @@ export function PriceSummary({
   psa10Fr = null,
   nmFrom = null,
   nmGroup = null,
+  valo = null,
   cardId,
   frListing,
   ebayFr,
@@ -28,6 +29,8 @@ export function PriceSummary({
   nmFrom?: number | null
   /** Groupe Near Mint des annonces récupérées (ventes, annonces), pour la fiabilité. */
   nmGroup?: { soldCount: number; soldMean: number | null; count: number; median: number | null } | null
+  /** Prix ValoTCG rapporté par l'extension. */
+  valo?: { eur: number | null; confidence: string | null; sales: number | null } | null
   cardId: string
   frListing: FrListing | null
   ebayFr: { median: number | null; sales: number | null } | null
@@ -46,7 +49,7 @@ export function PriceSummary({
     }
   }, [cardId])
 
-  const trust = market ? reliability(market.eur, nmGroup, cote) : null
+  const trust = market ? reliability(market.eur, nmGroup, cote, valo?.eur ?? null) : null
   return (
     <section className="price-summary" aria-label="Résumé des prix">
       <div className="price-summary-main">
@@ -155,18 +158,21 @@ function reliability(
   eur: number,
   g: { soldCount: number; soldMean: number | null; count: number; median: number | null } | null,
   cote: number | null,
+  valo: number | null = null,
 ): { level: 'high' | 'mid' | 'low'; why: string[]; sources: string[] } {
   const near = (v: number | null | undefined) => v != null && v > 0 && Math.abs(v / eur - 1) <= 0.3
   const sold = g?.soldCount ?? 0
   const asking = g && g.count - sold > 0 ? g.median : null
-  const agree = [asking != null && (g!.count - sold) >= 2 && near(asking), near(cote)].filter(Boolean).length
+  const agree = [asking != null && (g!.count - sold) >= 2 && near(asking), near(cote), near(valo)].filter(Boolean).length
   const why: string[] = []
   const sources: string[] = []
   if (sold) sources.push(`${sold} vente${sold > 1 ? 's' : ''} eBay ${formatEuro(g!.soldMean ?? eur)}`)
   if (asking != null) sources.push(`annonces ${formatEuro(asking)}`)
+  if (valo) sources.push(`ValoTCG ${formatEuro(valo)}`)
   if (cote) sources.push(`Cardmarket ${formatEuro(cote)}`)
   why.push(sold ? `${sold} vente${sold > 1 ? 's' : ''} eBay conclue${sold > 1 ? 's' : ''}` : 'Aucune vente conclue : prix tiré des annonces')
   if (asking != null) why.push(near(asking) ? 'Les annonces en vente confirment le prix' : 'Les annonces en vente sont loin de ce prix')
+  if (valo) why.push(near(valo) ? 'ValoTCG confirme le prix' : 'ValoTCG est loin de ce prix')
   if (cote) why.push(near(cote) ? 'La cote Cardmarket confirme le prix' : 'La cote Cardmarket (toutes langues) est loin de ce prix')
   const level = sold >= 5 && agree >= 1 ? 'high' : sold >= 3 || (sold >= 1 && agree >= 1) || ((g?.count ?? 0) >= 3 && agree >= 1) ? 'mid' : 'low'
   return { level, why, sources }

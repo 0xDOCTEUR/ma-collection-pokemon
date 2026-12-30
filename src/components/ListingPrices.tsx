@@ -26,6 +26,8 @@ export interface ListingResult {
   name: string
   number: string
   groups: ListingGroup[]
+  /** Prix ValoTCG (extension 0.9.0+, avec la clé API de Doc). */
+  valo?: { eur: number | null; confidence: string | null; sales: number | null; days: number | null } | null
   bySite: Record<string, number>
   notes?: string[]
   version?: string

@@ -57,12 +57,17 @@
           <label><input type="checkbox" id="hideUndated" /> Masquer les dates inconnues</label>
           <label><input type="checkbox" id="showLots" /> Afficher les lots</label>
           <label><input type="checkbox" id="showLoose" /> Tout afficher (même les autres cartes)</label>
+          <label class="valo-key">Clé API ValoTCG
+            <input id="valoKey" type="password" placeholder="Colle ta clé ici" autocomplete="off" />
+            <small id="valoKeyState"></small>
+          </label>
         </div>
       </details>
       <button type="button" id="sendSite" disabled title="Ajoute ces moyennes à la fiche de la carte sur BubbleDex">Envoyer vers BubbleDex</button>
     </div>
     <div id="status" class="status"></div>
     <div id="summary" class="status"></div>
+    <div id="valo" class="valo-box" hidden></div>
     <div id="links" class="links"></div>
   </header>
   <nav class="tabs">

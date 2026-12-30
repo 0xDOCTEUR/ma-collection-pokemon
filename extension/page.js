@@ -190,6 +190,7 @@ async function showFromHistory(h, maxAgeMs) {
     wanted = BDX.parseNumber(h.number || '')
     allAds = cached.ads
     lastNotes = cached.notes || []
+    lastValo = cached.valo || null
     setStatus(`Résultats de la recherche faite ${BDX.ageLabel(cached.at)} (pas de nouvelle requête). « Chercher » pour actualiser.`)
     renderLinks(h.name, h.number || '')
     render()
@@ -218,7 +219,7 @@ async function saveCache(name, number) {
     // Annonces allégées (texte raccourci) : la mémoire de Chrome débordait et rien n'était gardé,
     // d'où une nouvelle recherche à chaque « Voir dans le comparateur ».
     const ads = allAds.map((a) => ({ ...a, text: String(a.text || '').slice(0, 600), extra: undefined, description: undefined }))
-    cache[cacheKey(name, number)] = { at: Date.now(), ads, notes: lastNotes }
+    cache[cacheKey(name, number)] = { at: Date.now(), ads, notes: lastNotes, valo: lastValo }
     const keys = Object.keys(cache).sort((a, b) => cache[b].at - cache[a].at)
     for (const k of keys.slice(30)) delete cache[k]
     await chrome.storage.local.set({ cache })
@@ -233,6 +234,88 @@ async function readCache(name, number, maxAgeMs) {
   }
 }
 let lastNotes = []
+// ---------- ValoTCG (API officielle, clé de Doc gardée dans le navigateur) ----------
+let lastValo = null
+const VALO = 'https://api.valotcg.com/data/v1'
+async function valoKey() {
+  return ((await chrome.storage.local.get('valoKey')).valoKey || '').trim()
+}
+async function valoGet(path, key) {
+  const res = await fetch(VALO + path, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } })
+  const left = res.headers.get('x-credits-remaining')
+  if (left != null) chrome.storage.local.set({ valoCredits: Number(left) })
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw new Error(body?.error?.message || `erreur ${res.status}`)
+  }
+  return res.json()
+}
+const foldName = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+/**
+ * Prix ValoTCG d'une carte : identification (1 crédit, gardée pour toujours) puis résumé
+ * (1 crédit, gardé 24 h). Environ 1 crédit par carte déjà vue, 2 la première fois.
+ */
+async function fetchValo(name, number, lang) {
+  const key = await valoKey()
+  if (!key) return null
+  const language = lang === 'ja' ? 'ja' : lang === 'en' ? 'en' : 'fr'
+  const want = BDX.parseNumber(number)
+  const k = `${foldName(name)}|${want?.num ?? ''}|${language}`
+  const store = await chrome.storage.local.get(['valoIds', 'valoCache'])
+  const ids = store.valoIds || {}
+  const cache = store.valoCache || {}
+  const hit = cache[k]
+  if (hit && Date.now() - hit.at < 86400000) return hit
+  let id = ids[k]
+  if (!id) {
+    const q = `${name} ${number || ''}`.trim()
+    const r = await valoGet(`/analysis/identify?q=${encodeURIComponent(q)}&game=pokemon&language=${language}`, key)
+    const words = foldName(name).split(' ').filter((w) => w.length > 2 && w !== 'ex')
+    const good = (r.candidates || []).find((c) => {
+      const num = String(c.card?.printed_number || c.card?.number || '').replace(/^0+(?=\d)/, '')
+      const nm = foldName(`${c.card?.name} ${c.card?.name_en}`)
+      return (!want || num === String(want.num)) && words.every((w) => nm.includes(w))
+    })
+    if (!good) throw new Error('carte introuvable chez ValoTCG')
+    id = good.card.card_id
+    ids[k] = id
+    await chrome.storage.local.set({ valoIds: ids })
+  }
+  const s = await valoGet(`/analysis/cards/${id}/summary`, key)
+  const v = s.valotcg_price || {}
+  const out = {
+    at: Date.now(),
+    id,
+    edition: s.card?.edition?.name || '',
+    eur: v.amount ?? null,
+    confidence: v.confidence || null,
+    sales: v.based_on?.sales_count ?? null,
+    days: v.based_on?.window_days ?? null,
+    basedOn: v.based_on?.source || null,
+  }
+  cache[k] = out
+  for (const kk of Object.keys(cache).sort((a, b) => cache[b].at - cache[a].at).slice(200)) delete cache[kk]
+  await chrome.storage.local.set({ valoCache: cache })
+  return out
+}
+const CONF_FR = { high: 'élevée', medium: 'moyenne', low: 'faible' }
+function renderValo() {
+  const box = $('valo')
+  if (!lastValo) {
+    box.hidden = true
+    return
+  }
+  box.hidden = false
+  const v = lastValo
+  box.className = `valo-box is-${v.confidence || 'none'}`
+  box.innerHTML =
+    v.eur != null
+      ? `<b>ValoTCG</b> <strong>${v.eur.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}</strong>` +
+        ` · fiabilité ${CONF_FR[v.confidence] || '?'}` +
+        (v.sales != null ? ` · ${v.sales} vente${v.sales > 1 ? 's' : ''} eBay${v.days ? ` sur ${v.days} j` : ''}` : '') +
+        (v.edition ? ` <small>(${v.edition})</small>` : '')
+      : `<b>ValoTCG</b> pas de prix pour cette carte`
+}
 async function search(name, number) {
   searching = true
   try {
@@ -276,7 +359,11 @@ async function searchInner(name, number) {
       }
     }
   }
-  const tasks = [run('Vinted', fetchVinted), run('Leboncoin', fetchLbc), runEbay(false), runEbay(true)]
+  lastValo = null
+  const valoTask = fetchValo(name, number, lang)
+    .then((v) => (lastValo = v))
+    .catch((e) => notes.push(`ValoTCG : ${e.message}.`))
+  const tasks = [run('Vinted', fetchVinted), run('Leboncoin', fetchLbc), runEbay(false), runEbay(true), valoTask]
   await Promise.all(tasks)
   allAds = [...found.values()].map((a) => {
     let match = BDX.numberMatch(a.text, wanted)
@@ -347,6 +434,7 @@ function visibleAds(allStates = false) {
 }
 
 function render() {
+  renderValo()
   const ads = visibleAds()
   {
     const maxAge = Number($('maxAge').value) * 86400000
@@ -654,6 +742,8 @@ document.addEventListener('keydown', (e) => {
         wanted = BDX.parseNumber(last.number || '')
         allAds = cached.ads
         lastNotes = cached.notes || []
+        lastValo = cached.valo || null
+    lastValo = cached.valo || null
         setStatus(`Résultats de la recherche faite ${BDX.ageLabel(cached.at)} (pas de nouvelle requête). « Chercher » pour actualiser.`)
         renderLinks(last.name, last.number || '')
         render()
@@ -745,7 +835,7 @@ function buildResult() {
   }))
   const bySite = {}
   for (const a of visibleAds(true)) bySite[a.source] = (bySite[a.source] || 0) + 1
-  const result = { at: Date.now(), manual: !new URLSearchParams(location.search).get('replyTab'), found: allAds.length, kept: visibleAds(true).length, why: $('summary').textContent, lang: $('lang').value, notes: lastNotes, name: lastName, number: $('number').value.trim(), groups, bySite, version: chrome.runtime.getManifest().version }
+  const result = { at: Date.now(), manual: !new URLSearchParams(location.search).get('replyTab'), found: allAds.length, kept: visibleAds(true).length, why: $('summary').textContent, lang: $('lang').value, notes: lastNotes, name: lastName, number: $('number').value.trim(), groups, bySite, valo: lastValo, version: chrome.runtime.getManifest().version }
   return result
 }
 
@@ -799,3 +889,19 @@ function renderGroupChip() {
   }
   chip.textContent = `Seulement : ${groupFilter} ✕`
 }
+
+// Clé API ValoTCG : gardée seulement dans ce navigateur (jamais envoyée ailleurs qu'à ValoTCG).
+;(async () => {
+  const input = $('valoKey')
+  const state = $('valoKeyState')
+  const show = async () => {
+    const { valoKey: k, valoCredits: c } = await chrome.storage.local.get(['valoKey', 'valoCredits'])
+    state.textContent = k ? `enregistrée${c != null ? ` · ${c} crédits restants` : ''}` : 'aucune clé : ValoTCG désactivé'
+  }
+  input.value = await valoKey()
+  input.addEventListener('change', async () => {
+    await chrome.storage.local.set({ valoKey: input.value.trim() })
+    show()
+  })
+  show()
+})()
