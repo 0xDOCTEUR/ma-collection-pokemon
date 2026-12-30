@@ -64,6 +64,18 @@ function keepOrder(list: Array<Priced | null>, ratio: (i: number) => number): Ar
         }
         continue
       }
+      // Écart habituel respecté pour les prix estimés : un Mint estimé reste au moins « Near Mint
+      // × écart de la cote » (pas 307 € pour un Near Mint vendu 304 €).
+      if (a.estimate && (a.weight ?? 0) < (b.weight ?? 0) && a.eur < b.eur * r - 0.005) {
+        out[i] = { ...a, eur: b.eur * r, estimate: true, weight: b.weight }
+        changed = true
+        continue
+      }
+      if (b.estimate && (b.weight ?? 0) < (a.weight ?? 0) && b.eur > a.eur / r + 0.005) {
+        out[i + 1] = { ...b, eur: a.eur / r, estimate: true, weight: a.weight }
+        changed = true
+        continue
+      }
       if (a.eur >= b.eur) continue
       if ((a.weight ?? 0) <= (b.weight ?? 0)) out[i] = { eur: b.eur * r, estimate: true, weight: b.weight }
       else out[i + 1] = { eur: a.eur / r, estimate: true, weight: a.weight }
