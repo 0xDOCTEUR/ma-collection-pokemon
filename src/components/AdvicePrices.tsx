@@ -98,6 +98,7 @@ export function ConditionTable({
             <tr>
               <th>État</th>
               <th>Prix</th>
+              <th className="count-col" aria-label="Annonces" />
             </tr>
           </thead>
           <tbody>
@@ -112,6 +113,8 @@ export function ConditionTable({
                   <td className={row.reference ? undefined : 'is-estimate'}>
                     {row.reference ? '' : '≈ '}
                     {formatEuro(row.eur)}
+                  </td>
+                  <td className="count-col">
                     <CountBadge listing={listing} groupKey={listingKey(row.id)} />
                   </td>
                 </tr>
@@ -667,6 +670,7 @@ function GradedPricesTable({
               <tr>
                 <th>Note</th>
                 <th>Prix</th>
+                <th className="count-col" aria-label="Annonces" />
               </tr>
             </thead>
             <tbody>
@@ -677,6 +681,8 @@ function GradedPricesTable({
                     <td>{r.key.replace(/(\d)\.(\d)/, '$1,$2')}</td>
                     <td className={p?.estimate ? 'is-estimate' : undefined}>
                       {p ? `${p.estimate ? '≈ ' : ''}${roundEur(p.eur)}` : <span className="muted">—</span>}
+                    </td>
+                    <td className="count-col">
                       <CountBadge listing={listing} groupKey={r.key} />
                     </td>
                   </tr>
