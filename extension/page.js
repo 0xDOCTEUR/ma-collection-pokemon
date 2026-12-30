@@ -363,9 +363,16 @@ function render() {
     recent: (a, b) => (b.date ?? 0) - (a.date ?? 0),
   }[sort]
   if (!ads.length) {
-    $('results').innerHTML = allAds.length
-      ? `<p class="empty">Aucune annonce avec ce numéro. Coche « Afficher aussi les annonces sans le bon numéro » pour voir les ${allAds.length} résultats bruts.</p>`
-      : ''
+    $('results').innerHTML = !allAds.length
+      ? ''
+      : groupFilter
+        ? `<p class="empty">Aucune annonce « ${esc(groupFilter)} » pour l'instant (la fiche se base peut-être sur une ancienne recherche : relance « Chercher »). <button type="button" class="link-btn" id="clearGroup">Voir toutes les annonces</button></p>`
+        : `<p class="empty">Aucune annonce avec ce numéro. Dans « Filtres », coche « Tout afficher » pour voir les ${allAds.length} résultats bruts.</p>`
+    $('clearGroup')?.addEventListener('click', () => {
+      groupFilter = ''
+      renderGroupChip()
+      render()
+    })
     return
   }
   if ($('view').value === 'list') {
