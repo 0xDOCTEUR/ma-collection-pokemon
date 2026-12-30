@@ -213,7 +213,7 @@ async function saveCache(name, number) {
     const cache = (await chrome.storage.local.get('cache')).cache || {}
     cache[cacheKey(name, number)] = { at: Date.now(), ads: allAds, notes: lastNotes }
     const keys = Object.keys(cache).sort((a, b) => cache[b].at - cache[a].at)
-    for (const k of keys.slice(10)) delete cache[k]
+    for (const k of keys.slice(30)) delete cache[k]
     await chrome.storage.local.set({ cache })
   } catch {}
 }
@@ -631,7 +631,9 @@ document.addEventListener('keydown', (e) => {
     if (p.get('name')) {
       // Ouvert depuis un prix de la fiche BubbleDex : on réutilise la recherche faite il y a
       // moins de 2 h (aucune nouvelle requête), sinon on relance.
-      const cached = p.get('group') ? await readCache(last.name, last.number || '', 2 * 3600000) : null
+      // Même recherche que celle affichée sur la fiche (jusqu'à 7 jours) : pas de nouvelle recherche,
+      // donc immédiat et sans fenêtre qui s'ouvre.
+      const cached = p.get('group') ? await readCache(last.name, last.number || '', 7 * 86400000) : null
       if (cached) {
         lastName = last.name
         wanted = BDX.parseNumber(last.number || '')
