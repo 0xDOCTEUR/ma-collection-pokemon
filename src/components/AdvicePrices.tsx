@@ -267,8 +267,8 @@ export function ConditionTable({
       <thead>
         <tr>
           <th>État</th>
-          <th title="Cote Near Mint de Cardmarket ; les autres états sont estimés à partir d'elle">
-            Cote
+          <th title={listing?.result ? 'Prix tiré des ventes et annonces (même prix que la vue simple)' : "Cote Near Mint de Cardmarket ; les autres états sont estimés à partir d'elle"}>
+            {listing?.result ? 'Prix' : 'Cote'}
           </th>
           {withFr ? (
             <th title="Annonce française la moins chère relevée par ValoTCG (pas en direct)">
@@ -296,10 +296,16 @@ export function ConditionTable({
                 <span className="advice-abbr">{abbr}</span> {row.label}
                 {highlighted === row.id ? <small> état du scan</small> : null}
               </td>
-              <td className={row.reference ? undefined : 'is-estimate'}>
-                {row.reference ? '' : '≈ '}
-                {formatEuro(row.eur)}
-              </td>
+              {(() => {
+                // Même prix que la vue simple (marché français) dès qu'une recherche existe.
+                const p = listing?.result ? simplePrice(row) : { eur: row.eur, estimate: !row.reference }
+                return (
+                  <td className={p.estimate ? 'is-estimate' : undefined}>
+                    {p.estimate ? '≈ ' : ''}
+                    {formatEuro(Math.round(p.eur * 100) / 100)}
+                  </td>
+                )
+              })()}
               {withFr ? (
                 <td>
                   {listingLow != null ? (
