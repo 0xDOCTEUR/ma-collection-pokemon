@@ -151,7 +151,16 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
   // faux (212/230 au lieu de 212/172) : on cherche le nom français + l'anglais, et le numéro seul.
   const name = lang === 'ja' ? frenchCardName(card.name) : card.name
   const altName = lang === 'ja' && name !== card.name ? card.name : ''
-  const number = lang === 'ja' ? card.number : card.printedTotal ? printedNumber(card) : card.number
+  // Collections classiques (rééditions) : la carte porte son numéro d'origine (Lugia « 149/147 »),
+  // pas celui de la série (29/30). Il est dans l'adresse de l'image : …/me55c-149/large.
+  const classic = /me55c-(\d+)/.exec(card.imageLarge ?? '')?.[1] ?? /cel25c\/(\d+)_/.exec(card.imageLarge ?? '')?.[1]
+  const number = classic
+    ? classic
+    : lang === 'ja'
+      ? card.number
+      : card.printedTotal
+        ? printedNumber(card)
+        : card.number
   const byName = nameKey(lang, name, number)
   const pick = () => {
     const all = loadAll()
