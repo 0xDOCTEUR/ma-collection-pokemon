@@ -318,7 +318,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     } else if (msg.type === 'lbc') {
       reply(await inTab(`https://www.leboncoin.fr/recherche?text=${encodeURIComponent(msg.query)}`, lbcReadInPage, [], { keepIfFails: true }))
     } else if (msg.type === 'ebay') {
-      const extra = msg.sold ? '&LH_Sold=1&LH_Complete=1' : ''
+      // En vente : « Achat immédiat » seulement. Une enchère en cours affiche l'offre du moment
+      // (souvent très basse), ce n'est pas un prix. Les ventes conclues, elles, gardent les enchères.
+      const extra = msg.sold ? '&LH_Sold=1&LH_Complete=1' : '&LH_BIN=1'
       reply(await inTab(`https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent(msg.query)}&_ipg=120${extra}`, ebayReadInPage, [!!msg.sold], { keepIfFails: true }))
     } else if (msg.type === 'siteSearch') {
       // Demande venant du site BubbleDex : on ouvre le comparateur avec la recherche lancée ;
