@@ -125,8 +125,13 @@
     // « potential PSA 10 », « idéal pour PSA 10 », « pas gradée » : une brute qui vise une note.
     const t = strip(text).replace(/\b(potential|possible|candidate|ready|ideal|idéal|pour|for|vise|pret|prete|objectif)\s+(?:a\s+|for\s+|pour\s+)?(psa|pca|cgc|bgs|ccc)\s*\d+([.,]5)?/g, ' ')
     for (const [name, re] of GRADERS) {
-      const m = t.match(new RegExp(re.source + '\\s*[:\\-]?\\s*(?:gem\\s*mint\\s*|mint\\s*)?(10|[1-9](?:[.,]5)?)(?![\\d.,])'))
-      if (m) return { grader: name, grade: Number(m[m.length - 1].replace(',', '.')) }
+      const m = t.match(new RegExp(re.source + '\\s*[:\\-]?\\s*(?:gem\\s*mint\\s*|mint\\s*)?(10|[1-9](?:[.,]5)?)(?!\\d|[.,]\\d)'))
+      if (m) {
+        const grade = Number(m[m.length - 1].replace(',', '.'))
+        // PSA ne donne pas de 9,5 : faute de frappe ou autre société, note douteuse.
+        if (name === 'PSA' && grade === 9.5) return { grader: 'Gradée', grade: null }
+        return { grader: name, grade }
+      }
     }
     if (/\b(gradee?|graded|slab)\b/.test(t)) return { grader: 'Gradée', grade: null }
     return null
@@ -137,6 +142,9 @@
   function detectCondition(text, vintedStatus) {
     const s = strip(vintedStatus)
     const t = strip(text)
+    // Brute « à grader » (« potential PSA 10 », « PSA 9.5 ready », « idéal pour PSA ») : le vendeur
+    // annonce une note qu'il espère, pas un état vérifié. Hors des moyennes Mint / Near Mint.
+    if (/\b(potential|possible|candidate|ready|ideal|vise|pret|prete|objectif)\b.{0,12}\b(psa|pca|cgc|bgs|ccc)\b|\b(psa|pca|cgc|bgs|ccc)\s*\d+([.,]5)?\s*(ready|potential|possible)/.test(t)) return 'État non précisé'
     if (/abime|endommag|pli|plie|deterior|damaged|poor|played/.test(t)) return 'Abîmée'
     if (/\b(near\s*mint|nm|quasi\s*neu)/.test(t)) return 'Near Mint'
     if (/\b(mint|parfait etat|etat parfait|comme neu|neuve?|sortie? (du |de )?booster|direct booster)/.test(t)) return 'Neuve / Mint'
@@ -158,7 +166,7 @@
   function detectLang(text) {
     const t = strip(text)
     if (/\b(jap|japon|japonais|japonaise|jp|jpn|japanese)\b/.test(t)) return 'JP'
-    if (/\b(ita|italien|italienne|italiano|italiana|italian|carta|versione)\b/.test(t)) return 'IT'
+    if (/\b(ita|italien|italienne|italiano|italiana|italian|carta|versione|destino|rara segreta|rara illustrazione|scarlatto|violetto)\b/.test(t)) return 'IT'
     if (/\b(allemand|allemande|deutsch|deutsche|german|ger|karte)\b/.test(t)) return 'DE'
     if (/\b(espagnol|espagnole|espanol|espanola|spanish|esp|carta)\b/.test(t)) return 'ES'
     if (/\b(portugais|portugaise|portugues|portuguese)\b/.test(t)) return 'PT'
