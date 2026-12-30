@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
+import type { PokemonCard } from '../types'
+import { printedNumber } from '../utils/cardNumber'
 
 /**
  * Prix des annonces françaises (Vinted, Leboncoin, eBay), récupérés par l'extension
- * « BubbleDex – Comparateur » installée dans Chrome sur l'ordinateur. Affichés à côté des
- * cotes des API, sans les remplacer. Gardés sur cet appareil.
+ * « BubbleDex – Comparateur » installée dans Chrome sur l'ordinateur. Ils s'ajoutent aux
+ * tableaux « Prix selon l'état » (Marché) et PSA (Gradation), sans remplacer les cotes.
+ * Gardés sur cet appareil.
  */
 
-interface Group {
+export interface ListingGroup {
   key: string
   count: number
   min: number | null
@@ -15,34 +18,44 @@ interface Group {
   soldCount: number
   soldMean: number | null
 }
-interface Result {
+export interface ListingResult {
   at: number
   name: string
   number: string
-  groups: Group[]
+  groups: ListingGroup[]
   bySite: Record<string, number>
   notes?: string[]
   version?: string
 }
 
 const STORE = 'bubbledex-listing-prices'
+const EVENT = 'bubbledex-listing-update'
 
-function loadAll(): Record<string, Result> {
+function loadAll(): Record<string, ListingResult> {
   try {
-    return JSON.parse(localStorage.getItem(STORE) || '{}') as Record<string, Result>
+    return JSON.parse(localStorage.getItem(STORE) || '{}') as Record<string, ListingResult>
   } catch {
     return {}
   }
 }
 
-function extensionVersion(): string | null {
-  return document.documentElement.dataset.bubbledexExt || null
+const extensionVersion = () => document.documentElement.dataset.bubbledexExt || null
+
+/** États du comparateur → lignes du tableau « Prix selon l'état ». */
+export const LISTING_CONDITION: Record<string, string> = {
+  'Neuve / Mint': 'mint',
+  'Near Mint': 'nm',
+  Excellent: 'ex',
+  'Bon état': 'gd',
+  Abîmée: 'pl',
 }
 
-const euro = (n: number | null) =>
-  n == null ? '—' : `${(Math.round(n * 100) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €`
+export function listingGroup(result: ListingResult | null, key: string): ListingGroup | null {
+  const g = result?.groups.find((x) => x.key === key)
+  return g && (g.count > 0 || g.soldCount > 0) ? g : null
+}
 
-function ago(ts: number) {
+export function ago(ts: number) {
   const d = Math.round((Date.now() - ts) / 86400000)
   if (d < 1) return "aujourd'hui"
   if (d < 2) return 'hier'
@@ -50,8 +63,21 @@ function ago(ts: number) {
   return `il y a ${Math.round(d / 30)} mois`
 }
 
-export function ListingPrices({ cardKey, name, number }: { cardKey: string; name: string; number: string }) {
-  const [result, setResult] = useState<Result | null>(() => loadAll()[cardKey] ?? null)
+export interface ListingPricesState {
+  result: ListingResult | null
+  ext: string | null
+  waiting: boolean
+  launch: () => void
+  /** Ouvre le comparateur sur les annonces d'un état / grade (avec leurs photos). */
+  openGroup: (group: string) => void
+}
+
+/** État partagé : Marché et Gradation voient le même résultat dès qu'il arrive. */
+export function useListingPrices(card: PokemonCard): ListingPricesState {
+  const cardKey = `${card.setId}:${card.id}`
+  const name = card.name
+  const number = card.printedTotal ? printedNumber(card) : card.number
+  const [result, setResult] = useState<ListingResult | null>(() => loadAll()[cardKey] ?? null)
   const [ext, setExt] = useState<string | null>(() => extensionVersion())
   const [waiting, setWaiting] = useState(false)
 
@@ -59,7 +85,6 @@ export function ListingPrices({ cardKey, name, number }: { cardKey: string; name
     setResult(loadAll()[cardKey] ?? null)
   }, [cardKey])
 
-  // L'extension se signale au chargement de la page ; on revérifie un peu après au cas où.
   useEffect(() => {
     if (ext) return
     const t = window.setTimeout(() => setExt(extensionVersion()), 800)
@@ -68,7 +93,7 @@ export function ListingPrices({ cardKey, name, number }: { cardKey: string; name
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
-      const d = e.data as { source?: string; type?: string; reqId?: string; result?: Result }
+      const d = e.data as { source?: string; type?: string; reqId?: string; result?: ListingResult }
       if (e.source !== window || d?.source !== 'bubbledex-ext' || d.type !== 'result' || d.reqId !== cardKey || !d.result) return
       const all = loadAll()
       all[cardKey] = d.result
@@ -77,107 +102,89 @@ export function ListingPrices({ cardKey, name, number }: { cardKey: string; name
       } catch {
         /* stockage plein : on affiche quand même */
       }
-      setResult(d.result)
+      window.dispatchEvent(new CustomEvent(EVENT, { detail: cardKey }))
+    }
+    const onUpdate = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== cardKey) return
+      setResult(loadAll()[cardKey] ?? null)
       setWaiting(false)
     }
     window.addEventListener('message', onMsg)
-    return () => window.removeEventListener('message', onMsg)
+    window.addEventListener(EVENT, onUpdate)
+    return () => {
+      window.removeEventListener('message', onMsg)
+      window.removeEventListener(EVENT, onUpdate)
+    }
   }, [cardKey])
 
+  return {
+    result,
+    ext,
+    waiting,
+    launch: () => {
+      setWaiting(true)
+      window.setTimeout(() => setWaiting(false), 180000)
+      window.postMessage({ source: 'bubbledex-site', type: 'search', name, number, reqId: cardKey }, '*')
+    },
+    openGroup: (group: string) => {
+      window.postMessage({ source: 'bubbledex-site', type: 'open', name, number, group }, '*')
+    },
+  }
+}
+
+const euro = (n: number | null) =>
+  n == null ? '—' : `${(Math.round(n * 100) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €`
+
+/** Cellule « Annonces FR » : moyenne (nombre), cliquable pour voir ces annonces. */
+export function ListingCell({ state, group }: { state: ListingPricesState; group: ListingGroup | null }) {
+  if (!group) return <span className="muted">—</span>
+  // Ventes eBay conclues (prix réellement payés), sous la moyenne des annonces.
+  const sold = group.soldCount ? (
+    <small className="listing-sold" title="Moyenne des ventes eBay conclues (environ 90 derniers jours)">
+      vendu {euro(group.soldMean)} ({group.soldCount})
+    </small>
+  ) : null
+  if (!group.count) return sold ?? <span className="muted">—</span>
+  const label = `${euro(group.mean)} (${group.count})`
+  return state.ext ? (
+    <>
+    <button
+      type="button"
+      className="listing-cell"
+      title={`Prix moyen de ${group.count} annonce${group.count > 1 ? 's' : ''} · médiane ${euro(group.median)} · dès ${euro(group.min)}. Clique pour les voir avec leurs photos.`}
+      onClick={() => state.openGroup(group.key)}
+    >
+      {label} ↗
+    </button>
+    {sold}
+    </>
+  ) : (
+    <>
+      <span title={`médiane ${euro(group.median)} · dès ${euro(group.min)}`}>{label}</span>
+      {sold}
+    </>
+  )
+}
+
+/** Petite barre : bouton de recherche, date, avertissements. Rien si l'extension n'est pas là. */
+export function ListingBar({ state, extra }: { state: ListingPricesState; extra?: string }) {
+  const { result, ext, waiting } = state
   if (!ext && !result) return null
-
-  const launch = () => {
-    setWaiting(true)
-    // Sans réponse au bout de 3 minutes (site bloqué, onglet fermé…), on rend la main.
-    window.setTimeout(() => setWaiting(false), 180000)
-    window.postMessage({ source: 'bubbledex-site', type: 'search', name, number, reqId: cardKey }, '*')
-  }
-
-  // Clic sur une ligne : le comparateur s'ouvre sur les annonces de cet état / grade
-  // (il réutilise la dernière recherche s'il l'a faite il y a moins de 2 h).
-  const openGroup = (group: string) => {
-    window.postMessage({ source: 'bubbledex-site', type: 'open', name, number, group }, '*')
-  }
-
-  const groups = (result?.groups ?? []).filter((g) => g.count > 0 || g.soldCount > 0)
   return (
-    <div className="listing-prices">
-      <div className="listing-prices-head">
-        <strong>Prix des annonces FR</strong>
-        <span className="muted">Vinted · Leboncoin · eBay</span>
-        {ext ? (
-          <button type="button" className="btn ghost listing-prices-btn" onClick={launch} disabled={waiting}>
-            {waiting ? 'Recherche en cours…' : result ? '↻ Mettre à jour' : 'Chercher les prix'}
-          </button>
-        ) : null}
-      </div>
-      {waiting ? (
-        <p className="muted listing-prices-note">
-          Recherche en cours sur Vinted, Leboncoin et eBay (des onglets s'ouvrent et se ferment en arrière-plan). Les moyennes arrivent ici dans une trentaine de secondes.
-        </p>
+    <div className="listing-bar">
+      {ext ? (
+        <button type="button" className="btn ghost listing-prices-btn" onClick={state.launch} disabled={waiting}>
+          {waiting ? 'Recherche des annonces…' : result ? '↻ Annonces FR' : 'Chercher les prix des annonces FR'}
+        </button>
       ) : null}
-      {result?.notes?.length ? (
-        <p className="listing-prices-note listing-prices-warn">
-          {result.notes.map((n) => (
-            <span key={n}>
-              {n}
-              <br />
-            </span>
-          ))}
-        </p>
-      ) : null}
-      {result ? (
-        groups.length ? (
-          <>
-            <table className="listing-prices-table">
-              <thead>
-                <tr>
-                  <th>État / grade</th>
-                  <th>Annonces</th>
-                  <th>Prix moyen</th>
-                  <th>Médiane</th>
-                  <th>Dès</th>
-                  <th>Vendu eBay</th>
-                </tr>
-              </thead>
-              <tbody>
-                {groups.map((g) => (
-                  <tr
-                    key={g.key}
-                    className={ext ? 'is-link' : undefined}
-                    title={ext ? `Voir les annonces « ${g.key} » dans le comparateur` : undefined}
-                    onClick={() => ext && openGroup(g.key)}
-                  >
-                    <td>{g.key}</td>
-                    <td>{g.count || '—'}</td>
-                    <td>
-                      <b>{euro(g.mean)}</b>
-                    </td>
-                    <td>{euro(g.median)}</td>
-                    <td>{euro(g.min)}</td>
-                    <td>{g.soldCount ? `${euro(g.soldMean)} (${g.soldCount})` : '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="muted listing-prices-note">
-              {ext ? 'Clique sur une ligne pour voir ces annonces avec leurs photos · ' : ''}Prix demandés (hors prix extrêmes), cartes françaises, annonces de moins de 2 ans · « Vendu eBay » = prix
-              réellement payés · mis à jour {ago(result.at)}
-              {Object.keys(result.bySite).length
-                ? ` · ${Object.entries(result.bySite)
-                    .map(([k, v]) => `${v} ${k}`)
-                    .join(', ')}`
-                : ''}
-            </p>
-          </>
-        ) : (
-          <p className="muted listing-prices-note">Aucune annonce française trouvée pour cette carte ({ago(result.at)}).</p>
-        )
-      ) : !waiting ? (
-        <p className="muted listing-prices-note">
-          Clique sur « Chercher les prix » : l'extension cherche les annonces et renvoie la moyenne par état et par grade.
-        </p>
-      ) : null}
+      <span className="listing-prices-note">
+        {waiting
+          ? 'Vinted, Leboncoin et eBay (une trentaine de secondes)…'
+          : result
+            ? `Colonne « Annonces FR » : prix moyen demandé (nombre d'annonces) et ventes eBay conclues, numéro confirmé, hors prix extrêmes · ${ago(result.at)}${extra ? ` · ${extra}` : ''}`
+            : 'Ajoute une colonne « Annonces FR » : moyenne des annonces Vinted, Leboncoin et eBay.'}
+      </span>
+      {result?.notes?.length ? <span className="listing-prices-note listing-prices-warn">{result.notes.join(' ')}</span> : null}
     </div>
   )
 }

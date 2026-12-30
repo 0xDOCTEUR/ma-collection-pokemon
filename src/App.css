@@ -16645,3 +16645,9 @@ a.price-chip:hover {
 .listing-prices-table tr.is-link { cursor: pointer; }
 .listing-prices-table tr.is-link:hover td { background: rgba(240, 194, 75, 0.08); }
 .listing-prices-table tr.is-link td:first-child::after { content: ' ↗'; color: var(--gold); }
+
+.listing-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin-top: 0.55rem; }
+.listing-bar .listing-prices-btn { margin-left: 0; }
+.listing-cell { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; color: var(--gold); font: inherit; font-weight: 700; cursor: pointer; }
+.listing-cell:hover { text-decoration: underline; }
+.listing-sold { display: block; color: var(--muted); font-size: var(--fs-tiny); }

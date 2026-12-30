@@ -8,6 +8,14 @@ import { cardmarketEuroValue, tcgEuroValue } from '../api/pokemon'
 import type { CardmarketLiveStats, PokemonCard } from '../types'
 import { type FrMarketPrices, frListingFor, frShortDate } from './FrenchMarket'
 import { fetchPsaPrices, gradeAdvice, loosePrices, type PsaPriceQuote } from '../utils/advicePrice'
+import {
+  LISTING_CONDITION,
+  ListingBar,
+  ListingCell,
+  listingGroup,
+  useListingPrices,
+  type ListingPricesState,
+} from './ListingPrices'
 
 function nearMintEuro(card: PokemonCard, stats: CardmarketLiveStats | null): number | null {
   const live = stats?.trend ?? stats?.avg7 ?? stats?.avg30 ?? null
@@ -28,14 +36,18 @@ export function ConditionTable({
   highlighted = null,
   fr = null,
   cardmarketUrl,
+  listing = null,
 }: {
   rows: ReturnType<typeof loosePrices>
   highlighted?: string | null
   /** Annonces françaises (ValoTCG) : colonne « Annonce FR » quand elles existent. */
   fr?: FrMarketPrices | null
   cardmarketUrl?: string
+  /** Moyennes des annonces Vinted / Leboncoin / eBay (extension). */
+  listing?: ListingPricesState | null
 }) {
   const withFr = Boolean(fr?.frListings?.conditions.length)
+  const withListing = Boolean(listing?.result)
   // Une annonce dans un état moins bon ne peut pas valoir plus qu'une annonce en meilleur état :
   // si c'est le cas (Poor à 299 € quand Played est à 150 €), c'est une erreur d'annonce, on l'écarte.
   const frByAbbr = new Map<string, number>()
@@ -60,6 +72,11 @@ export function ConditionTable({
               {fr?.frListings?.observedAt ? (
                 <small> · {frShortDate(fr.frListings.observedAt)}</small>
               ) : null}
+            </th>
+          ) : null}
+          {withListing ? (
+            <th title="Prix moyen demandé sur Vinted, Leboncoin et eBay (annonces au bon numéro, hors prix extrêmes)">
+              Annonces FR
             </th>
           ) : null}
         </tr>
@@ -96,6 +113,17 @@ export function ConditionTable({
                   )}
                 </td>
               ) : null}
+              {withListing ? (
+                <td>
+                  <ListingCell
+                    state={listing!}
+                    group={listingGroup(
+                      listing!.result,
+                      Object.keys(LISTING_CONDITION).find((k) => LISTING_CONDITION[k] === row.id) ?? '',
+                    )}
+                  />
+                </td>
+              ) : null}
             </tr>
           )
         })}
@@ -105,8 +133,15 @@ export function ConditionTable({
 }
 
 /** Prix conseillé par note PSA (PSA 10 en doré). */
-export function PsaPriceTable({ quote }: { quote: PsaPriceQuote }) {
+export function PsaPriceTable({ quote, listing = null }: { quote: PsaPriceQuote; listing?: ListingPricesState | null }) {
   const advice = gradeAdvice(quote.rows)
+  const withListing = Boolean(listing?.result)
+  // Autres notes trouvées dans les annonces (PCA, CGC, Collect Aura…), en lignes en plus.
+  const extraGrades = withListing
+    ? listing!.result!.groups.filter(
+        (g) => /\d/.test(g.key) && g.count > 0 && !LISTING_CONDITION[g.key] && !quote.rows.some((r) => r.label === g.key),
+      )
+    : []
   return (
     <>
       {advice ? (
@@ -116,6 +151,17 @@ export function PsaPriceTable({ quote }: { quote: PsaPriceQuote }) {
         </p>
       ) : null}
       <table className="pop-table advice-table">
+        {withListing ? (
+          <thead>
+            <tr>
+              <th>Note</th>
+              <th title="Cote PSA (ventes américaines)">Cote</th>
+              <th title="Prix moyen demandé sur Vinted, Leboncoin et eBay (annonces au bon numéro, hors prix extrêmes)">
+                Annonces FR
+              </th>
+            </tr>
+          </thead>
+        ) : null}
         <tbody>
           {quote.rows.map((row) => (
             <tr key={row.label} className={row.label === 'PSA 10' ? 'is-compared' : undefined}>
@@ -127,6 +173,22 @@ export function PsaPriceTable({ quote }: { quote: PsaPriceQuote }) {
                 ) : null}
               </td>
               <td>{formatEuro(row.eur)}</td>
+              {withListing ? (
+                <td>
+                  <ListingCell state={listing!} group={listingGroup(listing!.result, row.label)} />
+                </td>
+              ) : null}
+            </tr>
+          ))}
+          {extraGrades.map((g) => (
+            <tr key={g.key}>
+              <td>{g.key}</td>
+              <td>
+                <span className="muted">—</span>
+              </td>
+              <td>
+                <ListingCell state={listing!} group={g} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -425,6 +487,8 @@ export function AdvicePrices({
   const base = nmEur && nmEur > 0 ? nmEur : nearMintEuro(card, stats)
   const loose = base == null ? [] : loosePrices(base)
   const found = useFoundPrices(card.id)
+  const listing = useListingPrices(card)
+  const unrated = listingGroup(listing.result, 'État non précisé')
   // Un prix PSA trouvé (souvent français) remplace la cote américaine de ce grade.
   const shown: PsaPriceQuote | null = quote
     ? found.psa
@@ -476,8 +540,13 @@ export function AdvicePrices({
               highlighted={highlightedCondition}
               fr={fr}
               cardmarketUrl={cardmarketUrl}
+              listing={listing}
             />
           )}
+          <ListingBar
+            state={listing}
+            extra={unrated?.count ? `${unrated.count} annonce${unrated.count > 1 ? 's' : ''} sans état précisé (moy. ${formatEuro(unrated.mean ?? 0)})` : undefined}
+          />
         </section>
       ) : null}
 
@@ -485,7 +554,8 @@ export function AdvicePrices({
         <section className="advice-block psa-block">
           <h3>{state === 'ready' ? 'PSA, prix américains' : 'PSA'}</h3>
           {state === 'loading' && <p className="pop-note">Chargement…</p>}
-          {state === 'ready' && shown && <PsaPriceTable quote={shown} />}
+          {state === 'ready' && shown && <PsaPriceTable quote={shown} listing={listing} />}
+          <ListingBar state={listing} />
           {state === 'ready' && shown ? (
             <p className="pop-note psa-source-note">
               Cotes PSA : ventes américaines de cartes anglaises. Les cartes françaises se vendent
