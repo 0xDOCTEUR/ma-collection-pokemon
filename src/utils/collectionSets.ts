@@ -10,6 +10,7 @@ import {
 } from './frenchSets'
 import type { TcgdexJapaneseCardInfo } from './japaneseSets'
 import { frenchCardName } from './generations'
+import { inferPrintedTotal } from './scanTargets'
 import type { PopulationFile, PsaPrinting } from './population'
 import {
   cardImageUrl,
@@ -257,6 +258,9 @@ function isReversePrinting(printing: string): boolean {
   return /reverse/i.test(printing)
 }
 
+const PROMO_LIKE = /promo|battle road|vending machine|miscellaneous|prize pack|blister|battle academy|trick or trade/i
+const SPECIAL_PRODUCT = /deck|starter|box|kit|gift|bundle|campaign|tournament|family pokemon|how i became|special/i
+
 /**
  * Construit les cartes `PokemonCard[]` d’une série issue du catalogue `psa-hunt.json`
  * pour la suivre dans Collection (J’ai / Reverse + côtes + listes).
@@ -285,8 +289,17 @@ export function buildCatalogSetCards(
   }
   // Total imprimé sur les cartes (« 232/091 »), pas le nombre de cartes présentes au catalogue.
   const officialId = FRENCH_SETS[setId]?.tcgdexId ?? setId
+  // Sans total officiel : séries japonaises → total deviné d'après les raretés (212/172, pas
+  // 212/230 = nombre de cartes au catalogue) ; promos → pas de total (« SWSH075 » seul).
+  const setName = hunt.sets.find((s) => s.id === setId)?.name ?? ''
+  const huntRows = [...byCardId.values()].map((r) => r[0])
   const totalCount =
-    (OFFICIAL_COUNTS as Record<string, number>)[officialId] ?? productsByNumber.size
+    (OFFICIAL_COUNTS as Record<string, number>)[officialId] ??
+    (PROMO_LIKE.test(setName)
+      ? 0
+      : setId.startsWith('jp-') && !SPECIAL_PRODUCT.test(setName)
+        ? inferPrintedTotal(huntRows.map((r) => r.number), setId, huntRows.map((r) => r.rarity))
+        : productsByNumber.size)
   const cards: PokemonCard[] = []
 
   for (const [cardId, rows] of byCardId.entries()) {

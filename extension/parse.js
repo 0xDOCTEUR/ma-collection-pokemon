@@ -191,14 +191,14 @@
       const forSale = list.filter((a) => !a.sold)
       // Moyennes calculées seulement sur les annonces au numéro confirmé (s'il y en a) :
       // une annonce « numéro à vérifier » peut être une autre version de la carte.
-      const sure = forSale.filter((a) => a.match === undefined || a.match === 'exact')
+      const sure = forSale.filter((a) => a.match === undefined || a.match === 'exact' || a.match === 'numéro')
       const base = sure.length ? sure : forSale
       const prices = base.map((a) => a.price).filter((p) => p > 0)
       const clean = trimmed(prices)
       const med = median(clean)
       for (const a of forSale) a.vsMedian = med && clean.length >= 3 ? a.price / med - 1 : null
       const soldList = list.filter((a) => a.sold)
-      const soldSure = soldList.filter((a) => a.match === undefined || a.match === 'exact')
+      const soldSure = soldList.filter((a) => a.match === undefined || a.match === 'exact' || a.match === 'numéro')
       const soldClean = trimmed((soldSure.length ? soldSure : soldList).map((a) => a.price))
       out.push({
         key,

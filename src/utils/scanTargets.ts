@@ -36,6 +36,22 @@ const KNOWN_PRINTED_TOTAL: Record<string, number> = {
   swsh12pt5: 159,
   // VSTAR Universe (Japonais) : 212/172 pour les SAR.
   'jp-23645': 172,
+  // Séries japonaises où les numéros présents ne suffisent pas à deviner le total.
+  'jp-23909': 187, // Terastal Fest ex
+  'jp-23777': 100, // Super Electric Breaker
+  'jp-23604': 64, // Paradise Dragona
+  'jp-23615': 102, // Stellar Miracle
+  'jp-23603': 64, // Night Wanderer
+  'jp-23614': 101, // Transformation Mask
+  'jp-23602': 66, // Crimson Haze
+  'jp-23612': 71, // Wild Force
+  'jp-23613': 71, // Cyber Judge
+  'jp-23605': 78, // Scarlet ex
+  'jp-23606': 78, // Violet ex
+  'jp-23640': 71, // Dark Phantasma
+  'jp-23644': 184, // VMAX Climax
+  'jp-23706': 49, // Dream League
+  'jp-23689': 95, // Double Blaze
 }
 
 // Jusqu'à Épée et Bouclier, les full arts (« Rare Ultra », EX, BREAK, GX, V…) sont numérotées

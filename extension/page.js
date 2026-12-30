@@ -97,7 +97,8 @@ const nameOk = (t, n) => BDX.nameMatch(t, n) || (altName && BDX.nameMatch(t, alt
  */
 function langOk(a, lang) {
   if (lang === 'all') return true
-  if (lang === 'ja') return a.lang === 'JP'
+  // Japonaise : « jap » dans l'annonce, ou langue non dite mais bon nom + bon numéro (« Dracaufeu VSTAR 212 »).
+  if (lang === 'ja') return a.lang === 'JP' || (a.lang === '?' && (a.match === 'exact' || a.match === 'numéro'))
   const want = lang === 'en' ? 'EN' : 'FR'
   return (a.lang === want || a.lang === '?') && BDX.nameWords(a.text, lastName)
 }
@@ -130,7 +131,7 @@ async function search(name, number) {
   // Japonaises : les annonces disent « japonaise » / « jap ».
   const queries =
     lang === 'ja'
-      ? [number ? `${name} ${number} japonaise` : `${name} japonaise`, `${name} jap`, `${name} japonaise PSA`, ...(altName ? [`${altName} japanese`] : [])]
+      ? [number ? `${name} ${number} japonaise` : `${name} japonaise`, ...(number ? [`${name} ${number}`] : []), `${name} jap`, `${name} japonaise PSA`, ...(altName ? [`${altName} japanese`] : [])]
       : [number ? `${name} ${number}` : name, ...(number ? [name] : []), `${name} PSA`, `${name} gradée`]
   setStatus('Recherche en cours sur Vinted, Leboncoin et eBay… (des onglets s\'ouvrent et se ferment en arrière-plan, c\'est normal)')
   const notes = []
@@ -161,6 +162,8 @@ async function search(name, number) {
   await Promise.all(tasks)
   allAds = [...found.values()].map((a) => {
     let match = BDX.numberMatch(a.text, wanted)
+    // « Dracaufeu VSTAR 212 » : bon nom + bon numéro, mais sans le total → gardée (« sans total »).
+    if (match === 'partiel' && nameOk(a.text, name) && !BDX.otherNumber(a.text, wanted)) match = 'numéro'
     // Carte gradée avec le bon nom mais sans numéro écrit (et sans autre numéro) : on la garde.
     if (match !== 'exact' && a.grade && nameOk(a.text, name) && !BDX.otherNumber(a.text, wanted)) match = 'gradée'
     // Bon nom, aucun autre numéro cité, mais numéro absent (titres Vinted souvent courts) :
@@ -210,10 +213,10 @@ function visibleAds() {
   return allAds.filter(
     (a) =>
       (!groupFilter || BDX.groupOf(a) === groupFilter) &&
-      (!$('exactOnly').checked || $('showLoose').checked || a.match === 'exact') &&
+      (!$('exactOnly').checked || $('showLoose').checked || a.match === 'exact' || a.match === 'numéro') &&
       sites.has(a.source.startsWith('eBay') ? 'eBay' : a.source) &&
       ($('showLoose').checked || langOk(a, lang)) &&
-      (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'gradée' || a.match === 'nom' || $('showLoose').checked) && ($('showLots').checked || !a.lot) && a.price > 0,
+      (a.date ? !maxAge || Date.now() - a.date <= maxAge : !$('hideUndated').checked) && (a.match === 'exact' || a.match === 'numéro' || a.match === 'gradée' || a.match === 'nom' || $('showLoose').checked) && ($('showLots').checked || !a.lot) && a.price > 0,
   )
 }
 
@@ -229,7 +232,7 @@ function render() {
       if (!(a.price > 0)) why['sans prix'] += 1
       else if (a.lot && !$('showLots').checked) why.lots += 1
       else if (a.date && maxAge && Date.now() - a.date > maxAge) why['trop anciennes'] += 1
-      else if ($('exactOnly').checked && a.match !== 'exact' && a.match !== 'non') why['numéro non confirmé'] = (why['numéro non confirmé'] || 0) + 1
+      else if ($('exactOnly').checked && a.match !== 'exact' && a.match !== 'numéro' && a.match !== 'non') why['numéro non confirmé'] = (why['numéro non confirmé'] || 0) + 1
       else if (a.match === 'non' || a.match === 'partiel') why['autre carte ou numéro'] += 1
       else if (!langOk(a, $('lang').value)) why['autre langue'] = (why['autre langue'] || 0) + 1
       else why['autre carte ou numéro'] += 1
@@ -323,7 +326,7 @@ function card(a) {
     <div class="info">
       ${seenTag(a)}
       <div class="price">${euro(a.price)} ${deal} ${favBtn(a)}</div>
-      <div class="meta">${esc(a.source)} · ${esc(a.grade ? (a.grade.grade != null ? `${a.grade.grader} ${a.grade.grade}` : 'Gradée') : a.condition)} · ${esc(a.lang)}${a.match === 'non' || a.match === 'partiel' ? ' · <b class="warn">autre carte ?</b>' : a.match !== 'exact' ? ' · <b>numéro à vérifier</b>' : ''}${a.lot ? ' · <b>lot</b>' : ''}</div>
+      <div class="meta">${esc(a.source)} · ${esc(a.grade ? (a.grade.grade != null ? `${a.grade.grader} ${a.grade.grade}` : 'Gradée') : a.condition)} · ${esc(a.lang)}${a.match === 'non' || a.match === 'partiel' ? ' · <b class="warn">autre carte ?</b>' : a.match === 'numéro' ? ' · numéro sans total' : a.match !== 'exact' ? ' · <b>numéro à vérifier</b>' : ''}${a.lot ? ' · <b>lot</b>' : ''}</div>
       <div class="title">${esc(a.title)}</div>
       <div class="date${a.date && Date.now() - a.date > 365 * 86400000 ? ' old' : ''}">🕒 ${esc(BDX.ageLabel(a.date))}${a.date ? ` · ${new Date(a.date).toLocaleDateString('fr-FR')}` : ''}</div>
       <div class="ship">${esc(a.shippingNote)}${a.priceWithFees ? ` · ${euro(a.priceWithFees)} avec frais Vinted` : ''}${a.place ? ` · ${esc(a.place)}` : ''}</div>
