@@ -585,7 +585,7 @@ function sendToSite() {
   }))
   const bySite = {}
   for (const a of visibleAds()) bySite[a.source] = (bySite[a.source] || 0) + 1
-  const result = { at: Date.now(), notes: lastNotes, name: lastName, number: $('number').value.trim(), groups, bySite, version: chrome.runtime.getManifest().version }
+  const result = { at: Date.now(), found: allAds.length, kept: visibleAds().length, why: $('summary').textContent, lang: $('lang').value, notes: lastNotes, name: lastName, number: $('number').value.trim(), groups, bySite, version: chrome.runtime.getManifest().version }
   chrome.runtime.sendMessage({ type: 'siteResult', tabId, reqId: p.get('reqId') || '', result })
 }
 
