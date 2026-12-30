@@ -62,3 +62,12 @@ h2.lh { font-size: 16px; margin: 22px 0 6px; }
 td .fav { font-size: 18px; }
 .favtools { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; color: #b9c2d6; }
 .favtools select { margin-left: 6px; padding: 4px 8px; border-radius: 8px; background: #0f1420; color: inherit; border: 1px solid #33405c; }
+
+.hoverbox { position: fixed; z-index: 9; background: #0b0f18; border: 1px solid #33405c; border-radius: 12px; padding: 8px; box-shadow: 0 12px 40px rgba(0,0,0,0.6); pointer-events: none; width: 380px; }
+.hoverbox.n1 { width: 340px; }
+.hoverbox.n3, .hoverbox.n4 { width: 560px; }
+.hoverbox.n5, .hoverbox.n6 { width: 760px; }
+.hhead { font-size: 12px; color: #b9c2d6; margin-bottom: 6px; }
+.hgrid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.hoverbox.n1 .hgrid { grid-template-columns: 1fr; }
+.hgrid img { width: 100%; max-height: 62vh; object-fit: contain; background: #000; border-radius: 6px; display: block; }
