@@ -4,6 +4,39 @@ const euro = (n) => (n == null ? '—' : `${n.toLocaleString('fr-FR', { maximumF
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 let allAds = []
+/** Favoris : annonces gardées à part (enregistrées dans le navigateur, gardées entre les recherches). */
+let favs = []
+const isFav = (id) => favs.some((f) => f.id === id)
+async function loadFavs() {
+  try {
+    favs = (await chrome.storage.local.get('favs')).favs || []
+  } catch {
+    favs = []
+  }
+  updateFavTab()
+}
+function saveFavs() {
+  try {
+    chrome.storage.local.set({ favs })
+  } catch {}
+  updateFavTab()
+}
+function toggleFav(id) {
+  if (isFav(id)) favs = favs.filter((f) => f.id !== id)
+  else {
+    const a = allAds.find((x) => x.id === id)
+    if (!a) return
+    favs.unshift({ ...a, favAt: Date.now(), favSearch: lastName + (wanted ? ` ${wanted.num}${wanted.total ? '/' + wanted.total : ''}` : '') })
+  }
+  saveFavs()
+  render()
+  renderFavs()
+}
+function updateFavTab() {
+  $('tabFavs').textContent = `★ Favoris (${favs.length})`
+}
+const favBtn = (a) =>
+  `<button type="button" class="fav${isFav(a.id) ? ' is-on' : ''}" data-fav="${esc(a.id)}" title="${isFav(a.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${isFav(a.id) ? '★' : '☆'}</button>`
 let wanted = null
 const selected = new Set()
 
@@ -198,7 +231,7 @@ function listView(groups, sorter) {
           <td>${esc(a.title)}${a.match !== 'exact' ? ' <b class="warn">· numéro à vérifier</b>' : ''}</td>
           <td>${esc(a.lang)}</td>
           <td>${esc(BDX.ageLabel(a.date))}</td>
-          <td><a href="${esc(a.url)}" target="_blank" rel="noopener">voir ↗</a></td>
+          <td><a href="${esc(a.url)}" target="_blank" rel="noopener">voir ↗</a> ${a.sold ? '' : favBtn(a)}</td>
         </tr>`,
         )
         .join('')}</tbody>
@@ -224,7 +257,7 @@ function card(a) {
       <span class="nphotos">${a.photos.length > 1 ? `${a.photos.length} photos` : 'photos'} 🔍</span>
     </button>
     <div class="info">
-      <div class="price">${euro(a.price)} ${deal}</div>
+      <div class="price">${euro(a.price)} ${deal} ${favBtn(a)}</div>
       <div class="meta">${esc(a.source)} · ${esc(a.grade ? (a.grade.grade != null ? `${a.grade.grader} ${a.grade.grade}` : 'Gradée') : a.condition)} · ${esc(a.lang)}${a.match === 'non' || a.match === 'partiel' ? ' · <b class="warn">autre carte ?</b>' : a.match !== 'exact' ? ' · <b>numéro à vérifier</b>' : ''}${a.lot ? ' · <b>lot</b>' : ''}</div>
       <div class="title">${esc(a.title)}</div>
       <div class="date${a.date && Date.now() - a.date > 365 * 86400000 ? ' old' : ''}">🕒 ${esc(BDX.ageLabel(a.date))}${a.date ? ` · ${new Date(a.date).toLocaleDateString('fr-FR')}` : ''}</div>
@@ -243,7 +276,7 @@ async function photosOf(ad) {
 }
 
 async function openViewer(ids) {
-  const ads = ids.map((id) => allAds.find((a) => a.id === id)).filter(Boolean)
+  const ads = ids.map((id) => allAds.find((a) => a.id === id) || favs.find((a) => a.id === id)).filter(Boolean)
   $('viewer').hidden = false
   $('viewerBody').innerHTML = '<p class="empty">Chargement des photos…</p>'
   const cols = await Promise.all(
@@ -272,9 +305,95 @@ $('search').addEventListener('submit', (e) => {
 })
 ;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated', 'view', 'lang'].forEach((id) => $(id).addEventListener('change', render))
 $('results').addEventListener('click', (e) => {
+  const fav = e.target.closest('[data-fav]')
+  if (fav) return toggleFav(fav.dataset.fav)
   const open = e.target.closest('[data-open]')
   if (open) openViewer([open.dataset.open])
 })
+
+// ---------- Onglet Favoris : tri par prix, date ajoutée, date de l'annonce, carte ----------
+function renderFavs() {
+  if (!favs.length) {
+    $('favs').innerHTML = '<p class="empty">Aucun favori. Clique sur ☆ à côté du prix d\'une annonce pour la garder ici.</p>'
+    return
+  }
+  const sort = $('favSort')?.value || 'added'
+  const by = {
+    added: (a, b) => b.favAt - a.favAt,
+    price: (a, b) => a.price - b.price,
+    priceDesc: (a, b) => b.price - a.price,
+    date: (a, b) => (b.date ?? 0) - (a.date ?? 0),
+  }[sort] || ((a, b) => b.favAt - a.favAt)
+  const grouped = ($('favGroup')?.value || 'card') === 'card'
+  const groups = new Map()
+  for (const f of favs.slice().sort(by)) {
+    const k = grouped ? f.favSearch || 'Autres' : 'Tous les favoris'
+    if (!groups.has(k)) groups.set(k, [])
+    groups.get(k).push(f)
+  }
+  const tools = `<div class="favtools">
+    <label>Trier par
+      <select id="favSort">
+        <option value="added"${sort === 'added' ? ' selected' : ''}>Ajout aux favoris (récent d'abord)</option>
+        <option value="price"${sort === 'price' ? ' selected' : ''}>Prix croissant</option>
+        <option value="priceDesc"${sort === 'priceDesc' ? ' selected' : ''}>Prix décroissant</option>
+        <option value="date"${sort === 'date' ? ' selected' : ''}>Annonce la plus récente</option>
+      </select>
+    </label>
+    <label>Regrouper
+      <select id="favGroup">
+        <option value="card"${grouped ? ' selected' : ''}>Par carte</option>
+        <option value="none"${grouped ? '' : ' selected'}>Tout ensemble</option>
+      </select>
+    </label>
+    <button type="button" id="favCompare" ${selected.size >= 2 ? '' : 'disabled'}>Comparer la sélection (${selected.size})</button>
+  </div>`
+  $('favs').innerHTML =
+    tools +
+    [...groups]
+      .map(
+        ([k, list]) => `<section class="group">
+      <h2>${esc(k)} <small>${list.length} favori${list.length > 1 ? 's' : ''} · dès ${euro(Math.min(...list.map((f) => f.price)))}</small></h2>
+      <div class="grid">${list.map((f) => card(f).replace('class="card', 'class="card fav-card')).join('')}</div>
+    </section>`,
+      )
+      .join('')
+}
+$('favs').addEventListener('click', (e) => {
+  const fav = e.target.closest('[data-fav]')
+  if (fav) {
+    favs = favs.filter((f) => f.id !== fav.dataset.fav)
+    saveFavs()
+    renderFavs()
+    render()
+    return
+  }
+  const open = e.target.closest('[data-open]')
+  if (open) return openViewer([open.dataset.open])
+  if (e.target.id === 'favCompare') openViewer([...selected])
+})
+$('favs').addEventListener('change', (e) => {
+  if (e.target.id === 'favSort' || e.target.id === 'favGroup') return renderFavs()
+  const id = e.target.dataset?.sel
+  if (!id) return
+  if (e.target.checked && selected.size < 3) selected.add(id)
+  else {
+    e.target.checked = false
+    selected.delete(id)
+  }
+  updateCompare()
+  renderFavs()
+})
+function showTab(which) {
+  $('results').hidden = which !== 'results'
+  $('favs').hidden = which !== 'favs'
+  $('tabResults').classList.toggle('is-on', which === 'results')
+  $('tabFavs').classList.toggle('is-on', which === 'favs')
+  if (which === 'favs') renderFavs()
+}
+$('tabResults').addEventListener('click', () => showTab('results'))
+$('tabFavs').addEventListener('click', () => showTab('favs'))
+loadFavs()
 $('results').addEventListener('change', (e) => {
   const id = e.target.dataset?.sel
   if (!id) return

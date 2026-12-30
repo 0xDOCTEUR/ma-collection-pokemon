@@ -53,3 +53,12 @@ tr.is-sold td { color: #8d97ad; }
 h2.lh { font-size: 16px; margin: 22px 0 6px; }
 .top { position: sticky; }
 .version { position: absolute; top: 14px; right: 20px; font-size: 13px; font-weight: 700; color: #1b1b1b; background: #ffd56a; padding: 3px 10px; border-radius: 99px; }
+
+.tabs { display: flex; gap: 6px; padding: 12px 20px 0; }
+.tab { background: #172036; color: #cfd6e6; border: 1px solid #263048; font-weight: 600; }
+.tab.is-on { background: #ffd56a; color: #1b1b1b; }
+.fav { margin-left: auto; background: transparent; color: #ffd56a; font-size: 22px; padding: 0 4px; line-height: 1; }
+.fav.is-on { color: #ffd56a; text-shadow: 0 0 6px rgba(255, 213, 106, 0.6); }
+td .fav { font-size: 18px; }
+.favtools { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; color: #b9c2d6; }
+.favtools select { margin-left: 6px; padding: 4px 8px; border-radius: 8px; background: #0f1420; color: inherit; border: 1px solid #33405c; }
