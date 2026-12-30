@@ -506,7 +506,7 @@ function GradedPricesTable({
         if (p) add(r.label, gradeLabel(frGraded.grades[i]).replace(',', '.')).fr = { eur: p.eur, sales: p.sales }
       })
   }
-  if (quote)
+  if (useUs && quote)
     for (const r of quote.rows) {
       const m = /^(\S+)\s+(.+)$/.exec(r.label)
       if (m) add(m[1], m[2]).us = r.eur
