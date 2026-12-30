@@ -270,9 +270,23 @@ function card(a) {
   </article>`
 }
 
+/** Toutes les photos : lues une fois sur la page de l'annonce (onglet en arrière-plan), puis gardées. */
 async function photosOf(ad) {
-  if (ad.source === 'Vinted' && !ad.fullPhotos) ad.fullPhotos = await vintedPhotos(ad)
-  return ad.fullPhotos || ad.photos
+  if (ad.fullPhotos) return ad.fullPhotos
+  if (ad.sold) return ad.photos
+  const site = ad.source === 'Vinted' ? 'vinted' : ad.source === 'Leboncoin' ? 'lbc' : ad.source === 'eBay' ? 'ebay' : null
+  // Leboncoin donne parfois déjà toutes les photos dans la recherche.
+  if (!site || (site === 'lbc' && ad.photos.length > 1)) return (ad.fullPhotos = ad.photos)
+  const r = await ask({ type: 'photos', site, url: ad.url })
+  const list = r?.photos?.length ? r.photos : ad.photos
+  ad.fullPhotos = list
+  // Garde aussi les photos dans le favori correspondant.
+  const f = favs.find((x) => x.id === ad.id)
+  if (f) {
+    f.fullPhotos = list
+    saveFavs()
+  }
+  return list
 }
 
 async function openViewer(ids) {
@@ -470,7 +484,7 @@ function hoverIn(el) {
   if (!ad) return
   hoverId = id
   const known = ad.fullPhotos || ad.photos
-  const needMore = ad.source === 'Vinted' && !ad.fullPhotos
+  const needMore = !ad.fullPhotos && !ad.sold && !(ad.source === 'Leboncoin' && ad.photos.length > 1)
   showHover(el, ad, known, needMore)
   clearTimeout(hoverTimer)
   if (needMore) {
