@@ -1184,6 +1184,7 @@ function ScaledPreview({ children }: { children: React.ReactNode }) {
   const inner = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
   const [h, setH] = useState<number | undefined>(undefined)
+  const [big, setBig] = useState(false)
   useEffect(() => {
     const o = outer.current
     const i = inner.current
@@ -1193,7 +1194,10 @@ function ScaledPreview({ children }: { children: React.ReactNode }) {
       // Les deux pages côte à côte, réduites pour tenir en largeur et dans la hauteur visible.
       const navH = o.closest('.pregrade-step-panel')?.querySelector<HTMLElement>('.pregrade-step-nav')?.offsetHeight ?? 70
       const availH = Math.max(240, window.innerHeight - o.getBoundingClientRect().top - navH - 76)
-      const sc = Math.min(1, o.clientWidth / w)
+      // En plein écran sur ordinateur, les pages entières tiennent à l'écran : aucun défilement.
+      const whole = !big && !!o.closest('.pregrade.is-fullscreen') && window.innerWidth >= 1100
+      const sc = Math.min(1, o.clientWidth / w, whole ? availH / (i.scrollHeight || 1) : 1)
+      i.style.marginLeft = `${Math.max(0, (o.clientWidth - w * sc) / 2)}px`
       o.style.maxHeight = `${availH}px`
       setScale(sc)
       setH(i.scrollHeight * sc)
@@ -1203,9 +1207,15 @@ function ScaledPreview({ children }: { children: React.ReactNode }) {
     ro.observe(o)
     ro.observe(i)
     return () => ro.disconnect()
-  }, [])
+  }, [big])
   return (
-    <div className="pregrade-report-preview" ref={outer} style={{ height: h }}>
+    <div
+      className={big ? 'pregrade-report-preview is-big' : 'pregrade-report-preview'}
+      ref={outer}
+      style={{ height: h }}
+      onClick={() => setBig((v) => !v)}
+      title={big ? 'Cliquer pour revoir le rapport entier' : 'Cliquer pour agrandir'}
+    >
       <div ref={inner} style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: 'max-content' }}>
         {children}
       </div>
