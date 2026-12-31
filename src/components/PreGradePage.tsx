@@ -723,10 +723,11 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                   </button>
                   <a className="scan-choose-btn is-mint" href={MINT_YOUR_CARD_URL} target="_blank" rel="noopener noreferrer">
                     <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
-                      <rect x="40" y="30" width="40" height="56" rx="5" className="art-card" />
-                      <circle cx="30" cy="44" r="9" className="art-badge" />
-                      <circle cx="90" cy="44" r="9" className="art-badge" />
-                      <circle cx="60" cy="96" r="9" className="art-badge" />
+                      <rect x="34" y="20" width="52" height="76" rx="6" className="art-frame" />
+                      <rect x="40" y="28" width="40" height="56" rx="4" className="art-card" />
+                      <rect x="46" y="34" width="28" height="20" rx="2" className="art-pic" />
+                      <circle cx="84" cy="88" r="14" className="art-badge" />
+                      <path d="M78 88l4 4 8-8" className="art-frame" />
                     </svg>
                     <em className="mint-badge">Recommandé par BubbleDex · service externe</em>
                     <strong>Mint Your Card</strong>

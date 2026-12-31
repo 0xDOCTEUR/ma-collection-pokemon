@@ -17556,3 +17556,8 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .pregrade-choose a.scan-choose-btn { text-decoration: none; color: inherit; }
 .pregrade-choose .is-mint .mint-badge { font-style: normal; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #35d07f; }
 .pregrade-choose .is-mint .mint-note { opacity: 0.6; font-size: 0.68rem; }
+/* Lecteur Spotify : reste chargé (musique continue) quand le volet est fermé. */
+.bg-spotify { width: min(360px, calc(100vw - 2rem)); padding: 0.5rem !important; }
+.bg-spotify:not(.is-open) { visibility: hidden; opacity: 0; pointer-events: none; position: absolute; }
+.bg-spotify iframe { display: block; border-radius: 12px; border: 0; }
+.bg-spotify-note { margin: 0.4rem 0.2rem 0; font-size: 0.72rem; color: var(--muted, #9aa4b2); }
