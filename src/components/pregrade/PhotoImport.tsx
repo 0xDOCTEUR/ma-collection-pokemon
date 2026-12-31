@@ -175,26 +175,30 @@ export function PhotoImport({ frontImage, backImage, onFront, onBack, embedded =
   const grid = (
     <>
       <div className="pregrade-photo-pair">
+        {frontImage && backImage ? null : (
+          <>
         <label className="btn primary pregrade-file-btn">
-          Importer recto + verso
-          <input
-            ref={pairInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(e) => {
-              const files = imageFiles(e.target.files)
-              e.target.value = ''
-              if (files.length >= 2) void importPair(files)
-              else if (files[0])
-                void readFile(files[0]).then((raw) =>
-                  startImport(frontImage ? 'back' : 'front', raw),
-                )
-            }}
-          />
-        </label>
-        <span>Sélectionne les 2 photos d’un coup : la première (par nom) devient le recto.</span>
+            Importer recto + verso
+            <input
+              ref={pairInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              onChange={(e) => {
+                const files = imageFiles(e.target.files)
+                e.target.value = ''
+                if (files.length >= 2) void importPair(files)
+                else if (files[0])
+                  void readFile(files[0]).then((raw) =>
+                    startImport(frontImage ? 'back' : 'front', raw),
+                  )
+              }}
+            />
+          </label>
+          <span>Sélectionne les 2 photos d’un coup : la première (par nom) devient le recto.</span>
+          </>
+        )}
         {frontImage && backImage ? (
           <button type="button" className="btn ghost" onClick={swapFaces}>
             Inverser recto / verso

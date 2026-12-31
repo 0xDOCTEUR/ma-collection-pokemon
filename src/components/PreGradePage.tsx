@@ -478,9 +478,9 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
 
   // Plein écran : vraie API quand elle existe, sinon la page passe par-dessus tout (iPhone).
   useEffect(() => {
-    const onChange = () => {
-      if (!document.fullscreenElement) setFullscreen(false)
-    }
+    // Le navigateur quitte son plein écran quand on ouvre le choix de fichiers : on garde
+    // alors le mode plein écran de la page (fond qui couvre tout), seul le bouton le quitte.
+    const onChange = () => {}
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
