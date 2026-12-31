@@ -6,6 +6,7 @@ import { frenchCardName } from '../utils/generations'
 import { formatRatio, measureCentering } from '../utils/pregrade/centering'
 import { DEFECT_CATEGORIES, defectCategory, suggestGlobalGrade } from '../utils/pregrade/defects'
 import { detectCentering, findEdgeNicks } from '../utils/pregrade/autoDetect'
+import { scanCardPhoto } from '../utils/cardScan'
 import { downloadPreGradePdf, downloadPreGradePng } from '../utils/pregrade/reportPdf'
 import { criteriaFromZones, formatGrade } from '../utils/pregrade/scoring'
 import type {
@@ -330,6 +331,36 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     setScanOpen(false)
   }
 
+  /** Reconnaissance automatique de la carte dès que la photo recto est importée. */
+  const [autoId, setAutoId] = useState<
+    | { state: 'busy' }
+    | { state: 'done'; target: ScanTarget; others: ScanTarget[]; sure: boolean }
+    | { state: 'none' }
+    | null
+  >(null)
+  const autoRun = useRef(0)
+  async function recognizeFront(image: string | null) {
+    if (!image || !scanTargets.length) return
+    const run = ++autoRun.current
+    setAutoId({ state: 'busy' })
+    try {
+      const result = await scanCardPhoto(image, scanTargets)
+      if (run !== autoRun.current) return
+      const top = result.matches[0]
+      if (!top) {
+        setAutoId({ state: 'none' })
+        return
+      }
+      const sure = result.reliable || (top.visualPct ?? 0) >= 55
+      setAutoId({ state: 'done', target: top.target, others: result.matches.slice(1, 6).map((m) => m.target), sure })
+      // Remplit la fiche si elle est vide ou si elle venait d'une reconnaissance précédente.
+      const cur = draftRef.current.identity
+      if (!cur.name.trim() || cur.catalogId) patch({ identity: identityFromScan(top.target, cur) })
+    } catch {
+      if (run === autoRun.current) setAutoId({ state: 'none' })
+    }
+  }
+
   /**
    * Carte envoyée par le Scanner : nouveau pré-grade. Les photos, le centrage et les
    * zones de la carte précédente sont remplacés (avant, une zone déjà notée bloquait la
@@ -561,10 +592,71 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               <>
                 <header className="pregrade-panel-head">
                   <div>
-                    <h2>Quelle carte ?</h2>
-                    <p>Scanne-la ou tape son nom, puis ajoute une photo du recto et du verso.</p>
+                    <h2>Tes photos</h2>
+                    <p>Importe le recto et le verso : la carte est reconnue toute seule.</p>
                   </div>
                 </header>
+                <PhotoImport
+                  frontImage={draft.frontImage}
+                  backImage={draft.backImage}
+                  onFront={(frontImage) => {
+                    patch({ frontImage })
+                    void runAutoDetect('front', frontImage)
+                    void recognizeFront(frontImage)
+                  }}
+                  onBack={(backImage) => {
+                    patch({ backImage })
+                    void runAutoDetect('back', backImage)
+                  }}
+                  embedded
+                />
+              </>
+            ) : null}
+            {step === 0 ? (
+              <>
+                <h3 className="pregrade-sub-title">La carte</h3>
+                {autoId?.state === 'busy' ? (
+                  <p className="pregrade-autoid is-busy">Reconnaissance de la carte…</p>
+                ) : autoId?.state === 'done' ? (
+                  <div className={autoId.sure ? 'pregrade-autoid' : 'pregrade-autoid is-check'}>
+                    {autoId.target.imageSmall ? <img src={autoId.target.imageSmall} alt="" /> : null}
+                    <div>
+                      <strong>
+                        {autoId.sure ? '✓ Reconnue : ' : 'Probablement : '}
+                        {frenchCardName(autoId.target.name)}
+                      </strong>
+                      <span>
+                        {autoId.target.setLabel} · n° {autoId.target.number}
+                      </span>
+                      {autoId.others.length ? (
+                        <div className="pregrade-autoid-alts">
+                          <small>Pas elle ?</small>
+                          {autoId.others.map((t) => (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => {
+                                patch({ identity: identityFromScan(t, draftRef.current.identity) })
+                                setAutoId({
+                                  state: 'done',
+                                  target: t,
+                                  others: [autoId.target, ...autoId.others.filter((o) => o.id !== t.id)],
+                                  sure: true,
+                                })
+                              }}
+                            >
+                              {frenchCardName(t.name)} · {t.setLabel} {t.number}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : autoId?.state === 'none' ? (
+                  <p className="pregrade-autoid is-check">
+                    Carte pas reconnue sur la photo : tape son nom ci-dessous, ou utilise « Scanner pour remplir ».
+                  </p>
+                ) : null}
                 <CardIdentityForm
                   value={draft.identity}
                   hunt={hunt}
@@ -575,24 +667,6 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               </>
             ) : null}
 
-            {step === 0 ? (
-              <>
-                <h3 className="pregrade-sub-title">Photos</h3>
-                <PhotoImport
-                  frontImage={draft.frontImage}
-                  backImage={draft.backImage}
-                  onFront={(frontImage) => {
-                    patch({ frontImage })
-                    void runAutoDetect('front', frontImage)
-                  }}
-                  onBack={(backImage) => {
-                    patch({ backImage })
-                    void runAutoDetect('back', backImage)
-                  }}
-                  embedded
-                />
-              </>
-            ) : null}
 
             {cur.kind === 'centering' ? (
               <>

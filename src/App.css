@@ -17046,3 +17046,12 @@ p.scan-verdict-q { color: var(--text, #fff); margin-top: 0.35rem; font-weight: 6
   .scan-verdict-info { justify-items: center; }
   .scan-verdict-pic { width: 42vw; max-width: 150px; }
 }
+.pregrade-autoid { display: flex; gap: 0.8rem; align-items: center; margin: 0 0 0.8rem; padding: 0.7rem 0.8rem; border-radius: 14px; border: 1px solid rgba(53,208,127,0.4); background: rgba(53,208,127,0.08); font-size: 0.88rem; }
+.pregrade-autoid.is-check { border-color: rgba(255,138,61,0.45); background: rgba(255,138,61,0.08); }
+.pregrade-autoid.is-busy { border-color: rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); color: var(--muted); }
+.pregrade-autoid img { width: 52px; border-radius: 5px; flex: none; }
+.pregrade-autoid > div { display: grid; gap: 0.15rem; min-width: 0; }
+.pregrade-autoid span { color: var(--muted); font-size: 0.8rem; }
+.pregrade-autoid-alts { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.3rem; }
+.pregrade-autoid-alts small { color: var(--muted); }
+.pregrade-autoid-alts button { border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: var(--text, #fff); font: inherit; font-size: 0.74rem; padding: 0.2rem 0.55rem; border-radius: 999px; cursor: pointer; }
