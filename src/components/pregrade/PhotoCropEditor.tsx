@@ -172,7 +172,7 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
       return
     }
     const rot = clampRotation(-outline.tiltDeg)
-    const targetZoom = Math.min(5, Math.max(0.5, (cropH * 0.9) / (outline.height * fit)))
+    const targetZoom = Math.min(5, Math.max(0.5, (cropH * 0.86) / (outline.height * fit)))
     const scale = fit * targetZoom
     const rad = (rot * Math.PI) / 180
     const ox = (outline.center.x - natural.w / 2) * scale
@@ -292,7 +292,7 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
             }}
             aria-hidden="true"
           >
-            {/* Repère : les bords de la carte doivent tomber ici (marge de 5 % tout autour). */}
+            {/* Repère : les bords de la carte doivent tomber ici (marge de 7 % tout autour). */}
             <span className="pregrade-crop-guide" />
             <span className="pregrade-crop-legend">Bords de la carte sur le pointillé</span>
           </div>

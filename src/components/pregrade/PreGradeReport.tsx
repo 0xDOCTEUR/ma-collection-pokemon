@@ -244,7 +244,7 @@ function ZoneZoom({
   const px = point.x * size.w
   const py = point.y * size.h
   const d = Math.hypot(mx - px, my - py) || 1
-  const shift = wide ? 0 : Math.min(d, h * 0.22)
+  const shift = wide ? 0 : Math.min(d, h * 0.16)
   const cx = px + ((mx - px) / d) * shift
   const cy = py + ((my - py) / d) * shift
   return (
@@ -276,13 +276,13 @@ function FaceZooms({ image, frame, face }: { image: string | null; frame: FrameC
       <div className="pgr-zooms-k">Coins</div>
       <div className="pgr-zooms-row">
         {corners.map((z) => (
-          <ZoneZoom key={z.id} image={image} frame={frame} point={focusForZone(z, frame)} span={0.2} label={short(z.label)} />
+          <ZoneZoom key={z.id} image={image} frame={frame} point={focusForZone(z, frame)} span={0.26} label={short(z.label)} />
         ))}
       </div>
       <div className="pgr-zooms-k">Bords</div>
       <div className="pgr-zooms-row">
         {edges.map((z) => (
-          <ZoneZoom key={z.id} image={image} frame={frame} point={focusForZone(z, frame)} span={0.2} label={short(z.label)} />
+          <ZoneZoom key={z.id} image={image} frame={frame} point={focusForZone(z, frame)} span={0.26} label={short(z.label)} />
         ))}
       </div>
       {surface ? (

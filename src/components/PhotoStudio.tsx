@@ -26,7 +26,7 @@ type Face = 'front' | 'back'
 
 const CARD_RATIO = 63 / 88
 /** Marge autour de la carte dans la photo (même repère que le recadrage du Pré-grade). */
-const MARGIN = 0.05
+const MARGIN = 0.07
 const INNER_FRAME = {
   tl: { x: MARGIN, y: MARGIN },
   tr: { x: 1 - MARGIN, y: MARGIN },
@@ -262,8 +262,8 @@ export function PhotoStudio({
         const mR = 1 - (rect.sx + rect.sw) / c.width
         const mT = rect.sy / c.height
         const mB = 1 - (rect.sy + rect.sh) / c.height
-        if (hFill < 0.8) card = 'small'
-        else if (hFill > 0.96 || Math.min(mL, mR, mT, mB) < 0.012) card = 'big'
+        if (hFill < 0.78) card = 'small'
+        else if (hFill > 0.93 || Math.min(mL, mR, mT, mB) < 0.025) card = 'big'
         else if (Math.abs(cx) > 0.04 || Math.abs(cy) > 0.04) {
           card = 'off'
           offHint =
@@ -342,9 +342,9 @@ export function PhotoStudio({
         : checks.level === 'bad'
           ? 'Mets le téléphone bien à plat, parallèle à la carte (bulle au centre)'
           : checks.card === 'small'
-            ? 'Rapproche le téléphone (ou zoome) : les bords de la carte doivent toucher le pointillé'
+            ? 'Rapproche le téléphone (ou zoome) : les bords de la carte doivent tomber sur le pointillé'
             : checks.card === 'big'
-              ? 'Éloigne un peu le téléphone : la carte dépasse le pointillé'
+              ? 'Éloigne un peu le téléphone : il faut une bande de fond visible tout autour de la carte'
               : checks.card === 'off'
                 ? checks.offHint
                 : checks.light === 'dark'

@@ -567,6 +567,27 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   }
 
   const sideMarks = (side: PreGradeSide) => draft.faceMarks?.[side] ?? []
+  /** Carte coupée ou collée au bord de la photo : bords, coins et centrage impossibles à juger. */
+  const photoIssue = (side: PreGradeSide): string | null => {
+    const img = side === 'front' ? draft.frontImage : draft.backImage
+    if (!img) return null
+    const f = side === 'front' ? draft.frontFrame : draft.backFrame
+    const xs = [f.tl.x, f.tr.x, f.br.x, f.bl.x]
+    const ys = [f.tl.y, f.tr.y, f.br.y, f.bl.y]
+    const cut = [
+      Math.min(...xs) < 0.012 ? 'gauche' : '',
+      Math.max(...xs) > 0.988 ? 'droite' : '',
+      Math.min(...ys) < 0.01 ? 'haut' : '',
+      Math.max(...ys) > 0.99 ? 'bas' : '',
+    ].filter(Boolean)
+    const label = side === 'front' ? 'recto' : 'verso'
+    if (cut.length)
+      return `Photo du ${label} : la carte touche le bord de la photo (${cut.join(', ')}). Sans fond visible autour, bords, coins et centrage ne peuvent pas être jugés : refais la photo en reculant un peu (Studio photo conseillé).`
+    if (draft.centeringMeasured?.[side] === false)
+      return `Photo du ${label} : bordures de la carte introuvables. Refais-la sur un fond sombre et uni, avec de la marge autour de la carte.`
+    return null
+  }
+  const issues = [photoIssue('front'), photoIssue('back')].filter(Boolean) as string[]
   const factoryN = allMarks.filter((m) => defectCategory(m.type) === 'factory').length
   const handlingN = allMarks.filter((m) => defectCategory(m.type) === 'handling').length
   const damageN = allMarks.filter((m) => defectCategory(m.type) === 'damage').length
@@ -673,6 +694,9 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
             ) : null}
             {step === 0 ? (
               <>
+                {issues.map((m) => (
+                  <p key={m} className="pregrade-photo-issue">⚠ {m}</p>
+                ))}
                 <h3 className="pregrade-sub-title">La carte</h3>
                 {draft.frontImage ? (
                   <div className="pregrade-bands" aria-label="Nom et numéro lus sur ta photo">
@@ -762,6 +786,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                     </p>
                   </div>
                 </header>
+                {photoIssue(cur.side) ? <p className="pregrade-photo-issue">⚠ {photoIssue(cur.side)}</p> : null}
                 <div className="pregrade-autodetect">
                   <button
                     type="button"

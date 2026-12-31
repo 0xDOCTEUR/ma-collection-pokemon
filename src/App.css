@@ -17123,7 +17123,7 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .scan-guide summary { cursor: pointer; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.4rem; }
 @media (max-width: 640px) { .scan-want, .scan-mini-grid, .scan-cond-pick { grid-template-columns: 1fr; } }
 .pregrade-crop-stage { min-height: min(46vh, 520px) !important; }
-.pregrade-crop-guide { position: absolute; inset: 5% 5%; border: 1.5px dashed rgba(61, 214, 198, 0.9); border-radius: 3.5%/2.5%; pointer-events: none; }
+.pregrade-crop-guide { position: absolute; inset: 7% 7%; border: 1.5px dashed rgba(61, 214, 198, 0.9); border-radius: 3.5%/2.5%; pointer-events: none; }
 .pregrade-crop-legend { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; font-size: 0.68rem; font-weight: 700; color: #3dd6c6; background: rgba(5,7,11,0.85); padding: 0.1rem 0.45rem; border-radius: 999px; }
 .pregrade-crop-tips { margin: 0.4rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); }
 .pregrade-crop-tips b, .pregrade-crop-head p b { color: var(--text, #fff); }
@@ -17152,7 +17152,7 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .ps-stage video { display: block; width: auto; height: auto; max-width: 100vw; max-height: 100dvh; }
 .ps-guide { position: absolute; border: 2px solid rgba(240,194,75,0.95); border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.42); pointer-events: none; transition: border-color .2s; }
 .ps-guide.is-ok { border-color: #35d07f; }
-.ps-guide-inner { position: absolute; inset: 5%; border: 1.5px dashed rgba(61,214,198,0.85); border-radius: 4%/3%; }
+.ps-guide-inner { position: absolute; inset: 7%; border: 1.5px dashed rgba(61,214,198,0.85); border-radius: 4%/3%; }
 .ps-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 5rem; font-weight: 800; color: rgba(255,255,255,0.85); text-shadow: 0 4px 20px rgba(0,0,0,0.6); pointer-events: none; line-height: 1; }
 .ps-busy { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0.5rem 1rem; border-radius: 999px; background: rgba(5,7,11,0.85); font-size: 0.9rem; line-height: 1.3; white-space: nowrap; }
 
@@ -17233,3 +17233,4 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .ps-face em { font-style: normal; opacity: 0.7; flex: none; }
 .ps-alts { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
 .ps-alts button { border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: inherit; font: inherit; font-size: 0.78rem; padding: 0.3rem 0.65rem; border-radius: 999px; cursor: pointer; }
+.pregrade-photo-issue { margin: 0.6rem 0; padding: 0.6rem 0.8rem; border-radius: 12px; border: 1px solid rgba(255,77,94,0.5); background: rgba(255,77,94,0.08); color: #ff9aa4; font-size: 0.86rem; font-weight: 600; }
