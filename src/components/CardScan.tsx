@@ -1817,25 +1817,33 @@ export function CardScan({
             <p className="scan-choose-title">Que veux-tu faire ?</p>
             <button
               type="button"
-              className="btn primary scan-choose-btn"
+              className="scan-choose-btn"
               onClick={() => {
                 setPurpose('recognize')
                 setChosen(true)
               }}
             >
-              🔎 Reconnaître une carte
-              <small>Identifier la carte, l'ajouter à ta collection</small>
+              <span className="scan-choose-ico" aria-hidden="true">🔎</span>
+              <span className="scan-choose-txt">
+                <strong>Reconnaître une carte</strong>
+                <small>Trouver la carte et l’ajouter à ta collection</small>
+              </span>
+              <span className="scan-choose-go" aria-hidden="true">›</span>
             </button>
             <button
               type="button"
-              className="btn primary scan-choose-btn"
+              className="scan-choose-btn"
               onClick={() => {
                 setPurpose('pregrade')
                 setChosen(true)
               }}
             >
-              🏅 Pré-grader une carte
-              <small>Photos recto/verso, coins, surface → note estimée</small>
+              <span className="scan-choose-ico" aria-hidden="true">🏅</span>
+              <span className="scan-choose-txt">
+                <strong>Pré-grader une carte</strong>
+                <small>Photos recto et verso, puis note estimée</small>
+              </span>
+              <span className="scan-choose-go" aria-hidden="true">›</span>
             </button>
           </div>
         ) : null}
