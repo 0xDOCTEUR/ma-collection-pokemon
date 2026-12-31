@@ -24,11 +24,12 @@ interface Props {
 
 type Sort = 'demand' | 'gain' | 'expected' | 'recent'
 type Lang = 'all' | 'en' | 'ja'
-type BandId = 'all' | 'low' | 'mid' | 'high'
+type BandId = 'all' | 'low' | 'cheap' | 'mid' | 'high'
 
 const BANDS: Array<{ id: BandId; label: string; min: number; max: number }> = [
   { id: 'all', label: 'Tous', min: 0, max: Infinity },
   { id: 'low', label: '< 20 €', min: 0, max: 20 },
+  { id: 'cheap', label: '< 50 €', min: 0, max: 50 },
   { id: 'mid', label: '20 – 100 €', min: 20, max: 100 },
   { id: 'high', label: '> 100 €', min: 100, max: Infinity },
 ]
@@ -42,6 +43,38 @@ const MAX_MULTIPLE = 15
 const MIN_GAIN = 20
 const FEE = 25
 const SHOWN = 90
+
+/** Pokémon parmi les plus recherchés par les collectionneurs (noms anglais du catalogue). */
+const POPULAR = [
+  'Pikachu', 'Charizard', 'Charmander', 'Mewtwo', 'Mew', 'Eevee', 'Umbreon', 'Espeon', 'Sylveon',
+  'Vaporeon', 'Jolteon', 'Flareon', 'Leafeon', 'Glaceon', 'Gengar', 'Lugia', 'Ho-Oh', 'Rayquaza',
+  'Snorlax', 'Lucario', 'Dragonite', 'Gyarados', 'Magikarp', 'Blastoise', 'Squirtle', 'Venusaur',
+  'Bulbasaur', 'Mimikyu', 'Greninja', 'Gardevoir', 'Tyranitar', 'Suicune', 'Celebi', 'Jirachi',
+  'Psyduck', 'Jigglypuff', 'Togepi', 'Lapras', 'Ditto', 'Arceus', 'Giratina', 'Darkrai', 'Garchomp',
+  'Pichu', 'Raichu', 'Dragapult', 'Ceruledge', 'Iono', 'Lillie', 'Cynthia', 'Misty', 'Erika',
+]
+const popularRe = new RegExp(`(^|[^a-z])(${POPULAR.map((n) => n.replace(/[-]/g, '\\$&')).join('|')})([^a-z]|$)`, 'i')
+const PROMO_SET = /promo|corocoro|battle road|vending|unnumbered|-p\b|premium|special box|campaign/i
+const isPromo = (c: PsaHuntCard) => PROMO_SET.test(c.set.name) || /promo/i.test(c.rarity) || /^[a-z]+\d|^\d+\/[a-z]/i.test(c.number)
+const POP10: Array<{ id: string; label: string; max: number }> = [
+  { id: 'all', label: 'Toutes', max: Infinity },
+  { id: '2000', label: '≤ 2 000', max: 2000 },
+  { id: '500', label: '≤ 500', max: 500 },
+  { id: '150', label: '≤ 150', max: 150 },
+]
+
+/**
+ * Séries encore imprimées : anglaises Écarlate et Violet / Méga-Évolution, japonaises depuis
+ * « Scarlet ex » (le catalogue range les séries japonaises de la plus récente à la plus ancienne).
+ */
+function currentSetIds(hunt: PsaHuntData): Set<string> {
+  const ids = new Set<string>()
+  for (const set of hunt.sets) if (set.language === 'en' && /scarlet|mega evolution/i.test(set.series)) ids.add(set.id)
+  const ja = hunt.sets.filter((x) => x.language === 'ja' && !PROMO_SET.test(x.name))
+  const end = ja.findIndex((x) => /^scarlet ex/i.test(x.name))
+  if (end >= 0) for (const x of ja.slice(0, end + 1)) ids.add(x.id)
+  return ids
+}
 
 function money(value: number): string {
   return value.toLocaleString('fr-FR', {
@@ -112,6 +145,25 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
   const [band, setBand] = useState<BandId>('all')
   const [sort, setSort] = useState<Sort>('demand')
   const [setFilter, setSetFilter] = useState('')
+  // Critères « à la carte » (chasse de cartes à acheter en plusieurs exemplaires et faire grader).
+  const [popularOnly, setPopularOnly] = useState(false)
+  const [promoOnly, setPromoOnly] = useState(false)
+  const [outOfPrint, setOutOfPrint] = useState(false)
+  const [holoOnly, setHoloOnly] = useState(false)
+  const [pop10, setPop10] = useState('all')
+  const [nameFilter, setNameFilter] = useState('')
+  const applyHunt = () => {
+    setPopularOnly(true)
+    setPromoOnly(true)
+    setOutOfPrint(true)
+    setHoloOnly(true)
+    setPop10('2000')
+    setBand('cheap')
+    setLang('ja')
+    setSetFilter('')
+    setSort('expected')
+  }
+  const current = useMemo(() => (hunt ? currentSetIds(hunt) : new Set<string>()), [hunt])
 
   const rows = useMemo(() => {
     if (!hunt) return []
@@ -124,6 +176,16 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
       if (lang !== 'all' && card.set.language !== lang) continue
       if (setFilter && card.set.id !== setFilter) continue
       if (/reverse/i.test(card.printing)) continue
+      if (popularOnly && !popularRe.test(card.name)) continue
+      if (nameFilter) {
+        const q = nameFilter.toLowerCase()
+        if (!card.name.toLowerCase().includes(q) && !frenchCardName(card.name).toLowerCase().includes(q)) continue
+      }
+      const promo = isPromo(card)
+      if (promoOnly && !promo) continue
+      if (outOfPrint && current.has(card.set.id)) continue
+      // Holo : on écarte les communes et peu communes, sauf les promos (presque toutes holo).
+      if (holoOnly && !promo && /^(common|uncommon|commune|peu commune)$/i.test(card.rarity)) continue
       if (card.rawUsd == null || card.psa10Usd == null) continue
       const prev = best.get(card.cardId)
       if (!prev || card.total > prev.total) best.set(card.cardId, card)
@@ -142,7 +204,9 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
     }> = []
 
     for (const card of best.values()) {
-      if (card.total < MIN_GRADED || card.psa10 < MIN_TENS) continue
+      // Promos : tirages plus petits, donc moins de cartes notées pour un même intérêt.
+      if (card.total < (isPromo(card) ? MIN_GRADED / 2 : MIN_GRADED) || card.psa10 < MIN_TENS) continue
+      if (card.psa10 > (POP10.find((x) => x.id === pop10)?.max ?? Infinity)) continue
       // Prix brut européen (Cardmarket) quand il existe et reste plausible, sinon américain.
       const usRaw = card.rawUsd! * USD_TO_EUR
       const cm = cardmarketEurFor(frPrices, card.set.id, card.number)
@@ -180,7 +244,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
             : b.card.total - a.card.total || b.gain - a.gain,
     )
     return list
-  }, [hunt, band, lang, sort, setFilter, growth, psa9Prices, safeIn9, frPrices])
+  }, [hunt, band, lang, sort, setFilter, growth, psa9Prices, safeIn9, frPrices, popularOnly, promoOnly, outOfPrint, holoOnly, pop10, nameFilter, current])
 
   const setOptions = useMemo(() => {
     const seen = new Map<string, string>()
@@ -251,6 +315,39 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
         <label className="bubbles-check">
           <input type="checkbox" checked={safeIn9} onChange={(e) => setSafeIn9(e.target.checked)} />
           Rentable même en PSA 9
+        </label>
+      </div>
+      <div className="bubbles-controls hunt-criteria">
+        <button type="button" className="hunt-preset" onClick={applyHunt} title="Pokémon recherchés, promos japonaises holo plus imprimées, pop PSA 10 ≤ 2 000, brut < 50 €">
+          ★ Mes critères de chasse
+        </button>
+        <label className="bubbles-check">
+          <input type="checkbox" checked={popularOnly} onChange={(e) => setPopularOnly(e.target.checked)} />
+          Pokémon très recherchés
+        </label>
+        <label className="bubbles-check">
+          <input type="checkbox" checked={promoOnly} onChange={(e) => setPromoOnly(e.target.checked)} />
+          Promos
+        </label>
+        <label className="bubbles-check">
+          <input type="checkbox" checked={holoOnly} onChange={(e) => setHoloOnly(e.target.checked)} />
+          Holo
+        </label>
+        <label className="bubbles-check">
+          <input type="checkbox" checked={outOfPrint} onChange={(e) => setOutOfPrint(e.target.checked)} />
+          Plus imprimées
+        </label>
+        <label className="bubbles-select">
+          Pop PSA 10
+          <FilterSelect value={pop10} onChange={(e) => setPop10(e.target.value)}>
+            {POP10.map((x) => (
+              <option key={x.id} value={x.id}>{x.label}</option>
+            ))}
+          </FilterSelect>
+        </label>
+        <label className="bubbles-select">
+          Pokémon
+          <input className="hunt-name" value={nameFilter} placeholder="ex. Pikachu" onChange={(e) => setNameFilter(e.target.value)} />
         </label>
       </div>
 
