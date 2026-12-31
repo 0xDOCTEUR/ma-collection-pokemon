@@ -17208,3 +17208,6 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .ps-stage { display: inline-block !important; height: auto !important; width: auto !important; max-height: none !important; line-height: 0; }
 .ps-stage video { position: static !important; display: block; width: auto !important; height: auto !important; max-width: 100%; max-height: calc(100dvh - 230px); object-fit: contain; }
 @media (max-width: 860px) { .ps-stage video { max-height: 60dvh; } }
+.scan-mini-sugg { display: grid !important; gap: 0.3rem; padding: 0.7rem 0.8rem; border-radius: 12px; border: 1px solid rgba(240,194,75,0.35); background: rgba(240,194,75,0.06); }
+.scan-mini-sugg small { color: var(--muted); font-size: 0.76rem; }
+.scan-mini-sugg .pregrade-link-btn { justify-self: start; }

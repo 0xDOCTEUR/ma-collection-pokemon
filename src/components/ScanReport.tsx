@@ -78,6 +78,9 @@ interface Analysis {
   defects: Array<{ label: string; note: string; grade: number; trust: number }>
   suggested: LooseConditionId
   suggestedTrust: number
+  /** Note équivalente du guide (id : '9', '8'…), déduite du centrage et des défauts. */
+  grade: string
+  why: string[]
 }
 
 export function ScanReport({
@@ -126,11 +129,36 @@ export function ScanReport({
             }
           })
           .sort((a, b) => a.grade - b.grade)
-        const worst = Math.min(10, ...defects.map((d) => d.grade), centering ? centering.suggestedGrade + 1 : 10)
-        const suggested: LooseConditionId =
-          worst >= 9.5 ? ('nm' as LooseConditionId) : worst >= 8.5 ? ('nm' as LooseConditionId) : worst >= 7.5 ? ('ex' as LooseConditionId) : ('gd' as LooseConditionId)
+        // Note équivalente : une photo ne prouve jamais un 10 (micro-défauts invisibles), donc 9
+        // au mieux ; puis le centrage et chaque défaut repéré la plafonnent, comme dans le guide.
+        const why: string[] = []
+        let g = 9
+        if (centering && centering.suggestedGrade < g) {
+          g = centering.suggestedGrade
+          why.push(`centrage ${formatRatio(centering.lr)} · ${formatRatio(centering.tb)} → ${g} max`)
+        }
+        for (const d of defects) {
+          const cap = Math.floor(d.grade)
+          if (cap < g) {
+            g = cap
+            why.push(`${d.label.toLowerCase()} → ${cap} max`)
+          }
+        }
+        if (defects.length >= 3 && g > 7) {
+          g = 7
+          why.push(`${defects.length} défauts repérés → 7 max`)
+        }
+        if (!why.length) why.push('aucun défaut visible, centrage correct (un 10 ne se vérifie pas sur photo)')
+        g = Math.max(1, Math.min(9, g))
+        const grade = String(g)
+        const suggested = gradeToCond(grade)
         const suggestedTrust = Math.max(15, 55 - qualityPenalty - (det.confident === false ? 15 : 0))
-        if (!cancelled) setAnalysis({ quality, centering, centeringTrust, defects, suggested, suggestedTrust })
+        if (!cancelled) {
+          setAnalysis({ quality, centering, centeringTrust, defects, suggested, suggestedTrust, grade, why })
+          // Présélection : l'état et la note du guide conseillés, l'utilisateur garde la main.
+          setGuideIdx(Math.max(0, GRADES.findIndex((x) => x.id === grade)))
+          onCondition(suggested)
+        }
       } catch {
         if (!cancelled) setAnalysis(null)
       } finally {
@@ -220,15 +248,29 @@ export function ScanReport({
                   <small>Rayures fines et petites bosses ne se voient pas sur une photo : vérifie sous une lampe.</small>
                 </div>
               </div>
-              <p className="scan-mini-sugg">
-                État conseillé : <b>{LOOSE_CONDITIONS.find((c) => c.id === analysis.suggested)?.label}</b>{' '}
-                <em className="scan-trust">fiabilité ~{analysis.suggestedTrust} %</em>
+              <div className="scan-mini-sugg">
+                <div>
+                  Note équivalente conseillée :{' '}
+                  <b>
+                    {analysis.grade} · {GRADES.find((x) => x.id === analysis.grade)?.name}
+                  </b>{' '}
+                  → état <b>{LOOSE_CONDITIONS.find((c) => c.id === analysis.suggested)?.label}</b>{' '}
+                  <em className="scan-trust">fiabilité ~{analysis.suggestedTrust} %</em>
+                </div>
+                <small>Pourquoi : {analysis.why.join(' · ')}. Présélectionné ci-dessous, à toi de confirmer ou changer avec le guide.</small>
                 {conditionId !== analysis.suggested ? (
-                  <button type="button" className="pregrade-link-btn" onClick={() => onCondition(analysis.suggested)}>
-                    Choisir cet état
+                  <button
+                    type="button"
+                    className="pregrade-link-btn"
+                    onClick={() => {
+                      setGuideIdx(Math.max(0, GRADES.findIndex((x) => x.id === analysis.grade)))
+                      onCondition(analysis.suggested)
+                    }}
+                  >
+                    Revenir au conseil
                   </button>
                 ) : null}
-              </p>
+              </div>
             </>
           )}
         </div>
