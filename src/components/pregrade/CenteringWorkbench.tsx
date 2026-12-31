@@ -25,6 +25,7 @@ import type {
   PreGradeSide,
 } from '../../utils/pregrade/types'
 import { DEFAULT_FRAME } from '../../utils/pregrade/types'
+import { createPortal } from 'react-dom'
 import { layoutZoom } from '../../utils/layoutWidth'
 
 interface Props {
@@ -49,6 +50,9 @@ const CORNER_HIT_PX = 44
 /** Grossissements proposés pour la loupe (2× par défaut : on voit tout l'angle). */
 const LOUPE_ZOOMS = [1.5, 2, 3, 4] as const
 const LOUPE_SIZE = 190
+/** Tailles de la loupe (px), réglables. */
+const LOUPE_SIZES = [190, 260, 330, 400] as const
+const LOUPE_SIZE_KEY = 'pokedoc-pregrade-loupe-size'
 
 /** Couleurs des traits : bord de la carte / bord de l'illustration. */
 const LINE_THEMES = [
@@ -205,11 +209,12 @@ function loupeRay(
   ux: number,
   uy: number,
   outward: boolean,
+  size: number = LOUPE_SIZE,
 ): { x1: number; y1: number; x2: number; y2: number } {
-  const cx = LOUPE_SIZE / 2
-  const cy = LOUPE_SIZE / 2
+  const cx = size / 2
+  const cy = size / 2
   const sign = outward ? 1 : -1
-  const reach = LOUPE_SIZE
+  const reach = size
   return {
     x1: cx + sign * ux * LOUPE_GAP_PX,
     y1: cy + sign * uy * LOUPE_GAP_PX,
@@ -344,6 +349,10 @@ export function CenteringWorkbench({
   const [loupeZoom, setLoupeZoom] = useState<number>(() =>
     readPref(LOUPE_ZOOM_KEY, LOUPE_ZOOMS as readonly number[], 2),
   )
+  const [loupeSize, setLoupeSize] = useState<number>(() =>
+    readPref(LOUPE_SIZE_KEY, LOUPE_SIZES as readonly number[], 260),
+  )
+  const [loupeSlot, setLoupeSlot] = useState<HTMLDivElement | null>(null)
   const [lineThemeId, setLineThemeId] = useState<LineThemeId>(() =>
     readPref(
       LINE_THEME_KEY,
@@ -419,14 +428,14 @@ export function CenteringWorkbench({
     const [n1, n2] = CORNER_NEIGHBORS[activeCorner]
     return [n1, n2].flatMap((neighborKey) => {
       const unit = edgeUnit(corner, liveFrame[neighborKey], photoSize.w, photoSize.h)
-      const solid = loupeRay(unit.x, unit.y, true)
-      const dashed = loupeRay(unit.x, unit.y, false)
+      const solid = loupeRay(unit.x, unit.y, true, loupeSize)
+      const dashed = loupeRay(unit.x, unit.y, false, loupeSize)
       return [
         { key: `${neighborKey}-solid`, kind: 'solid' as const, ...solid },
         { key: `${neighborKey}-dash`, kind: 'dash' as const, ...dashed },
       ]
     })
-  }, [activeCorner, liveFrame, photoSize.h, photoSize.w])
+  }, [activeCorner, liveFrame, photoSize.h, photoSize.w, loupeSize])
 
   useEffect(() => {
     const el = stageRef.current
@@ -651,17 +660,20 @@ export function CenteringWorkbench({
                 </div>
               </div>
 
-              {activeCorner ? (
+              {activeCorner
+                ? (() => {
+                    const loupe = (
                 <div
-                  className={`pregrade-corner-loupe pregrade-corner-loupe-${activeCorner}`}
+                  className={`pregrade-corner-loupe pregrade-corner-loupe-${activeCorner}${loupeSlot ? ' is-docked' : ''}`}
                   aria-hidden="true"
+                  style={{ width: loupeSize, height: loupeSize }}
                 >
                   <div
                     className="pregrade-corner-loupe-world"
                     style={{
                       width: photoSize.w,
                       height: photoSize.h,
-                      transform: `translate(${LOUPE_SIZE / 2 - liveFrame[activeCorner].x * photoSize.w * loupeZoom}px, ${LOUPE_SIZE / 2 - liveFrame[activeCorner].y * photoSize.h * loupeZoom}px) scale(${loupeZoom})`,
+                      transform: `translate(${loupeSize / 2 - liveFrame[activeCorner].x * photoSize.w * loupeZoom}px, ${loupeSize / 2 - liveFrame[activeCorner].y * photoSize.h * loupeZoom}px) scale(${loupeZoom})`,
                     }}
                   >
                     <div className="pregrade-photo-box is-loupe" style={{ width: '100%', height: '100%' }}>
@@ -670,9 +682,9 @@ export function CenteringWorkbench({
                   </div>
                   <svg
                     className="pregrade-corner-loupe-angle"
-                    viewBox={`0 0 ${LOUPE_SIZE} ${LOUPE_SIZE}`}
-                    width={LOUPE_SIZE}
-                    height={LOUPE_SIZE}
+                    viewBox={`0 0 ${loupeSize} ${loupeSize}`}
+                    width={loupeSize}
+                    height={loupeSize}
                     aria-hidden="true"
                   >
                     {loupeAngleLines.map((line) => (
@@ -682,22 +694,14 @@ export function CenteringWorkbench({
                           y1={line.y1}
                           x2={line.x2}
                           y2={line.y2}
-                          className={
-                            line.kind === 'solid'
-                              ? 'pregrade-corner-loupe-edge-outline'
-                              : 'pregrade-corner-loupe-edge-outline is-dash'
-                          }
+                          className="pregrade-corner-loupe-edge-outline is-dash"
                         />
                         <line
                           x1={line.x1}
                           y1={line.y1}
                           x2={line.x2}
                           y2={line.y2}
-                          className={
-                            line.kind === 'solid'
-                              ? 'pregrade-corner-loupe-edge'
-                              : 'pregrade-corner-loupe-edge is-dash'
-                          }
+                          className="pregrade-corner-loupe-edge is-dash"
                         />
                       </g>
                     ))}
@@ -706,7 +710,10 @@ export function CenteringWorkbench({
                     {CORNER_LABEL[activeCorner]} · {loupeZoom.toLocaleString('fr-FR')}×
                   </span>
                 </div>
-              ) : null}
+                    )
+                    return loupeSlot ? createPortal(loupe, loupeSlot) : loupe
+                  })()
+                : null}
             </div>
 
             <div className="pregrade-stage-toolbar">
@@ -779,6 +786,16 @@ export function CenteringWorkbench({
                     <>
                       {stepper('Loupe', 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20', `${loupeZoom.toLocaleString('fr-FR')}×`, setLoupe)}
                       {stepper(
+                        'Taille de la loupe',
+                        'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+                        `${['S', 'M', 'L', 'XL'][LOUPE_SIZES.indexOf(loupeSize as (typeof LOUPE_SIZES)[number])] ?? 'M'}`,
+                        (d) => {
+                          const v = cycle(LOUPE_SIZES as readonly number[], loupeSize, d)
+                          setLoupeSize(v)
+                          writePref(LOUPE_SIZE_KEY, v)
+                        },
+                      )}
+                      {stepper(
                         'Épaisseur des traits',
                         'M4 6h16M4 12h16M4 18h16',
                         <i className="pregrade-width-preview" style={{ height: `${Math.max(1, lineWidth.stroke * 1.6)}px` }} title={lineWidth.label} />,
@@ -801,6 +818,11 @@ export function CenteringWorkbench({
           </div>
 
           <div className="pregrade-center-controls">
+            {/* Loupe à place fixe, à côté des réglages des bordures. */}
+            <div className="pregrade-loupe-slot" style={{ height: loupeSize }}>
+              <div ref={setLoupeSlot} className="pregrade-loupe-host" />
+              {!activeCorner ? <p className="pregrade-loupe-hint">Touche un coin du cadre : la loupe s’affiche ici.</p> : null}
+            </div>
             {showMeasures ? (
               <div className="pregrade-ratio-card">
                 <span className="stat-label">Centrage {side === 'front' ? 'recto' : 'verso'}</span>

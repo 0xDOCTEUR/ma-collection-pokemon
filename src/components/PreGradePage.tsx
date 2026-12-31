@@ -17,7 +17,7 @@ import type {
 } from '../utils/pregrade/types'
 import type { PsaHuntData } from '../utils/psaHunt'
 import type { ScanTarget } from '../utils/scanTargets'
-import { mergeZoneScores, ZONE_DEFS, type ZoneScoreMap } from '../utils/pregrade/zones'
+import { mergeZoneScores, type ZoneScoreMap } from '../utils/pregrade/zones'
 import { DEFAULT_INSETS, type FrameCorners } from '../utils/pregrade/types'
 import { WARP_MARGIN } from '../utils/cardScan'
 import { CardScan } from './CardScan'
@@ -204,12 +204,10 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     // Valider l'étape Note confirme la note affichée (même sans l'avoir changée).
     if (cur.kind === 'grade' && !draft.globalGradeId) patch({ globalGradeId: GRADES[guideIdx]?.id ?? null })
     const nextStep = FLOW[flowIdx + 1]
-    // Première visite d'une étape Défauts : on reprend ce que l'analyse auto a repéré (à confirmer).
+    // Première visite d'une étape Défauts : liste vide. L'analyse auto confond reflets et
+    // défauts, donc rien n'est pré-coché : c'est l'utilisateur qui marque ce qu'il voit.
     if (nextStep?.kind === 'defects' && !draft.faceMarks?.[nextStep.side]) {
-      const auto = ZONE_DEFS.filter((z) => z.face === nextStep.side).flatMap((z) =>
-        (draft.zones[z.id]?.marks ?? []).map((m) => ({ ...m, auto: true })),
-      )
-      patch({ faceMarks: { ...draft.faceMarks, [nextStep.side]: auto } })
+      patch({ faceMarks: { ...draft.faceMarks, [nextStep.side]: [] } })
     }
     goFlow(flowIdx + 1)
   }
