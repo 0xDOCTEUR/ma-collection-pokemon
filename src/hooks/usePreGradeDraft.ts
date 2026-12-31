@@ -1,3 +1,4 @@
+import { normalizeMarks } from '../utils/pregrade/defects'
 import { useCallback, useEffect, useState } from 'react'
 import { criteriaFromZones } from '../utils/pregrade/scoring'
 import { normalizeFrame } from '../utils/pregrade/centering'
@@ -115,6 +116,13 @@ export function usePreGradeDraft() {
       zones,
       wizardStep: clampWizardStep(stored.wizardStep),
       ...flowFromStored(stored),
+      faceMarks: stored.faceMarks
+        ? {
+            ...(stored.faceMarks.front ? { front: normalizeMarks(stored.faceMarks.front) } : {}),
+            ...(stored.faceMarks.back ? { back: normalizeMarks(stored.faceMarks.back) } : {}),
+          }
+        : undefined,
+      globalGradeId: typeof stored.globalGradeId === 'string' ? stored.globalGradeId : null,
     }
   })
 

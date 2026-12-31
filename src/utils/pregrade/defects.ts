@@ -13,6 +13,8 @@ export interface DefectMark {
   h?: number
   /** Trait : angle en degrés (la demi-longueur est r). */
   angle?: number
+  /** Repéré par l'analyse automatique, à confirmer. */
+  auto?: boolean
 }
 
 export type MarkShape = 'circle' | 'box' | 'line'
@@ -64,10 +66,9 @@ export const DEFECT_TYPES: Array<{
     category: 'factory',
     types: [
       { name: 'Ligne d’impression', shape: 'line' },
-      { name: 'Tache d’encre', shape: 'circle' },
-      { name: 'Décalage d’impression', shape: 'box' },
+      { name: 'Point d’encre', shape: 'circle' },
+      { name: 'Impression décalée', shape: 'box' },
       { name: 'Coupe irrégulière', shape: 'line' },
-      { name: 'Point d’impression', shape: 'circle' },
     ],
   },
   {
@@ -75,31 +76,38 @@ export const DEFECT_TYPES: Array<{
     category: 'handling',
     types: [
       { name: 'Blanchiment', shape: 'box' },
-      { name: 'Coin émoussé', shape: 'circle' },
-      { name: 'Éclat de bord', shape: 'circle' },
+      { name: 'Coin abîmé', shape: 'circle' },
       { name: 'Rayure', shape: 'line' },
       { name: 'Pli', shape: 'line' },
-      { name: 'Bosselure (dent)', shape: 'circle' },
-      { name: 'Trace de doigt', shape: 'box' },
-      { name: 'Gondolement', shape: 'box' },
+      { name: 'Bosse', shape: 'circle' },
     ],
   },
   {
     group: 'Dommage',
     category: 'damage',
     types: [
-      { name: 'Salissure / tache', shape: 'box' },
+      { name: 'Tache', shape: 'box' },
       { name: 'Déchirure', shape: 'line' },
-      { name: 'Trace d’humidité', shape: 'box' },
-      { name: 'Décoloration', shape: 'box' },
-      { name: 'Écriture / stylo', shape: 'line' },
+      { name: 'Humidité', shape: 'box' },
+      { name: 'Stylo / écriture', shape: 'line' },
     ],
   },
 ]
 
+/** Anciens noms de défauts → catégorie (repères déjà posés). */
+const LEGACY_CATEGORY: Record<string, DefectCategory> = {
+  'Tache d’encre': 'factory',
+  'Décalage d’impression': 'factory',
+  'Point d’impression': 'factory',
+  'Salissure / tache': 'damage',
+  'Trace d’humidité': 'damage',
+  Décoloration: 'damage',
+  'Écriture / stylo': 'damage',
+}
+
 export function defectCategory(type: string): DefectCategory {
   for (const g of DEFECT_TYPES) if (g.types.some((t) => t.name === type)) return g.category
-  return 'handling'
+  return LEGACY_CATEGORY[type] ?? 'handling'
 }
 
 export function defectColor(type: string): string {
@@ -135,6 +143,7 @@ export function normalizeMarks(raw: unknown): DefectMark[] {
       ...(typeof o.w === 'number' && o.w > 0 ? { w: Math.min(0.9, o.w) } : {}),
       ...(typeof o.h === 'number' && o.h > 0 ? { h: Math.min(1.3, o.h) } : {}),
       ...(typeof o.angle === 'number' ? { angle: o.angle } : {}),
+      ...(o.auto ? { auto: true } : {}),
     })
   }
   return out
@@ -144,4 +153,27 @@ export function normalizeMarks(raw: unknown): DefectMark[] {
 export function markNumber(i: number): string {
   const circled = '①②③④⑤⑥⑦⑧⑨⑩'
   return circled[i] ?? `(${i + 1})`
+}
+
+/**
+ * Note la plus haute permise par un défaut, selon son origine et sa gravité :
+ * un défaut d'usine léger est toléré, une tache ou une déchirure pèse lourd.
+ */
+export function markCap(m: Pick<DefectMark, 'type' | 'severity'>): number {
+  const caps: Record<DefectCategory, Record<DefectSeverity, number>> = {
+    factory: { light: 10, medium: 9, strong: 8 },
+    handling: { light: 9, medium: 8, strong: 6 },
+    damage: { light: 7, medium: 5, strong: 3 },
+  }
+  return caps[defectCategory(m.type)][m.severity]
+}
+
+/** Note conseillée d'une carte : centrage, pire défaut, et accumulation de petits défauts. */
+export function suggestGlobalGrade(centering: number, marks: DefectMark[]): number {
+  let g = Math.min(10, centering)
+  for (const m of marks) g = Math.min(g, markCap(m))
+  const handling = marks.filter((m) => defectCategory(m.type) !== 'factory')
+  if (handling.length >= 3) g = Math.min(g, 8)
+  if (handling.length >= 6) g = Math.min(g, 7)
+  return Math.max(1, Math.floor(g))
 }

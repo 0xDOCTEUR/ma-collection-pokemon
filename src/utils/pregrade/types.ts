@@ -1,3 +1,4 @@
+import type { DefectMark } from './defects'
 import type { ZoneScoreMap } from './zones'
 
 export type PreGradeLanguage = 'fr' | 'en' | 'ja' | 'de' | 'es' | 'it' | 'other'
@@ -88,6 +89,10 @@ export interface PreGradeDraft {
   wizardStep?: PreGradeWizardStep
   /** Parcours pas à pas (0 Carte … 9 Rapport) et plus loin étape validée. */
   flowStep?: number
+  /** Défauts marqués sur la carte entière, par face (étapes Défauts recto / verso). */
+  faceMarks?: { front?: DefectMark[]; back?: DefectMark[] }
+  /** Note globale choisie à l'étape Note (id du guide : '10+', '10', '9'…). */
+  globalGradeId?: string | null
   flowMax?: number
   updatedAt: string
 }

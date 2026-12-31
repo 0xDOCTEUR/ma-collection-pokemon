@@ -3,15 +3,11 @@ import { usePreGradeDraft } from '../hooks/usePreGradeDraft'
 import { autoGradeFace } from '../utils/pregrade/autoGrade'
 import type { SurfaceAuto } from './CardScan'
 import { frenchCardName } from '../utils/generations'
-import { measureCentering } from '../utils/pregrade/centering'
+import { formatRatio, measureCentering } from '../utils/pregrade/centering'
+import { DEFECT_CATEGORIES, defectCategory, suggestGlobalGrade } from '../utils/pregrade/defects'
 import { detectCentering, findEdgeNicks } from '../utils/pregrade/autoDetect'
 import { downloadPreGradePdf, downloadPreGradePng } from '../utils/pregrade/reportPdf'
-import {
-  criteriaFromZones,
-  finalGrade,
-  formatGrade,
-  potentialGrade,
-} from '../utils/pregrade/scoring'
+import { criteriaFromZones, formatGrade } from '../utils/pregrade/scoring'
 import type {
   CardIdentity,
   PreGradeLanguage,
@@ -20,24 +16,16 @@ import type {
 } from '../utils/pregrade/types'
 import type { PsaHuntData } from '../utils/psaHunt'
 import type { ScanTarget } from '../utils/scanTargets'
-import {
-  countUninspectedZones,
-  groupNotInspected,
-  mergeZoneScores,
-  zonesForGroup,
-  type ZoneFace,
-  type ZoneGroup,
-  type ZoneScoreMap,
-} from '../utils/pregrade/zones'
+import { mergeZoneScores, ZONE_DEFS, type ZoneScoreMap } from '../utils/pregrade/zones'
 import { DEFAULT_INSETS, type FrameCorners } from '../utils/pregrade/types'
 import { WARP_MARGIN } from '../utils/cardScan'
 import { CardScan } from './CardScan'
 import { CardIdentityForm } from './pregrade/CardIdentityForm'
 import { CenteringWorkbench } from './pregrade/CenteringWorkbench'
-import { InspectionStudio } from './pregrade/InspectionStudio'
+import { DefectStudio } from './pregrade/DefectStudio'
 import { PhotoImport } from './pregrade/PhotoImport'
 import { PreGradeReport } from './pregrade/PreGradeReport'
-import { GradeGuidePanel, gradeIndex } from './GradeGuide'
+import { GRADES, GradeGuidePanel, gradeFromId, gradeIndex } from './GradeGuide'
 
 interface Props {
   hunt: PsaHuntData | null
@@ -56,46 +44,26 @@ interface Props {
 
 const ENABLE_EDGE_NICKS = false
 
-// Identité et photos réunies sur une seule étape « Carte » (l'étape 1 de l'ancien parcours
-// s'affiche donc comme la 0).
 /**
  * Parcours strictement dans l'ordre : on ne passe à l'étape suivante qu'en validant
- * la précédente, pour n'oublier aucun centrage ni aucune zone.
+ * la précédente. Centrages, puis défauts sur la carte entière, puis une seule note globale.
  */
 type FlowStep =
   | { kind: 'card'; label: string }
   | { kind: 'centering'; side: PreGradeSide; label: string }
-  | { kind: 'zones'; face: ZoneFace; group: ZoneGroup; label: string }
+  | { kind: 'defects'; side: PreGradeSide; label: string }
+  | { kind: 'grade'; label: string }
   | { kind: 'report'; label: string }
 
 const FLOW: FlowStep[] = [
   { kind: 'card', label: 'Carte' },
   { kind: 'centering', side: 'front', label: 'Centrage recto' },
   { kind: 'centering', side: 'back', label: 'Centrage verso' },
-  { kind: 'zones', face: 'front', group: 'corners', label: 'Recto · coins' },
-  { kind: 'zones', face: 'front', group: 'edges', label: 'Recto · tranches' },
-  { kind: 'zones', face: 'front', group: 'surface', label: 'Recto · surface' },
-  { kind: 'zones', face: 'back', group: 'corners', label: 'Verso · coins' },
-  { kind: 'zones', face: 'back', group: 'edges', label: 'Verso · tranches' },
-  { kind: 'zones', face: 'back', group: 'surface', label: 'Verso · surface' },
+  { kind: 'defects', side: 'front', label: 'Défauts recto' },
+  { kind: 'defects', side: 'back', label: 'Défauts verso' },
+  { kind: 'grade', label: 'Note' },
   { kind: 'report', label: 'Rapport' },
 ]
-
-/** Repères du fil d'étapes : chaque bloc couvre plusieurs étapes du parcours. */
-const STAGES: Array<{ label: string; from: number; to: number }> = [
-  { label: 'Carte', from: 0, to: 0 },
-  { label: 'Centrage recto', from: 1, to: 1 },
-  { label: 'Centrage verso', from: 2, to: 2 },
-  { label: 'Recto', from: 3, to: 5 },
-  { label: 'Verso', from: 6, to: 8 },
-  { label: 'Rapport', from: 9, to: 9 },
-]
-
-const GROUP_HELP: Record<ZoneGroup, string> = {
-  corners: 'Regarde chaque coin : pointe nette, pas de blanc, pas d’écrasement.',
-  edges: 'Suis chaque tranche : pas de blanc, d’éclat ni d’entaille sur le bord.',
-  surface: 'Cherche rayures, griffes, traces, creux ou défauts d’impression.',
-}
 
 function languageFromScan(value: string): PreGradeLanguage {
   if (
@@ -160,14 +128,15 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   const flowMax = Math.max(flowIdx, draft.flowMax ?? 0)
   const cur = FLOW[flowIdx]!
   const step: PreGradeWizardStep =
-    cur.kind === 'card' ? 0 : cur.kind === 'centering' ? 2 : cur.kind === 'zones' ? 3 : 4
-  const [guideIdx, setGuideIdx] = useState(1)
+    cur.kind === 'card' ? 0 : cur.kind === 'centering' ? 2 : cur.kind === 'report' ? 4 : 3
+  const [fullscreen, setFullscreen] = useState(false)
+  const rootRef = useRef<HTMLElement>(null)
   // Dernières zones connues : les analyses auto du recto et du verso arrivent en même temps.
   const zonesRef = useRef(draft.zones)
   zonesRef.current = draft.zones
   const draftRef = useRef(draft)
   draftRef.current = draft
-  const [autoGradeNote, setAutoGradeNote] = useState<{ front?: string; back?: string }>({})
+  const [, setAutoGradeNote] = useState<{ front?: string; back?: string }>({})
 
   const hasPhotos = Boolean(draft.frontImage || draft.backImage)
   const hasBothPhotos = Boolean(draft.frontImage && draft.backImage)
@@ -187,39 +156,16 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
       Math.min(frontCenterGrade, backCenterGrade)
     : null
 
-  const estimatedGrade = hasPhotos
-    ? finalGrade(
-        frontCenterGrade,
-        backCenterGrade,
-        draft.corners.grade,
-        draft.edges.grade,
-        draft.surface.grade,
-        {
-          corners: groupNotInspected('corners', draft.zones),
-          edges: groupNotInspected('edges', draft.zones),
-          surface: groupNotInspected('surface', draft.zones),
-        },
-      )
-    : null
+  const allMarks = [...(draft.faceMarks?.front ?? []), ...(draft.faceMarks?.back ?? [])]
+  /** Note conseillée : centrage + défauts marqués (origine et gravité). */
+  const suggestedGrade = hasPhotos ? suggestGlobalGrade(centeringGrade ?? 9, allMarks) : null
+  const chosenGrade = draft.globalGradeId ? gradeFromId(draft.globalGradeId) : null
+  const estimatedGrade = chosenGrade ?? suggestedGrade
+  const guideIdx = draft.globalGradeId
+    ? Math.max(0, GRADES.findIndex((g) => g.id === draft.globalGradeId))
+    : gradeIndex(suggestedGrade ?? 9)
+  const setGuideIdx = (i: number) => patch({ globalGradeId: GRADES[i]?.id ?? null })
 
-  const potential =
-    estimatedGrade != null
-      ? potentialGrade({
-          estimated: estimatedGrade,
-          front: frontMeasure,
-          back: backMeasure,
-          corners: draft.corners.grade,
-          edges: draft.edges.grade,
-          surface: draft.surface.grade,
-        })
-      : null
-
-  const uninspected = countUninspectedZones(draft.zones)
-  // Le guide suit la note estimée (on peut ensuite le parcourir librement).
-  const estRounded = estimatedGrade != null ? Math.floor(estimatedGrade) : null
-  useEffect(() => {
-    if (estRounded != null) setGuideIdx(gradeIndex(estRounded))
-  }, [estRounded])
   const canNext =
     cur.kind === 'card'
       ? stepComplete(0, draft)
@@ -238,12 +184,15 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   /** Valider : les zones de la fenêtre sont confirmées avec leur note actuelle. */
   function validateStep() {
     if (!canNext) return
-    if (cur.kind === 'zones') {
-      const next = { ...draft.zones }
-      for (const z of zonesForGroup(cur.group, cur.face)) {
-        next[z.id] = { ...next[z.id], inspected: true }
-      }
-      applyZones(next)
+    // Valider l'étape Note confirme la note affichée (même sans l'avoir changée).
+    if (cur.kind === 'grade' && !draft.globalGradeId) patch({ globalGradeId: GRADES[guideIdx]?.id ?? null })
+    const nextStep = FLOW[flowIdx + 1]
+    // Première visite d'une étape Défauts : on reprend ce que l'analyse auto a repéré (à confirmer).
+    if (nextStep?.kind === 'defects' && !draft.faceMarks?.[nextStep.side]) {
+      const auto = ZONE_DEFS.filter((z) => z.face === nextStep.side).flatMap((z) =>
+        (draft.zones[z.id]?.marks ?? []).map((m) => ({ ...m, auto: true })),
+      )
+      patch({ faceMarks: { ...draft.faceMarks, [nextStep.side]: auto } })
     }
     goFlow(flowIdx + 1)
   }
@@ -523,68 +472,67 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     frontMeasure,
     backMeasure,
     estimatedGrade: estimatedGrade ?? 9,
-    potentialGrade: potential,
+    potentialGrade: null,
     centeringGrade: centeringGrade ?? 9,
   }
 
-  const autoDone = Boolean(autoGradeNote.front || autoGradeNote.back)
-  const summaryBlock = (
-    <div className="pregrade-summary-card">
-      <p className="stat-label">Note estimée</p>
-      {estimatedGrade != null ? (
-        <>
-          <strong className="pregrade-summary-grade">
-            PSA {formatGrade(estimatedGrade)}
-            {potential != null ? <small> · peut viser {formatGrade(potential)}</small> : null}
-          </strong>
-          <ul className="pregrade-summary-subs">
-            {(
-              [
-                ['Centrage', centeringGrade ?? 9],
-                ['Coins', draft.corners.grade],
-                ['Bords', draft.edges.grade],
-                ['Surface', draft.surface.grade],
-              ] as Array<[string, number]>
-            ).map(([label, g]) => (
-              <li key={label}>
-                <span>{label}</span>
-                <em className={g < 10 ? 'is-warn' : undefined}>{formatGrade(g)}</em>
-              </li>
-            ))}
-          </ul>
-          {uninspected > 0 ? (
-            <p className="pregrade-summary-todo">{uninspected} zone{uninspected > 1 ? 's' : ''} encore à valider</p>
-          ) : null}
-          {autoDone ? (
-            <p className="muted pregrade-auto-note" title={[autoGradeNote.front, autoGradeNote.back].filter(Boolean).join(' ')}>
-              Coins et tranches analysés automatiquement. La surface se vérifie à l’œil.
-            </p>
-          ) : null}
-        </>
-      ) : (
-        <p className="pregrade-summary-empty">Ajoute le recto et le verso pour obtenir une note.</p>
-      )}
-    </div>
-  )
+  // Plein écran : vraie API quand elle existe, sinon la page passe par-dessus tout (iPhone).
+  useEffect(() => {
+    const onChange = () => {
+      if (!document.fullscreenElement) setFullscreen(false)
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+  useEffect(() => {
+    document.body.classList.toggle('pregrade-fs-lock', fullscreen)
+    return () => document.body.classList.remove('pregrade-fs-lock')
+  }, [fullscreen])
+  async function toggleFullscreen() {
+    if (fullscreen) {
+      setFullscreen(false)
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {})
+      return
+    }
+    setFullscreen(true)
+    try {
+      await rootRef.current?.requestFullscreen?.()
+    } catch {
+      /* pas d'API plein écran : la classe suffit */
+    }
+  }
+
+  const sideMarks = (side: PreGradeSide) => draft.faceMarks?.[side] ?? []
+  const factoryN = allMarks.filter((m) => defectCategory(m.type) === 'factory').length
+  const handlingN = allMarks.filter((m) => defectCategory(m.type) === 'handling').length
+  const damageN = allMarks.filter((m) => defectCategory(m.type) === 'damage').length
 
   return (
-    <div className="pregrade pregrade-wizard">
+    <section
+      ref={rootRef}
+      className={fullscreen ? 'pregrade pregrade-wizard is-fullscreen' : 'pregrade pregrade-wizard'}
+    >
       <header className="pregrade-top">
         <div>
           <h1>Pré-grade</h1>
           <p>Estime la note PSA de ta carte à partir de deux photos. Indicatif, pas une note officielle.</p>
         </div>
-        <button type="button" className="btn ghost pregrade-reset-btn" onClick={reset}>
-          Nouvelle carte
-        </button>
+        <div className="pregrade-top-actions">
+          <button type="button" className="btn ghost" onClick={() => void toggleFullscreen()}>
+            {fullscreen ? '✕ Quitter le plein écran' : '⛶ Plein écran'}
+          </button>
+          <button type="button" className="btn ghost pregrade-reset-btn" onClick={reset}>
+            Nouvelle carte
+          </button>
+        </div>
       </header>
 
       <nav className="pregrade-steps" aria-label="Étapes du parcours">
-        {STAGES.map((st, i) => {
-          const current = flowIdx >= st.from && flowIdx <= st.to
-          const done = flowMax > st.to && !current
+        {FLOW.map((st, i) => {
+          const current = i === flowIdx
+          const done = flowMax > i && !current
           // On peut revenir sur une étape déjà validée, jamais sauter en avant.
-          const reachable = st.from <= flowMax
+          const reachable = i <= flowMax
           return (
             <button
               key={st.label}
@@ -593,19 +541,12 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                 current ? 'pregrade-step is-current' : done ? 'pregrade-step is-done' : 'pregrade-step'
               }
               disabled={!reachable || current}
-              onClick={() => goFlow(st.from)}
+              onClick={() => goFlow(i)}
             >
               <span className="pregrade-step-num" aria-hidden="true">
                 {done ? '✓' : i + 1}
               </span>
-              <span className="pregrade-step-label">
-                {st.label}
-                {current && st.to > st.from ? (
-                  <small>
-                    {flowIdx - st.from + 1}/{st.to - st.from + 1}
-                  </small>
-                ) : null}
-              </span>
+              <span className="pregrade-step-label">{st.label}</span>
             </button>
           )
         })}
@@ -719,25 +660,88 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               </>
             ) : null}
 
-            {cur.kind === 'zones' ? (
+            {cur.kind === 'defects' ? (
               <>
                 <header className="pregrade-panel-head">
                   <div>
                     <h2>{cur.label}</h2>
-                    <p>{GROUP_HELP[cur.group]} Note chaque zone, puis valide.</p>
+                    <p>
+                      Regarde toute la face, essaie les filtres, et marque chaque défaut : coins, bords et
+                      surface. Rien à signaler ? Valide simplement.
+                    </p>
                   </div>
                 </header>
-                <InspectionStudio
-                  frontImage={draft.frontImage}
-                  backImage={draft.backImage}
-                  frontFrame={draft.frontFrame}
-                  backFrame={draft.backFrame}
-                  zones={draft.zones}
-                  onZonesChange={applyZones}
-                  embedded
-                  lockGroup={cur.group}
-                  lockFace={cur.face}
+                <DefectStudio
+                  key={cur.side}
+                  image={cur.side === 'front' ? draft.frontImage : draft.backImage}
+                  frame={cur.side === 'front' ? draft.frontFrame : draft.backFrame}
+                  marks={sideMarks(cur.side)}
+                  faceLabel={cur.side === 'front' ? 'Recto' : 'Verso'}
+                  onChange={(marks) =>
+                    patch({ faceMarks: { ...draftRef.current.faceMarks, [cur.side]: marks } })
+                  }
                 />
+              </>
+            ) : null}
+
+            {cur.kind === 'grade' ? (
+              <>
+                <header className="pregrade-panel-head">
+                  <div>
+                    <h2>Note globale</h2>
+                    <p>
+                      Choisis la note qui décrit le mieux l’état général de la carte, recto et verso. Le
+                      guide décrit chaque note.
+                    </p>
+                  </div>
+                </header>
+                <div className="pregrade-grade-step">
+                  <div className="pregrade-grade-recap">
+                    <div className="pregrade-grade-suggest">
+                      <span>Conseillé d’après tes repères</span>
+                      <strong>PSA {suggestedGrade != null ? formatGrade(suggestedGrade) : '—'}</strong>
+                      {draft.globalGradeId && suggestedGrade != null && chosenGrade !== suggestedGrade ? (
+                        <button
+                          type="button"
+                          className="pregrade-link-btn"
+                          onClick={() => patch({ globalGradeId: null })}
+                        >
+                          Reprendre la note conseillée
+                        </button>
+                      ) : null}
+                    </div>
+                    <ul className="pregrade-grade-facts">
+                      <li>
+                        <span>Centrage</span>
+                        <b>
+                          {formatRatio(frontMeasure.lr)} · {formatRatio(frontMeasure.tb)} recto —{' '}
+                          {formatRatio(backMeasure.lr)} · {formatRatio(backMeasure.tb)} verso
+                        </b>
+                        <em>max PSA {formatGrade(centeringGrade ?? 9)}</em>
+                      </li>
+                      <li>
+                        <span>Défauts recto</span>
+                        <b>{sideMarks('front').length || 'aucun'}</b>
+                      </li>
+                      <li>
+                        <span>Défauts verso</span>
+                        <b>{sideMarks('back').length || 'aucun'}</b>
+                      </li>
+                      <li className="pregrade-grade-cats">
+                        <span>Par origine</span>
+                        <b>
+                          <i style={{ color: DEFECT_CATEGORIES.factory.color }}>● {factoryN} usine</i>
+                          <i style={{ color: DEFECT_CATEGORIES.handling.color }}>● {handlingN} manipulation</i>
+                          <i style={{ color: DEFECT_CATEGORIES.damage.color }}>● {damageN} dommage</i>
+                        </b>
+                      </li>
+                    </ul>
+                  </div>
+                  <div className="pregrade-grade-guide">
+                    <p className="stat-label">Ta note</p>
+                    <GradeGuidePanel idx={guideIdx} setIdx={setGuideIdx} />
+                  </div>
+                </div>
               </>
             ) : null}
 
@@ -823,29 +827,6 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
             </div>
           </section>
         </div>
-
-        <aside className="pregrade-summary-rail" aria-label="Résumé">
-          {summaryBlock}
-          <div className="pregrade-guide-card">
-            <p className="stat-label">Guide des notes</p>
-            <GradeGuidePanel idx={guideIdx} setIdx={setGuideIdx} compact />
-          </div>
-        </aside>
-      </div>
-
-      <div className="pregrade-summary-mobile" aria-label="Résumé">
-        {estimatedGrade != null ? (
-          <>
-            <strong>PSA {formatGrade(estimatedGrade)}</strong>
-            <span>
-              C {formatGrade(centeringGrade ?? 9)} · Coins {formatGrade(draft.corners.grade)} ·
-              Bords {formatGrade(draft.edges.grade)} · Surf. {formatGrade(draft.surface.grade)}
-            </span>
-            <em>{uninspected > 0 ? `${uninspected} zones` : 'Zones OK'}</em>
-          </>
-        ) : (
-          <span>Pas encore de note — importe les photos</span>
-        )}
       </div>
 
       <div className="pregrade-report-offscreen" aria-hidden="true">
@@ -867,7 +848,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
           }}
         />
       ) : null}
-    </div>
+    </section>
   )
 }
 

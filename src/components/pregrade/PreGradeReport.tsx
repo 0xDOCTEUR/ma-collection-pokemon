@@ -1,13 +1,19 @@
 import { forwardRef, useEffect, useId, useState } from 'react'
 import { PokedocLogo } from '../PokedocLogo'
 import { formatRatio, innerFrameCorners, psa10CenteringLimit } from '../../utils/pregrade/centering'
-import { defectColor, severityInfo, type DefectMark } from '../../utils/pregrade/defects'
+import {
+  DEFECT_CATEGORIES,
+  defectCategory,
+  defectColor,
+  markCap,
+  severityInfo,
+  type DefectMark,
+} from '../../utils/pregrade/defects'
 import { MarkGlyph, markShape } from './MarkGlyph'
 import { loadHtmlImage } from '../../utils/pregrade/photoCrop'
 import {
   formatGrade,
   gradeBand,
-  incompleteEstimateMessage,
 } from '../../utils/pregrade/scoring'
 import type {
   BorderInsets,
@@ -16,10 +22,6 @@ import type {
   PreGradeDraft,
   PreGradeLanguage,
 } from '../../utils/pregrade/types'
-import {
-  focusForZone,
-  ZONE_DEFS,
-} from '../../utils/pregrade/zones'
 import './PreGradeReport.css'
 
 export interface PreGradeReportProps {
@@ -280,107 +282,54 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
     },
     ref,
   ) {
-    const incomplete = incompleteEstimateMessage(draft.zones)
+    const incomplete = draft.globalGradeId ? null : 'Note conseillée, pas encore confirmée à l’étape Note.'
 
-    const limitKey: 'centering' | 'corners' | 'edges' | 'surface' =
-      centeringGrade <= draft.corners.grade &&
-      centeringGrade <= draft.edges.grade &&
-      centeringGrade <= draft.surface.grade
-        ? 'centering'
-        : draft.corners.grade <= draft.edges.grade &&
-            draft.corners.grade <= draft.surface.grade
-          ? 'corners'
-          : draft.edges.grade <= draft.surface.grade
-            ? 'edges'
-            : 'surface'
-
-    const GROUP_LABELS = { corners: 'Coins', edges: 'Bords', surface: 'Surface' } as const
-    const defects = ZONE_DEFS.filter((z) => {
-      const sc = draft.zones[z.id]
-      return sc.inspected && sc.grade < 10
-    }).sort((a, b) => draft.zones[a.id].grade - draft.zones[b.id].grade)
-    // Un repère numéroté par défaut, posé sur la photo de sa face (recto ou verso).
-    const defectItems = defects.map((zone, i) => {
-      const score = draft.zones[zone.id]
-      const frame = zone.face === 'front' ? draft.frontFrame : draft.backFrame
-      const color = severityInfo(score.grade >= 9 ? 'light' : score.grade >= 8 ? 'medium' : 'strong').color
-      const marks = score.marks ?? []
-      const points = marks.length
-        ? marks.map((m) => ({ x: m.x, y: m.y, r: m.r, mark: m }))
-        : [{ ...focusForZone(zone, frame), r: zone.group === 'surface' ? 0.12 : 0.05 }]
-      return { zone, score, n: i + 1, color, points }
-    })
+    // Un numéro par défaut marqué, recto puis verso, posé sur la photo de sa face.
+    const defectItems = (['front', 'back'] as const).flatMap((face) =>
+      (draft.faceMarks?.[face] ?? []).map((mark) => ({ face, mark })),
+    ).map((d, i) => ({ ...d, n: i + 1, color: defectColor(d.mark.type) }))
     const pinsFor = (face: 'front' | 'back'): Pin[] =>
       defectItems
-        .filter((d) => d.zone.face === face)
-        .flatMap((d) =>
-          d.points.map((p) => ({
-            ...p,
-            n: d.n,
-            color: 'mark' in p && p.mark ? defectColor(p.mark.type) : d.color,
-          })),
-        )
-    const notJudged = ZONE_DEFS.filter((z) => !draft.zones[z.id].inspected).length
-    const inspectedCount = ZONE_DEFS.filter((z) => draft.zones[z.id].inspected).length
-    const groupStats = (['corners', 'edges', 'surface'] as const).map((id) => {
-      const zones = ZONE_DEFS.filter((z) => z.group === id)
-      const inspected = zones.filter((z) => draft.zones[z.id].inspected).length
-      const n = zones.filter((z) => defects.includes(z)).length
-      const tone: 'ok' | 'warn' | 'todo' =
-        n > 0 ? 'warn' : inspected === 0 ? 'todo' : 'ok'
-      const status =
-        n > 0
-          ? `${n} défaut${n > 1 ? 's' : ''}`
-          : inspected === 0
-            ? 'À inspecter'
-            : inspected === zones.length
-              ? 'Aucun défaut'
-              : 'Aucun défaut vu'
-      return { id, label: GROUP_LABELS[id], total: zones.length, inspected, tone, status }
-    })
-    const groupDetail = (id: 'corners' | 'edges' | 'surface') => {
-      const g = groupStats.find((x) => x.id === id)!
-      return `${g.status} · ${g.inspected}/${g.total} vue${g.inspected > 1 ? 's' : ''}`
+        .filter((d) => d.face === face)
+        .map((d) => ({ x: d.mark.x, y: d.mark.y, r: d.mark.r, n: d.n, color: d.color, mark: d.mark }))
+    const worstOf = (face: 'front' | 'back') => {
+      const list = draft.faceMarks?.[face] ?? []
+      if (!list.length) return null
+      return Math.min(...list.map(markCap))
     }
-    const subs: Array<{
-      key: typeof limitKey
-      label: string
-      grade: number
-      detail: string
-    }> = [
+    const faceDetail = (face: 'front' | 'back') => {
+      const list = draft.faceMarks?.[face] ?? []
+      if (!list.length) return 'Aucun défaut relevé'
+      const by = (['factory', 'handling', 'damage'] as const)
+        .map((c) => {
+          const n = list.filter((m) => defectCategory(m.type) === c).length
+          return n ? `${n} ${c === 'factory' ? 'd’usine' : c === 'handling' ? 'de manipulation' : 'dommage'}${n > 1 && c === 'damage' ? 's' : ''}` : ''
+        })
+        .filter(Boolean)
+      return by.join(' · ')
+    }
+    const subs: Array<{ key: string; label: string; value: string; warn: boolean; detail: string }> = [
       {
         key: 'centering',
         label: 'Centrage',
-        grade: centeringGrade,
+        value: formatGrade(centeringGrade),
+        warn: centeringGrade < 10,
         detail:
           draft.centeringMeasured?.front === false && draft.centeringMeasured?.back === false
             ? 'Non mesuré (bordures introuvables)'
-            : draft.centeringMeasured?.front === false
-              ? `Recto non mesuré · verso ${formatRatio(backMeasure.lr)}`
-              : draft.centeringMeasured?.back === false
-                ? `Verso non mesuré · recto ${formatRatio(frontMeasure.tb)}`
-                : frontMeasure.suggestedGrade <= backMeasure.suggestedGrade
-                  ? `Recto ${formatRatio(frontMeasure.tb)} en haut/bas`
-                  : `Verso ${formatRatio(backMeasure.tb)} en haut/bas`,
+            : `Recto ${formatRatio(frontMeasure.lr)} · ${formatRatio(frontMeasure.tb)} — verso ${formatRatio(backMeasure.lr)} · ${formatRatio(backMeasure.tb)}`,
       },
-      {
-        key: 'corners',
-        label: 'Coins',
-        grade: draft.corners.grade,
-        detail: groupDetail('corners'),
-      },
-      {
-        key: 'edges',
-        label: 'Bords',
-        grade: draft.edges.grade,
-        detail: groupDetail('edges'),
-      },
-      {
-        key: 'surface',
-        label: 'Surface',
-        grade: draft.surface.grade,
-        detail: groupDetail('surface'),
-      },
+      ...(['front', 'back'] as const).map((face) => {
+        const n = (draft.faceMarks?.[face] ?? []).length
+        const worst = worstOf(face)
+        return {
+          key: face,
+          label: face === 'front' ? 'Recto' : 'Verso',
+          value: n ? String(n) : '✓',
+          warn: worst != null && worst < 10,
+          detail: faceDetail(face),
+        }
+      }),
     ]
 
     const chips = [draft.identity.setName || null, languageLabel(draft.identity.language)].filter(Boolean) as string[]
@@ -426,28 +375,19 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
         </div>
 
         <div className="pgr-subs">
-          {subs.map((s) => {
-            const isLimit = s.key === limitKey && estimatedGrade < 10
-            const warn = s.grade < 10
-            return (
-              <div key={s.key} className={isLimit ? 'pgr-sub limit' : 'pgr-sub'}>
-                <div className="pgr-sub-txt">
-                  <div className="pgr-sub-k">
-                    {s.label}
-                    {isLimit ? <span className="pgr-tag">Limite</span> : null}
-                  </div>
-                  <div className="pgr-sub-d">{s.detail}</div>
-                </div>
-                <div className={warn ? 'pgr-sub-v warn' : 'pgr-sub-v ok'}>
-                  {formatGrade(s.grade)}
-                </div>
+          {subs.map((s) => (
+            <div key={s.key} className="pgr-sub">
+              <div className="pgr-sub-txt">
+                <div className="pgr-sub-k">{s.label}</div>
+                <div className="pgr-sub-d">{s.detail}</div>
               </div>
-            )
-          })}
+              <div className={s.warn ? 'pgr-sub-v warn' : 'pgr-sub-v ok'}>{s.value}</div>
+            </div>
+          ))}
         </div>
 
         <div className="pgr-panel">
-          <h2 className="pgr-h2">{defects.length ? 'Centrage et défauts' : 'Centrage'}</h2>
+          <h2 className="pgr-h2">{defectItems.length ? 'Centrage et défauts' : 'Centrage'}</h2>
           <div className="pgr-photos">
             <CenteringSide
               title="Recto"
@@ -479,26 +419,21 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
             <h2 className="pgr-h2">Défauts relevés</h2>
             <ol className="pgr-legend">
               {defectItems.map((d) => (
-                <li key={d.zone.id}>
+                <li key={d.n}>
                   <span className="pgr-legend-n" style={{ background: d.color }}>
                     {d.n}
                   </span>
                   <span className="pgr-legend-txt">
-                    <b>{d.zone.label}</b>
-                    {d.score.note && !/^Auto/.test(d.score.note) ? ` — ${d.score.note}` : ''}
+                    <b>{d.mark.type}</b> — {d.face === 'front' ? 'recto' : 'verso'},{' '}
+                    {DEFECT_CATEGORIES[defectCategory(d.mark.type)].label.toLowerCase()}
                   </span>
-                  <span className="pgr-legend-g">{formatGrade(d.score.grade)}</span>
+                  <span className="pgr-legend-g">{severityInfo(d.mark.severity).label}</span>
                 </li>
               ))}
             </ol>
           </div>
         ) : (
-          <p className="pgr-def-t pgr-def-none">
-            {inspectedCount === 0
-              ? 'Coins, bords et surface pas encore inspectés (comptés 9).'
-              : `Aucun défaut relevé sur ${inspectedCount} zones.`}
-            {notJudged > 0 && inspectedCount > 0 ? ` ${notJudged} à vérifier.` : ''}
-          </p>
+          <p className="pgr-def-t pgr-def-none">Aucun défaut relevé au recto ni au verso.</p>
         )}
 
         <div className="pgr-foot">

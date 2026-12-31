@@ -46,7 +46,7 @@ export function MarkGlyph({
   const color = defectColor(mark.type)
   const shape = markShape(mark)
   const sw = selected ? stroke * 1.5 : stroke
-  const dash = selected ? `${stroke * 3} ${stroke * 1.5}` : undefined
+  const dash = undefined
   const pe = interactive ? ('all' as const) : ('none' as const)
   let body: React.ReactNode
   let label = { x: cx, y: cy }

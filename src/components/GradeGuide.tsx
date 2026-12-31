@@ -16,7 +16,7 @@ interface Grade {
   psa: string
 }
 
-const GRADES: Grade[] = [
+export const GRADES: Grade[] = [
   { id: '10+', label: '10+', name: 'Pristine', care: 'Jamais sortie de sa protection', summary: 'Parfaite, même à la loupe.', checks: ['Centrage quasi parfait au recto et au verso', 'Coins pointus, bords nets, surface sans la moindre marque'], psa: 'Au-delà du PSA 10 (Black Label, Pristine 10)' },
   { id: '10', label: '10', name: 'Gem Mint', care: 'Jamais sortie de sa protection', summary: 'Impeccable, aucune trace de manipulation.', checks: ['Tolère un minuscule défaut d’impression ou de découpe', 'Centrage très bon, rien de visible à l’œil nu'], psa: 'PSA 10' },
   { id: '9', label: '9', name: 'Mint', care: 'Toujours protégée', summary: 'Comme neuve, avec seulement les petits défauts d’usine.', checks: ['Une micro-rayure visible seulement sous la lumière', 'Centrage un peu décalé accepté'], psa: 'PSA 9' },
@@ -160,6 +160,12 @@ export function GradeGuidePanel({ idx, setIdx, compact = false }: { idx: number;
               </p>
             </div>
   )
+}
+
+/** Note PSA d'une entrée du guide (« 10+ » compte comme 10). */
+export function gradeFromId(id: string): number {
+  const n = parseFloat(id)
+  return Number.isFinite(n) ? n : 10
 }
 
 /** Index dans l'échelle d'une note PSA (10 → « 10 », 9,5 → « 9 »…). */
