@@ -210,7 +210,20 @@ export function ConditionTable({
     // Avec 3 annonces ou plus, ce sont elles qui comptent, pas la cote.
     if (m && expected && Math.abs(m.eur / expected - 1) > 0.4 && (g?.soldCount ?? 0) < 5 && (g?.count ?? 0) < 3)
       return { eur: expected, estimate: true, weight: 0 }
-    // Moins de 3 ventes : prix fragile, l'écart habituel avec les états voisins peut le corriger.
+    // Moins de 3 ventes : une seule vente peut être une autre version ou une erreur. On prend le
+    // consensus (médiane) entre ces ventes, les annonces en vente, ValoTCG et le prix attendu.
+    if (m && m.sold && (g?.soldCount ?? 0) < 3) {
+      const onSale = (g?.ads ?? []).filter((a) => !a.v).map((a) => a.p).sort((a, b) => a - b)
+      const askMed = onSale.length >= 2 ? onSale[onSale.length >> 1] : null
+      const askBased = askMed != null ? Math.max(askMed * 0.9, onSale[0] * 0.9) : null
+      const valo = row.id === 'nm' ? listing?.result?.valo?.eur ?? null : null
+      const refs = [m.eur, askBased, valo, expected].filter((v): v is number => v != null && v > 0).sort((a, b) => a - b)
+      if (refs.length >= 3) {
+        const mid = refs.length >> 1
+        const med = refs.length % 2 ? refs[mid] : (refs[mid - 1] + refs[mid]) / 2
+        if (Math.abs(m.eur / med - 1) > 0.5) return { eur: med, estimate: true, weight: 40 }
+      }
+    }
     if (m && m.sold && (g?.soldCount ?? 0) < 3)
       return { eur: m.eur, estimate: true, sold: true, weight: 50 + (g?.soldCount ?? 0) }
     // Annonces seules : jamais sous la moins chère quand il y en a au moins 3 (−10 % de négociation au plus).
