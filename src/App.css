@@ -8031,7 +8031,7 @@ button.rank-row {
     bottom: 0;
     z-index: 70;
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(7, 1fr);
     gap: 0;
     width: 100%;
     padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
@@ -17448,3 +17448,19 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .scan-to-studio { display: grid; gap: 0.2rem; width: 100%; text-align: left; padding: 0.7rem 0.9rem; border-radius: 12px; border: 1px dashed rgba(242,193,78,0.55); background: rgba(242,193,78,0.07); color: inherit; cursor: pointer; margin-bottom: 0.7rem; }
 .scan-to-studio b { color: var(--accent, #f2c14e); font-size: 0.92rem; }
 .scan-to-studio small { color: var(--muted, #9aa4b2); font-size: 0.78rem; }
+.scan-purpose-seg { display: none !important; }
+.ps-viewer-tools { display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.4rem 0.6rem; scrollbar-width: none; flex: none; }
+.ps-viewer-tools .ps-chip { flex: none; height: 32px; font-size: 0.76rem; }
+.ps-viewer-ana { flex: none; max-height: 48%; overflow-y: auto; padding: 0 0.6rem 0.4rem; }
+.ps-viewer-ana .scan-mini-grid { grid-template-columns: 1fr 1fr; }
+.ps-viewer-ana .scan-mini-tile { font-size: 0.8rem; }
+.ps-viewer-ana .scan-mini-grade { display: grid; gap: 0.2rem; padding: 0.55rem 0.7rem; border-radius: 10px; border: 1px solid rgba(242,193,78,0.35); background: rgba(242,193,78,0.06); margin-top: 0.5rem; font-size: 0.85rem; }
+.ps-viewer-ana .scan-mini-grade small { color: var(--muted, #9aa4b2); font-size: 0.74rem; }
+.ps-ana-guide { margin-top: 0.5rem; }
+.ps-ana-guide summary { cursor: pointer; font-weight: 700; font-size: 0.84rem; padding: 0.3rem 0; }
+.ps-ana-msg { padding: 0.5rem 0.6rem; }
+.tab-label-short { display: none; }
+@media (max-width: 760px) {
+  .tab-notes .tab-label { display: none; }
+  .tab-notes .tab-label-short { display: inline; font-size: inherit; }
+}

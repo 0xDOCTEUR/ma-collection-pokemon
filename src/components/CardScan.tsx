@@ -174,7 +174,9 @@ export function CardScan({
    */
   const [purpose, setPurpose] = useState<'recognize' | 'pregrade'>(defaultPurpose ?? 'recognize')
   /** Caméra éteinte tant que l'usage n'est pas choisi (sinon il reconnaissait avant le choix). */
+  // Scanner = reconnaissance directe (le pré-grade a sa propre page).
   const [chosen, setChosen] = useState(defaultPurpose != null)
+  const [studioFree, setStudioFree] = useState(false)
   // Zoom et lumière : réglés tout seuls, les curseurs restent cachés tant qu'on n'en a pas besoin.
   const [showTools, setShowTools] = useState(false)
   const purposeRef = useRef(purpose)
@@ -1864,10 +1866,14 @@ export function CardScan({
       {studioOpen ? (
         <PhotoStudio
           targets={targets}
-          onClose={() => setStudioOpen(false)}
+          onClose={() => {
+            setStudioOpen(false)
+            setStudioFree(false)
+          }}
+          free={studioFree}
           needTarget
           useLabel={secondaryAction ? 'Pré-grader' : 'Utiliser'}
-          onUse={(card) => {
+          onUse={studioFree && !secondaryAction ? undefined : (card) => {
             if (!card.target || !secondaryAction) return
             setStudioOpen(false)
             secondaryAction.onClick(card.target, { previewUrl: card.front, backUrl: card.back })
@@ -1905,7 +1911,10 @@ export function CardScan({
               <button
                 type="button"
                 className="scan-choose-btn is-pregrade"
-                onClick={() => setStudioOpen(true)}
+                onClick={() => {
+                  setStudioFree(true)
+                  setStudioOpen(true)
+                }}
               >
                 <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
                   <rect x="32" y="22" width="44" height="62" rx="5" className="art-card" />
@@ -1915,8 +1924,8 @@ export function CardScan({
                   <circle cx="80" cy="76" r="17" className="art-badge" />
                   <text x="80" y="82" textAnchor="middle" className="art-badge-txt">10</text>
                 </svg>
-                <strong>Pré-grader</strong>
-                <small>Studio photo guidé recto + verso, puis un rapport d’état complet.</small>
+                <strong>Studio photo</strong>
+                <small>Regarde l’état de tes cartes avec les filtres, prends photos et vidéos, et obtiens centrage et défauts détectés.</small>
                 <span className="scan-choose-cta">Ouvrir le studio →</span>
               </button>
             </div>

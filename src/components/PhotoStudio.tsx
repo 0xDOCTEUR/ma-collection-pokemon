@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { detectCardRect } from '../utils/cardRect'
 import { scanCardPhoto, sharpness } from '../utils/cardScan'
+import { PhotoAnalysis } from './ScanReport'
 import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
 import { looksLikeBack } from './pregrade/FaceThumb'
@@ -65,7 +66,10 @@ export function PhotoStudio({
   onUse,
   useLabel = 'Pré-grader',
   needTarget = false,
+  free = false,
 }: {
+  /** Studio libre : regarder, photographier ou filmer ses cartes, sans contrainte recto/verso. */
+  free?: boolean
   /** Le bouton d'envoi demande une carte reconnue dans le catalogue. */
   needTarget?: boolean
   targets: ScanTarget[]
@@ -137,6 +141,8 @@ export function PhotoStudio({
   /** Photo affichée en grand pour la vérifier. */
   const [view, setView] = useState<{ cardId: string; face: Face } | null>(null)
   const [viewZoom, setViewZoom] = useState(false)
+  const [viewAna, setViewAna] = useState(false)
+  const [viewFilter, setViewFilter] = useState<(typeof FILTERS)[number]['id']>('none')
   const [last, setLast] = useState<{ cardId: string; face: Face } | null>(null)
   const orient = useRef<{ b: number; g: number; at: number } | null>(null)
   const motion = useRef<number[]>([])
@@ -542,11 +548,11 @@ export function PhotoStudio({
           }
         : INNER_FRAME
       const isBack = await looksLikeBack(url, cardFrame).catch(() => false)
-      if (face === 'front' && isBack) {
+      if (!free && face === 'front' && isBack) {
         setWarn('C’est le verso : montre d’abord le RECTO de la carte.')
         return
       }
-      if (face === 'back' && !isBack) {
+      if (!free && face === 'back' && !isBack) {
         setWarn('Ce n’est pas un verso (pas de bordure bleue) : retourne la carte.')
         return
       }
@@ -1158,8 +1164,23 @@ export function PhotoStudio({
             return (
               <div className="ps-viewer" role="dialog" aria-label="Ta photo">
                 <div className={viewZoom ? 'ps-viewer-img is-zoom' : 'ps-viewer-img'} onClick={() => setViewZoom((z) => !z)}>
-                  <img src={url} alt="" />
+                  <img src={url} alt="" style={{ filter: FILTERS.find((f) => f.id === viewFilter)?.css ?? 'none' }} />
                 </div>
+                <div className="ps-viewer-tools">
+                  {FILTERS.map((f) => (
+                    <button key={f.id} type="button" className={viewFilter === f.id ? 'ps-chip is-on' : 'ps-chip'} onClick={() => setViewFilter(f.id)}>
+                      {f.label}
+                    </button>
+                  ))}
+                  <button type="button" className={viewAna ? 'ps-chip is-on' : 'ps-chip'} onClick={() => setViewAna((v) => !v)}>
+                    📊 Centrage + défauts
+                  </button>
+                </div>
+                {viewAna ? (
+                  <div className="ps-viewer-ana">
+                    <PhotoAnalysis photo={url} face={view.face} />
+                  </div>
+                ) : null}
                 <div className="ps-viewer-bar">
                   <span>
                     {view.face === 'front' ? 'Recto' : 'Verso'} · {c.name || 'Carte'}

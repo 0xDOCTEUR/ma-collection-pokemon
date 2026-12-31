@@ -135,6 +135,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   const [fullscreen, setFullscreen] = useState(false)
   const [confirmNew, setConfirmNew] = useState(false)
   const [studioOpen, setStudioOpen] = useState(false)
+  // Écran d'accueil : importer ses photos ou passer par le Studio photo.
+  const [importChosen, setImportChosen] = useState(false)
   const fullscreenRef = useRef(false)
   fullscreenRef.current = fullscreen
   const rootRef = useRef<HTMLElement>(null)
@@ -614,6 +616,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                   onClick={() => {
                     setConfirmNew(false)
                     setAutoId(null)
+                    setImportChosen(false)
                     reset()
                   }}
                 >
@@ -665,7 +668,37 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
       <div className="pregrade-wizard-layout">
         <div className="pregrade-wizard-main">
           <section className="pregrade-panel pregrade-step-panel">
-            {step === 0 ? (
+            {step === 0 && !draft.frontImage && !draft.backImage && !importChosen ? (
+              <div className="scan-choose pregrade-choose">
+                <header className="scan-choose-head">
+                  <h2>Tes photos</h2>
+                  <p>Tu as déjà les photos recto et verso de ta carte ?</p>
+                </header>
+                <div className="scan-choose-grid">
+                  <button type="button" className="scan-choose-btn is-recognize" onClick={() => setImportChosen(true)}>
+                    <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
+                      <rect x="26" y="28" width="38" height="54" rx="5" className="art-card" />
+                      <rect x="56" y="36" width="38" height="54" rx="5" className="art-card" />
+                      <path d="M75 20 V44 M66 35 L75 44 L84 35" className="art-frame" />
+                    </svg>
+                    <strong>Importer mes photos</strong>
+                    <small>J’ai déjà le recto et le verso : je les importe (fichier, glisser-déposer ou coller).</small>
+                    <span className="scan-choose-cta">Importer →</span>
+                  </button>
+                  <button type="button" className="scan-choose-btn is-pregrade" onClick={() => setStudioOpen(true)}>
+                    <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
+                      <rect x="30" y="34" width="60" height="44" rx="8" className="art-card" />
+                      <circle cx="60" cy="56" r="13" className="art-badge" />
+                      <circle cx="60" cy="56" r="6" className="art-pic" />
+                      <rect x="40" y="28" width="16" height="8" rx="2" className="art-line" />
+                    </svg>
+                    <strong>Studio photo guidé</strong>
+                    <small>Je n’ai pas les photos : le studio m’aide à prendre le recto et le verso parfaits.</small>
+                    <span className="scan-choose-cta">Ouvrir le studio →</span>
+                  </button>
+                </div>
+              </div>
+            ) : step === 0 ? (
               <>
                 <header className="pregrade-panel-head">
                   <div>
@@ -692,7 +725,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                 />
               </>
             ) : null}
-            {step === 0 ? (
+            {step === 0 && (draft.frontImage || draft.backImage || importChosen) ? (
               <>
                 {issues.map((m) => (
                   <p key={m} className="pregrade-photo-issue">⚠ {m}</p>

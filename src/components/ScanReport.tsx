@@ -83,6 +83,54 @@ interface Analysis {
   why: string[]
 }
 
+/** Analyse indicative d'une photo de carte : netteté, centrage, défauts, note équivalente. */
+export async function analyzePhoto(photo: string, face: 'front' | 'back' = 'front'): Promise<Analysis> {
+  const quality = await photoQuality(photo)
+  const det = await detectCentering(photo, null, face)
+  const qualityPenalty = quality.verdict === 'bad' ? 30 : quality.verdict === 'meh' ? 12 : 0
+  const centering = det.insets ? measureCentering(det.insets, face) : null
+  // Fiabilité : contour sûr + photo nette. Une photo prise à la main reste ±3 points.
+  const centeringTrust = centering ? Math.max(20, (det.confident === false ? 50 : 75) - qualityPenalty) : 0
+  const auto = await autoGradeFace(photo, det.frame, face)
+  const defects = Object.entries(auto.zones)
+    .filter(([, z]) => z && z.inspected && z.grade < 10)
+    .map(([id, z]) => {
+      const def = ZONE_DEFS.find((d) => d.id === id)
+      return {
+        label: def?.label.replace(/^Recto\s*·\s*/i, '') ?? id,
+        note: (z!.note || '').replace(/^Auto\s*:\s*/i, '').replace(/,?\s*à confirmer à la loupe/i, ''),
+        grade: z!.grade,
+        trust: Math.max(15, (det.confident === false ? 40 : 60) - qualityPenalty),
+      }
+    })
+    .sort((a, b) => a.grade - b.grade)
+  // Note équivalente : une photo ne prouve jamais un 10 (micro-défauts invisibles), donc 9
+  // au mieux ; puis le centrage et chaque défaut repéré la plafonnent, comme dans le guide.
+  const why: string[] = []
+  let g = 9
+  if (centering && centering.suggestedGrade < g) {
+    g = centering.suggestedGrade
+    why.push(`centrage ${formatRatio(centering.lr)} · ${formatRatio(centering.tb)} → ${g} max`)
+  }
+  for (const d of defects) {
+    const cap = Math.floor(d.grade)
+    if (cap < g) {
+      g = cap
+      why.push(`${d.label.toLowerCase()} → ${cap} max`)
+    }
+  }
+  if (defects.length >= 3 && g > 7) {
+    g = 7
+    why.push(`${defects.length} défauts repérés → 7 max`)
+  }
+  if (!why.length) why.push('aucun défaut visible, centrage correct (un 10 ne se vérifie pas sur photo)')
+  g = Math.max(1, Math.min(9, g))
+  const grade = String(g)
+  const suggested = gradeToCond(grade)
+  const suggestedTrust = Math.max(15, 55 - qualityPenalty - (det.confident === false ? 15 : 0))
+  return { quality, centering, centeringTrust, defects, suggested, suggestedTrust, grade, why }
+}
+
 export function ScanReport({
   want,
   onWant,
@@ -113,49 +161,7 @@ export function ScanReport({
     setAnalysis(null)
     void (async () => {
       try {
-        const quality = await photoQuality(photo)
-        const det = await detectCentering(photo, null, 'front')
-        const qualityPenalty = quality.verdict === 'bad' ? 30 : quality.verdict === 'meh' ? 12 : 0
-        const centering = det.insets ? measureCentering(det.insets, 'front') : null
-        // Fiabilité : contour sûr + photo nette. Une photo prise à la main reste ±3 points.
-        const centeringTrust = centering ? Math.max(20, (det.confident === false ? 50 : 75) - qualityPenalty) : 0
-        const auto = await autoGradeFace(photo, det.frame, 'front')
-        const defects = Object.entries(auto.zones)
-          .filter(([, z]) => z && z.inspected && z.grade < 10)
-          .map(([id, z]) => {
-            const def = ZONE_DEFS.find((d) => d.id === id)
-            return {
-              label: def?.label.replace(/^Recto\s*·\s*/i, '') ?? id,
-              note: (z!.note || '').replace(/^Auto\s*:\s*/i, '').replace(/,?\s*à confirmer à la loupe/i, ''),
-              grade: z!.grade,
-              trust: Math.max(15, (det.confident === false ? 40 : 60) - qualityPenalty),
-            }
-          })
-          .sort((a, b) => a.grade - b.grade)
-        // Note équivalente : une photo ne prouve jamais un 10 (micro-défauts invisibles), donc 9
-        // au mieux ; puis le centrage et chaque défaut repéré la plafonnent, comme dans le guide.
-        const why: string[] = []
-        let g = 9
-        if (centering && centering.suggestedGrade < g) {
-          g = centering.suggestedGrade
-          why.push(`centrage ${formatRatio(centering.lr)} · ${formatRatio(centering.tb)} → ${g} max`)
-        }
-        for (const d of defects) {
-          const cap = Math.floor(d.grade)
-          if (cap < g) {
-            g = cap
-            why.push(`${d.label.toLowerCase()} → ${cap} max`)
-          }
-        }
-        if (defects.length >= 3 && g > 7) {
-          g = 7
-          why.push(`${defects.length} défauts repérés → 7 max`)
-        }
-        if (!why.length) why.push('aucun défaut visible, centrage correct (un 10 ne se vérifie pas sur photo)')
-        g = Math.max(1, Math.min(9, g))
-        const grade = String(g)
-        const suggested = gradeToCond(grade)
-        const suggestedTrust = Math.max(15, 55 - qualityPenalty - (det.confident === false ? 15 : 0))
+        const { quality, centering, centeringTrust, defects, suggested, suggestedTrust, grade, why } = await analyzePhoto(photo)
         if (!cancelled) {
           setAnalysis({ quality, centering, centeringTrust, defects, suggested, suggestedTrust, grade, why })
           // Présélection : l'état et la note du guide conseillés, l'utilisateur garde la main.
@@ -324,6 +330,101 @@ export function ScanReport({
           />
         </details>
       </div>
+    </div>
+  )
+}
+
+/** Analyse automatique d'une photo (Studio libre) : netteté, centrage, défauts, note équivalente. */
+export function PhotoAnalysis({ photo, face }: { photo: string; face: 'front' | 'back' }) {
+  const [a, setA] = useState<Analysis | null>(null)
+  const [state, setState] = useState<'busy' | 'done' | 'fail'>('busy')
+  const [gIdx, setGIdx] = useState(0)
+  useEffect(() => {
+    let cancelled = false
+    setState('busy')
+    setA(null)
+    analyzePhoto(photo, face)
+      .then((r) => {
+        if (!cancelled) {
+          setA(r)
+          setGIdx(Math.max(0, GRADES.findIndex((x) => x.id === r.grade)))
+          setState('done')
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setState('fail')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [photo, face])
+  if (state !== 'done' || !a)
+    return <p className="muted ps-ana-msg">{state === 'busy' ? 'Analyse de la photo…' : 'Analyse impossible sur cette photo.'}</p>
+  const g = GRADES.find((x) => x.id === a.grade)
+  return (
+    <div className="scan-mini ps-analysis">
+      <div className={`scan-q is-${a.quality.verdict}`}>
+        <strong>
+          {a.quality.verdict === 'ok'
+            ? '✓ Photo nette : analyse possible'
+            : a.quality.verdict === 'meh'
+              ? 'Photo correcte, analyse moins sûre'
+              : '✕ Photo pas assez bonne pour juger l’état'}
+        </strong>
+        {a.quality.reasons.length ? <span>{a.quality.reasons.join(' · ')}</span> : null}
+      </div>
+      <div className="scan-mini-grid">
+        <div className="scan-mini-tile">
+          <span className="scan-mini-k">Centrage {face === 'front' ? 'recto' : 'verso'}</span>
+          {a.centering ? (
+            <>
+              <strong>
+                {formatRatio(a.centering.lr)} · {formatRatio(a.centering.tb)}
+              </strong>
+              <small>gauche/droite · haut/bas → pas mieux que {a.centering.suggestedGrade}/10</small>
+            </>
+          ) : (
+            <strong>Non mesuré</strong>
+          )}
+          <em className="scan-trust">Fiabilité ~{a.centeringTrust} %</em>
+        </div>
+        <div className="scan-mini-tile">
+          <span className="scan-mini-k">Défauts repérés</span>
+          {a.defects.length ? (
+            <ul>
+              {a.defects.slice(0, 6).map((d) => (
+                <li key={d.label}>
+                  <b>{d.label}</b> {d.note ? `— ${d.note}` : ''} <em className="scan-trust">~{d.trust} %</em>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <strong>Rien de visible sur la photo</strong>
+          )}
+          <small>Rayures fines et petites bosses ne se voient pas sur une photo : vérifie avec les filtres ou en vidéo.</small>
+        </div>
+      </div>
+      {a.quality.verdict === 'bad' ? (
+        <div className="scan-mini-grade">
+          <strong>Pas de note : photo trop floue ou abîmée par un reflet.</strong>
+          <small>Refais la photo (stabilisateur activé, lumière douce de côté) puis relance l’analyse.</small>
+        </div>
+      ) : (
+      <>
+      <div className="scan-mini-grade">
+        <strong>
+          Note équivalente : {a.grade}
+          {g ? ` · ${g.name}` : ''}
+        </strong>{' '}
+        <em className="scan-trust">fiabilité ~{a.suggestedTrust} %</em>
+        <small>Pourquoi : {a.why.join(' · ')}. Indicatif : seul un pré-grade complet (recto + verso, à la loupe) est fiable.</small>
+      </div>
+      <details className="ps-ana-guide" open>
+        <summary>Guide des notes (présélectionné, à toi de juger)</summary>
+        <GradeGuidePanel idx={gIdx} setIdx={setGIdx} compact />
+      </details>
+      </>
+      )}
     </div>
   )
 }

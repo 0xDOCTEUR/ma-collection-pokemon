@@ -1872,6 +1872,16 @@ export default function App() {
                   <NavIcon name="scan" />
                   <span className="tab-label">Scanner</span>
                 </button>
+                <button
+                  type="button"
+                  className="tab tab-notes"
+                  onClick={() => window.dispatchEvent(new Event('bubbledex:grade-guide'))}
+                  title="Guide de notation"
+                  aria-label="Guide de notation"
+                >
+                  <NavIcon name="notes" />
+                  <span className="tab-label">Notation</span>
+                </button>
               </nav>
               <div className="nav-foot">
                 <CloudSync owned={ownedTotal} />
@@ -2909,7 +2919,7 @@ export default function App() {
               </p>
             </footer>
             <BackgroundMusic />
-            <GradeGuide hidden={tab === 'scan' || tab === 'pregrade'} />
+            <GradeGuide />
           </div>
         </SearchSlotContext.Provider>
       </NavLinksProvider>

@@ -10,6 +10,7 @@ type IconName =
   | 'market'
   | 'pregrade'
   | 'graded'
+  | 'notes'
   | 'collapse'
   | 'expand'
 
@@ -26,6 +27,8 @@ const PATHS: Record<IconName, string> = {
   market: 'M4 19h16M6 15l4-4 3 3 5-6M15 8h3v3',
   pregrade: 'M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM16 16l4 4',
   graded: 'M7 3h10v18H7zM9 6h6M9 10h6',
+  // Boîtier de gradation : étiquette avec la note en haut, la carte dessous.
+  notes: 'M6 2h12v20H6zM6 7.5h12M8.5 4.75h4M14.5 4.75h1M8.5 10h7v9.5h-7zM10.5 13.5h3',
   collapse: 'M15 6l-6 6 6 6',
   expand: 'M9 6l6 6-6 6',
 }

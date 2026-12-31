@@ -178,6 +178,12 @@ export function gradeIndex(grade: number | null | undefined): number {
 export function GradeGuide({ hidden = false }: { hidden?: boolean }) {
   const [open, setOpen] = useState(false)
   const [idx, setIdx] = useState(1) // 10 par défaut
+  // Ouvert depuis le menu (bouton « Notes »), sans onglet à part.
+  useEffect(() => {
+    const op = () => setOpen(true)
+    window.addEventListener('bubbledex:grade-guide', op)
+    return () => window.removeEventListener('bubbledex:grade-guide', op)
+  }, [])
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -188,17 +194,14 @@ export function GradeGuide({ hidden = false }: { hidden?: boolean }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
-  if (hidden) return null
+  if (hidden && !open) return null
   return (
     <>
-      <button type="button" className="gg-fab" onClick={() => setOpen(true)} title="Guide des notes de gradation" aria-label="Guide des notes de gradation">
-        <span aria-hidden="true">◎</span> Notes
-      </button>
       {open ? (
         <div className="gg-overlay" role="dialog" aria-modal="true" aria-label="Guide des notes" onClick={() => setOpen(false)}>
           <div className="gg-panel" onClick={(e) => e.stopPropagation()}>
             <header className="gg-head">
-              <h2>Guide des notes</h2>
+              <h2>Guide de notation</h2>
               <button type="button" className="gg-close" onClick={() => setOpen(false)} aria-label="Fermer">✕</button>
             </header>
             <GradeGuidePanel idx={idx} setIdx={setIdx} />
