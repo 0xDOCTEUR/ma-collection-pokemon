@@ -113,15 +113,15 @@ const CORNER_ORDER: { key: CornerKey; label: string }[] = [
 ]
 
 const SCAN_MODES: { id: ScanMode; label: string; hint: string }[] = [
-  { id: 'direct', label: 'Direct', hint: 'La caméra lit la carte en continu.' },
+  { id: 'direct', label: 'Auto', hint: 'Montre la carte : elle est reconnue toute seule.' },
   // Turbo retiré : lecture allégée = moins de noms et de numéros lus, donc plus d'images
   // nécessaires avant d'être sûr. Au final c'était le mode le plus lent.
   {
     id: 'precise',
-    label: '🎯 Précis',
-    hint: 'Vise le nom, puis le numéro, puis toute la carte : pour les reflets et les sleeves.',
+    label: 'Précis',
+    hint: 'Pour les reflets et les sleeves : vise le nom, puis le numéro, puis la carte.',
   },
-  { id: 'photo', label: 'Photo', hint: 'Tu déclenches toi-même, ou tu importes une capture.' },
+  { id: 'photo', label: 'Photo', hint: 'Prends la photo toi-même, ou importe une image.' },
 ]
 
 interface TrayItem {
@@ -169,6 +169,8 @@ export function CardScan({
   const [purpose, setPurpose] = useState<'recognize' | 'pregrade'>(defaultPurpose ?? 'recognize')
   /** Caméra éteinte tant que l'usage n'est pas choisi (sinon il reconnaissait avant le choix). */
   const [chosen, setChosen] = useState(defaultPurpose != null)
+  // Zoom et lumière : réglés tout seuls, les curseurs restent cachés tant qu'on n'en a pas besoin.
+  const [showTools, setShowTools] = useState(false)
   const purposeRef = useRef(purpose)
   purposeRef.current = purpose
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -200,7 +202,7 @@ export function CardScan({
   const [manualName, setManualName] = useState('')
   /** Photo importée en attente de recadrage (cadre placé automatiquement, ajustable). */
   const [cropSrc, setCropSrc] = useState<string | null>(null)
-  /** Mode direct : la caméra est analysée en continu, sans appuyer sur « Prendre la photo ». */
+  /** Auto : la caméra est analysée en continu, sans appuyer sur « Prendre la photo ». */
   /** Un seul mode à la fois : direct, direct turbo, précis (3 visées) ou photo manuelle. */
   const [scanMode, setScanMode] = useState<ScanMode>('direct')
   const liveOn = scanMode !== 'photo'
@@ -573,7 +575,7 @@ export function CardScan({
     return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
   }
 
-  // Mode direct : on analyse l'image de la caméra en boucle, une analyse à la fois.
+  // Auto : on analyse l'image de la caméra en boucle, une analyse à la fois.
   // La carte est proposée dès qu'elle est sûre : très ressemblante, ou la même deux fois de suite.
   useEffect(() => {
     if (!liveOn || precise || step !== 'capture' || !cameraReady || cropSrc) return
@@ -827,7 +829,7 @@ export function CardScan({
       if (photos.notes.length) setMessage(photos.notes.join(' '))
     }
     const run = ++scanRunRef.current
-    setLiveStatus('Mode direct : cadre la carte dans le rectangle jaune…')
+    setLiveStatus('Auto : cadre la carte dans le rectangle jaune…')
     ;(async () => {
       while (!stopped && run === scanRunRef.current) {
         const blob = await grabFrame()
@@ -850,7 +852,7 @@ export function CardScan({
               setDeglareCount(0)
               setDeglareView(null)
             }
-            setLiveStatus('Mode direct : montre une carte dans le rectangle jaune…')
+            setLiveStatus('Auto : montre une carte dans le rectangle jaune…')
             await new Promise((r) => window.setTimeout(r, 120))
             continue
           }
@@ -873,7 +875,7 @@ export function CardScan({
           // Image floue (la carte bouge) : ni gardée pour la photo sans reflet, ni lue.
           const cornerPhase = phase === 'front-corners' || phase === 'back-corners'
           if (!cornerPhase && sharp < bestSharp * 0.55) {
-            setLiveStatus('Mode direct : image floue, tiens la carte immobile un instant…')
+            setLiveStatus('Auto : image floue, tiens la carte immobile un instant…')
             await new Promise((r) => window.setTimeout(r, 120))
             continue
           }
@@ -1518,10 +1520,10 @@ export function CardScan({
           const need = missing.length ? ` Pas encore lu : ${missing.join(' et ')}.` : ''
           setLiveStatus(
             top
-              ? `Mode direct : ça ressemble à ${frenchCardName(top.target.name)}…${need}${tilt || ' Garde la carte immobile.'}`
+              ? `Auto : ça ressemble à ${frenchCardName(top.target.name)}…${need}${tilt || ' Garde la carte immobile.'}`
               : misses >= 4 && !glareLeft
-                ? `Mode direct : je ne reconnais pas cette carte.${need} Si c'est une carte à jouer (JCC), rapproche-la ; les cartes Topps, autocollants ou cartes à collectionner hors jeu ne sont pas dans le catalogue.`
-                : `Mode direct : rapproche la carte.${need}${tilt}`,
+                ? `Auto : je ne reconnais pas cette carte.${need} Si c'est une carte à jouer (JCC), rapproche-la ; les cartes Topps, autocollants ou cartes à collectionner hors jeu ne sont pas dans le catalogue.`
+                : `Auto : rapproche la carte.${need}${tilt}`,
           )
         } catch {
           if (stopped) return
@@ -1924,6 +1926,17 @@ export function CardScan({
                 <div className="scan-frame" aria-hidden="true" />
               )}
               {cameraReady ? (
+                <button
+                  type="button"
+                  className={showTools ? 'scan-tools-btn is-on' : 'scan-tools-btn'}
+                  onClick={() => setShowTools((v) => !v)}
+                  aria-pressed={showTools}
+                  title="Zoom et lumière"
+                >
+                  {showTools ? '✕' : '⚙'}
+                </button>
+              ) : null}
+              {cameraReady && showTools ? (
                 <label className="scan-zoom scan-zoom-v">
                   <button
                     type="button"
@@ -1969,7 +1982,7 @@ export function CardScan({
                   </button>
                 </label>
               ) : null}
-              {cameraReady ? (
+              {cameraReady && showTools ? (
                 <label
                   className="scan-zoom scan-light"
                   title="Luminosité : réglée toute seule, ajustable ici"
@@ -2105,34 +2118,41 @@ export function CardScan({
                 )}
               </figure>
             ) : null}
-            <div className="scan-purpose-now">
-              <strong>{purpose === 'recognize' ? '🔎 Reconnaître' : '🏅 Pré-grader'}</strong>
-              <button
-                type="button"
-                className="btn ghost"
-                onClick={() => {
-                  scanRunRef.current += 1
-                  setChosen(false)
-                }}
-              >
-                Changer
-              </button>
+            <div className="scan-seg scan-purpose-seg" role="radiogroup" aria-label="Que faire ?">
+              {(
+                [
+                  ['recognize', 'Reconnaître'],
+                  ['pregrade', 'Pré-grader'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={purpose === id}
+                  className={purpose === id ? 'is-on' : undefined}
+                  onClick={() => {
+                    if (purpose === id) return
+                    // Même chemin qu'avant (« Changer ») : on relance la caméra dans le nouveau mode.
+                    scanRunRef.current += 1
+                    setChosen(false)
+                    setPurpose(id)
+                    window.setTimeout(() => setChosen(true), 0)
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
             {purpose === 'recognize' ? (
-            <div className="scan-modes" role="radiogroup" aria-label="Mode de scan">
+            <div className="scan-seg scan-modes" role="radiogroup" aria-label="Mode de scan">
               {SCAN_MODES.map((mode) => (
                 <button
                   key={mode.id}
                   type="button"
                   role="radio"
                   aria-checked={scanMode === mode.id}
-                  className={scanMode === mode.id ? 'chip scan-mode-on' : 'chip'}
-                  // Couleurs en ligne : une règle .chip plus forte rendait le mode choisi illisible.
-                  style={
-                    scanMode === mode.id
-                      ? { background: '#ffd56a', borderColor: '#ffd56a', color: '#111', fontWeight: 700 }
-                      : undefined
-                  }
+                  className={scanMode === mode.id ? 'is-on' : undefined}
                   disabled={!cameraReady && mode.id !== 'photo'}
                   onClick={() => {
                     scanRunRef.current += 1
@@ -2149,6 +2169,7 @@ export function CardScan({
               <p className="muted scan-mode-hint">{SCAN_MODES.find((m) => m.id === scanMode)?.hint}</p>
             ) : null}
             {liveOn && !precise && purpose === 'pregrade' ? (
+              <div className="scan-opts">
               <label className="scan-back-opt">
                 <input
                   type="checkbox"
@@ -2158,10 +2179,8 @@ export function CardScan({
                     setWantBack(e.target.checked)
                   }}
                 />
-                Verso aussi
+                Verso
               </label>
-            ) : null}
-            {liveOn && !precise && purpose === 'pregrade' ? (
               <label className="scan-back-opt">
                 <input
                   type="checkbox"
@@ -2171,15 +2190,13 @@ export function CardScan({
                     setWantCorners(e.target.checked)
                   }}
                 />
-                Gros plans des 4 coins
+                4 coins en gros plan
               </label>
-            ) : null}
-            {/* option lampe retirée */}
-            {liveOn && !precise && purpose === 'pregrade' ? (
               <label className="scan-back-opt">
                 <input type="checkbox" checked={manualShot} onChange={(e) => setManualShot(e.target.checked)} />
-                Photo à la main (bouton 📸)
+                Déclencher moi-même
               </label>
+              </div>
             ) : null}
             <div className="scan-actions">
               {capturePhase === 'front-corners' ||
