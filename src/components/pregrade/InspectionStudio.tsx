@@ -477,6 +477,7 @@ export function InspectionStudio({
   const content = (
       <div className={embedded ? 'pregrade-inspect is-embedded' : 'pregrade-inspect'}>
         <div className="pregrade-inspect-left">
+          <div className="pregrade-inspect-bar">
           <div className="pregrade-inspect-tabs" role="tablist" aria-label="Zones">
             {GROUPS.map((row) => (
               <button
@@ -506,6 +507,7 @@ export function InspectionStudio({
                 {!(row.id === 'front' ? frontImage : backImage) ? <em>manquant</em> : null}
               </button>
             ))}
+          </div>
           </div>
 
           {!faceImage ? (
@@ -585,7 +587,7 @@ export function InspectionStudio({
                   <strong>{active.label}</strong>
 
                   <div className="pregrade-quick" role="group" aria-label="Note rapide">
-                    <span>Note et passe à la suivante</span>
+                    <span>Note cette zone (passe ensuite à la suivante)</span>
                     <div>
                       {QUICK_GRADES.map((q) => (
                         <button
@@ -605,15 +607,26 @@ export function InspectionStudio({
                     </div>
                   </div>
 
+                  <div className="pregrade-seq-nav">
+                    <button type="button" className="btn ghost" disabled={seqIndex === 0} onClick={() => step(-1)}>
+                      ← Précédente
+                    </button>
+                    <button type="button" className="btn ghost" disabled={seqIndex >= sequence.length - 1} onClick={() => step(1)}>
+                      Suivante →
+                    </button>
+                  </div>
+
+                  <details className="pregrade-more" open={activeMarks.length > 0 || markMode}>
+                    <summary>Entourer un défaut sur la photo{activeMarks.length ? ` (${activeMarks.length})` : ''}</summary>
                   <div className="pregrade-marks-panel">
                     <div className="pregrade-marks-head">
-                      <span>Défauts entourés</span>
+                      <span>Choisis le type et la gravité, puis clique sur le défaut</span>
                       <button
                         type="button"
                         className={markMode ? 'btn primary' : 'btn ghost'}
                         onClick={() => setMarkMode((v) => !v)}
                       >
-                        {markMode ? 'Annuler' : '◯ Entourer un défaut'}
+                        {markMode ? 'Annuler' : '◯ Entourer'}
                       </button>
                     </div>
                     <div className="pregrade-marks-new">
@@ -697,30 +710,15 @@ export function InspectionStudio({
                       </ol>
                     ) : (
                       <p className="pregrade-marks-empty">
-                        Aucun cercle. Choisis le type et la gravité, puis « Entourer un défaut ».
+                        Aucun défaut entouré. Facultatif : ça les numérote sur le rapport.
                       </p>
                     )}
                   </div>
 
-                  <div className="pregrade-seq-nav">
-                    <button
-                      type="button"
-                      className="btn ghost"
-                      disabled={seqIndex === 0}
-                      onClick={() => step(-1)}
-                    >
-                      ← Précédente
-                    </button>
-                    <button
-                      type="button"
-                      className="btn ghost"
-                      disabled={seqIndex >= sequence.length - 1}
-                      onClick={() => step(1)}
-                    >
-                      Suivante →
-                    </button>
-                  </div>
+                  </details>
 
+                  <details className="pregrade-more">
+                    <summary>Plus d’options (zoom, note fine, commentaire)</summary>
                   <label className="pregrade-slider">
                     <span>
                       Zoom
@@ -745,7 +743,7 @@ export function InspectionStudio({
                   </div>
 
                   <label className="pregrade-field">
-                    Autre note
+                    Note précise
                     <select
                       value={activeScore.grade}
                       onChange={(e) => patchZone(active.id, { grade: Number(e.target.value) })}
@@ -766,6 +764,7 @@ export function InspectionStudio({
                       placeholder="Ex. micro-blanchiment sur la pointe…"
                     />
                   </label>
+                  </details>
                 </div>
               </div>
             </>

@@ -34,6 +34,7 @@ import { CenteringWorkbench } from './pregrade/CenteringWorkbench'
 import { InspectionStudio } from './pregrade/InspectionStudio'
 import { PhotoImport } from './pregrade/PhotoImport'
 import { PreGradeReport } from './pregrade/PreGradeReport'
+import { GradeGuidePanel, gradeIndex } from './GradeGuide'
 
 interface Props {
   hunt: PsaHuntData | null
@@ -52,12 +53,13 @@ interface Props {
 
 const ENABLE_EDGE_NICKS = false
 
-const STEPS: Array<{ id: PreGradeWizardStep; label: string }> = [
-  { id: 0, label: 'Identité' },
-  { id: 1, label: 'Photos' },
-  { id: 2, label: 'Centrage' },
-  { id: 3, label: 'Inspection' },
-  { id: 4, label: 'Rapport' },
+// Identité et photos réunies sur une seule étape « Carte » (l'étape 1 de l'ancien parcours
+// s'affiche donc comme la 0).
+const STEPS: Array<{ id: PreGradeWizardStep; label: string; hint: string }> = [
+  { id: 0, label: 'Carte', hint: 'Nom et photos' },
+  { id: 2, label: 'Centrage', hint: 'Bordures' },
+  { id: 3, label: 'État', hint: 'Coins, bords, surface' },
+  { id: 4, label: 'Rapport', hint: 'Note finale' },
 ]
 
 function languageFromScan(value: string): PreGradeLanguage {
@@ -98,9 +100,8 @@ function stepComplete(
 ): boolean {
   switch (step) {
     case 0:
-      return draft.identity.name.trim().length > 0
     case 1:
-      return Boolean(draft.frontImage && draft.backImage)
+      return draft.identity.name.trim().length > 0 && Boolean(draft.frontImage && draft.backImage)
     case 2:
       return Boolean(draft.frontImage && draft.backImage)
     case 3:
@@ -121,7 +122,9 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   const reportRef = useRef<HTMLDivElement>(null)
   const offscreenRef = useRef<HTMLDivElement>(null)
 
-  const step: PreGradeWizardStep = draft.wizardStep ?? 0
+  const rawStep: PreGradeWizardStep = draft.wizardStep ?? 0
+  const step: PreGradeWizardStep = rawStep === 1 ? 0 : rawStep
+  const [guideIdx, setGuideIdx] = useState(1)
   // Dernières zones connues : les analyses auto du recto et du verso arrivent en même temps.
   const zonesRef = useRef(draft.zones)
   zonesRef.current = draft.zones
@@ -175,6 +178,11 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
       : null
 
   const uninspected = countUninspectedZones(draft.zones)
+  // Le guide suit la note estimée (on peut ensuite le parcourir librement).
+  const estRounded = estimatedGrade != null ? Math.floor(estimatedGrade) : null
+  useEffect(() => {
+    if (estRounded != null) setGuideIdx(gradeIndex(estRounded))
+  }, [estRounded])
   const canNext = stepComplete(step, draft)
 
   function setStep(next: PreGradeWizardStep) {
@@ -460,69 +468,61 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     centeringGrade: centeringGrade ?? 9,
   }
 
+  const autoDone = Boolean(autoGradeNote.front || autoGradeNote.back)
   const summaryBlock = (
     <div className="pregrade-summary-card">
       <p className="stat-label">Note estimée</p>
-      {autoGradeNote.front || autoGradeNote.back ? (
-        <p className="muted pregrade-auto-note">
-          {[autoGradeNote.front, autoGradeNote.back].filter(Boolean).join(' ')} Surface (rayures)
-          non notée automatiquement : vérifie-la à la loupe.
-        </p>
-      ) : null}
       {estimatedGrade != null ? (
         <>
           <strong className="pregrade-summary-grade">
             PSA {formatGrade(estimatedGrade)}
-            {potential != null ? <small> · pot. {formatGrade(potential)}</small> : null}
+            {potential != null ? <small> · peut viser {formatGrade(potential)}</small> : null}
           </strong>
           <ul className="pregrade-summary-subs">
-            <li>
-              <span>Centrage</span>
-              <em>{formatGrade(centeringGrade ?? 9)}</em>
-            </li>
-            <li>
-              <span>Coins</span>
-              <em>{formatGrade(draft.corners.grade)}</em>
-            </li>
-            <li>
-              <span>Bords</span>
-              <em>{formatGrade(draft.edges.grade)}</em>
-            </li>
-            <li>
-              <span>Surface</span>
-              <em>{formatGrade(draft.surface.grade)}</em>
-            </li>
-            <li>
-              <span>Zones</span>
-              <em>{uninspected > 0 ? `${uninspected} restantes` : 'OK'}</em>
-            </li>
+            {(
+              [
+                ['Centrage', centeringGrade ?? 9],
+                ['Coins', draft.corners.grade],
+                ['Bords', draft.edges.grade],
+                ['Surface', draft.surface.grade],
+              ] as Array<[string, number]>
+            ).map(([label, g]) => (
+              <li key={label}>
+                <span>{label}</span>
+                <em className={g < 10 ? 'is-warn' : undefined}>{formatGrade(g)}</em>
+              </li>
+            ))}
           </ul>
+          {uninspected > 0 ? (
+            <p className="pregrade-summary-todo">{uninspected} zone{uninspected > 1 ? 's' : ''} à vérifier à l’étape État</p>
+          ) : null}
+          {autoDone ? (
+            <p className="muted pregrade-auto-note" title={[autoGradeNote.front, autoGradeNote.back].filter(Boolean).join(' ')}>
+              Coins et tranches analysés automatiquement. La surface se vérifie à l’œil.
+            </p>
+          ) : null}
         </>
       ) : (
-        <p className="pregrade-summary-empty">Ajoute les photos pour estimer la note.</p>
+        <p className="pregrade-summary-empty">Ajoute le recto et le verso pour obtenir une note.</p>
       )}
     </div>
   )
 
   return (
     <div className="pregrade pregrade-wizard">
-      <header className="pregrade-hero panel">
+      <header className="pregrade-top">
         <div>
-          <p className="pregrade-hero-lead">
-            Parcours en 5 étapes : identité, photos, centrage, inspection, rapport. Estimation
-            indicative — pas une note officielle PSA.
-          </p>
+          <h1>Pré-grade</h1>
+          <p>Estime la note PSA de ta carte à partir de deux photos. Indicatif, pas une note officielle.</p>
         </div>
-        <div className="pregrade-hero-actions">
-          <button type="button" className="btn ghost pregrade-reset-btn" onClick={reset}>
-            Nouveau dossier
-          </button>
-        </div>
+        <button type="button" className="btn ghost pregrade-reset-btn" onClick={reset}>
+          Nouvelle carte
+        </button>
       </header>
 
       <nav className="pregrade-steps" aria-label="Étapes du parcours">
-        {STEPS.map((s, i) => {
-          const done = i < step && stepComplete(s.id, draft)
+        {STEPS.map((s) => {
+          const done = s.id < step && stepComplete(s.id, draft)
           const current = s.id === step
           return (
             <button
@@ -538,9 +538,12 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               onClick={() => setStep(s.id)}
             >
               <span className="pregrade-step-num" aria-hidden="true">
-                {done ? '✓' : i + 1}
+                {done ? '✓' : STEPS.indexOf(s) + 1}
               </span>
-              <span className="pregrade-step-label">{s.label}</span>
+              <span className="pregrade-step-label">
+                {s.label}
+                <small>{s.hint}</small>
+              </span>
             </button>
           )
         })}
@@ -555,8 +558,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               <>
                 <header className="pregrade-panel-head">
                   <div>
-                    <h2>Identité de la carte</h2>
-                    <p>Nom, numéro, extension, rareté et langue.</p>
+                    <h2>Quelle carte ?</h2>
+                    <p>Scanne-la ou tape son nom, puis ajoute une photo du recto et du verso.</p>
                   </div>
                 </header>
                 <CardIdentityForm
@@ -569,14 +572,9 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               </>
             ) : null}
 
-            {step === 1 ? (
+            {step === 0 ? (
               <>
-                <header className="pregrade-panel-head">
-                  <div>
-                    <h2>Photos recto et verso</h2>
-                    <p>Importe puis recadre chaque face (glisser-déposer possible).</p>
-                  </div>
-                </header>
+                <h3 className="pregrade-sub-title">Photos</h3>
                 <PhotoImport
                   frontImage={draft.frontImage}
                   backImage={draft.backImage}
@@ -598,7 +596,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                 <header className="pregrade-panel-head">
                   <div>
                     <h2>Centrage</h2>
-                    <p>Ajuste le cadre jaune et les bordures sur chaque face.</p>
+                    <p>Les bordures sont détectées toutes seules. Vérifie que le cadre colle à la carte, recto puis verso.</p>
                   </div>
                   <div className="pregrade-side-tabs" role="tablist" aria-label="Face">
                     <button
@@ -681,11 +679,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               <>
                 <header className="pregrade-panel-head">
                   <div>
-                    <h2>Inspection</h2>
-                    <p>
-                      Clique une zone, zoome et glisse pour cadrer. Note chaque coin, bord et
-                      surface.
-                    </p>
+                    <h2>État de la carte</h2>
+                    <p>Pour chaque zone, regarde la photo agrandie et choisis la note. Le guide à droite t’aide à juger.</p>
                   </div>
                 </header>
                 <InspectionStudio
@@ -705,7 +700,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                 <header className="pregrade-panel-head">
                   <div>
                     <h2>Rapport</h2>
-                    <p>Aperçu A4 prêt à télécharger.</p>
+                    <p>Ta note et le détail, prêts à partager.</p>
                   </div>
                   <div className="pregrade-export-actions">
                     <button
@@ -714,7 +709,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                       onClick={() => void handleExport('png')}
                       disabled={exporting != null}
                     >
-                      {exporting === 'png' ? 'PNG…' : 'Télécharger en PNG'}
+                      {exporting === 'png' ? 'Image…' : 'Télécharger l’image'}
                     </button>
                     <button
                       type="button"
@@ -722,7 +717,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                       onClick={() => void handleExport('pdf')}
                       disabled={exporting != null}
                     >
-                      {exporting === 'pdf' ? 'PDF…' : 'Télécharger en PDF'}
+                      {exporting === 'pdf' ? 'PDF…' : 'PDF'}
                     </button>
                     <button
                       type="button"
@@ -747,9 +742,9 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                     </button>
                   </div>
                 </header>
-                <div className="pregrade-report-preview">
+                <ScaledPreview>
                   <PreGradeReport ref={reportRef} {...reportProps} />
-                </div>
+                </ScaledPreview>
               </>
             ) : null}
 
@@ -758,7 +753,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                 type="button"
                 className="btn ghost"
                 disabled={step === 0}
-                onClick={() => setStep(Math.max(0, step - 1) as PreGradeWizardStep)}
+                onClick={() => setStep((step === 2 ? 0 : Math.max(0, step - 1)) as PreGradeWizardStep)}
               >
                 Précédent
               </button>
@@ -767,15 +762,14 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                   type="button"
                   className="btn primary"
                   disabled={!canNext}
-                  onClick={() => setStep(Math.min(4, step + 1) as PreGradeWizardStep)}
+                  title={!canNext && step === 0 ? 'Il faut le nom de la carte et les deux photos' : undefined}
+                  onClick={() => setStep((step === 0 ? 2 : Math.min(4, step + 1)) as PreGradeWizardStep)}
                 >
                   Suivant
                 </button>
               ) : (
                 <span className="pregrade-step-nav-hint">
-                  {hasBothPhotos
-                    ? 'Rapport prêt à exporter'
-                    : 'Ajoute recto et verso pour une estimation fiable'}
+                  {hasBothPhotos ? 'Rapport prêt' : 'Ajoute le recto et le verso'}
                 </span>
               )}
             </div>
@@ -784,6 +778,10 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
 
         <aside className="pregrade-summary-rail" aria-label="Résumé">
           {summaryBlock}
+          <div className="pregrade-guide-card">
+            <p className="stat-label">Guide des notes</p>
+            <GradeGuidePanel idx={guideIdx} setIdx={setGuideIdx} compact />
+          </div>
         </aside>
       </div>
 
@@ -819,6 +817,37 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
           }}
         />
       ) : null}
+    </div>
+  )
+}
+
+/** Aperçu du rapport réduit à la largeur disponible (le rapport garde sa taille réelle pour l'export). */
+function ScaledPreview({ children }: { children: React.ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(1)
+  const [h, setH] = useState<number | undefined>(undefined)
+  useEffect(() => {
+    const o = outer.current
+    const i = inner.current
+    if (!o || !i) return
+    const fit = () => {
+      const w = i.scrollWidth || 1
+      const sc = Math.min(1, o.clientWidth / w)
+      setScale(sc)
+      setH(i.scrollHeight * sc)
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(o)
+    ro.observe(i)
+    return () => ro.disconnect()
+  }, [])
+  return (
+    <div className="pregrade-report-preview" ref={outer} style={{ height: h }}>
+      <div ref={inner} style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: 'max-content' }}>
+        {children}
+      </div>
     </div>
   )
 }

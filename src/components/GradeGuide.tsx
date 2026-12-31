@@ -97,36 +97,13 @@ function WornCard({ level }: { level: number }) {
   )
 }
 
-export function GradeGuide({ hidden = false }: { hidden?: boolean }) {
-  const [open, setOpen] = useState(false)
-  const [idx, setIdx] = useState(1) // 10 par défaut
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-      if (e.key === 'ArrowLeft') setIdx((i) => Math.min(GRADES.length - 1, i + 1))
-      if (e.key === 'ArrowRight') setIdx((i) => Math.max(0, i - 1))
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open])
-  if (hidden) return null
+
+/** Contenu du guide (carte dessinée, échelle, critères), réutilisé à côté du Pré-grade. */
+export function GradeGuidePanel({ idx, setIdx, compact = false }: { idx: number; setIdx: (i: number) => void; compact?: boolean }) {
   const g = GRADES[idx]
-  // Curseur : 1 à gauche, 10+ à droite.
   const scale = [...GRADES].reverse()
   return (
-    <>
-      <button type="button" className="gg-fab" onClick={() => setOpen(true)} title="Guide des notes de gradation" aria-label="Guide des notes de gradation">
-        <span aria-hidden="true">◎</span> Notes
-      </button>
-      {open ? (
-        <div className="gg-overlay" role="dialog" aria-modal="true" aria-label="Guide des notes" onClick={() => setOpen(false)}>
-          <div className="gg-panel" onClick={(e) => e.stopPropagation()}>
-            <header className="gg-head">
-              <h2>Guide des notes</h2>
-              <button type="button" className="gg-close" onClick={() => setOpen(false)} aria-label="Fermer">✕</button>
-            </header>
-            <div className="gg-body">
+            <div className={compact ? "gg-body is-compact" : "gg-body"}>
               <div className="gg-visual">
                 <WornCard level={idx} />
                 <div className="gg-grade">
@@ -173,6 +150,43 @@ export function GradeGuide({ hidden = false }: { hidden?: boolean }) {
                 carte. Le moindre défaut sur un des quatre fait baisser la note.
               </p>
             </div>
+  )
+}
+
+/** Index dans l'échelle d'une note PSA (10 → « 10 », 9,5 → « 9 »…). */
+export function gradeIndex(grade: number | null | undefined): number {
+  if (grade == null) return 1
+  const n = Math.max(1, Math.min(10, Math.floor(grade)))
+  return GRADES.findIndex((x) => x.id === String(n))
+}
+
+export function GradeGuide({ hidden = false }: { hidden?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [idx, setIdx] = useState(1) // 10 par défaut
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'ArrowLeft') setIdx((i) => Math.min(GRADES.length - 1, i + 1))
+      if (e.key === 'ArrowRight') setIdx((i) => Math.max(0, i - 1))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+  if (hidden) return null
+  return (
+    <>
+      <button type="button" className="gg-fab" onClick={() => setOpen(true)} title="Guide des notes de gradation" aria-label="Guide des notes de gradation">
+        <span aria-hidden="true">◎</span> Notes
+      </button>
+      {open ? (
+        <div className="gg-overlay" role="dialog" aria-modal="true" aria-label="Guide des notes" onClick={() => setOpen(false)}>
+          <div className="gg-panel" onClick={(e) => e.stopPropagation()}>
+            <header className="gg-head">
+              <h2>Guide des notes</h2>
+              <button type="button" className="gg-close" onClick={() => setOpen(false)} aria-label="Fermer">✕</button>
+            </header>
+            <GradeGuidePanel idx={idx} setIdx={setIdx} />
           </div>
         </div>
       ) : null}

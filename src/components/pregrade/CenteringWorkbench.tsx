@@ -606,6 +606,8 @@ export function CenteringWorkbench({
                   aria-label="Zoom de la photo"
                 />
               </label>
+              <details className="pregrade-more pregrade-display-opts">
+              <summary>Affichage (loupe, traits)</summary>
               <div className="pregrade-toolbar-group" role="group" aria-label="Grossissement de la loupe">
                 <span>Loupe</span>
                 {LOUPE_ZOOMS.map((z) => (
@@ -660,13 +662,14 @@ export function CenteringWorkbench({
                   </button>
                 ))}
               </div>
+              </details>
             </div>
           </div>
 
           <div className="pregrade-center-controls">
             {showMeasures ? (
               <div className="pregrade-ratio-card">
-                <span className="stat-label">Mesure {side === 'front' ? 'recto' : 'verso'}</span>
+                <span className="stat-label">Centrage {side === 'front' ? 'recto' : 'verso'}</span>
                 <div className="pregrade-ratio-grid">
                   <div>
                     <small>Gauche / droite</small>
@@ -678,14 +681,14 @@ export function CenteringWorkbench({
                   </div>
                 </div>
                 <p className="pregrade-ratio-grade">
-                  Sous-note centrage : <b>{measure.suggestedGrade}/10</b>
-                  <span>calculée automatiquement (seuils PSA)</span>
+                  Note de centrage : <b>{measure.suggestedGrade}/10</b>
+                  <span>selon les seuils PSA</span>
                 </p>
               </div>
             ) : null}
 
-            <div className="pregrade-borders-box">
-              <span className="stat-label">Bordures de l’illustration</span>
+            <details className="pregrade-more pregrade-borders-box">
+              <summary>Ajuster les bordures à la main</summary>
               {(
                 [
                   ['left', 'Gauche'],
@@ -724,8 +727,6 @@ export function CenteringWorkbench({
                   <em>{(insets[key] * 100).toFixed(1)} %</em>
                 </div>
               ))}
-            </div>
-
             <div className="pregrade-inline-actions">
               <button type="button" className="btn ghost" onClick={resetView}>
                 Recentrer la vue
@@ -734,6 +735,7 @@ export function CenteringWorkbench({
                 Cadre initial
               </button>
             </div>
+            </details>
           </div>
         </div>
   )

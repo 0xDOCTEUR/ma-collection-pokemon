@@ -4,7 +4,6 @@ import { formatRatio, innerFrameCorners, psa10CenteringLimit } from '../../utils
 import { severityInfo } from '../../utils/pregrade/defects'
 import { loadHtmlImage } from '../../utils/pregrade/photoCrop'
 import {
-  buildVerdictLine,
   formatGrade,
   gradeBand,
   incompleteEstimateMessage,
@@ -54,10 +53,6 @@ function ratioClass(major: number, limit: number): 'ok' | 'warn' {
   return major <= limit ? 'ok' : 'warn'
 }
 
-function gaugePct(grade: number): number {
-  const clamped = Math.min(10, Math.max(6, grade))
-  return ((clamped - 6) / 4) * 100
-}
 
 /** Marge autour de la carte dans le visuel du rapport (fraction de sa taille). */
 const CARD_VIEW_MARGIN = 0.1
@@ -277,16 +272,6 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
     ref,
   ) {
     const incomplete = incompleteEstimateMessage(draft.zones)
-    const verdict = buildVerdictLine({
-      estimated: estimatedGrade,
-      potential: potentialGrade,
-      front: frontMeasure,
-      back: backMeasure,
-      corners: draft.corners,
-      edges: draft.edges,
-      surface: draft.surface,
-      incomplete,
-    })
 
     const limitKey: 'centering' | 'corners' | 'edges' | 'surface' =
       centeringGrade <= draft.corners.grade &&
@@ -300,7 +285,6 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
             ? 'edges'
             : 'surface'
 
-    const gauge = gaugePct(estimatedGrade)
     const GROUP_LABELS = { corners: 'Coins', edges: 'Bords', surface: 'Surface' } as const
     const defects = ZONE_DEFS.filter((z) => {
       const sc = draft.zones[z.id]
@@ -384,25 +368,14 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
       },
     ]
 
-    const chips = [
-      draft.identity.setName || null,
-      draft.identity.rarity || null,
-      languageLabel(draft.identity.language),
-      draft.frontImage && draft.backImage
-        ? 'Recto + verso analysés'
-        : draft.frontImage
-          ? 'Recto seul'
-          : draft.backImage
-            ? 'Verso seul'
-            : 'Photos manquantes',
-    ].filter(Boolean) as string[]
+    const chips = [draft.identity.setName || null, languageLabel(draft.identity.language)].filter(Boolean) as string[]
 
     return (
       <div className="pgr-page" ref={ref}>
         <div className="pgr-top">
           <PokedocLogo />
           <div className="pgr-kicker">
-            <b>Rapport de pré-gradation</b> · standard PSA · {formatDate(draft.updatedAt)}
+            <b>Pré-grade</b> · {formatDate(draft.updatedAt)}
           </div>
         </div>
 
@@ -410,7 +383,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
           <div className="pgr-id">
             <h1>
               {draft.identity.name || 'Carte sans nom'}{' '}
-              <span className="pgr-num">{draft.identity.number || '—'}</span>
+              {draft.identity.number ? <span className="pgr-num">{draft.identity.number}</span> : null}
             </h1>
             <div className="pgr-chips">
               {chips.map((c) => (
@@ -419,11 +392,6 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
                 </span>
               ))}
             </div>
-            <p className="pgr-verdict">
-              {verdict.split(/(56\/44|55\/45|\d{2}\/\d{2})/g).map((part, i) =>
-                /^\d{2}\/\d{2}$/.test(part) ? <em key={i}>{part}</em> : <span key={i}>{part}</span>,
-              )}
-            </p>
             {incomplete ? <p className="pgr-incomplete">{incomplete}</p> : null}
           </div>
 
@@ -436,25 +404,31 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
               </div>
               <div className="pgr-slab-name">{gradeBand(estimatedGrade)}</div>
             </div>
-            <div className="pgr-range">
-              <div className="pgr-range-bar">
-                <div className="pgr-range-fill" style={{ left: `${gauge}%` }} />
-                <div className="pgr-range-dot" style={{ left: `${gauge}%` }} />
-              </div>
-              <div className="pgr-range-ticks">
-                <span>6</span>
-                <span>7</span>
-                <span>8</span>
-                <span>9</span>
-                <span>10</span>
-              </div>
-              {potentialGrade ? (
-                <div className="pgr-range-pot">
-                  Potentiel PSA {formatGrade(potentialGrade)} si le centrage passe
-                </div>
-              ) : null}
-            </div>
+            {potentialGrade && potentialGrade > estimatedGrade ? (
+              <div className="pgr-range-pot">Peut viser PSA {formatGrade(potentialGrade)} si le centrage passe</div>
+            ) : null}
           </div>
+        </div>
+
+        <div className="pgr-subs">
+          {subs.map((s) => {
+            const isLimit = s.key === limitKey && estimatedGrade < 10
+            const warn = s.grade < 10
+            return (
+              <div key={s.key} className={isLimit ? 'pgr-sub limit' : 'pgr-sub'}>
+                <div className="pgr-sub-txt">
+                  <div className="pgr-sub-k">
+                    {s.label}
+                    {isLimit ? <span className="pgr-tag">Limite</span> : null}
+                  </div>
+                  <div className="pgr-sub-d">{s.detail}</div>
+                </div>
+                <div className={warn ? 'pgr-sub-v warn' : 'pgr-sub-v ok'}>
+                  {formatGrade(s.grade)}
+                </div>
+              </div>
+            )
+          })}
         </div>
 
         <div className="pgr-panel">
@@ -485,38 +459,9 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
           </div>
         </div>
 
-        <div className="pgr-subs">
-          {subs.map((s) => {
-            const isLimit = s.key === limitKey && estimatedGrade < 10
-            const warn = s.grade < 10
-            return (
-              <div key={s.key} className={isLimit ? 'pgr-sub limit' : 'pgr-sub'}>
-                <div className="pgr-sub-txt">
-                  <div className="pgr-sub-k">
-                    {s.label}
-                    {isLimit ? <span className="pgr-tag">Limite</span> : null}
-                  </div>
-                  <div className="pgr-sub-d">{s.detail}</div>
-                </div>
-                <div className={warn ? 'pgr-sub-v warn' : 'pgr-sub-v ok'}>
-                  {formatGrade(s.grade)}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        <div className="pgr-panel">
-          <h2 className="pgr-h2">{defects.length ? 'Défauts relevés' : 'Zones inspectées'}</h2>
-          <div className="pgr-def-t">
-            {defects.length
-              ? `${defects.length} défaut${defects.length > 1 ? 's' : ''}, numéroté${defects.length > 1 ? 's' : ''} sur les photos ci-dessus`
-              : inspectedCount === 0
-                ? 'Aucune zone inspectée pour l’instant : coins, bords et surface comptent 9 par défaut.'
-                : `Aucun défaut relevé sur les ${inspectedCount} zones inspectées.`}
-            {notJudged > 0 ? ` · ${notJudged} zone${notJudged > 1 ? 's' : ''} à vérifier à la loupe` : ''}
-          </div>
-          {defectItems.length ? (
+        {defectItems.length ? (
+          <div className="pgr-panel">
+            <h2 className="pgr-h2">Défauts relevés</h2>
             <ol className="pgr-legend">
               {defectItems.map((d) => (
                 <li key={d.zone.id}>
@@ -525,14 +470,21 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
                   </span>
                   <span className="pgr-legend-txt">
                     <b>{d.zone.label}</b>
-                    {d.score.note ? ` — ${d.score.note}` : ''}
+                    {d.score.note && !/^Auto/.test(d.score.note) ? ` — ${d.score.note}` : ''}
                   </span>
                   <span className="pgr-legend-g">{formatGrade(d.score.grade)}</span>
                 </li>
               ))}
             </ol>
-          ) : null}
-        </div>
+          </div>
+        ) : (
+          <p className="pgr-def-t pgr-def-none">
+            {inspectedCount === 0
+              ? 'Coins, bords et surface pas encore inspectés (comptés 9).'
+              : `Aucun défaut relevé sur ${inspectedCount} zones.`}
+            {notJudged > 0 && inspectedCount > 0 ? ` ${notJudged} à vérifier.` : ''}
+          </p>
+        )}
 
         <div className="pgr-foot">
           <PokedocLogo compact />

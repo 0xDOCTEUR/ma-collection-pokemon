@@ -2909,7 +2909,7 @@ export default function App() {
               </p>
             </footer>
             <BackgroundMusic />
-            <GradeGuide hidden={tab === 'scan'} />
+            <GradeGuide hidden={tab === 'scan' || tab === 'pregrade'} />
           </div>
         </SearchSlotContext.Provider>
       </NavLinksProvider>
