@@ -26,11 +26,30 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
+const clampZoom = (z: number) => Math.min(5, Math.max(0.5, Math.round(z * 1000) / 1000))
+
 export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
   const stageRef = useRef<HTMLDivElement>(null)
   const [natural, setNatural] = useState({ w: 0, h: 0 })
   const [stageSize, setStageSize] = useState({ w: 640, h: 480 })
   const [zoom, setZoom] = useState(1)
+  // Boutons − / + : petit pas (1 %), répété tant qu'on garde le doigt appuyé.
+  const holdRef = useRef<number | null>(null)
+  const stopHold = () => {
+    if (holdRef.current != null) window.clearInterval(holdRef.current)
+    holdRef.current = null
+  }
+  const startHold = (dir: 1 | -1) => {
+    stopHold()
+    setZoom((z) => clampZoom(z * (1 + dir * 0.01)))
+    let n = 0
+    holdRef.current = window.setInterval(() => {
+      n += 1
+      if (n < 4) return
+      setZoom((z) => clampZoom(z * (1 + dir * 0.01)))
+    }, 70)
+  }
+  useEffect(() => stopHold, [])
   const [pan, setPan] = useState({ x: 0, y: 0 })
   /** Rotation de la photo en degrés (positif = sens horaire). */
   const [rotation, setRotation] = useState(0)
@@ -78,8 +97,9 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
     if (!el) return
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      const step = e.shiftKey ? 0.12 : 0.06
-      setZoom((z) => Math.min(5, Math.max(0.5, Math.round((z + (e.deltaY > 0 ? -step : step)) * 100) / 100)))
+      // Zoom fin et proportionnel : ~1,5 % par cran de molette (Maj = encore plus fin).
+      const k = Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * (e.shiftKey ? 0.0004 : 0.00012))
+      setZoom((z) => clampZoom(z * k))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
@@ -302,22 +322,22 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
           <div className="pregrade-slider pregrade-zoom">
             <span>
               Zoom
-              <em>{zoom.toFixed(2)}×</em>
+              <em>{zoom.toFixed(3)}×</em>
             </span>
             <div className="pregrade-rotate-row">
-              <button type="button" className="btn ghost pregrade-rotate-step" onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.05) * 100) / 100))} aria-label="Dézoomer">
+              <button type="button" className="btn ghost pregrade-rotate-step" onPointerDown={() => startHold(-1)} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} aria-label="Dézoomer">
                 −
               </button>
               <input
                 type="range"
                 aria-label="Zoom"
-                min={0.5}
-                max={5}
-                step={0.01}
-                value={zoom}
-                onChange={(e) => setZoom(Number(e.target.value))}
+                min={Math.log(0.5)}
+                max={Math.log(5)}
+                step={0.001}
+                value={Math.log(zoom)}
+                onChange={(e) => setZoom(clampZoom(Math.exp(Number(e.target.value))))}
               />
-              <button type="button" className="btn ghost pregrade-rotate-step" onClick={() => setZoom((z) => Math.min(5, Math.round((z + 0.05) * 100) / 100))} aria-label="Zoomer">
+              <button type="button" className="btn ghost pregrade-rotate-step" onPointerDown={() => startHold(1)} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} aria-label="Zoomer">
                 +
               </button>
             </div>
