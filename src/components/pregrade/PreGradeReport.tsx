@@ -363,7 +363,6 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
             <div>
               <div className="pgr-slab-lbl">Note estimée</div>
               <div className="pgr-slab-grade">
-                <small>PSA</small>
                 {formatGrade(estimatedGrade)}
               </div>
               <div className="pgr-slab-name">{gradeBand(estimatedGrade)}</div>
@@ -439,7 +438,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
         <div className="pgr-foot">
           <PokedocLogo compact />
           <span className="pgr-foot-note">
-            Estimation personnelle à partir de photos — pas un avis officiel PSA, PCA ou CGC.
+            Estimation personnelle à partir de photos.
           </span>
         </div>
       </div>
