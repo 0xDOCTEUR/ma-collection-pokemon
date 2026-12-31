@@ -807,7 +807,9 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
       {scanOpen ? (
         <CardScan
           targets={scanTargets}
-          defaultPurpose="pregrade"
+          // Ici on cherche seulement quelle carte c'est : les photos recto / verso se mettent juste
+          // en dessous, inutile de les redemander dans le scanner.
+          defaultPurpose="recognize"
           hideCondition
           confirmLabel="Remplir l’identité"
           confirmOnPick
