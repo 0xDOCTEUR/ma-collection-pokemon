@@ -18,6 +18,8 @@ export interface StudioCard {
   number: string
   front: string | null
   back: string | null
+  /** Autres cartes possibles, si la lecture s'est trompée. */
+  alts?: ScanTarget[]
 }
 
 type Face = 'front' | 'back'
@@ -91,6 +93,11 @@ export function PhotoStudio({
   const [torch, setTorch] = useState(false)
   const [okSince, setOkSince] = useState<number | null>(null)
   const [, setTick] = useState(0)
+  const [panel, setPanel] = useState<'settings' | 'filters' | 'cards' | null>(null)
+  /** Photo affichée en grand pour la vérifier. */
+  const [view, setView] = useState<{ cardId: string; face: Face } | null>(null)
+  const [viewZoom, setViewZoom] = useState(false)
+  const [last, setLast] = useState<{ cardId: string; face: Face } | null>(null)
   const orient = useRef<{ b: number; g: number; at: number } | null>(null)
   const motion = useRef<number[]>([])
   const prevSmall = useRef<Float32Array | null>(null)
@@ -251,8 +258,12 @@ export function PhotoStudio({
         const hFill = rect.sh / c.height
         const cx = (rect.sx + rect.sw / 2) / c.width - 0.5
         const cy = (rect.sy + rect.sh / 2) / c.height - 0.5
+        const mL = rect.sx / c.width
+        const mR = 1 - (rect.sx + rect.sw) / c.width
+        const mT = rect.sy / c.height
+        const mB = 1 - (rect.sy + rect.sh) / c.height
         if (hFill < 0.8) card = 'small'
-        else if (hFill > 0.97) card = 'big'
+        else if (hFill > 0.96 || Math.min(mL, mR, mT, mB) < 0.012) card = 'big'
         else if (Math.abs(cx) > 0.04 || Math.abs(cy) > 0.04) {
           card = 'off'
           offHint =
@@ -310,7 +321,7 @@ export function PhotoStudio({
     setOkSince((s) => s ?? Date.now())
   }, [allOk])
   useEffect(() => {
-    if (!auto || okSince == null || busy || !armed.current) return
+    if (!auto || okSince == null || busy || !armed.current || view) return
     const t = window.setInterval(() => {
       setTick((x) => x + 1)
       if (Date.now() - okSince >= 1000) {
@@ -320,7 +331,7 @@ export function PhotoStudio({
     }, 100)
     return () => window.clearInterval(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, okSince, busy])
+  }, [auto, okSince, busy, view])
 
   const tip = !ready
     ? 'Ouverture de la caméra…'
@@ -376,6 +387,20 @@ export function PhotoStudio({
       }
       if (!best) return
       const url = best.toDataURL('image/jpeg', 0.94)
+      // Bord de carte coupé (photo prise à la main alors que le cadre n'était pas bon) ?
+      const cut = (() => {
+        const rr = detectCardRect(best, 200)
+        if (!rr) return null
+        const W = best.width
+        const H = best.height
+        const sides = [
+          rr.sx / W < 0.01 ? 'gauche' : '',
+          1 - (rr.sx + rr.sw) / W < 0.01 ? 'droite' : '',
+          rr.sy / H < 0.008 ? 'haut' : '',
+          1 - (rr.sy + rr.sh) / H < 0.008 ? 'bas' : '',
+        ].filter(Boolean)
+        return sides.length ? sides.join(', ') : null
+      })()
       const isBack = await looksLikeBack(url, INNER_FRAME).catch(() => false)
       if (face === 'front' && isBack) {
         setWarn('C’est le verso : montre d’abord le RECTO de la carte.')
@@ -386,6 +411,12 @@ export function PhotoStudio({
         return
       }
       if (navigator.vibrate) navigator.vibrate(50)
+      const shotFace = face
+      const shotId = currentId
+      if (cut) {
+        setWarn(`Bord coupé (${cut}) : la carte touche le bord de la photo. Recule un peu et refais-la.`)
+        window.setTimeout(() => setView({ cardId: shotId, face: shotFace }), 400)
+      }
       if (face === 'front') {
         const id = currentId
         setCards((list) => {
@@ -393,18 +424,21 @@ export function PhotoStudio({
           const card: StudioCard = { id, target: null, name: '', number: '', front: url, back: null }
           return exists ? list.map((c) => (c.id === id ? { ...c, front: url } : c)) : [...list, card]
         })
+        setLast({ cardId: id, face: 'front' })
         setFace('back')
         // Reconnaissance du recto : nom et numéro affichés pendant la prise du verso.
         setBusy('Reconnaissance de la carte…')
         try {
           const res = await scanCardPhoto(url, targets)
           const top = res.matches[0]?.target ?? null
+          const alts = res.matches.slice(1, 6).map((m) => m.target)
           setCards((list) =>
             list.map((c) =>
               c.id === id
                 ? {
                     ...c,
                     target: top,
+                    alts,
                     name: top ? frenchCardName(top.name) : res.names[0] ?? '',
                     number: top ? top.number : res.numbers[0] ?? '',
                   }
@@ -416,6 +450,7 @@ export function PhotoStudio({
         }
       } else {
         setCards((list) => list.map((c) => (c.id === currentId ? { ...c, back: url } : c)))
+        setLast({ cardId: currentId, face: 'back' })
         // Carte terminée : on passe à la suivante.
         setCurrentId(newId())
         setFace('front')
@@ -472,170 +507,300 @@ export function PhotoStudio({
   // Au-dessus de toute la page (une animation de la page casserait le plein écran fixe) ;
   // dans l'élément en plein écran s'il y en a un, sinon il serait invisible.
   const host = (document.fullscreenElement as HTMLElement | null) ?? document.body
+  const cardsDone = cards.filter((c) => c.front).length
+  const checkChips = (
+    <div className="ps-chips">
+      <span className={checks?.card === 'ok' ? 'is-ok' : ''}>Cadrage</span>
+      <span className={checks?.level === 'ok' ? 'is-ok' : checks?.level === 'na' ? 'is-na' : ''}>À plat</span>
+      <span className={checks?.light === 'ok' && !checks?.glare ? 'is-ok' : ''}>Lumière</span>
+      <span className={checks?.still ? 'is-ok' : ''}>Stable</span>
+      <span className={checks && checks.sharp >= sharpBest.current * 0.7 ? 'is-ok' : ''}>Net</span>
+    </div>
+  )
   return createPortal(
-    <div className="ps" role="dialog" aria-modal="true" aria-label="Studio photo">
+    <div className={panel ? `ps has-panel` : 'ps'} role="dialog" aria-modal="true" aria-label="Studio photo">
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
         <filter id="ps-relief">
           <feColorMatrix type="saturate" values="0" />
           <feConvolveMatrix order="3" kernelMatrix="-2 -1 0 -1 1 1 0 1 2" preserveAlpha="true" />
         </filter>
       </svg>
-      <header className="ps-top">
-        <div>
-          <strong>📸 Studio photo</strong>
-          <span className={face === 'front' ? 'ps-face is-front' : 'ps-face is-back'}>
-            {face === 'front' ? 'RECTO' : 'VERSO'} · {label}
-          </span>
-        </div>
-        <button type="button" className="btn ghost" onClick={onClose}>
-          Fermer
-        </button>
-      </header>
 
-      <div className="ps-main">
-        <div className="ps-stage-wrap">
-          <div className="ps-stage" onPointerDown={() => void askSensors()}>
-            <video ref={videoRef} playsInline muted autoPlay style={{ filter: filterCss }} />
-            <div
-              className={`ps-guide${allOk ? ' is-ok' : ''}`}
-              style={{
-                left: `${(gr.x / vsize.w) * 100}%`,
-                top: `${(gr.y / vsize.h) * 100}%`,
-                width: `${(gr.w / vsize.w) * 100}%`,
-                height: `${(gr.h / vsize.h) * 100}%`,
-              }}
-            >
-              <span className="ps-guide-inner" />
-              <span className="ps-guide-tag">
-                {face === 'front' ? 'RECTO' : 'VERSO'} {current?.name ? `de ${label}` : ''}
-              </span>
+      <div className="ps-view" onPointerDown={() => void askSensors()}>
+        <div className="ps-stage">
+          <video ref={videoRef} playsInline muted autoPlay style={{ filter: filterCss }} />
+          <div
+            className={`ps-guide${allOk ? ' is-ok' : ''}`}
+            style={{
+              left: `${(gr.x / vsize.w) * 100}%`,
+              top: `${(gr.y / vsize.h) * 100}%`,
+              width: `${(gr.w / vsize.w) * 100}%`,
+              height: `${(gr.h / vsize.h) * 100}%`,
+            }}
+          >
+            <span className="ps-guide-inner" />
+          </div>
+          {countdown != null && !busy ? <div className="ps-count">{Math.ceil(countdown * 3) || 1}</div> : null}
+          {busy ? <div className="ps-busy">{busy}</div> : null}
+        </div>
+
+        <div className="ps-hud-top">
+          <button type="button" className="ps-round" onClick={onClose} aria-label="Fermer le studio">
+            ✕
+          </button>
+          <button
+            type="button"
+            className={face === 'front' ? 'ps-face is-front' : 'ps-face is-back'}
+            onClick={() => face === 'back' && setPanel('settings')}
+            title={face === 'back' ? 'Corriger le nom ou le numéro' : undefined}
+          >
+            <b>{face === 'front' ? 'RECTO' : 'VERSO'}</b>
+            <span>{label}</span>
+            {face === 'back' && current ? <em>✎</em> : null}
+          </button>
+          {bubble ? (
+            <div className={checks?.level === 'ok' ? 'ps-level is-ok' : 'ps-level'} aria-label="Niveau">
+              <i style={{ transform: `translate(${bubble.x * 14}px, ${bubble.y * 14}px)` }} />
             </div>
-            {bubble ? (
-              <div className={checks?.level === 'ok' ? 'ps-level is-ok' : 'ps-level'} aria-label="Niveau">
-                <i style={{ transform: `translate(${bubble.x * 22}px, ${bubble.y * 22}px)` }} />
-              </div>
-            ) : null}
-            {countdown != null && !busy ? (
-              <div className="ps-count">{Math.ceil(countdown * 3) || 1}</div>
-            ) : null}
-            {busy ? <div className="ps-busy">{busy}</div> : null}
-          </div>
-          <p className={allOk ? 'ps-tip is-ok' : 'ps-tip'} aria-live="polite">
-            {error ?? warn ?? tip}
-          </p>
-          <div className="ps-chips">
-            <span className={checks?.card === 'ok' ? 'is-ok' : ''}>Cadrage</span>
-            <span className={checks?.level === 'ok' ? 'is-ok' : checks?.level === 'na' ? 'is-na' : ''}>
-              {checks?.level === 'na' ? 'Niveau (indispo.)' : 'À plat'}
-            </span>
-            <span className={checks?.light === 'ok' && !checks?.glare ? 'is-ok' : ''}>Lumière</span>
-            <span className={checks?.still ? 'is-ok' : ''}>Stable</span>
-            <span className={checks && checks.sharp >= sharpBest.current * 0.7 ? 'is-ok' : ''}>Net</span>
-          </div>
+          ) : (
+            <span className="ps-round is-ghost" aria-hidden="true" />
+          )}
         </div>
 
-        <aside className="ps-side">
-          <div className="ps-shoot">
+        <p className={allOk ? 'ps-tip is-ok' : warn || error ? 'ps-tip is-warn' : 'ps-tip'} aria-live="polite">
+          {error ?? warn ?? tip}
+        </p>
+
+        <div className="ps-hud-bottom">
+          {checkChips}
+          <div className="ps-controls">
+            <button
+              type="button"
+              className={panel === 'settings' ? 'ps-ctl is-on' : 'ps-ctl'}
+              onClick={() => setPanel(panel === 'settings' ? null : 'settings')}
+            >
+              <b>⚙</b>
+              <small>Réglages</small>
+            </button>
+            <button
+              type="button"
+              className={panel === 'filters' ? 'ps-ctl is-on' : filter !== 'none' ? 'ps-ctl is-active' : 'ps-ctl'}
+              onClick={() => setPanel(panel === 'filters' ? null : 'filters')}
+            >
+              <b>◐</b>
+              <small>{filter === 'none' ? 'Filtres' : FILTERS.find((f) => f.id === filter)?.label}</small>
+            </button>
             <button type="button" className="ps-shutter" disabled={!ready || Boolean(busy)} onClick={() => void shoot()} aria-label="Prendre la photo">
               <span />
             </button>
-            <label className="ps-auto">
-              <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Photo auto quand tout est vert
-            </label>
-            {face === 'back' && current ? (
-              <button type="button" className="btn ghost" onClick={() => { setFace('front'); }}>
-                ↩ Refaire le recto
-              </button>
-            ) : null}
-          </div>
-
-          {face === 'back' && current ? (
-            <div className="ps-id">
-              <p className="ps-k">Carte en cours (verso à prendre)</p>
-              <div className="ps-id-row">
-                <input value={current.name} placeholder="Nom" onChange={(e) => setCards((l) => l.map((c) => (c.id === current.id ? { ...c, name: e.target.value, target: null } : c)))} />
-                <input value={current.number} placeholder="N°" onChange={(e) => setCards((l) => l.map((c) => (c.id === current.id ? { ...c, number: e.target.value } : c)))} />
-              </div>
-            </div>
-          ) : null}
-
-          <div className="ps-block">
-            <p className="ps-k">Filtre d’aperçu (repérer reflets et défauts)</p>
-            <div className="ps-filters">
-              {FILTERS.map((f) => (
-                <button key={f.id} type="button" className={filter === f.id ? 'is-on' : undefined} onClick={() => setFilter(f.id)}>
-                  {f.label}
+            <button type="button" className={auto ? 'ps-ctl is-active' : 'ps-ctl'} onClick={() => setAuto((v) => !v)}>
+              <b>{auto ? 'A' : 'M'}</b>
+              <small>{auto ? 'Auto' : 'Manuel'}</small>
+            </button>
+            {(() => {
+              const lc = last ? cards.find((c) => c.id === last.cardId) : null
+              const lu = lc ? (last!.face === 'front' ? lc.front : lc.back) : null
+              return lu ? (
+                <button type="button" className="ps-ctl" onClick={() => { setView(last); setViewZoom(false) }}>
+                  <b><img src={lu} alt="" /></b>
+                  <small>Voir ({cardsDone})</small>
                 </button>
-              ))}
-            </div>
-            <small>Le filtre aide à voir, la photo est toujours prise sans filtre.</small>
+              ) : (
+                <button type="button" className={panel === 'cards' ? 'ps-ctl is-on' : 'ps-ctl'} onClick={() => setPanel(panel === 'cards' ? null : 'cards')}>
+                  <b>{cardsDone}</b>
+                  <small>Cartes</small>
+                </button>
+              )
+            })()}
           </div>
-
-          <div className="ps-block">
-            {zoomCap ? (
-              <label className="ps-slider">
-                <span>Zoom {zoom.toFixed(1)}×</span>
-                <input type="range" min={zoomCap.min} max={zoomCap.max} step={zoomCap.step} value={zoom} onChange={(e) => setZoomTo(Number(e.target.value))} />
-              </label>
-            ) : null}
-            {expCap ? (
-              <label className="ps-slider">
-                <span>Luminosité {exp > 0 ? '+' : ''}{exp.toFixed(1)} (réglée seule)</span>
-                <input type="range" min={expCap.min} max={expCap.max} step={expCap.step} value={exp} onChange={(e) => setExpTo(Number(e.target.value))} />
-              </label>
-            ) : null}
-            {torchOk ? (
-              <button type="button" className={torch ? 'btn primary' : 'btn ghost'} onClick={toggleTorch}>
-                {torch ? '🔦 Lampe allumée' : '🔦 Lampe'}
-              </button>
-            ) : null}
-            {!zoomCap && !expCap && !torchOk ? <small>Zoom et luminosité réglés par l’appareil.</small> : null}
-          </div>
-
-          <details className="ps-block ps-tips">
-            <summary>Conseils pour une photo idéale</summary>
-            <ul>
-              <li>Carte <b>hors sleeve</b>, à plat sur un <b>fond noir mat</b>.</li>
-              <li>Lumière <b>douce et de côté</b> (fenêtre, lampe à 45°), jamais au-dessus.</li>
-              <li>Téléphone <b>à plat</b> au-dessus de la carte, à 15–25 cm, puis zoome un peu.</li>
-              <li>Objectif <b>essuyé</b>, bords de la carte <b>sur le pointillé</b>.</li>
-              <li>Pour les défauts : refais une photo avec la lampe sur le côté (lumière rasante).</li>
-            </ul>
-          </details>
-        </aside>
+        </div>
       </div>
 
-      {cards.length ? (
-        <div className="ps-tray">
-          {cards.map((c, i) => (
-            <div key={c.id} className={c.id === currentId ? 'ps-card is-on' : 'ps-card'}>
-              <div className="ps-card-pics">
-                {c.front ? <img src={c.front} alt="Recto" /> : <span>Recto</span>}
-                {c.back ? <img src={c.back} alt="Verso" /> : <span>Verso</span>}
+      {panel ? (
+        <div className="ps-sheet">
+          <div className="ps-sheet-head">
+            <strong>{panel === 'settings' ? 'Réglages' : panel === 'filters' ? 'Filtre d’aperçu' : `Cartes (${cardsDone})`}</strong>
+            <button type="button" className="ps-round" onClick={() => setPanel(null)} aria-label="Fermer">
+              ✕
+            </button>
+          </div>
+
+          {panel === 'filters' ? (
+            <>
+              <div className="ps-filters">
+                {FILTERS.map((f) => (
+                  <button key={f.id} type="button" className={filter === f.id ? 'is-on' : undefined} onClick={() => setFilter(f.id)}>
+                    {f.label}
+                  </button>
+                ))}
               </div>
-              <strong>{c.name || `Carte ${i + 1}`}</strong>
-              <small>{c.number ? `n° ${c.number}` : c.target?.setLabel ?? ''}</small>
-              <div className="ps-card-actions">
-                <button type="button" onClick={() => { setCurrentId(c.id); setFace('front') }}>Recto ↺</button>
-                <button type="button" onClick={() => { setCurrentId(c.id); setFace('back') }} disabled={!c.front}>Verso ↺</button>
-                <button type="button" onClick={() => download(c)} disabled={!c.front}>⬇</button>
-                <button type="button" onClick={() => setCards((l) => l.filter((x) => x.id !== c.id))}>✕</button>
-              </div>
-              {onUse ? (
-                <button
-                  type="button"
-                  className="btn primary ps-use"
-                  disabled={!c.front || !c.back || (needTarget && !c.target)}
-                  title={needTarget && !c.target ? 'Carte pas reconnue : refais le recto' : undefined}
-                  onClick={() => onUse(c)}
-                >
-                  {useLabel}
+              <small>Pour repérer reflets et défauts. La photo est toujours prise sans filtre.</small>
+            </>
+          ) : null}
+
+          {panel === 'settings' ? (
+            <>
+              {face === 'back' && current ? (
+                <div className="ps-id">
+                  <p className="ps-k">Carte en cours</p>
+                  <div className="ps-id-row">
+                    <input value={current.name} placeholder="Nom" onChange={(e) => setCards((l) => l.map((c) => (c.id === current.id ? { ...c, name: e.target.value, target: null } : c)))} />
+                    <input value={current.number} placeholder="N°" onChange={(e) => setCards((l) => l.map((c) => (c.id === current.id ? { ...c, number: e.target.value } : c)))} />
+                  </div>
+                  {current.alts?.length ? (
+                    <div className="ps-alts">
+                      <small>Pas elle ?</small>
+                      {current.alts.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() =>
+                            setCards((l) =>
+                              l.map((c) =>
+                                c.id === current.id
+                                  ? {
+                                      ...c,
+                                      target: t,
+                                      name: frenchCardName(t.name),
+                                      number: t.number,
+                                      alts: [...(c.target ? [c.target] : []), ...(c.alts ?? []).filter((a) => a.id !== t.id)],
+                                    }
+                                  : c,
+                              ),
+                            )
+                          }
+                        >
+                          {frenchCardName(t.name)} · {t.number}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  <button type="button" className="btn ghost" onClick={() => setFace('front')}>
+                    ↩ Refaire le recto
+                  </button>
+                </div>
+              ) : null}
+              {zoomCap ? (
+                <label className="ps-slider">
+                  <span>Zoom {zoom.toFixed(1)}×</span>
+                  <input type="range" min={zoomCap.min} max={zoomCap.max} step={zoomCap.step} value={zoom} onChange={(e) => setZoomTo(Number(e.target.value))} />
+                </label>
+              ) : null}
+              {expCap ? (
+                <label className="ps-slider">
+                  <span>Luminosité {exp > 0 ? '+' : ''}{exp.toFixed(1)} (réglée seule)</span>
+                  <input type="range" min={expCap.min} max={expCap.max} step={expCap.step} value={exp} onChange={(e) => setExpTo(Number(e.target.value))} />
+                </label>
+              ) : null}
+              {torchOk ? (
+                <button type="button" className={torch ? 'btn primary' : 'btn ghost'} onClick={toggleTorch}>
+                  {torch ? '🔦 Lampe allumée (souvent des reflets)' : '🔦 Lampe'}
                 </button>
               ) : null}
-            </div>
-          ))}
+              <div className="ps-tips">
+                <p className="ps-k">Pour une photo idéale</p>
+                <ul>
+                  <li>Carte <b>hors sleeve</b>, à plat sur un <b>fond noir mat</b>.</li>
+                  <li>Lumière <b>douce et de côté</b> (fenêtre, lampe à 45°), jamais au-dessus. Évite la lampe du téléphone : elle fait un reflet au centre.</li>
+                  <li>Téléphone <b>à plat</b> au-dessus de la carte (bulle au centre), à 15–25 cm.</li>
+                  <li>Objectif <b>essuyé</b>, bords de la carte <b>sur le pointillé</b>.</li>
+                </ul>
+              </div>
+            </>
+          ) : null}
+
+          {panel === 'cards' ? (
+            cards.length ? (
+              <div className="ps-tray">
+                {cards.map((c, i) => (
+                  <div key={c.id} className={c.id === currentId ? 'ps-card is-on' : 'ps-card'}>
+                    <div className="ps-card-pics">
+                      {c.front ? (
+                        <button type="button" onClick={() => { setView({ cardId: c.id, face: 'front' }); setViewZoom(false) }}>
+                          <img src={c.front} alt="Recto" />
+                        </button>
+                      ) : <span>Recto</span>}
+                      {c.back ? (
+                        <button type="button" onClick={() => { setView({ cardId: c.id, face: 'back' }); setViewZoom(false) }}>
+                          <img src={c.back} alt="Verso" />
+                        </button>
+                      ) : <span>Verso</span>}
+                    </div>
+                    <strong>{c.name || `Carte ${i + 1}`}</strong>
+                    <small>{c.number ? `n° ${c.number}` : c.target?.setLabel ?? ''}</small>
+                    <div className="ps-card-actions">
+                      <button type="button" onClick={() => { setCurrentId(c.id); setFace('front'); setPanel(null) }}>Recto ↺</button>
+                      <button type="button" onClick={() => { setCurrentId(c.id); setFace('back'); setPanel(null) }} disabled={!c.front}>Verso ↺</button>
+                      <button type="button" onClick={() => download(c)} disabled={!c.front} aria-label="Télécharger">⬇</button>
+                      <button type="button" onClick={() => setCards((l) => l.filter((x) => x.id !== c.id))} aria-label="Supprimer">✕</button>
+                    </div>
+                    {onUse ? (
+                      <button
+                        type="button"
+                        className="btn primary ps-use"
+                        disabled={!c.front || !c.back || (needTarget && !c.target)}
+                        title={needTarget && !c.target ? 'Carte pas reconnue : refais le recto' : undefined}
+                        onClick={() => onUse(c)}
+                      >
+                        {useLabel}
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <small>Aucune carte encore : prends le recto de ta première carte.</small>
+            )
+          ) : null}
         </div>
       ) : null}
+      {view
+        ? (() => {
+            const c = cards.find((x) => x.id === view.cardId)
+            const url = c ? (view.face === 'front' ? c.front : c.back) : null
+            if (!c || !url) return null
+            return (
+              <div className="ps-viewer" role="dialog" aria-label="Ta photo">
+                <div className={viewZoom ? 'ps-viewer-img is-zoom' : 'ps-viewer-img'} onClick={() => setViewZoom((z) => !z)}>
+                  <img src={url} alt="" />
+                </div>
+                <div className="ps-viewer-bar">
+                  <span>
+                    {view.face === 'front' ? 'Recto' : 'Verso'} · {c.name || 'Carte'}
+                    {c.number ? ` · ${c.number}` : ''} — touche la photo pour zoomer
+                  </span>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => {
+                      setCurrentId(c.id)
+                      setFace(view.face)
+                      setView(null)
+                      setPanel(null)
+                    }}
+                  >
+                    ↺ Refaire cette photo
+                  </button>
+                  {view.face === 'front' && c.back ? (
+                    <button type="button" className="btn ghost" onClick={() => setView({ cardId: c.id, face: 'back' })}>
+                      Voir le verso
+                    </button>
+                  ) : view.face === 'back' && c.front ? (
+                    <button type="button" className="btn ghost" onClick={() => setView({ cardId: c.id, face: 'front' })}>
+                      Voir le recto
+                    </button>
+                  ) : null}
+                  <button type="button" className="btn ghost" onClick={() => { setView(null); setPanel('cards') }}>
+                    Toutes les cartes
+                  </button>
+                  <button type="button" className="btn primary" onClick={() => setView(null)}>
+                    OK
+                  </button>
+                </div>
+              </div>
+            )
+          })()
+        : null}
     </div>,
     host,
   )
