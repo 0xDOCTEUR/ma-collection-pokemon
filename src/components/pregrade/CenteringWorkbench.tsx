@@ -62,8 +62,8 @@ const LOUPE_ZOOM_KEY = 'pokedoc-pregrade-loupe-zoom'
 const LINE_WIDTH_KEY = 'pokedoc-pregrade-line-width'
 /** Épaisseur des traits du cadre : fin pour viser au pixel près. */
 const LINE_WIDTHS = [
-  { id: 'fine', label: 'Fin', stroke: 1, halo: 3 },
-  { id: 'normal', label: 'Normal', stroke: 2, halo: 4.5 },
+  { id: 'fine', label: 'Fin', stroke: 0.75, halo: 1.75 },
+  { id: 'normal', label: 'Normal', stroke: 1.5, halo: 3 },
 ] as const
 type LineWidthId = (typeof LINE_WIDTHS)[number]['id']
 
@@ -212,6 +212,111 @@ function loupeRay(
     x2: cx + sign * ux * reach,
     y2: cy + sign * uy * reach,
   }
+}
+
+/** Pousse un trait d'un cran ; maintenu, il continue tout seul. */
+function NudgeButton({
+  label,
+  arrow,
+  onNudge,
+}: {
+  label: string
+  arrow: '←' | '→' | '↑' | '↓'
+  onNudge: () => void
+}) {
+  const timer = useRef<number | null>(null)
+  const nudgeRef = useRef(onNudge)
+  nudgeRef.current = onNudge
+  function stop() {
+    if (timer.current != null) window.clearTimeout(timer.current)
+    timer.current = null
+  }
+  function start(e: ReactPointerEvent<HTMLButtonElement>) {
+    e.preventDefault()
+    nudgeRef.current()
+    let delay = 380
+    const loop = () => {
+      nudgeRef.current()
+      delay = Math.max(45, delay * 0.8)
+      timer.current = window.setTimeout(loop, delay)
+    }
+    timer.current = window.setTimeout(loop, delay)
+  }
+  useEffect(() => stop, [])
+  return (
+    <button
+      type="button"
+      className="pregrade-pad-btn"
+      aria-label={label}
+      title={label}
+      onPointerDown={start}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          nudgeRef.current()
+        }
+      }}
+    >
+      {arrow}
+    </button>
+  )
+}
+
+const PAD_STEP = 0.001
+
+/** Schéma du cadre : une paire de flèches par côté, dans le sens où le pointillé bouge. */
+function BorderPad({
+  insets,
+  onNudge,
+}: {
+  insets: BorderInsets
+  onNudge: (key: keyof BorderInsets, delta: number) => void
+}) {
+  const pct = (v: number) => `${(v * 100).toFixed(1)} %`
+  // Schéma : le pointillé est placé selon les vraies bordures (exagérées pour rester visibles).
+  const k = 2.2
+  const l = 8 + insets.left * 100 * k
+  const rr = 92 - insets.right * 100 * k
+  const t = 8 + insets.top * 100 * k
+  const b = 92 - insets.bottom * 100 * k
+  return (
+    <div className="pregrade-pad">
+      <div className="pregrade-pad-top">
+        <NudgeButton arrow="↑" label="Monter le trait du haut" onNudge={() => onNudge('top', -PAD_STEP)} />
+        <span>Haut {pct(insets.top)}</span>
+        <NudgeButton arrow="↓" label="Descendre le trait du haut" onNudge={() => onNudge('top', PAD_STEP)} />
+      </div>
+      <div className="pregrade-pad-left">
+        <NudgeButton arrow="←" label="Déplacer le trait gauche vers la gauche" onNudge={() => onNudge('left', -PAD_STEP)} />
+        <span>Gauche<br />{pct(insets.left)}</span>
+        <NudgeButton arrow="→" label="Déplacer le trait gauche vers la droite" onNudge={() => onNudge('left', PAD_STEP)} />
+      </div>
+      <svg className="pregrade-pad-card" viewBox="0 0 100 140" aria-hidden="true">
+        <rect x="2" y="2" width="96" height="136" rx="6" className="pad-outer" />
+        <rect
+          x={l}
+          y={t * 1.4}
+          width={Math.max(10, rr - l)}
+          height={Math.max(10, (b - t) * 1.4)}
+          rx="2"
+          className="pad-inner"
+        />
+      </svg>
+      <div className="pregrade-pad-right">
+        <NudgeButton arrow="←" label="Déplacer le trait droit vers la gauche" onNudge={() => onNudge('right', PAD_STEP)} />
+        <span>Droite<br />{pct(insets.right)}</span>
+        <NudgeButton arrow="→" label="Déplacer le trait droit vers la droite" onNudge={() => onNudge('right', -PAD_STEP)} />
+      </div>
+      <div className="pregrade-pad-bottom">
+        <NudgeButton arrow="↑" label="Monter le trait du bas" onNudge={() => onNudge('bottom', PAD_STEP)} />
+        <span>Bas {pct(insets.bottom)}</span>
+        <NudgeButton arrow="↓" label="Descendre le trait du bas" onNudge={() => onNudge('bottom', -PAD_STEP)} />
+      </div>
+    </div>
+  )
 }
 
 export function CenteringWorkbench({
@@ -687,46 +792,13 @@ export function CenteringWorkbench({
               </div>
             ) : null}
 
-            <details className="pregrade-more pregrade-borders-box">
+            <details className="pregrade-more pregrade-borders-box" open>
               <summary>Ajuster les bordures à la main</summary>
-              {(
-                [
-                  ['left', 'Gauche'],
-                  ['right', 'Droite'],
-                  ['top', 'Haut'],
-                  ['bottom', 'Bas'],
-                ] as const
-              ).map(([key, label]) => (
-                <div key={key} className="pregrade-border-row">
-                  <span>{label}</span>
-                  <button
-                    type="button"
-                    className="pregrade-step-btn"
-                    aria-label={`Réduire la bordure ${label.toLowerCase()}`}
-                    onClick={() => setInset(key, insets[key] - 0.001)}
-                  >
-                    −
-                  </button>
-                  <input
-                    type="range"
-                    min={1}
-                    max={20}
-                    step={0.1}
-                    value={insets[key] * 100}
-                    onChange={(e) => setInset(key, Number(e.target.value) / 100)}
-                    aria-label={`Bordure ${label.toLowerCase()}`}
-                  />
-                  <button
-                    type="button"
-                    className="pregrade-step-btn"
-                    aria-label={`Agrandir la bordure ${label.toLowerCase()}`}
-                    onClick={() => setInset(key, insets[key] + 0.001)}
-                  >
-                    +
-                  </button>
-                  <em>{(insets[key] * 100).toFixed(1)} %</em>
-                </div>
-              ))}
+              <p className="pregrade-pad-help">
+                Le trait plein suit le bord de la carte, le trait en pointillé le bord de l’illustration.
+                Touche une flèche pour pousser le pointillé dans ce sens (maintiens pour aller vite).
+              </p>
+              <BorderPad insets={insets} onNudge={(key, delta) => setInset(key, insets[key] + delta)} />
             <div className="pregrade-inline-actions">
               <button type="button" className="btn ghost" onClick={resetView}>
                 Recentrer la vue

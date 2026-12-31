@@ -101,26 +101,35 @@ function WornCard({ level }: { level: number }) {
 /** Contenu du guide (carte dessinée, échelle, critères), réutilisé à côté du Pré-grade. */
 export function GradeGuidePanel({ idx, setIdx, compact = false }: { idx: number; setIdx: (i: number) => void; compact?: boolean }) {
   const g = GRADES[idx]
-  const scale = [...GRADES].reverse()
   return (
             <div className={compact ? "gg-body is-compact" : "gg-body"}>
               <div className="gg-visual">
                 <WornCard level={idx} />
                 <div className="gg-grade">
-                  <b>{g.label}</b>
+                  <div className="gg-stepper">
+                    <button
+                      type="button"
+                      className="gg-arrow"
+                      aria-label="Note plus basse"
+                      disabled={idx >= GRADES.length - 1}
+                      onClick={() => setIdx(Math.min(GRADES.length - 1, idx + 1))}
+                    >
+                      ‹
+                    </button>
+                    <b aria-live="polite">{g.label}</b>
+                    <button
+                      type="button"
+                      className="gg-arrow"
+                      aria-label="Note plus haute"
+                      disabled={idx <= 0}
+                      onClick={() => setIdx(Math.max(0, idx - 1))}
+                    >
+                      ›
+                    </button>
+                  </div>
                   <strong>{g.name}</strong>
                   <small>{g.care}</small>
                 </div>
-              </div>
-              <div className="gg-scale" role="radiogroup" aria-label="Note">
-                {scale.map((x) => {
-                  const i = GRADES.indexOf(x)
-                  return (
-                    <button key={x.id} type="button" role="radio" aria-checked={i === idx} className={i === idx ? 'is-on' : undefined} onClick={() => setIdx(i)}>
-                      {x.label}
-                    </button>
-                  )
-                })}
               </div>
               <p className="gg-summary">{g.summary}</p>
               <ul className="gg-checks">
