@@ -16923,3 +16923,25 @@ button.count-badge:hover { background: rgba(240, 194, 75, 0.3); }
 .pregrade-danger { background: #ff4d5e !important; border-color: #ff4d5e !important; color: #fff !important; }
 .pregrade-link-btn { background: none; border: 0; color: var(--muted); font: inherit; font-size: 0.8rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .pregrade-link-btn:hover { color: #ffb38a; }
+
+/* ---------- Scanner : centrage, repères de visée, conseils ---------- */
+.scan-page > .scan-sheet.is-embedded { margin-left: auto !important; margin-right: auto !important; }
+.scan-frame .scan-aim { position: absolute; left: 6%; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; color: rgba(255, 213, 106, 0.95); border: 1.5px dashed rgba(255, 213, 106, 0.6); border-radius: 6px; padding: 0.1rem 0.4rem; background: rgba(0,0,0,0.25); }
+.scan-frame .scan-aim-name { top: 3%; right: 30%; height: 8%; display: flex; align-items: center; }
+.scan-frame .scan-aim-num { bottom: 2.5%; width: 26%; height: 5.5%; display: flex; align-items: center; }
+.scan-frame.is-band { inset: 38% 6%; display: grid; place-items: center; border-style: dashed; }
+.scan-aim-big { font-weight: 800; font-size: 0.95rem; color: #ffd56a; text-shadow: 0 1px 4px rgba(0,0,0,0.8); padding: 0.2rem 0.6rem; border-radius: 8px; background: rgba(0,0,0,0.35); transform: translateY(-160%); }
+.scan-cond { position: absolute; top: 0.6rem; left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; max-width: 88%; padding: 0.4rem 0.8rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; text-align: center; background: rgba(8, 11, 16, 0.82); backdrop-filter: blur(6px); color: #fff; border: 1px solid rgba(255,255,255,0.15); }
+.scan-cond.is-bad { border-color: rgba(255, 138, 61, 0.7); color: #ffc39a; }
+.scan-mode-guide { list-style: none; margin: 0.3rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+.scan-mode-guide li { padding: 0.5rem 0.6rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.07); font-size: 0.76rem; line-height: 1.35; color: var(--muted); display: grid; gap: 0.15rem; }
+.scan-mode-guide li b { color: var(--text, #fff); font-size: 0.82rem; }
+.scan-mode-guide li.is-on { border-color: rgba(240,194,75,0.5); background: rgba(240,194,75,0.07); }
+.scan-mode-guide li.is-on b { color: #f0c24b; }
+.scan-tips { margin-top: 0.6rem; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 0.55rem 0.8rem; background: rgba(255,255,255,0.02); }
+.scan-tips summary { cursor: pointer; font-weight: 700; font-size: 0.88rem; }
+.scan-tips ul { margin: 0.5rem 0 0.2rem; padding-left: 1.1rem; display: grid; gap: 0.3rem; font-size: 0.82rem; color: var(--muted); }
+.scan-tips li b { color: var(--text, #fff); }
+@media (max-width: 560px) { .scan-mode-guide { grid-template-columns: 1fr; } }
+/* Ordinateur : la barre d'actions ne recouvre plus l'image de la caméra. */
+@media (min-width: 900px) { .scan-sheet .scan-actions { position: static; margin: 0.4rem 0 0; padding: 0.75rem 0 0; background: none; } }

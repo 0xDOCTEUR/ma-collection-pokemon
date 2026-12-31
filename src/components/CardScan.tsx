@@ -113,15 +113,19 @@ const CORNER_ORDER: { key: CornerKey; label: string }[] = [
 ]
 
 const SCAN_MODES: { id: ScanMode; label: string; hint: string }[] = [
-  { id: 'direct', label: 'Auto', hint: 'Montre la carte : elle est reconnue toute seule.' },
+  {
+    id: 'direct',
+    label: 'Auto',
+    hint: 'Le plus rapide (2 à 3 s). Pour une carte sans sleeve, sous une lumière normale.',
+  },
   // Turbo retiré : lecture allégée = moins de noms et de numéros lus, donc plus d'images
   // nécessaires avant d'être sûr. Au final c'était le mode le plus lent.
   {
     id: 'precise',
     label: 'Précis',
-    hint: 'Pour les reflets et les sleeves : vise le nom, puis le numéro, puis la carte.',
+    hint: 'Carte en sleeve ou toploader, holo qui brille, ou quand Auto hésite : tu vises le nom, puis le numéro.',
   },
-  { id: 'photo', label: 'Photo', hint: 'Prends la photo toi-même, ou importe une image.' },
+  { id: 'photo', label: 'Photo', hint: 'Pas de caméra en direct, ou une photo / capture d’écran déjà prise.' },
 ]
 
 interface TrayItem {
@@ -289,6 +293,17 @@ export function CardScan({
   const [centering, setCentering] = useState<{ front?: CenteringMeasure; back?: CenteringMeasure } | null>(null)
   /** Aperçu de la photo sans reflet (rouge = encore un reflet) et part de carte propre. */
   const [deglareView, setDeglareView] = useState<{ preview: string; coverage: number } | null>(null)
+  /** Part de l'image brûlée par un reflet (pixels blancs saturés au centre). */
+  const [glareShare, setGlareShare] = useState(0)
+  /** Auto n'arrive pas à lire la carte depuis plusieurs images : on donne les vraies causes. */
+  const [stuck, setStuck] = useState(false)
+  const [tipsOpen, setTipsOpen] = useState(() => {
+    try {
+      return localStorage.getItem('bubbledex-scan-tips') !== 'closed'
+    } catch {
+      return true
+    }
+  })
   /** Passage avec flash : avancement des photos (null = pas en cours). */
   const [flashProgress, setFlashProgress] = useState<number | null>(null)
   /** Turbo : lecture allégée à chaque image, les images suivantes se complètent. */
@@ -342,6 +357,7 @@ export function CardScan({
       const p95 = lums[Math.floor(lums.length * 0.95)]!
       const flash = capturePhaseRef.current === 'front-flash' || capturePhaseRef.current === 'back-flash'
       setLightLevel(Math.round(mean))
+      setGlareShare(lums.filter((v) => v >= 248).length / lums.length)
       const manual = Math.pow(1.25, lightAdjustRef.current)
       const bright = flash ? manual : Math.min(2.2, Math.max(0.6, Math.max(1, 125 / Math.max(30, mean)) * manual))
       const contrast = Math.min(1.5, Math.max(1, 170 / Math.max(40, p95 - p5)))
@@ -587,6 +603,7 @@ export function CardScan({
     let layers: HTMLCanvasElement[] = []
     let bestSharp = 0
     let misses = 0
+    setStuck(false)
     let frames = 0
     let sameTop = 0
     let emptyFrames = 0
@@ -708,7 +725,8 @@ export function CardScan({
         (Math.abs(pos.x - lastPos.x) > 0.025 || Math.abs(pos.y - lastPos.y) > 0.025 || Math.abs(pos.s - lastPos.s) > 0.03)
       lastPos = pos
       if (moved || !countdownAt) countdownAt = Date.now()
-      return Math.max(0, 3000 - (Date.now() - countdownAt))
+      // 1,5 s immobile suffit : tout mouvement relance le décompte, la netteté est vérifiée après.
+      return Math.max(0, 1500 - (Date.now() - countdownAt))
     }
     const resetCountdown = () => {
       countdownAt = 0
@@ -1469,6 +1487,7 @@ export function CardScan({
             layers.length >= 2
               ? { ...r, previewUrl: deglare(layers).toDataURL('image/jpeg', 0.92) }
               : r
+          if (sure) setStuck(false)
           if (sure && purposeRef.current === 'recognize') {
             // Reconnaissance seule : la photo fusionnée sert d'aperçu, carte suivante ensuite.
             const r = withClean(result)
@@ -1505,6 +1524,7 @@ export function CardScan({
           }
           previousTop = top?.target.id ?? null
           if (!result.reliable) misses += 1
+          setStuck(misses >= 4)
           // Reflet : on demande de changer d'angle, chaque image cache un endroit différent.
           // Conseil d'inclinaison seulement s'il reste vraiment du reflet sur la photo reconstruite.
           const glareLeft = view.coverage < 97
@@ -1530,7 +1550,8 @@ export function CardScan({
           // Lecteur de texte indisponible (réseau) : on réessaie plus lentement.
           await new Promise((r) => window.setTimeout(r, 2500))
         }
-        await new Promise((r) => window.setTimeout(r, 150))
+        // Image suivante presque aussitôt : l'analyse elle-même fait déjà office de pause.
+        await new Promise((r) => window.setTimeout(r, 60))
       }
     })()
     return () => {
@@ -1945,9 +1966,33 @@ export function CardScan({
                       : 3 / 4
                   }
                 />
+              ) : precise && preciseStep !== 'card' ? (
+                <div className="scan-frame is-band" aria-hidden="true">
+                  <span className="scan-aim-big">
+                    {preciseStep === 'name' ? 'Le NOM ici, en gros' : 'Le NUMÉRO ici (ex. 025/165)'}
+                  </span>
+                </div>
               ) : (
-                <div className="scan-frame" aria-hidden="true" />
+                <div className="scan-frame" aria-hidden="true">
+                  <span className="scan-aim scan-aim-name">Nom</span>
+                  <span className="scan-aim scan-aim-num">N°</span>
+                </div>
               )}
+              {cameraReady && !precise ? (
+                (() => {
+                  const tip =
+                    lightLevel != null && lightLevel < 70
+                      ? { bad: true, text: 'Trop sombre : allume la lumière ou rapproche-toi d’une fenêtre' }
+                      : lightLevel != null && lightLevel > 205
+                        ? { bad: true, text: 'Trop de lumière : évite le soleil direct, éloigne la lampe' }
+                        : glareShare > 0.03
+                          ? { bad: true, text: 'Reflet sur la carte : incline-la un peu ou bouge la lampe' }
+                          : stuck && purpose === 'recognize'
+                            ? { bad: true, text: 'Pas lue ? Retire la sleeve / toploader, essuie l’objectif, ou passe en Précis' }
+                            : null
+                  return tip ? <p className="scan-cond is-bad" aria-live="polite">{tip.text}</p> : null
+                })()
+              ) : null}
               {cameraReady ? (
                 <button
                   type="button"
@@ -2187,8 +2232,37 @@ export function CardScan({
             </div>
             ) : null}
             {purpose === 'recognize' ? (
-              <p className="muted scan-mode-hint">{SCAN_MODES.find((m) => m.id === scanMode)?.hint}</p>
+              <ul className="scan-mode-guide">
+                {SCAN_MODES.map((m) => (
+                  <li key={m.id} className={scanMode === m.id ? 'is-on' : undefined}>
+                    <b>{m.label}</b>
+                    <span>{m.hint}</span>
+                  </li>
+                ))}
+              </ul>
             ) : null}
+            <details
+              className="scan-tips"
+              open={tipsOpen}
+              onToggle={(e) => {
+                const open = (e.currentTarget as HTMLDetailsElement).open
+                setTipsOpen(open)
+                try {
+                  localStorage.setItem('bubbledex-scan-tips', open ? 'open' : 'closed')
+                } catch {
+                  /* stockage indisponible */
+                }
+              }}
+            >
+              <summary>Conseils pour un scan rapide et juste</summary>
+              <ul>
+                <li><b>Sors la carte</b> de sa sleeve ou de son toploader (sinon, mode Précis).</li>
+                <li><b>Essuie l’objectif</b> de la caméra : une trace de doigt rend tout flou.</li>
+                <li><b>Pose la carte à plat</b> sur un fond sombre et uni, téléphone bien parallèle.</li>
+                <li><b>Lumière douce</b> : pas de lampe juste au-dessus, pas de soleil direct (reflets).</li>
+                <li><b>Remplis le cadre jaune</b> : le nom en haut, le numéro en bas à gauche.</li>
+              </ul>
+            </details>
             {liveOn && !precise && purpose === 'pregrade' ? (
               <div className="scan-opts">
               <label className="scan-back-opt">
