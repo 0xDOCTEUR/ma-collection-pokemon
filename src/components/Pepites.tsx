@@ -6,6 +6,7 @@ import { FRENCH_SETS } from '../utils/frenchSets'
 import { GemRate } from './GemRate'
 import { frenchCardName } from '../utils/generations'
 import { DemandPicks } from './DemandPicks'
+import { PepiteHunt } from './PepiteHunt'
 import { MarketRankings } from './MarketRankings'
 import { Opportunities } from './Opportunities'
 import { SeriesCompare } from './SeriesCompare'
@@ -39,8 +40,9 @@ interface Props {
 }
 
 type PepiteMode =
-  'opportunities' | 'compare' | 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
+  'hunt' | 'opportunities' | 'compare' | 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
 const MODES: Array<{ id: PepiteMode; label: string }> = [
+  { id: 'hunt', label: 'Chasse aux pépites' },
   { id: 'opportunities', label: 'Opportunités' },
   { id: 'compare', label: 'Vintage, blocs et séries' },
   { id: 'bubbles', label: 'Bulles (variations de prix)' },
@@ -202,6 +204,8 @@ export function Pepites({
         <SeriesCompare hunt={hunt} viewControl={viewControl} />
       ) : mode === 'bubbles' ? (
         <MarketBubbles hunt={hunt} onOpenCard={onOpenCard} viewControl={viewControl} />
+      ) : mode === 'hunt' ? (
+        <PepiteHunt hunt={hunt} frPrices={frPrices} onOpenCard={onOpenCard} viewControl={viewControl} />
       ) : mode === 'demand' ? (
         <DemandPicks
           hunt={hunt}

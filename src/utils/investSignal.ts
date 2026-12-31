@@ -95,7 +95,7 @@ export function rarityTier(label: string): 'top' | 'mid' | 'low' | null {
 }
 
 /** Têtes d'affiche : la demande ne faiblit pas d'une génération à l'autre. */
-const STAR_POKEMON =
+export const STAR_POKEMON =
   /\b(dracaufeu|charizard|pikachu|mew|mewtwo|lugia|ho[- ]?oh|rayquaza|ectoplasma|gengar|[ée]voli|eevee|noctali|umbreon|mentali|espeon|pyroli|aquali|voltali|phyllali|givrali|nymphali|sylveon|leafeon|glaceon|vaporeon|jolteon|flareon|tortank|blastoise|florizarre|venusaur|lucario|dracolosse|dragonite|tyranocif|tyranitar|gardevoir|carchacrok|garchomp|ronflex|snorlax|evoli)\b/i
 
 /** Séries spéciales souvent réimprimées ou vendues en nombreux coffrets. */
