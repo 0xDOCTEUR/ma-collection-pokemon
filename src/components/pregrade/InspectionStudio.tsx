@@ -75,6 +75,14 @@ function clampZoom(z: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100))
 }
 
+/** Vue : on peut aller un peu au-delà du bord de la photo (pour voir un coin en entier). */
+function clampView(p: FramePoint): FramePoint {
+  return {
+    x: Math.min(1.25, Math.max(-0.25, p.x)),
+    y: Math.min(1.25, Math.max(-0.25, p.y)),
+  }
+}
+
 function clampFocus(p: FramePoint): FramePoint {
   return {
     x: Math.min(1, Math.max(0, p.x)),
@@ -240,11 +248,14 @@ function ZoneCrop({
       return
     }
     const rect = rootRef.current.getBoundingClientRect()
-    // Déplacer le focus dans le sens inverse du doigt (effet « loupe »).
-    const dx = (e.clientX - drag.x) / rect.width / zoom
-    const dy = (e.clientY - drag.y) / rect.height / zoom
+    // La photo suit le doigt 1:1 : un point de focus vaut (taille de l'image zoomée - vignette) px.
+    const z = layoutZoom()
+    const sw = geo && natural && box ? natural.w * Math.max(box.w / natural.w, box.h / natural.h) * zoom - box.w : 0
+    const sh = geo && natural && box ? natural.h * Math.max(box.w / natural.w, box.h / natural.h) * zoom - box.h : 0
+    const dx = sw > 1 ? (e.clientX - drag.x) / z / sw : (e.clientX - drag.x) / rect.width / zoom
+    const dy = sh > 1 ? (e.clientY - drag.y) / z / sh : (e.clientY - drag.y) / rect.height / zoom
     onFocusChange?.(
-      clampFocus({
+      clampView({
         x: drag.focus.x - dx,
         y: drag.focus.y - dy,
       }),

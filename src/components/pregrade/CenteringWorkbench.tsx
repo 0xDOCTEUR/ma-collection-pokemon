@@ -505,6 +505,7 @@ export function CenteringWorkbench({
       return
     }
 
+    e.preventDefault()
     dragRef.current = {
       kind: 'pan',
       id: e.pointerId,
@@ -518,6 +519,14 @@ export function CenteringWorkbench({
   function setInset(key: keyof BorderInsets, value: number) {
     onInsetsChange({ ...insets, [key]: clampInset(value) })
   }
+
+  const [confirmReset, setConfirmReset] = useState(false)
+  // La demande de confirmation s'efface toute seule si on ne répond pas.
+  useEffect(() => {
+    if (!confirmReset) return
+    const t = window.setTimeout(() => setConfirmReset(false), 6000)
+    return () => window.clearTimeout(t)
+  }, [confirmReset])
 
   function resetView() {
     setZoom(1)
@@ -700,6 +709,18 @@ export function CenteringWorkbench({
               <label className="pregrade-toolbar-zoom">
                 <span>
                   Zoom <em>{zoom.toFixed(1)}×</em>
+                  <button
+                    type="button"
+                    className="pregrade-recenter"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      resetView()
+                    }}
+                    disabled={zoom === 1 && pan.x === 0 && pan.y === 0}
+                    title="Revenir à la carte entière"
+                  >
+                    ⤢ Recentrer
+                  </button>
                 </span>
                 <input
                   type="range"
@@ -799,13 +820,32 @@ export function CenteringWorkbench({
                 Touche une flèche pour pousser le pointillé dans ce sens (maintiens pour aller vite).
               </p>
               <BorderPad insets={insets} onNudge={(key, delta) => setInset(key, insets[key] + delta)} />
-            <div className="pregrade-inline-actions">
-              <button type="button" className="btn ghost" onClick={resetView}>
-                Recentrer la vue
-              </button>
-              <button type="button" className="btn ghost" onClick={resetFrame}>
-                Cadre initial
-              </button>
+            <div className="pregrade-reset-frame">
+              {confirmReset ? (
+                <>
+                  <span>Remettre le cadre de départ ? Tes réglages de bordures seront perdus.</span>
+                  <div>
+                    <button type="button" className="btn ghost" onClick={() => setConfirmReset(false)}>
+                      Annuler
+                    </button>
+                    <button
+                      type="button"
+                      className="btn pregrade-danger"
+                      style={{ background: '#e5394b', borderColor: '#e5394b', color: '#fff' }}
+                      onClick={() => {
+                        resetFrame()
+                        setConfirmReset(false)
+                      }}
+                    >
+                      Oui, réinitialiser
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <button type="button" className="pregrade-link-btn" onClick={() => setConfirmReset(true)}>
+                  ↺ Réinitialiser le cadre…
+                </button>
+              )}
             </div>
             </details>
           </div>
