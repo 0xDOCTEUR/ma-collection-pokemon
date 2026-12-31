@@ -15,9 +15,15 @@ export interface DefectMark {
   angle?: number
   /** Repéré par l'analyse automatique, à confirmer. */
   auto?: boolean
+  /** Stylo : points [dx, dy, dx, dy…] relatifs au centre, en fraction de la largeur. */
+  pts?: number[]
+  /** Stylo : épaisseur du trait, en fraction de la largeur. */
+  pw?: number
+  /** Stylo : tracé refermé (zone délimitée). */
+  closed?: boolean
 }
 
-export type MarkShape = 'circle' | 'box' | 'line'
+export type MarkShape = 'circle' | 'box' | 'line' | 'pen'
 
 export const MARK_SHAPES: Array<{ id: MarkShape; label: string; icon: string }> = [
   { id: 'circle', label: 'Cercle', icon: '◯' },

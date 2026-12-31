@@ -46,7 +46,6 @@ export function MarkGlyph({
   const color = defectColor(mark.type)
   const shape = markShape(mark)
   const sw = selected ? stroke * 1.5 : stroke
-  const dash = undefined
   const pe = interactive ? ('all' as const) : ('none' as const)
   let body: React.ReactNode
   let label = { x: cx, y: cy }
@@ -55,7 +54,6 @@ export function MarkGlyph({
     const h = Math.max(minPx * 2, (mark.h ?? mark.r * 2) * k)
     body = (
       <>
-        <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={stroke} className="pregrade-mark-halo" />
         <rect
           x={cx - w / 2}
           y={cy - h / 2}
@@ -63,17 +61,23 @@ export function MarkGlyph({
           height={h}
           rx={stroke}
           fill={color}
-          fillOpacity={0.2}
-          stroke={color}
-          strokeOpacity={0.9}
-          strokeWidth={sw}
-          strokeDasharray={dash}
+          fillOpacity={selected ? 0.45 : 0.35}
           style={{ pointerEvents: pe, cursor: interactive ? 'move' : undefined }}
           onPointerDown={onPointerDown}
         />
       </>
     )
     label = { x: cx + w / 2, y: cy - h / 2 }
+  } else if (shape === 'pen' && mark.pts?.length) {
+    const pts: string[] = []
+    for (let i = 0; i + 1 < mark.pts.length; i += 2) pts.push(`${cx + mark.pts[i]! * k},${cy + mark.pts[i + 1]! * k}`)
+    const w = Math.max(2, (mark.pw ?? 0.008) * k)
+    body = mark.closed ? (
+      <polygon points={pts.join(' ')} fill={color} fillOpacity={selected ? 0.45 : 0.35} style={{ pointerEvents: pe, cursor: interactive ? 'move' : undefined }} onPointerDown={onPointerDown} />
+    ) : (
+      <polyline points={pts.join(' ')} fill="none" stroke={color} strokeOpacity={selected ? 0.55 : 0.42} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" style={{ pointerEvents: pe, cursor: interactive ? 'move' : undefined }} onPointerDown={onPointerDown} />
+    )
+    label = { x: cx, y: cy }
   } else if (shape === 'line') {
     const len = Math.max(minPx * 2, mark.r * k)
     const a = ((mark.angle ?? -35) * Math.PI) / 180
@@ -88,24 +92,13 @@ export function MarkGlyph({
           x2={cx + dx}
           y2={cy + dy}
           stroke={color}
-          strokeOpacity={0.28}
-          strokeWidth={Math.max(10, sw * 5)}
+          strokeOpacity={selected ? 0.55 : 0.42}
+          strokeWidth={Math.max(8, sw * 4)}
           strokeLinecap="round"
           style={{ pointerEvents: pe, cursor: interactive ? 'move' : undefined }}
           onPointerDown={onPointerDown}
         />
-        <line
-          x1={cx - dx}
-          y1={cy - dy}
-          x2={cx + dx}
-          y2={cy + dy}
-          stroke={color}
-          strokeOpacity={0.95}
-          strokeWidth={Math.max(1.5, sw * 0.8)}
-          strokeDasharray={dash}
-          strokeLinecap="round"
-          style={{ pointerEvents: 'none' }}
-        />
+
       </>
     )
     label = { x: cx + Math.abs(dx) * 0.2 + len * 0.15 + 8, y: cy - Math.abs(dy) - 6 }
@@ -113,16 +106,12 @@ export function MarkGlyph({
     const r = Math.max(minPx, mark.r * k)
     body = (
       <>
-        <circle cx={cx} cy={cy} r={r} className="pregrade-mark-halo" />
         <circle
           cx={cx}
           cy={cy}
           r={r}
           fill={color}
-          fillOpacity={0.12}
-          stroke={color}
-          strokeWidth={sw}
-          strokeDasharray={dash}
+          fillOpacity={selected ? 0.45 : 0.35}
           style={{ pointerEvents: pe, cursor: interactive ? 'move' : undefined }}
           onPointerDown={onPointerDown}
         />

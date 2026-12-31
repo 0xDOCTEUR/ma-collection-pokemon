@@ -1188,7 +1188,10 @@ function ScaledPreview({ children }: { children: React.ReactNode }) {
     if (!o || !i) return
     const fit = () => {
       const w = i.scrollWidth || 1
+      // Les deux pages côte à côte, réduites pour tenir en largeur et dans la hauteur visible.
+      const availH = Math.max(320, window.innerHeight - o.getBoundingClientRect().top - 90)
       const sc = Math.min(1, o.clientWidth / w)
+      o.style.maxHeight = `${availH}px`
       setScale(sc)
       setH(i.scrollHeight * sc)
     }

@@ -1040,3 +1040,8 @@
 .pgr-zz.is-wide svg { aspect-ratio: 2 / 1; }
 .pgr-zz figcaption { font-size: 9px; color: var(--muted); text-align: center; line-height: 1.2; }
 .pgr-originals .pgr-card { width: 330px !important; }
+.pgr-relief { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.pgr-relief-side { display: grid; justify-items: center; gap: 6px; }
+.pgr-relief-side .pgr-card { width: 260px; }
+.pgr-relief-k { font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.pgr-relief-wait { width: 260px; height: 360px; display: grid; place-items: center; color: var(--muted); font-size: 11px; border: 1px dashed rgba(255,255,255,0.15); border-radius: 10px; }

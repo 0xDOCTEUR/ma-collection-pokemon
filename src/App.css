@@ -17634,3 +17634,24 @@ body.pregrade-fs-lock .bg-music, body.pregrade-fs-lock .site-top { z-index: 0 !i
 .pregrade-corner-loupe-angle { width: 100%; height: 100%; }
 /* Repères de la loupe : uniquement des pointillés, le bord de la carte reste visible. */
 .pregrade-corner-loupe-edge, .pregrade-corner-loupe-edge-outline { stroke-dasharray: 5 5 !important; }
+/* Aperçu du rapport : les deux pages côte à côte (le PDF garde une page par feuille). */
+.pregrade-report-preview .pgr-doc { flex-direction: row !important; width: auto !important; align-items: flex-start; }
+.pregrade-report-preview .pgr-page { width: 794px; flex: none; }
+/* Filtres réglables */
+.filter-tuner { display: grid; gap: 0.3rem; padding: 0.3rem 0; }
+.filter-tuner label { display: grid; grid-template-columns: 4.6rem 1fr 3.2rem; align-items: center; gap: 0.5rem; font-size: 0.78rem; }
+.filter-tuner input[type=range] { width: 100%; accent-color: var(--accent, #f2c14e); }
+.filter-tuner b { text-align: right; color: var(--accent, #f2c14e); font-size: 0.74rem; }
+.ps-tuner { padding: 0.2rem 0.6rem; color: #e6e9ee; flex: none; }
+.dfs-tuner { margin: 0.2rem 0 0.4rem; }
+.filter-tuner label { grid-template-columns: 4.6rem 1fr 3.4rem !important; }
+.filter-auto { height: 26px; padding: 0 0.6rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: transparent; color: inherit; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+.filter-auto.is-on { border-color: #35d07f; color: #7ff0b0; background: rgba(53,208,127,0.14); }
+.dfs-pen { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin: 0.4rem 0; }
+.dfs-pen > button { display: inline-flex; align-items: center; gap: 0.3rem; height: 32px; padding: 0 0.75rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); color: #e6e9ee; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.dfs-pen > button.is-on { border-color: rgba(242,193,78,0.7); color: #f2c14e; background: rgba(242,193,78,0.1); }
+.dfs-pen-w { display: inline-flex; align-items: center; gap: 0.5rem; }
+.dfs-pen-w i { display: block; border-radius: 999px; min-width: 4px; }
+.dfs-pen-w input { width: 140px; accent-color: var(--accent, #f2c14e); }
+/* Aperçu du rapport : largeur ajustée, on fait défiler dans l'encadré (plein écran compris). */
+.pregrade-report-preview { overflow-y: auto !important; overflow-x: hidden; }

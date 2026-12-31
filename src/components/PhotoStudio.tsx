@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { detectCardRect } from '../utils/cardRect'
 import { scanCardPhoto, sharpness } from '../utils/cardScan'
 import { PhotoAnalysis } from './ScanReport'
+import { FilterTuner, ReliefSvg, filterCssFor, resolveTune, useFilterTunes } from '../utils/cardFilters'
 import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
 import { looksLikeBack } from './pregrade/FaceThumb'
@@ -39,9 +40,9 @@ const INNER_FRAME = {
 
 const FILTERS = [
   { id: 'none', label: 'Normal', css: 'none' },
+  { id: 'relief', label: 'Relief', css: 'url(#ps-relief)' },
   { id: 'contrast', label: 'Contraste', css: 'contrast(1.6) saturate(1.1)' },
   { id: 'edges', label: 'Blanchiment', css: 'brightness(0.72) contrast(1.9)' },
-  { id: 'relief', label: 'Relief', css: 'url(#ps-relief)' },
   { id: 'gray', label: 'N&B', css: 'grayscale(1) contrast(1.5)' },
 ] as const
 
@@ -169,6 +170,7 @@ export function PhotoStudio({
   const [viewZoom, setViewZoom] = useState(false)
   const [viewAna, setViewAna] = useState(false)
   const [viewFilter, setViewFilter] = useState<(typeof FILTERS)[number]['id']>('none')
+  const tunes = useFilterTunes()
   const [last, setLast] = useState<{ cardId: string; face: Face } | null>(null)
   const orient = useRef<{ b: number; g: number; at: number } | null>(null)
   const motion = useRef<number[]>([])
@@ -752,7 +754,7 @@ export function PhotoStudio({
     window.setTimeout(() => save(card.back, 'verso'), 400)
   }
 
-  const filterCss = FILTERS.find((f) => f.id === filter)?.css ?? 'none'
+  const filterCss = filterCssFor(filter, resolveTune(tunes.get(filter), 0.6), 'ps-relief')
   const countdown = auto && okSince != null ? Math.max(0, 1 - (Date.now() - okSince) / 1000) : null
   const label = current?.name
     ? `${current.name}${current.number ? ` · ${current.number}` : ''}`
@@ -792,12 +794,7 @@ export function PhotoStudio({
       // de l'écran du téléphone (boutons et textes lisibles).
       ref={rootRef}
       role="dialog" aria-modal="true" aria-label="Studio photo">
-      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
-        <filter id="ps-relief">
-          <feColorMatrix type="saturate" values="0" />
-          <feConvolveMatrix order="3" kernelMatrix="-2 -1 0 -1 1 1 0 1 2" preserveAlpha="true" />
-        </filter>
-      </svg>
+      <ReliefSvg id="ps-relief" tune={resolveTune(tunes.get('relief'), 0.6)} />
 
       <div className="ps-view" onPointerDown={() => void askSensors()}>
         <div className="ps-hud-top">
@@ -985,6 +982,7 @@ export function PhotoStudio({
                   </button>
                 ))}
               </div>
+              <FilterTuner id={filter} tune={tunes.get(filter)} onChange={(t) => tunes.set(filter, t)} className="ps-tuner" />
               <small>Pour repérer reflets et défauts. La photo est toujours prise sans filtre.</small>
             </>
           ) : null}
@@ -1196,7 +1194,7 @@ export function PhotoStudio({
             return (
               <div className="ps-viewer" role="dialog" aria-label="Ta photo">
                 <div className={viewZoom ? 'ps-viewer-img is-zoom' : 'ps-viewer-img'} onClick={() => setViewZoom((z) => !z)}>
-                  <img src={url} alt="" style={{ filter: FILTERS.find((f) => f.id === viewFilter)?.css ?? 'none' }} />
+                  <img src={url} alt="" style={{ filter: filterCssFor(viewFilter, resolveTune(tunes.get(viewFilter), 0.8), 'ps-relief') }} />
                 </div>
                 <div className="ps-viewer-tools">
                   {FILTERS.map((f) => (
@@ -1208,6 +1206,7 @@ export function PhotoStudio({
                     📊 Centrage + défauts
                   </button>
                 </div>
+                <FilterTuner id={viewFilter} tune={tunes.get(viewFilter)} onChange={(t) => tunes.set(viewFilter, t)} className="ps-tuner" />
                 {viewAna ? (
                   <div className="ps-viewer-ana">
                     <PhotoAnalysis photo={url} face={view.face} />

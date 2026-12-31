@@ -18,13 +18,14 @@ import {
 } from '../../utils/pregrade/defects'
 import type { FrameCorners } from '../../utils/pregrade/types'
 import { markShape } from './MarkGlyph'
+import { FilterTuner, ReliefSvg, autoSmoothFor, filterCssFor, resolveTune, useFilterTunes } from '../../utils/cardFilters'
 
 /** Filtres pour faire ressortir les défauts (appliqués à la photo seulement). */
 const FILTERS: Array<{ id: string; label: string; css: string; help: string }> = [
   { id: 'none', label: 'Normal', css: 'none', help: 'La photo telle quelle.' },
+  { id: 'relief', label: 'Relief', css: 'url(#pg-relief)', help: 'Rayures, plis et bosses en relief.' },
   { id: 'contrast', label: 'Contraste', css: 'contrast(1.7) saturate(1.15)', help: 'Taches et traces ressortent.' },
   { id: 'edges', label: 'Blanchiment', css: 'brightness(0.72) contrast(1.9)', help: 'Le blanc des coins et des bords saute aux yeux.' },
-  { id: 'relief', label: 'Relief', css: 'url(#pg-relief)', help: 'Rayures, plis et bosses en relief.' },
   { id: 'gray', label: 'N&B', css: 'grayscale(1) contrast(1.6)', help: 'Sans les couleurs du holo, les rayures se voient mieux.' },
   { id: 'invert', label: 'Négatif', css: 'invert(1)', help: 'Points blancs et fines lignes deviennent sombres.' },
 ]
@@ -37,6 +38,7 @@ type Drag =
   | { kind: 'draw'; id: number; index: number; u: number; v: number; sx: number; sy: number }
   | { kind: 'move'; id: number; index: number; u: number; v: number; start: DefectMark }
   | { kind: 'handle'; id: number; index: number; handle: number; start: DefectMark }
+  | { kind: 'pen'; id: number; index: number; u: number; v: number; pts: Array<[number, number]>; straight: boolean }
 
 interface Props {
   image: string | null
@@ -64,8 +66,27 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null)
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
-  const [filter, setFilter] = useState('none')
+  // Relief par défaut : c'est le filtre qui fait le mieux ressortir rayures, plis et bosses.
+  const [filter, setFilter] = useState('relief')
+  const tunes = useFilterTunes()
+  const [autoSmooth, setAutoSmooth] = useState(0.8)
+  useEffect(() => {
+    if (!image) return
+    let off = false
+    void autoSmoothFor(image).then((v) => {
+      if (!off) setAutoSmooth(v)
+    }, () => undefined)
+    return () => {
+      off = true
+    }
+  }, [image])
   const [tool, setTool] = useState<string | null>(null)
+  // Stylo : trace libre (ou droit), épaisseur au curseur ou à la molette, zone si on referme.
+  const [pen, setPen] = useState(false)
+  const [penStraight, setPenStraight] = useState(false)
+  const [penW, setPenW] = useState(0.008)
+  const penRef = useRef({ pen, tool, penW })
+  penRef.current = { pen, tool, penW }
   const [severity, setSeverity] = useState<DefectSeverity>('light')
   const [selected, setSelected] = useState<number | null>(null)
   const dragRef = useRef<Drag | null>(null)
@@ -124,6 +145,11 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
     if (!el) return
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
+      // Stylo armé : la molette règle l'épaisseur (Ctrl + molette = zoom).
+      if (penRef.current.pen && penRef.current.tool && !e.ctrlKey) {
+        setPenW((w) => Math.min(0.05, Math.max(0.002, w * (e.deltaY > 0 ? 0.88 : 1.14))))
+        return
+      }
       const rect = el.getBoundingClientRect()
       // Zoom vers le pointeur : le point sous la souris reste en place.
       const mx = e.clientX - rect.left - rect.width / 2
@@ -204,6 +230,15 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
     if (e.button !== 0 || !svgRef.current) return
     e.preventDefault()
     stageRef.current?.setPointerCapture(e.pointerId)
+    if (tool && pen) {
+      const p = at(e)
+      const base: DefectMark = { x: p.u, y: p.v, r: 0.01, type: tool, severity, shape: 'pen', pts: [0, 0], pw: penW }
+      const next = [...marksRef.current, base]
+      onChange(next)
+      setSelected(next.length - 1)
+      dragRef.current = { kind: 'pen', id: e.pointerId, index: next.length - 1, u: p.u, v: p.v, pts: [[p.u, p.v]], straight: penStraight || e.shiftKey }
+      return
+    }
     if (tool) {
       const p = at(e)
       const shape = defaultShape(tool)
@@ -257,6 +292,17 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
     const p = at(e)
     const m = marksRef.current[d.index]
     if (!m) return
+    if (d.kind === 'pen') {
+      const straight = d.straight || e.shiftKey
+      if (straight) d.pts = [d.pts[0]!, [p.u, p.v]]
+      else {
+        const last = d.pts[d.pts.length - 1]!
+        if (Math.hypot((p.u - last[0]) * W, (p.v - last[1]) * H) * k < 2.5) return
+        d.pts.push([p.u, p.v])
+      }
+      update(d.index, penShape(d.pts, false))
+      return
+    }
     if (d.kind === 'draw') {
       // Un simple clic garde la taille par défaut ; un glissé trace la forme.
       if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return
@@ -311,14 +357,36 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
   }
 
   function onUp(e: ReactPointerEvent<HTMLDivElement>) {
+    const d = dragRef.current
+    if (d?.id === e.pointerId && d.kind === 'pen') {
+      const a = d.pts[0]!
+      const b = d.pts[d.pts.length - 1]!
+      // Tracé refermé (fin près du début) : la zone délimitée est remplie.
+      const closed = d.pts.length > 8 && Math.hypot((b[0] - a[0]) * W, (b[1] - a[1]) * H) * k < 18
+      if (d.pts.length < 2) remove(d.index)
+      else update(d.index, penShape(d.pts, closed))
+    }
     if (dragRef.current?.id === e.pointerId) dragRef.current = null
+  }
+
+  /** Points du stylo → repère (centre = milieu du tracé, points relatifs en fraction de largeur). */
+  function penShape(list: Array<[number, number]>, closed: boolean): Partial<DefectMark> {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    for (const [u, v] of list) {
+      x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v)
+    }
+    const x = (x0 + x1) / 2
+    const y = (y0 + y1) / 2
+    const pts: number[] = []
+    for (const [u, v] of list) pts.push(u - x, ((v - y) * H) / W)
+    return { x, y, pts, closed, r: Math.max(0.004, Math.max(x1 - x0, ((y1 - y0) * H) / W) / 2) }
   }
 
   function zoomBy(f: number) {
     zoomAt(f)
   }
 
-  const filterCss = FILTERS.find((f) => f.id === filter)?.css ?? 'none'
+  const filterCss = filterCssFor(filter, resolveTune(tunes.get(filter), autoSmooth), 'pg-relief')
   const handleR = 7 / k
   const sw = 2 / k
 
@@ -336,12 +404,7 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
 
   return (
     <div className="dfs">
-      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
-        <filter id="pg-relief">
-          <feColorMatrix type="saturate" values="0" />
-          <feConvolveMatrix order="3" kernelMatrix="-2 -1 0 -1 1 1 0 1 2" preserveAlpha="true" />
-        </filter>
-      </svg>
+      <ReliefSvg id="pg-relief" tune={resolveTune(tunes.get('relief'), autoSmooth)} />
 
       <div className="dfs-main">
         <div className="dfs-filters" role="radiogroup" aria-label="Filtre">
@@ -359,6 +422,7 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
             </button>
           ))}
         </div>
+        <FilterTuner id={filter} tune={tunes.get(filter)} autoSmooth={autoSmooth} onChange={(t) => tunes.set(filter, t)} className="dfs-tuner" />
 
         <div
           ref={stageRef}
@@ -390,7 +454,6 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
                 const cy = m.y * H
                 const shape = markShape(m)
                 const isSel = selected === i
-                const stroke = isSel ? sw * 1.6 : sw
                 const common = {
                   onPointerDown: (e: ReactPointerEvent<SVGElement>) => onMarkDown(e, i),
                   style: { cursor: 'move' },
@@ -403,7 +466,7 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
                   const h = (m.h ?? m.r * 2) * W
                   body = (
                     <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={sw * 2}
-                      fill={color} fillOpacity={0.22} stroke={color} strokeWidth={stroke} {...common} />
+                      fill={color} fillOpacity={isSel ? 0.45 : 0.35} {...common} />
                   )
                   handles = [
                     { x: cx - w / 2, y: cy - h / 2 },
@@ -412,6 +475,23 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
                     { x: cx - w / 2, y: cy + h / 2 },
                   ]
                   label = { x: cx + w / 2, y: cy - h / 2 }
+                } else if (shape === 'pen' && m.pts?.length) {
+                  const pts: string[] = []
+                  let minX = Infinity, minY = Infinity, maxX = -Infinity
+                  for (let j = 0; j + 1 < m.pts.length; j += 2) {
+                    const px = cx + m.pts[j]! * W
+                    const py = cy + m.pts[j + 1]! * W
+                    pts.push(`${px},${py}`)
+                    minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py)
+                  }
+                  body = m.closed ? (
+                    <polygon points={pts.join(' ')} fill={color} fillOpacity={isSel ? 0.45 : 0.35} {...common} />
+                  ) : (
+                    <polyline points={pts.join(' ')} fill="none" stroke={color} strokeOpacity={isSel ? 0.55 : 0.42}
+                      strokeWidth={(m.pw ?? 0.008) * W} strokeLinecap="round" strokeLinejoin="round" {...common} />
+                  )
+                  label = { x: maxX, y: minY }
+                  void minX
                 } else if (shape === 'line') {
                   const a = ((m.angle ?? -35) * Math.PI) / 180
                   const half = m.r * W
@@ -421,10 +501,8 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
                   const y2 = cy + Math.sin(a) * half
                   body = (
                     <>
-                      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeOpacity={0.3}
-                        strokeWidth={Math.max(sw * 7, 8 / k)} strokeLinecap="round" {...common} />
-                      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={stroke}
-                        strokeLinecap="round" style={{ pointerEvents: 'none' }} />
+                      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeOpacity={isSel ? 0.55 : 0.42}
+                        strokeWidth={Math.max(sw * 5, 7 / k)} strokeLinecap="round" {...common} />
                     </>
                   )
                   handles = [
@@ -435,8 +513,7 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
                 } else {
                   const r = m.r * W
                   body = (
-                    <circle cx={cx} cy={cy} r={r} fill={color} fillOpacity={0.14} stroke={color}
-                      strokeWidth={stroke} {...common} />
+                    <circle cx={cx} cy={cy} r={r} fill={color} fillOpacity={isSel ? 0.45 : 0.35} {...common} />
                   )
                   handles = [{ x: cx + r, y: cy }]
                   label = { x: cx + r * 0.72, y: cy - r * 0.72 }
@@ -471,6 +548,29 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
             </svg>
           </div>
 
+          <div className="dfs-pen" onPointerDown={(e) => e.stopPropagation()}>
+            <button type="button" className={pen ? 'is-on' : undefined} onClick={() => setPen((v) => !v)} aria-pressed={pen} title="Stylo : trace libre ; referme le tracé pour délimiter une zone">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3" />
+              </svg>
+              Stylo
+            </button>
+            {pen ? (
+              <>
+                <button type="button" className={penStraight ? 'is-on' : undefined} onClick={() => setPenStraight((v) => !v)} aria-pressed={penStraight} title="Traits droits (ou maintiens Maj)">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                    <path d="M5 19L19 5" />
+                  </svg>
+                  Droit
+                </button>
+                <label className="dfs-pen-w" title="Épaisseur (ou molette quand le stylo est armé)">
+                  <i style={{ width: Math.max(4, penW * 700), height: Math.max(2, penW * 700), background: tool ? defectColor(tool) : '#e6e9ee' }} />
+                  <input type="range" min={0.002} max={0.05} step={0.001} value={penW} onChange={(e) => setPenW(Number(e.target.value))} aria-label="Épaisseur du stylo" />
+                </label>
+              </>
+            ) : null}
+          </div>
+
           {tool ? (
             <p className="dfs-banner">
               <i style={{ background: defectColor(tool) }} />
@@ -489,7 +589,9 @@ export function DefectStudio({ image, frame, marks, onChange, faceLabel }: Props
           </div>
         </div>
         <p className="dfs-help">
-          {tool
+          {tool && pen
+            ? 'Stylo : trace librement (Maj ou « Droit » = trait droit). Referme ton tracé pour délimiter une zone. Molette = épaisseur, Ctrl + molette = zoom.'
+            : tool
             ? 'Glisse pour tracer la forme, ou clique pour poser un repère. Échap pour arrêter.'
             : 'Glisse pour te déplacer, molette ou +/− pour zoomer. Clique un repère pour le déplacer ou le redimensionner.'}
         </p>

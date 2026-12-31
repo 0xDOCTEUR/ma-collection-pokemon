@@ -1,3 +1,4 @@
+import { reliefImage } from '../../utils/cardFilters'
 import { forwardRef, useEffect, useId, useState } from 'react'
 import { PokedocLogo } from '../PokedocLogo'
 import { formatRatio, innerFrameCorners, psa10CenteringLimit } from '../../utils/pregrade/centering'
@@ -260,6 +261,35 @@ function ZoneZoom({
       </svg>
       <figcaption>{label}</figcaption>
     </figure>
+  )
+}
+
+/** Vue « relief » (rayures, plis, bosses) : image calculée, lissage adapté à la netteté. */
+function ReliefCard({ image, frame, label }: { image: string | null; frame: FrameCorners; label: string }) {
+  const [relief, setRelief] = useState<string | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    setRelief(null)
+    if (!image) return
+    void reliefImage(image).then(
+      (u) => {
+        if (!cancelled) setRelief(u)
+      },
+      () => undefined,
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [image])
+  return (
+    <div className="pgr-side pgr-relief-side">
+      {relief ? (
+        <div className="pgr-card">
+          <CroppedCard image={relief} frame={frame} plain />
+        </div>
+      ) : <div className="pgr-relief-wait">{image ? 'Calcul du relief…' : 'Photo manquante'}</div>}
+      <span className="pgr-relief-k">{label}</span>
+    </div>
   )
 }
 
@@ -562,6 +592,14 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
             <span aria-hidden="true">✓</span> Aucun défaut relevé au recto ni au verso.
           </div>
         )}
+
+        <div className="pgr-panel">
+          <h2 className="pgr-h2">Relief : rayures, plis et bosses</h2>
+          <div className="pgr-relief">
+            <ReliefCard image={draft.frontImage} frame={draft.frontFrame} label="Recto" />
+            <ReliefCard image={draft.backImage} frame={draft.backFrame} label="Verso" />
+          </div>
+        </div>
 
         <div className="pgr-panel">
           <h2 className="pgr-h2">Gros plans : coins, bords et surface</h2>
