@@ -210,7 +210,7 @@ export function CardScan({
   const [wrongOpen, setWrongOpen] = useState(false)
   const [studioOpen, setStudioOpen] = useState(false)
   /** Ce que veut l'utilisateur après un scan : juste le prix, ou un mini rapport d'état. */
-  const [scanWant, setScanWant] = useState<ScanWant>(() => {
+  const [, setScanWant] = useState<ScanWant>(() => {
     try {
       return localStorage.getItem('bubbledex-scan-want') === 'report' ? 'report' : 'price'
     } catch {
@@ -1899,16 +1899,13 @@ export function CardScan({
                   <line x1="30" y1="53" x2="90" y2="53" className="art-beam" />
                 </svg>
                 <strong>Reconnaître</strong>
-                <small>Trouve la carte, sa cote, et ajoute-la à ta collection.</small>
+                <small>Reconnaissance rapide : la carte et sa cote, en un clin d’œil.</small>
                 <span className="scan-choose-cta">Ouvrir la caméra →</span>
               </button>
               <button
                 type="button"
                 className="scan-choose-btn is-pregrade"
-                onClick={() => {
-                  setPurpose('pregrade')
-                  setChosen(true)
-                }}
+                onClick={() => setStudioOpen(true)}
               >
                 <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
                   <rect x="32" y="22" width="44" height="62" rx="5" className="art-card" />
@@ -1919,24 +1916,7 @@ export function CardScan({
                   <text x="80" y="82" textAnchor="middle" className="art-badge-txt">10</text>
                 </svg>
                 <strong>Pré-grader</strong>
-                <small>Photos recto et verso, puis une note PSA estimée.</small>
-                <span className="scan-choose-cta">Commencer →</span>
-              </button>
-              <button
-                type="button"
-                className="scan-choose-btn is-studio"
-                onClick={() => setStudioOpen(true)}
-              >
-                <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
-                  <rect x="30" y="34" width="60" height="44" rx="8" className="art-card" />
-                  <circle cx="60" cy="56" r="13" className="art-badge" />
-                  <circle cx="60" cy="56" r="6" className="art-pic" />
-                  <rect x="40" y="28" width="16" height="8" rx="2" className="art-line" />
-                  <path d="M24 92 H96" className="art-frame" />
-                  <circle cx="60" cy="92" r="4" className="art-pic" />
-                </svg>
-                <strong>Studio photo</strong>
-                <small>Photos parfaites pour le pré-grade, carte après carte, recto et verso.</small>
+                <small>Studio photo guidé recto + verso, puis un rapport d’état complet.</small>
                 <span className="scan-choose-cta">Ouvrir le studio →</span>
               </button>
             </div>
@@ -2632,7 +2612,8 @@ export function CardScan({
 
             {!hideCondition && selected ? (
               <ScanReport
-                want={purpose === 'pregrade' ? 'report' : scanWant}
+                want={purpose === 'pregrade' ? 'report' : 'price'}
+                onStudio={purpose === 'recognize' ? () => setStudioOpen(true) : undefined}
                 onWant={(w) => {
                   setScanWant(w)
                   try {

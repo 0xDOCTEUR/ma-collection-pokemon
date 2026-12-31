@@ -17136,7 +17136,7 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .pregrade.is-fullscreen .pregrade-top-title p { display: none; }
 
 /* ---------- Studio photo ---------- */
-.scan-choose-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.scan-choose-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 .scan-choose { max-width: 980px !important; }
 .scan-choose-btn.is-studio { --acc: #ff6fae; }
 @media (max-width: 760px) { .scan-choose-grid { grid-template-columns: 1fr !important; } }
@@ -17445,3 +17445,6 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .ps-controls { justify-content: space-around !important; }
 .ps-shot-info { display: block; font-style: normal; font-size: 0.75rem; color: #7ff0b0; margin-top: 0.2rem; }
 .ps.is-landscape .ps-sliders { grid-template-columns: 1fr; }
+.scan-to-studio { display: grid; gap: 0.2rem; width: 100%; text-align: left; padding: 0.7rem 0.9rem; border-radius: 12px; border: 1px dashed rgba(242,193,78,0.55); background: rgba(242,193,78,0.07); color: inherit; cursor: pointer; margin-bottom: 0.7rem; }
+.scan-to-studio b { color: var(--accent, #f2c14e); font-size: 0.92rem; }
+.scan-to-studio small { color: var(--muted, #9aa4b2); font-size: 0.78rem; }

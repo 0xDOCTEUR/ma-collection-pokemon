@@ -91,6 +91,7 @@ export function ScanReport({
   conditionId,
   onCondition,
   onRetake,
+  onStudio,
 }: {
   want: ScanWant
   onWant: (w: ScanWant) => void
@@ -99,6 +100,8 @@ export function ScanReport({
   conditionId: LooseConditionId
   onCondition: (id: LooseConditionId) => void
   onRetake: () => void
+  /** Si fourni : pas de mini rapport ici, on renvoie vers le Studio photo pour un vrai pré-grade. */
+  onStudio?: () => void
 }) {
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   const [busy, setBusy] = useState(false)
@@ -182,6 +185,12 @@ export function ScanReport({
 
   return (
     <div className="scan-report">
+      {onStudio ? (
+        <button type="button" className="scan-to-studio" onClick={onStudio}>
+          <b>📸 Connaître l’état réel de ta carte ?</b>
+          <small>Une photo rapide ne suffit pas : fais un pré-grade avec le Studio photo (recto + verso guidés).</small>
+        </button>
+      ) : (
       <div className="scan-want" role="radiogroup" aria-label="Ce que tu veux">
         <button type="button" role="radio" aria-checked={want === 'price'} className={want === 'price' ? 'is-on' : undefined} onClick={() => onWant('price')}>
           <b>💶 Juste le prix</b>
@@ -192,6 +201,7 @@ export function ScanReport({
           <small>Netteté, centrage, défauts repérés</small>
         </button>
       </div>
+      )}
 
       {want === 'report' ? (
         <div className="scan-mini">
