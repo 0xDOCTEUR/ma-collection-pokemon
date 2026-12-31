@@ -17607,3 +17607,22 @@ body.pregrade-fs-lock .bg-music, body.pregrade-fs-lock .site-top { z-index: 0 !i
 .pregrade-autoid-alt-list b { font-size: 0.68rem; line-height: 1.15; }
 .pregrade-autoid-alt-list small { font-size: 0.6rem; color: var(--muted, #9aa4b2); line-height: 1.15; }
 .pregrade-autoid-noimg { width: 56px; height: 78px; border-radius: 3px; background: rgba(255,255,255,0.06); }
+/* Pointillés du cadre : fins mais toujours lisibles, même sur une carte holo (liseré sombre opaque). */
+.pregrade-frame-outer, .pregrade-frame-inner { stroke-opacity: 1 !important; stroke-dasharray: 4 4 !important; }
+.pregrade-frame-halo { stroke: rgba(0, 0, 0, 0.85) !important; stroke-dasharray: 4 4 !important; }
+/* Sélecteurs d'affichage : icône + flèches. */
+.pregrade-display-steppers { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.pregrade-stepper { display: inline-flex; align-items: center; gap: 0.15rem; padding: 0.15rem 0.25rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); }
+.pregrade-stepper-ico { display: grid; place-items: center; width: 26px; color: #cfd6df; }
+.pregrade-stepper button { width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: #e6e9ee; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.pregrade-stepper button:hover { background: rgba(255,255,255,0.1); }
+.pregrade-stepper-val { min-width: 40px; display: grid; place-items: center; font-size: 0.78rem; font-weight: 700; color: var(--accent, #f2c14e); }
+.pregrade-width-preview { display: block; width: 30px; background: currentColor; border-radius: 2px; }
+.pregrade-stepper .pregrade-swatch { pointer-events: none; }
+/* Plein écran : la barre zoom / loupe / traits passe au-dessus de la photo, toujours visible. */
+.pregrade-stage-wrap { display: flex; flex-direction: column; }
+.pregrade.is-fullscreen .pregrade-stage-toolbar { order: -1; margin: 0 0 0.4rem !important; }
+/* Loupe à un emplacement fixe : en haut à droite de la photo (en haut à gauche seulement
+   pour le coin haut-droit, qu'elle cacherait sinon). */
+.pregrade-corner-loupe-tl, .pregrade-corner-loupe-br, .pregrade-corner-loupe-bl { left: auto !important; bottom: auto !important; top: 12px !important; right: 12px !important; }
+.pregrade-corner-loupe-tr { right: auto !important; bottom: auto !important; top: 12px !important; left: 12px !important; }

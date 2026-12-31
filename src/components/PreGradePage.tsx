@@ -771,13 +771,16 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                       <span>
                         {autoId.target.setLabel} · n° {autoId.target.number}
                       </span>
-                      {autoId.others.length ? (
-                        <div className="pregrade-autoid-alts">
-                          <small>Pas elle ?</small>
-                          {autoId.others.map((t) => (
+                    </div>
+                    {autoId.others.length ? (
+                      <div className="pregrade-autoid-alts">
+                        <small>Pas la bonne ? Autres possibilités :</small>
+                        <div className="pregrade-autoid-alt-list">
+                          {autoId.others.slice(0, 5).map((t) => (
                             <button
                               key={t.id}
                               type="button"
+                              title={`Choisir ${frenchCardName(t.name)} · ${t.setLabel} ${t.number}`}
                               onClick={() => {
                                 patch({ identity: identityFromScan(t, draftRef.current.identity) })
                                 setAutoId({
@@ -788,12 +791,16 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                                 })
                               }}
                             >
-                              {frenchCardName(t.name)} · {t.setLabel} {t.number}
+                              {t.imageSmall ? <img src={t.imageSmall} alt="" loading="lazy" /> : <span className="pregrade-autoid-noimg" />}
+                              <b>{frenchCardName(t.name)}</b>
+                              <small>
+                                {t.setLabel} · {t.number}
+                              </small>
                             </button>
                           ))}
                         </div>
-                      ) : null}
-                    </div>
+                      </div>
+                    ) : null}
                   </div>
                 ) : autoId?.state === 'moved' ? (
                   <p className="pregrade-autoid is-check">

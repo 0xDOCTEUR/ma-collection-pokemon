@@ -1,3 +1,4 @@
+import type React from 'react'
 import {
   useEffect,
   useMemo,
@@ -62,8 +63,11 @@ const LOUPE_ZOOM_KEY = 'pokedoc-pregrade-loupe-zoom'
 const LINE_WIDTH_KEY = 'pokedoc-pregrade-line-width'
 /** Épaisseur des traits du cadre : fin pour viser au pixel près. */
 const LINE_WIDTHS = [
-  { id: 'fine', label: 'Fin', stroke: 0.75, halo: 1.75 },
-  { id: 'normal', label: 'Normal', stroke: 1.5, halo: 3 },
+  { id: 'xfine', label: 'Très fin', stroke: 0.6, halo: 2.4 },
+  { id: 'fine', label: 'Fin', stroke: 0.9, halo: 3 },
+  { id: 'normal', label: 'Normal', stroke: 1.3, halo: 3.8 },
+  { id: 'bold', label: 'Épais', stroke: 1.9, halo: 4.8 },
+  { id: 'xbold', label: 'Très épais', stroke: 2.6, halo: 6 },
 ] as const
 type LineWidthId = (typeof LINE_WIDTHS)[number]['id']
 
@@ -732,63 +736,67 @@ export function CenteringWorkbench({
                   aria-label="Zoom de la photo"
                 />
               </label>
-              <details className="pregrade-more pregrade-display-opts">
-              <summary>Affichage (loupe, traits)</summary>
-              <div className="pregrade-toolbar-group" role="group" aria-label="Grossissement de la loupe">
-                <span>Loupe</span>
-                {LOUPE_ZOOMS.map((z) => (
-                  <button
-                    key={z}
-                    type="button"
-                    className={loupeZoom === z ? 'is-on' : undefined}
-                    aria-pressed={loupeZoom === z}
-                    onClick={() => {
-                      setLoupeZoom(z)
-                      writePref(LOUPE_ZOOM_KEY, z)
-                    }}
-                  >
-                    {z.toLocaleString('fr-FR')}×
-                  </button>
-                ))}
+              {/* Réglages d'affichage directement sous la main : icône + flèches gauche / droite. */}
+              <div className="pregrade-display-steppers">
+                {(() => {
+                  const cycle = <T,>(list: readonly T[], cur: T, dir: number) => list[(list.indexOf(cur) + dir + list.length) % list.length]!
+                  const zooms = LOUPE_ZOOMS as readonly number[]
+                  const widths = LINE_WIDTHS.map((w) => w.id) as readonly LineWidthId[]
+                  const themes = LINE_THEMES.map((t) => t.id) as readonly LineThemeId[]
+                  const setLoupe = (dir: number) => {
+                    const z = cycle(zooms, loupeZoom, dir)
+                    setLoupeZoom(z)
+                    writePref(LOUPE_ZOOM_KEY, z)
+                  }
+                  const setWidth = (dir: number) => {
+                    const w = cycle(widths, lineWidthId, dir)
+                    setLineWidthId(w)
+                    writePref(LINE_WIDTH_KEY, w)
+                  }
+                  const setTheme = (dir: number) => {
+                    const t = cycle(themes, lineThemeId, dir)
+                    setLineThemeId(t)
+                    writePref(LINE_THEME_KEY, t)
+                  }
+                  const ico = (d: string) => (
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d={d} />
+                    </svg>
+                  )
+                  const stepper = (label: string, icon: string, value: React.ReactNode, onStep: (d: number) => void) => (
+                    <div className="pregrade-stepper" role="group" aria-label={label} title={label}>
+                      <span className="pregrade-stepper-ico">{ico(icon)}</span>
+                      <button type="button" onClick={() => onStep(-1)} aria-label={`${label} : précédent`}>
+                        {ico('M15 6l-6 6 6 6')}
+                      </button>
+                      <span className="pregrade-stepper-val">{value}</span>
+                      <button type="button" onClick={() => onStep(1)} aria-label={`${label} : suivant`}>
+                        {ico('M9 6l6 6-6 6')}
+                      </button>
+                    </div>
+                  )
+                  return (
+                    <>
+                      {stepper('Loupe', 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20', `${loupeZoom.toLocaleString('fr-FR')}×`, setLoupe)}
+                      {stepper(
+                        'Épaisseur des traits',
+                        'M4 6h16M4 12h16M4 18h16',
+                        <i className="pregrade-width-preview" style={{ height: `${Math.max(1, lineWidth.stroke * 1.6)}px` }} title={lineWidth.label} />,
+                        setWidth,
+                      )}
+                      {stepper(
+                        'Couleur des traits',
+                        'M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.6 0-.9-.6-1.4-.6-2.2 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4c0-4.7-4-8.7-9-8.7zM7.5 11h0M10 7h0M14.5 7h0',
+                        <span className="pregrade-swatch is-on" title={lineTheme.label}>
+                          <i style={{ background: lineTheme.outer }} />
+                          <i style={{ background: lineTheme.inner }} />
+                        </span>,
+                        setTheme,
+                      )}
+                    </>
+                  )
+                })()}
               </div>
-              <div className="pregrade-toolbar-group" role="group" aria-label="Épaisseur des traits">
-                <span>Épaisseur</span>
-                {LINE_WIDTHS.map((w) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    className={lineWidthId === w.id ? 'is-on' : undefined}
-                    aria-pressed={lineWidthId === w.id}
-                    onClick={() => {
-                      setLineWidthId(w.id)
-                      writePref(LINE_WIDTH_KEY, w.id)
-                    }}
-                  >
-                    {w.label}
-                  </button>
-                ))}
-              </div>
-              <div className="pregrade-toolbar-group" role="group" aria-label="Couleur des traits">
-                <span>Traits</span>
-                {LINE_THEMES.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`pregrade-swatch${lineThemeId === t.id ? ' is-on' : ''}`}
-                    aria-pressed={lineThemeId === t.id}
-                    aria-label={t.label}
-                    title={t.label}
-                    onClick={() => {
-                      setLineThemeId(t.id)
-                      writePref(LINE_THEME_KEY, t.id)
-                    }}
-                  >
-                    <i style={{ background: t.outer }} />
-                    <i style={{ background: t.inner }} />
-                  </button>
-                ))}
-              </div>
-              </details>
             </div>
           </div>
 
