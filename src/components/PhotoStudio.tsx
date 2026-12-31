@@ -1,0 +1,642 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { detectCardRect } from '../utils/cardRect'
+import { scanCardPhoto, sharpness } from '../utils/cardScan'
+import { frenchCardName } from '../utils/generations'
+import type { ScanTarget } from '../utils/scanTargets'
+import { looksLikeBack } from './pregrade/FaceThumb'
+
+/**
+ * Studio photo pour le pré-grade : photos recto / verso les plus propres possible, carte
+ * après carte. Chaque verso reste attaché à sa carte (nom et numéro affichés à la prise).
+ */
+
+export interface StudioCard {
+  id: string
+  target: ScanTarget | null
+  name: string
+  number: string
+  front: string | null
+  back: string | null
+}
+
+type Face = 'front' | 'back'
+
+const CARD_RATIO = 63 / 88
+/** Marge autour de la carte dans la photo (même repère que le recadrage du Pré-grade). */
+const MARGIN = 0.05
+const INNER_FRAME = {
+  tl: { x: MARGIN, y: MARGIN },
+  tr: { x: 1 - MARGIN, y: MARGIN },
+  br: { x: 1 - MARGIN, y: 1 - MARGIN },
+  bl: { x: MARGIN, y: 1 - MARGIN },
+}
+
+const FILTERS = [
+  { id: 'none', label: 'Normal', css: 'none' },
+  { id: 'contrast', label: 'Contraste', css: 'contrast(1.6) saturate(1.1)' },
+  { id: 'edges', label: 'Blanchiment', css: 'brightness(0.72) contrast(1.9)' },
+  { id: 'relief', label: 'Relief', css: 'url(#ps-relief)' },
+  { id: 'gray', label: 'N&B', css: 'grayscale(1) contrast(1.5)' },
+] as const
+
+interface Checks {
+  card: 'none' | 'small' | 'big' | 'off' | 'ok'
+  offHint: string
+  level: 'ok' | 'bad' | 'na'
+  tilt: { b: number; g: number } | null
+  light: 'dark' | 'bright' | 'ok'
+  glare: boolean
+  still: boolean
+  sharp: number
+}
+
+function newId() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+}
+
+export function PhotoStudio({
+  targets,
+  onClose,
+  onUse,
+  useLabel = 'Pré-grader',
+  needTarget = false,
+}: {
+  /** Le bouton d'envoi demande une carte reconnue dans le catalogue. */
+  needTarget?: boolean
+  targets: ScanTarget[]
+  onClose: () => void
+  onUse?: (card: StudioCard) => void
+  useLabel?: string
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const trackRef = useRef<MediaStreamTrack | null>(null)
+  const [ready, setReady] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [vsize, setVsize] = useState({ w: 1080, h: 1920 })
+  const [cards, setCards] = useState<StudioCard[]>([])
+  const [currentId, setCurrentId] = useState<string>(() => newId())
+  const [face, setFace] = useState<Face>('front')
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('none')
+  const [checks, setChecks] = useState<Checks | null>(null)
+  const [auto, setAuto] = useState(true)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [warn, setWarn] = useState<string | null>(null)
+  const [zoomCap, setZoomCap] = useState<{ min: number; max: number; step: number } | null>(null)
+  const [zoom, setZoom] = useState(1)
+  const [expCap, setExpCap] = useState<{ min: number; max: number; step: number } | null>(null)
+  const [exp, setExp] = useState(0)
+  const [torchOk, setTorchOk] = useState(false)
+  const [torch, setTorch] = useState(false)
+  const [okSince, setOkSince] = useState<number | null>(null)
+  const [, setTick] = useState(0)
+  const orient = useRef<{ b: number; g: number; at: number } | null>(null)
+  const motion = useRef<number[]>([])
+  const prevSmall = useRef<Float32Array | null>(null)
+  const sharpBest = useRef(0)
+  const capturing = useRef(false)
+  /** Après une photo, l'auto attend que la carte change (retournée, remplacée). */
+  const armed = useRef(true)
+
+  const current = cards.find((c) => c.id === currentId) ?? null
+
+  // Caméra arrière, la plus haute définition possible.
+  useEffect(() => {
+    let stopped = false
+    void (async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } },
+          audio: false,
+        })
+        if (stopped) {
+          stream.getTracks().forEach((t) => t.stop())
+          return
+        }
+        streamRef.current = stream
+        const track = stream.getVideoTracks()[0] ?? null
+        trackRef.current = track
+        const caps = (track?.getCapabilities?.() ?? {}) as Record<string, unknown>
+        const z = caps.zoom as { min: number; max: number; step: number } | undefined
+        if (z && z.max > z.min) setZoomCap({ min: z.min, max: Math.min(z.max, 6), step: z.step || 0.1 })
+        const e = caps.exposureCompensation as { min: number; max: number; step: number } | undefined
+        if (e && e.max > e.min) setExpCap(e)
+        if (caps.torch) setTorchOk(true)
+        // Mise au point continue si possible (indispensable pour des photos nettes de près).
+        if (Array.isArray(caps.focusMode) && (caps.focusMode as string[]).includes('continuous')) {
+          await track?.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {})
+        }
+        const v = videoRef.current
+        if (v) {
+          v.srcObject = stream
+          await v.play().catch(() => {})
+          const onMeta = () => {
+            setVsize({ w: v.videoWidth || 1080, h: v.videoHeight || 1920 })
+            setReady(true)
+          }
+          if (v.videoWidth) onMeta()
+          else v.onloadedmetadata = onMeta
+        }
+      } catch {
+        setError('Caméra indisponible : autorise la caméra dans ton navigateur, puis rouvre le studio.')
+      }
+    })()
+    return () => {
+      stopped = true
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+    }
+  }, [])
+
+  // Niveau (téléphone à plat) et mouvements, si le téléphone les fournit.
+  useEffect(() => {
+    const onOrient = (e: DeviceOrientationEvent) => {
+      if (e.beta == null || e.gamma == null) return
+      orient.current = { b: e.beta, g: e.gamma, at: Date.now() }
+    }
+    const onMotion = (e: DeviceMotionEvent) => {
+      const r = e.rotationRate
+      if (!r) return
+      const m = Math.hypot(r.alpha ?? 0, r.beta ?? 0, r.gamma ?? 0)
+      motion.current = [...motion.current, m].slice(-8)
+    }
+    window.addEventListener('deviceorientation', onOrient)
+    window.addEventListener('devicemotion', onMotion)
+    return () => {
+      window.removeEventListener('deviceorientation', onOrient)
+      window.removeEventListener('devicemotion', onMotion)
+    }
+  }, [])
+
+  async function askSensors() {
+    // iPhone : l'accès au niveau se demande sur un appui.
+    const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }
+    const DME = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> }
+    await DOE?.requestPermission?.().catch(() => {})
+    await DME?.requestPermission?.().catch(() => {})
+  }
+
+  /** Zone du cadre (carte + 5 % de marge) dans l'image de la caméra. */
+  function guideRect() {
+    const W = vsize.w
+    const H = vsize.h
+    let gh = H * 0.86
+    let gw = gh * CARD_RATIO
+    if (gw > W * 0.86) {
+      gw = W * 0.86
+      gh = gw / CARD_RATIO
+    }
+    return { x: (W - gw) / 2, y: (H - gh) / 2, w: gw, h: gh }
+  }
+
+  function grab(width: number): HTMLCanvasElement | null {
+    const v = videoRef.current
+    if (!v || !v.videoWidth) return null
+    const g = guideRect()
+    const c = document.createElement('canvas')
+    c.width = width
+    c.height = Math.round(width / CARD_RATIO)
+    const ctx = c.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return null
+    ctx.drawImage(v, g.x, g.y, g.w, g.h, 0, 0, c.width, c.height)
+    return c
+  }
+
+  // Contrôles en continu (4 fois par seconde) : cadrage, niveau, lumière, reflet, stabilité.
+  useEffect(() => {
+    if (!ready) return
+    const timer = window.setInterval(() => {
+      if (capturing.current) return
+      const c = grab(240)
+      if (!c) return
+      const ctx = c.getContext('2d', { willReadFrequently: true })!
+      const d = ctx.getImageData(0, 0, c.width, c.height).data
+      // Lumière et reflet, au centre de la carte.
+      let sum = 0
+      let burnt = 0
+      let n = 0
+      const small = new Float32Array(24 * 34)
+      for (let y = 0; y < c.height; y += 2) {
+        for (let x = 0; x < c.width; x += 2) {
+          const i = (y * c.width + x) * 4
+          const l = d[i]! * 0.3 + d[i + 1]! * 0.59 + d[i + 2]! * 0.11
+          const u = x / c.width
+          const v = y / c.height
+          if (u > 0.15 && u < 0.85 && v > 0.15 && v < 0.85) {
+            sum += l
+            n += 1
+            if (d[i]! >= 250 && d[i + 1]! >= 250 && d[i + 2]! >= 250) burnt += 1
+          }
+          const si = Math.min(33, Math.floor(v * 34)) * 24 + Math.min(23, Math.floor(u * 24))
+          small[si] = (small[si] ?? 0) + l
+        }
+      }
+      const mean = sum / Math.max(1, n)
+      // Stabilité : écart avec l'image précédente (marche aussi sans capteur de mouvement).
+      let diff = 0
+      if (prevSmall.current) {
+        for (let i = 0; i < small.length; i += 1) diff += Math.abs(small[i]! - prevSmall.current[i]!)
+        diff /= small.length * 30
+      }
+      prevSmall.current = small
+      const gyro = motion.current.length ? Math.max(...motion.current) : 0
+      const still = diff < 6 && gyro < 12
+      const sharp = sharpness(c)
+      sharpBest.current = Math.max(sharpBest.current * 0.98, sharp)
+      // Carte dans le cadre : ses bords doivent tomber sur le pointillé (5 % de marge).
+      const rect = detectCardRect(c, 160)
+      let card: Checks['card'] = 'none'
+      let offHint = ''
+      if (rect) {
+        const hFill = rect.sh / c.height
+        const cx = (rect.sx + rect.sw / 2) / c.width - 0.5
+        const cy = (rect.sy + rect.sh / 2) / c.height - 0.5
+        if (hFill < 0.8) card = 'small'
+        else if (hFill > 0.97) card = 'big'
+        else if (Math.abs(cx) > 0.04 || Math.abs(cy) > 0.04) {
+          card = 'off'
+          offHint =
+            Math.abs(cx) >= Math.abs(cy)
+              ? cx > 0
+                ? 'Décale le téléphone vers la droite →'
+                : '← Décale le téléphone vers la gauche'
+              : cy > 0
+                ? 'Décale le téléphone vers le bas ↓'
+                : '↑ Décale le téléphone vers le haut'
+        } else card = 'ok'
+      }
+      const o = orient.current && Date.now() - orient.current.at < 1500 ? orient.current : null
+      const tiltAmt = o ? Math.hypot(o.b, o.g) : 0
+      // Réarmement : la carte a disparu du cadre ou a bougé franchement.
+      if (!armed.current && (card === 'none' || diff > 14)) armed.current = true
+      setChecks({
+        card,
+        offHint,
+        level: o ? (tiltAmt < 3 ? 'ok' : 'bad') : 'na',
+        tilt: o ? { b: o.b, g: o.g } : null,
+        light: mean < 70 ? 'dark' : mean > 200 ? 'bright' : 'ok',
+        glare: burnt / Math.max(1, n) > 0.025,
+        still,
+        sharp,
+      })
+      // Luminosité réglée toute seule quand le téléphone le permet.
+      if (expCap && trackRef.current && (mean < 70 || mean > 200)) {
+        setExp((e) => {
+          const next = Math.min(expCap.max, Math.max(expCap.min, e + (mean < 70 ? expCap.step * 2 : -expCap.step * 2)))
+          void trackRef.current?.applyConstraints({ advanced: [{ exposureCompensation: next } as MediaTrackConstraintSet] }).catch(() => {})
+          return next
+        })
+      }
+    }, 250)
+    return () => window.clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, vsize, expCap])
+
+  const allOk =
+    checks != null &&
+    checks.card === 'ok' &&
+    checks.level !== 'bad' &&
+    checks.light === 'ok' &&
+    !checks.glare &&
+    checks.still &&
+    checks.sharp >= sharpBest.current * 0.7
+
+  // Déclenchement auto : tout est bon pendant 1 seconde.
+  useEffect(() => {
+    if (!allOk) {
+      setOkSince(null)
+      return
+    }
+    setOkSince((s) => s ?? Date.now())
+  }, [allOk])
+  useEffect(() => {
+    if (!auto || okSince == null || busy || !armed.current) return
+    const t = window.setInterval(() => {
+      setTick((x) => x + 1)
+      if (Date.now() - okSince >= 1000) {
+        window.clearInterval(t)
+        void shoot()
+      }
+    }, 100)
+    return () => window.clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, okSince, busy])
+
+  const tip = !ready
+    ? 'Ouverture de la caméra…'
+    : !checks
+      ? 'Analyse…'
+      : checks.card === 'none'
+        ? 'Pose la carte à plat sur un fond sombre et uni, et place-la dans le cadre'
+        : checks.level === 'bad'
+          ? 'Mets le téléphone bien à plat, parallèle à la carte (bulle au centre)'
+          : checks.card === 'small'
+            ? 'Rapproche le téléphone (ou zoome) : les bords de la carte doivent toucher le pointillé'
+            : checks.card === 'big'
+              ? 'Éloigne un peu le téléphone : la carte dépasse le pointillé'
+              : checks.card === 'off'
+                ? checks.offHint
+                : checks.light === 'dark'
+                  ? 'Trop sombre : rapproche-toi d’une fenêtre ou allume une lampe douce'
+                  : checks.light === 'bright'
+                    ? 'Trop de lumière : évite le soleil direct ou la lampe juste au-dessus'
+                    : checks.glare
+                      ? 'Reflet sur la carte : déplace la lampe sur le côté ou incline-toi un peu'
+                      : !checks.still
+                        ? 'Ne bouge plus…'
+                        : checks.sharp < sharpBest.current * 0.7
+                          ? 'Mise au point en cours… (essuie l’objectif si ça reste flou)'
+                          : auto && !armed.current
+                            ? face === 'back'
+                              ? 'Retourne la carte pour le verso'
+                              : 'Pose la carte suivante'
+                            : auto
+                            ? 'Parfait ✓ Ne bouge plus, photo automatique'
+                            : 'Parfait ✓ Appuie sur le déclencheur'
+
+  async function shoot() {
+    if (capturing.current || !ready) return
+    capturing.current = true
+    setBusy('Photo…')
+    setWarn(null)
+    try {
+      // Stabilisateur : rafale de 5 images, on garde la plus nette.
+      let best: HTMLCanvasElement | null = null
+      let bestSharp = -1
+      for (let i = 0; i < 5; i += 1) {
+        const c = grab(Math.min(1400, Math.round(guideRect().w)))
+        if (c) {
+          const s = sharpness(c)
+          if (s > bestSharp) {
+            best = c
+            bestSharp = s
+          }
+        }
+        await new Promise((r) => window.setTimeout(r, 110))
+      }
+      if (!best) return
+      const url = best.toDataURL('image/jpeg', 0.94)
+      const isBack = await looksLikeBack(url, INNER_FRAME).catch(() => false)
+      if (face === 'front' && isBack) {
+        setWarn('C’est le verso : montre d’abord le RECTO de la carte.')
+        return
+      }
+      if (face === 'back' && !isBack) {
+        setWarn('Ce n’est pas un verso (pas de bordure bleue) : retourne la carte.')
+        return
+      }
+      if (navigator.vibrate) navigator.vibrate(50)
+      if (face === 'front') {
+        const id = currentId
+        setCards((list) => {
+          const exists = list.some((c) => c.id === id)
+          const card: StudioCard = { id, target: null, name: '', number: '', front: url, back: null }
+          return exists ? list.map((c) => (c.id === id ? { ...c, front: url } : c)) : [...list, card]
+        })
+        setFace('back')
+        // Reconnaissance du recto : nom et numéro affichés pendant la prise du verso.
+        setBusy('Reconnaissance de la carte…')
+        try {
+          const res = await scanCardPhoto(url, targets)
+          const top = res.matches[0]?.target ?? null
+          setCards((list) =>
+            list.map((c) =>
+              c.id === id
+                ? {
+                    ...c,
+                    target: top,
+                    name: top ? frenchCardName(top.name) : res.names[0] ?? '',
+                    number: top ? top.number : res.numbers[0] ?? '',
+                  }
+                : c,
+            ),
+          )
+        } catch {
+          /* pas de lecture : l'utilisateur tape le nom */
+        }
+      } else {
+        setCards((list) => list.map((c) => (c.id === currentId ? { ...c, back: url } : c)))
+        // Carte terminée : on passe à la suivante.
+        setCurrentId(newId())
+        setFace('front')
+      }
+    } finally {
+      capturing.current = false
+      armed.current = false
+      setBusy(null)
+      setOkSince(null)
+    }
+  }
+
+  function setZoomTo(v: number) {
+    setZoom(v)
+    void trackRef.current?.applyConstraints({ advanced: [{ zoom: v } as MediaTrackConstraintSet] }).catch(() => {})
+  }
+  function setExpTo(v: number) {
+    setExp(v)
+    void trackRef.current?.applyConstraints({ advanced: [{ exposureCompensation: v } as MediaTrackConstraintSet] }).catch(() => {})
+  }
+  function toggleTorch() {
+    const next = !torch
+    setTorch(next)
+    void trackRef.current?.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] }).catch(() => {})
+  }
+
+  function download(card: StudioCard) {
+    const base = `${card.name || 'carte'}-${card.number || ''}`.replace(/[^a-zA-Z0-9]+/g, '-')
+    const save = (url: string | null, suffix: string) => {
+      if (!url) return
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${base}-${suffix}.jpg`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+    }
+    save(card.front, 'recto')
+    window.setTimeout(() => save(card.back, 'verso'), 400)
+  }
+
+  const filterCss = FILTERS.find((f) => f.id === filter)?.css ?? 'none'
+  const countdown = auto && okSince != null ? Math.max(0, 1 - (Date.now() - okSince) / 1000) : null
+  const label = current?.name
+    ? `${current.name}${current.number ? ` · ${current.number}` : ''}`
+    : face === 'back'
+      ? 'Carte en cours de lecture…'
+      : `Carte ${cards.filter((c) => c.front).length + 1}`
+  const bubble = checks?.tilt
+    ? { x: Math.max(-1, Math.min(1, checks.tilt.g / 12)), y: Math.max(-1, Math.min(1, checks.tilt.b / 12)) }
+    : null
+  const gr = guideRect()
+
+  // Au-dessus de toute la page (une animation de la page casserait le plein écran fixe) ;
+  // dans l'élément en plein écran s'il y en a un, sinon il serait invisible.
+  const host = (document.fullscreenElement as HTMLElement | null) ?? document.body
+  return createPortal(
+    <div className="ps" role="dialog" aria-modal="true" aria-label="Studio photo">
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+        <filter id="ps-relief">
+          <feColorMatrix type="saturate" values="0" />
+          <feConvolveMatrix order="3" kernelMatrix="-2 -1 0 -1 1 1 0 1 2" preserveAlpha="true" />
+        </filter>
+      </svg>
+      <header className="ps-top">
+        <div>
+          <strong>📸 Studio photo</strong>
+          <span className={face === 'front' ? 'ps-face is-front' : 'ps-face is-back'}>
+            {face === 'front' ? 'RECTO' : 'VERSO'} · {label}
+          </span>
+        </div>
+        <button type="button" className="btn ghost" onClick={onClose}>
+          Fermer
+        </button>
+      </header>
+
+      <div className="ps-main">
+        <div className="ps-stage-wrap">
+          <div className="ps-stage" onPointerDown={() => void askSensors()}>
+            <video ref={videoRef} playsInline muted autoPlay style={{ filter: filterCss }} />
+            <div
+              className={`ps-guide${allOk ? ' is-ok' : ''}`}
+              style={{
+                left: `${(gr.x / vsize.w) * 100}%`,
+                top: `${(gr.y / vsize.h) * 100}%`,
+                width: `${(gr.w / vsize.w) * 100}%`,
+                height: `${(gr.h / vsize.h) * 100}%`,
+              }}
+            >
+              <span className="ps-guide-inner" />
+              <span className="ps-guide-tag">
+                {face === 'front' ? 'RECTO' : 'VERSO'} {current?.name ? `de ${label}` : ''}
+              </span>
+            </div>
+            {bubble ? (
+              <div className={checks?.level === 'ok' ? 'ps-level is-ok' : 'ps-level'} aria-label="Niveau">
+                <i style={{ transform: `translate(${bubble.x * 22}px, ${bubble.y * 22}px)` }} />
+              </div>
+            ) : null}
+            {countdown != null && !busy ? (
+              <div className="ps-count">{Math.ceil(countdown * 3) || 1}</div>
+            ) : null}
+            {busy ? <div className="ps-busy">{busy}</div> : null}
+          </div>
+          <p className={allOk ? 'ps-tip is-ok' : 'ps-tip'} aria-live="polite">
+            {error ?? warn ?? tip}
+          </p>
+          <div className="ps-chips">
+            <span className={checks?.card === 'ok' ? 'is-ok' : ''}>Cadrage</span>
+            <span className={checks?.level === 'ok' ? 'is-ok' : checks?.level === 'na' ? 'is-na' : ''}>
+              {checks?.level === 'na' ? 'Niveau (indispo.)' : 'À plat'}
+            </span>
+            <span className={checks?.light === 'ok' && !checks?.glare ? 'is-ok' : ''}>Lumière</span>
+            <span className={checks?.still ? 'is-ok' : ''}>Stable</span>
+            <span className={checks && checks.sharp >= sharpBest.current * 0.7 ? 'is-ok' : ''}>Net</span>
+          </div>
+        </div>
+
+        <aside className="ps-side">
+          <div className="ps-shoot">
+            <button type="button" className="ps-shutter" disabled={!ready || Boolean(busy)} onClick={() => void shoot()} aria-label="Prendre la photo">
+              <span />
+            </button>
+            <label className="ps-auto">
+              <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Photo auto quand tout est vert
+            </label>
+            {face === 'back' && current ? (
+              <button type="button" className="btn ghost" onClick={() => { setFace('front'); }}>
+                ↩ Refaire le recto
+              </button>
+            ) : null}
+          </div>
+
+          {face === 'back' && current ? (
+            <div className="ps-id">
+              <p className="ps-k">Carte en cours (verso à prendre)</p>
+              <div className="ps-id-row">
+                <input value={current.name} placeholder="Nom" onChange={(e) => setCards((l) => l.map((c) => (c.id === current.id ? { ...c, name: e.target.value, target: null } : c)))} />
+                <input value={current.number} placeholder="N°" onChange={(e) => setCards((l) => l.map((c) => (c.id === current.id ? { ...c, number: e.target.value } : c)))} />
+              </div>
+            </div>
+          ) : null}
+
+          <div className="ps-block">
+            <p className="ps-k">Filtre d’aperçu (repérer reflets et défauts)</p>
+            <div className="ps-filters">
+              {FILTERS.map((f) => (
+                <button key={f.id} type="button" className={filter === f.id ? 'is-on' : undefined} onClick={() => setFilter(f.id)}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <small>Le filtre aide à voir, la photo est toujours prise sans filtre.</small>
+          </div>
+
+          <div className="ps-block">
+            {zoomCap ? (
+              <label className="ps-slider">
+                <span>Zoom {zoom.toFixed(1)}×</span>
+                <input type="range" min={zoomCap.min} max={zoomCap.max} step={zoomCap.step} value={zoom} onChange={(e) => setZoomTo(Number(e.target.value))} />
+              </label>
+            ) : null}
+            {expCap ? (
+              <label className="ps-slider">
+                <span>Luminosité {exp > 0 ? '+' : ''}{exp.toFixed(1)} (réglée seule)</span>
+                <input type="range" min={expCap.min} max={expCap.max} step={expCap.step} value={exp} onChange={(e) => setExpTo(Number(e.target.value))} />
+              </label>
+            ) : null}
+            {torchOk ? (
+              <button type="button" className={torch ? 'btn primary' : 'btn ghost'} onClick={toggleTorch}>
+                {torch ? '🔦 Lampe allumée' : '🔦 Lampe'}
+              </button>
+            ) : null}
+            {!zoomCap && !expCap && !torchOk ? <small>Zoom et luminosité réglés par l’appareil.</small> : null}
+          </div>
+
+          <details className="ps-block ps-tips">
+            <summary>Conseils pour une photo idéale</summary>
+            <ul>
+              <li>Carte <b>hors sleeve</b>, à plat sur un <b>fond noir mat</b>.</li>
+              <li>Lumière <b>douce et de côté</b> (fenêtre, lampe à 45°), jamais au-dessus.</li>
+              <li>Téléphone <b>à plat</b> au-dessus de la carte, à 15–25 cm, puis zoome un peu.</li>
+              <li>Objectif <b>essuyé</b>, bords de la carte <b>sur le pointillé</b>.</li>
+              <li>Pour les défauts : refais une photo avec la lampe sur le côté (lumière rasante).</li>
+            </ul>
+          </details>
+        </aside>
+      </div>
+
+      {cards.length ? (
+        <div className="ps-tray">
+          {cards.map((c, i) => (
+            <div key={c.id} className={c.id === currentId ? 'ps-card is-on' : 'ps-card'}>
+              <div className="ps-card-pics">
+                {c.front ? <img src={c.front} alt="Recto" /> : <span>Recto</span>}
+                {c.back ? <img src={c.back} alt="Verso" /> : <span>Verso</span>}
+              </div>
+              <strong>{c.name || `Carte ${i + 1}`}</strong>
+              <small>{c.number ? `n° ${c.number}` : c.target?.setLabel ?? ''}</small>
+              <div className="ps-card-actions">
+                <button type="button" onClick={() => { setCurrentId(c.id); setFace('front') }}>Recto ↺</button>
+                <button type="button" onClick={() => { setCurrentId(c.id); setFace('back') }} disabled={!c.front}>Verso ↺</button>
+                <button type="button" onClick={() => download(c)} disabled={!c.front}>⬇</button>
+                <button type="button" onClick={() => setCards((l) => l.filter((x) => x.id !== c.id))}>✕</button>
+              </div>
+              {onUse ? (
+                <button
+                  type="button"
+                  className="btn primary ps-use"
+                  disabled={!c.front || !c.back || (needTarget && !c.target)}
+                  title={needTarget && !c.target ? 'Carte pas reconnue : refais le recto' : undefined}
+                  onClick={() => onUse(c)}
+                >
+                  {useLabel}
+                </button>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>,
+    host,
+  )
+}

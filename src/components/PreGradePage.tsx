@@ -24,6 +24,7 @@ import { CardScan } from './CardScan'
 import { CardIdentityForm } from './pregrade/CardIdentityForm'
 import { CenteringWorkbench } from './pregrade/CenteringWorkbench'
 import { DefectStudio } from './pregrade/DefectStudio'
+import { PhotoStudio } from './PhotoStudio'
 import { CardBand, FaceThumb, looksLikeBack } from './pregrade/FaceThumb'
 import { PhotoImport } from './pregrade/PhotoImport'
 import { PreGradeReport } from './pregrade/PreGradeReport'
@@ -133,6 +134,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     cur.kind === 'card' ? 0 : cur.kind === 'centering' ? 2 : cur.kind === 'report' ? 4 : 3
   const [fullscreen, setFullscreen] = useState(false)
   const [confirmNew, setConfirmNew] = useState(false)
+  const [studioOpen, setStudioOpen] = useState(false)
   const fullscreenRef = useRef(false)
   fullscreenRef.current = fullscreen
   const rootRef = useRef<HTMLElement>(null)
@@ -649,6 +651,9 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                     <h2>Tes photos</h2>
                     <p>Importe le recto et le verso : la carte est reconnue toute seule.</p>
                   </div>
+                  <button type="button" className="btn primary" onClick={() => setStudioOpen(true)}>
+                    📸 Studio photo
+                  </button>
                 </header>
                 <PhotoImport
                   frontImage={draft.frontImage}
@@ -1001,6 +1006,24 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
       <div className="pregrade-report-offscreen" aria-hidden="true">
         <PreGradeReport ref={offscreenRef} {...reportProps} />
       </div>
+
+      {studioOpen ? (
+        <PhotoStudio
+          targets={scanTargets}
+          onClose={() => setStudioOpen(false)}
+          useLabel="Utiliser ces photos"
+          onUse={(card) => {
+            setStudioOpen(false)
+            const identity = card.target
+              ? identityFromScan(card.target, draftRef.current.identity)
+              : { ...draftRef.current.identity, name: card.name || draftRef.current.identity.name, number: card.number || draftRef.current.identity.number }
+            patch({ identity, frontImage: card.front, backImage: card.back })
+            void runAutoDetect('front', card.front)
+            void runAutoDetect('back', card.back)
+            if (card.target) setAutoId({ state: 'done', target: card.target, others: [], sure: true })
+          }}
+        />
+      ) : null}
 
       {scanOpen ? (
         <CardScan

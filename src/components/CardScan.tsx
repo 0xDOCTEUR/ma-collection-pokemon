@@ -34,6 +34,7 @@ import type { ScanTarget } from '../utils/scanTargets'
 import { deleteScanPhotos, loadScanPhoto, saveScanPhoto, shrinkPhoto } from '../utils/scanPhotos'
 import { ZoomViewer } from './ZoomViewer'
 import { ScanReport, type ScanWant } from './ScanReport'
+import { PhotoStudio } from './PhotoStudio'
 import {
   analyzeCornerCloseup,
   detectCardFrame,
@@ -207,6 +208,7 @@ export function CardScan({
   const [manualName, setManualName] = useState('')
   /** « Ce n'est pas ma carte » : autres propositions et recherche à la main. */
   const [wrongOpen, setWrongOpen] = useState(false)
+  const [studioOpen, setStudioOpen] = useState(false)
   /** Ce que veut l'utilisateur après un scan : juste le prix, ou un mini rapport d'état. */
   const [scanWant, setScanWant] = useState<ScanWant>(() => {
     try {
@@ -1859,6 +1861,19 @@ export function CardScan({
           onClose={() => setZoom(null)}
         />
       ) : null}
+      {studioOpen ? (
+        <PhotoStudio
+          targets={targets}
+          onClose={() => setStudioOpen(false)}
+          needTarget
+          useLabel={secondaryAction ? 'Pré-grader' : 'Utiliser'}
+          onUse={(card) => {
+            if (!card.target || !secondaryAction) return
+            setStudioOpen(false)
+            secondaryAction.onClick(card.target, { previewUrl: card.front, backUrl: card.back })
+          }}
+        />
+      ) : null}
       <div className="scan-body">
         {step === 'capture' && !chosen ? (
           <div className="scan-choose">
@@ -1906,6 +1921,23 @@ export function CardScan({
                 <strong>Pré-grader</strong>
                 <small>Photos recto et verso, puis une note PSA estimée.</small>
                 <span className="scan-choose-cta">Commencer →</span>
+              </button>
+              <button
+                type="button"
+                className="scan-choose-btn is-studio"
+                onClick={() => setStudioOpen(true)}
+              >
+                <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
+                  <rect x="30" y="34" width="60" height="44" rx="8" className="art-card" />
+                  <circle cx="60" cy="56" r="13" className="art-badge" />
+                  <circle cx="60" cy="56" r="6" className="art-pic" />
+                  <rect x="40" y="28" width="16" height="8" rx="2" className="art-line" />
+                  <path d="M24 92 H96" className="art-frame" />
+                  <circle cx="60" cy="92" r="4" className="art-pic" />
+                </svg>
+                <strong>Studio photo</strong>
+                <small>Photos parfaites pour le pré-grade, carte après carte, recto et verso.</small>
+                <span className="scan-choose-cta">Ouvrir le studio →</span>
               </button>
             </div>
           </div>
