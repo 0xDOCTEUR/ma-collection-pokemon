@@ -299,20 +299,29 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
         </div>
 
         <div className="pregrade-crop-controls">
-          <label className="pregrade-slider">
+          <div className="pregrade-slider pregrade-zoom">
             <span>
               Zoom
               <em>{zoom.toFixed(2)}×</em>
             </span>
-            <input
-              type="range"
-              min={0.5}
-              max={5}
-              step={0.01}
-              value={zoom}
-              onChange={(e) => setZoom(Number(e.target.value))}
-            />
-          </label>
+            <div className="pregrade-rotate-row">
+              <button type="button" className="btn ghost pregrade-rotate-step" onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.05) * 100) / 100))} aria-label="Dézoomer">
+                −
+              </button>
+              <input
+                type="range"
+                aria-label="Zoom"
+                min={0.5}
+                max={5}
+                step={0.01}
+                value={zoom}
+                onChange={(e) => setZoom(Number(e.target.value))}
+              />
+              <button type="button" className="btn ghost pregrade-rotate-step" onClick={() => setZoom((z) => Math.min(5, Math.round((z + 0.05) * 100) / 100))} aria-label="Zoomer">
+                +
+              </button>
+            </div>
+          </div>
           <div className="pregrade-slider pregrade-rotate">
             <span>
               Rotation

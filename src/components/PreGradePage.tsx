@@ -348,6 +348,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   }
 
   /** Reconnaissance automatique de la carte dès que la photo recto est importée. */
+  const frontWasBack = useRef(false)
   const [autoId, setAutoId] = useState<
     | { state: 'busy' }
     | { state: 'done'; target: ScanTarget; others: ScanTarget[]; sure: boolean }
@@ -367,9 +368,20 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
       if (!top) {
         // Le verso a été mis dans la case Recto ? On le range à sa place.
         const d = draftRef.current
-        if (!d.backImage && (await looksLikeBack(image, d.frontFrame).catch(() => false))) {
+        if (await looksLikeBack(image, d.frontFrame).catch(() => false)) {
           if (run !== autoRun.current) return
+          const other = draftRef.current.backImage
+          if (other) {
+            // Recto et verso inversés : on échange les deux photos et on relit le vrai recto.
+            patch({ frontImage: other, backImage: image })
+            void runAutoDetect('front', other)
+            void runAutoDetect('back', image)
+            void recognizeFront(other)
+            return
+          }
           patch({ backImage: image, backFrame: d.frontFrame, backInsets: d.frontInsets, frontImage: null })
+          // La photo suivante (recadrage du « verso » en attente) est en fait le recto.
+          frontWasBack.current = true
           setAutoId({ state: 'moved' })
           void runAutoDetect('back', image)
           return
@@ -645,6 +657,10 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
             <button type="button" className="btn ghost" onClick={() => void toggleFullscreen()} title="Quitter le plein écran">
               ✕ Plein écran
             </button>
+          ) : draft.frontImage || draft.backImage ? (
+            <button type="button" className="btn ghost" onClick={() => void toggleFullscreen()} title="Revenir en plein écran">
+              ⛶ Plein écran
+            </button>
           ) : null}
         </div>
       </header>
@@ -742,58 +758,6 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               </div>
             ) : step === 0 ? (
               <>
-                <header className="pregrade-panel-head">
-                  <div>
-                    <h2>Tes photos</h2>
-                    <p>Importe le recto et le verso : la carte est reconnue toute seule.</p>
-                  </div>
-                  <button type="button" className="btn primary" onClick={() => setStudioOpen(true)}>
-                    📸 Studio photo
-                  </button>
-                </header>
-                <PhotoImport
-                  frontImage={draft.frontImage}
-                  backImage={draft.backImage}
-                  onFront={(frontImage) => {
-                    patch({ frontImage })
-                    void runAutoDetect('front', frontImage)
-                    void recognizeFront(frontImage)
-                  }}
-                  onBack={(backImage) => {
-                    patch({ backImage })
-                    void runAutoDetect('back', backImage)
-                  }}
-                  embedded
-                  initialFiles={pickedFiles}
-                />
-              </>
-            ) : null}
-            {step === 0 && (draft.frontImage || draft.backImage || importChosen) ? (
-              <>
-                {issues.map((m) => (
-                  <p key={m} className="pregrade-photo-issue">⚠ {m}</p>
-                ))}
-                <h3 className="pregrade-sub-title">La carte</h3>
-                {draft.frontImage ? (
-                  <div className="pregrade-bands" aria-label="Nom et numéro lus sur ta photo">
-                    <div>
-                      <small>Haut de ta carte (nom)</small>
-                      <CardBand image={draft.frontImage} frame={draft.frontFrame} part="top" />
-                    </div>
-                    <div>
-                      <small>Bas de ta carte (numéro)</small>
-                      <CardBand image={draft.frontImage} frame={draft.frontFrame} part="bottom" />
-                    </div>
-                    <button
-                      type="button"
-                      className="btn ghost"
-                      disabled={autoId?.state === 'busy' || !scanTargets.length}
-                      onClick={() => void recognizeFront(draft.frontImage)}
-                    >
-                      🔎 Relire la photo
-                    </button>
-                  </div>
-                ) : null}
                 {autoId?.state === 'busy' ? (
                   <p className="pregrade-autoid is-busy">Reconnaissance de la carte…</p>
                 ) : autoId?.state === 'done' ? (
@@ -839,6 +803,66 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                   <p className="pregrade-autoid is-check">
                     Carte pas reconnue sur la photo : tape son nom ci-dessous, ou utilise « Scanner pour remplir ».
                   </p>
+                ) : null}
+                <header className="pregrade-panel-head">
+                  <div>
+                    <h2>Tes photos</h2>
+                    <p>Importe le recto et le verso : la carte est reconnue toute seule.</p>
+                  </div>
+                </header>
+                <PhotoImport
+                  frontImage={draft.frontImage}
+                  backImage={draft.backImage}
+                  onFront={(frontImage) => {
+                    patch({ frontImage })
+                    void runAutoDetect('front', frontImage)
+                    void recognizeFront(frontImage)
+                  }}
+                  onBack={(backImage) => {
+                    if (frontWasBack.current && backImage && !draftRef.current.frontImage) {
+                      frontWasBack.current = false
+                      patch({ frontImage: backImage })
+                      void runAutoDetect('front', backImage)
+                      void recognizeFront(backImage)
+                      return
+                    }
+                    patch({ backImage })
+                    void runAutoDetect('back', backImage)
+                  }}
+                  embedded
+                  initialFiles={pickedFiles}
+                />
+              </>
+            ) : null}
+            {step === 0 && (draft.frontImage || draft.backImage || importChosen) ? (
+              <>
+                {issues.map((m) => (
+                  <p key={m} className="pregrade-photo-issue">⚠ {m}</p>
+                ))}
+                <h3 className="pregrade-sub-title">La carte</h3>
+                {draft.frontImage ? (
+                  <div className="pregrade-bands" aria-label="Nom et numéro lus sur ta photo">
+                    <div>
+                      <small>Haut de ta carte (nom)</small>
+                      <CardBand image={draft.frontImage} frame={draft.frontFrame} part="top" />
+                    </div>
+                    <div>
+                      <small>Bas de ta carte (numéro)</small>
+                      <CardBand image={draft.frontImage} frame={draft.frontFrame} part="bottom" />
+                    </div>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      disabled={autoId?.state === 'busy' || !scanTargets.length}
+                      onClick={() => void recognizeFront(draft.frontImage)}
+                      title="Relit le nom et le numéro sur ta photo pour retrouver la carte"
+                    >
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
+                      </svg>
+                      Relancer la reconnaissance
+                    </button>
+                  </div>
                 ) : null}
                 <CardIdentityForm
                   value={draft.identity}

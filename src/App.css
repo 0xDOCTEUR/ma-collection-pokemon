@@ -17578,3 +17578,20 @@ body.pregrade-fs-lock .bg-music, body.pregrade-fs-lock .site-top { z-index: 0 !i
 .shared-visit-detail ul { list-style: none; margin: 0.25rem 0 0; padding: 0; font-size: 0.82rem; }
 .shared-visit-detail li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.15rem 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
 .shared-visit-detail em { font-style: normal; font-weight: 700; }
+/* Recadrage : grande fenêtre, la carte prend toute la place, commandes toujours visibles. */
+.pregrade-crop-backdrop { padding: 0.6rem !important; z-index: 4000 !important; }
+.pregrade-crop-sheet { width: min(1400px, 100%) !important; height: calc(100vh - 1.2rem); max-height: none !important; grid-template-rows: auto minmax(0, 1fr) auto !important; gap: 0.5rem !important; padding: 0.7rem 0.9rem !important; }
+.pregrade-crop-head p { font-size: 0.8rem !important; }
+.pregrade-crop-tips { display: flex !important; flex-wrap: wrap; gap: 0.1rem 1.2rem !important; font-size: 0.74rem !important; }
+.pregrade-crop-stage { min-height: 0 !important; }
+.pregrade-crop-controls { grid-template-columns: 1fr 1fr; align-items: end; column-gap: 1.2rem !important; }
+.pregrade-crop-controls > .pregrade-crop-auto, .pregrade-crop-controls > .pregrade-inline-actions { grid-column: 1 / -1; }
+.pregrade-zoom .pregrade-rotate-row input { flex: 1; min-width: 0; }
+@media (max-width: 700px) { .pregrade-crop-controls { grid-template-columns: 1fr; } }
+/* Boutons sous les photos : même taille pour Remplacer / Recadrer / Retirer. */
+.pregrade-photo-actions .btn, .pregrade-photo-actions .pregrade-file-btn { font-size: 0.86rem !important; padding: 0.5rem 0.9rem !important; min-height: 2.4rem; display: inline-flex; align-items: center; justify-content: center; line-height: 1.1; }
+.pregrade-step-panel > .pregrade-autoid:first-child { margin-top: 0; margin-bottom: 0.8rem; }
+.pregrade-band-wrap { display: block; overflow: hidden; border-radius: 8px; cursor: zoom-in; }
+.pregrade-band-wrap .pregrade-band { transition: transform 0.12s ease-out; }
+.pregrade-band-wrap.is-lens { box-shadow: 0 0 0 2px rgba(242,193,78,0.6); }
+.pregrade-bands .btn { display: inline-flex; align-items: center; gap: 0.4rem; }

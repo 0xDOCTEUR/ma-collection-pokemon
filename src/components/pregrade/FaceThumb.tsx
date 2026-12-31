@@ -105,6 +105,8 @@ export function CardBand({ image, frame, part }: { image: string; frame: FrameCo
     img.onload = () => setSize({ w: img.naturalWidth, h: img.naturalHeight })
     img.src = image
   }, [image])
+  // Loupe au survol : la bande grossit autour du pointeur (nom, numéro lisibles).
+  const [lens, setLens] = useState<{ x: number; y: number } | null>(null)
   if (!size) return <span className="pregrade-band" />
   const xs = [frame.tl.x, frame.tr.x, frame.br.x, frame.bl.x].map((v) => v * size.w)
   const ys = [frame.tl.y, frame.tr.y, frame.br.y, frame.bl.y].map((v) => v * size.h)
@@ -115,9 +117,24 @@ export function CardBand({ image, frame, part }: { image: string; frame: FrameCo
   const h = (y1 - y0) * 0.13
   const vy = part === 'top' ? y0 : y1 - h
   return (
-    <svg className="pregrade-band" viewBox={`${x0} ${vy} ${x1 - x0} ${h}`} preserveAspectRatio="xMidYMid meet">
-      <image href={image} x={0} y={0} width={size.w} height={size.h} />
-    </svg>
+    <span
+      className={lens ? 'pregrade-band-wrap is-lens' : 'pregrade-band-wrap'}
+      onPointerMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect()
+        setLens({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 })
+      }}
+      onPointerLeave={() => setLens(null)}
+      title="Survole pour zoomer"
+    >
+      <svg
+        className="pregrade-band"
+        viewBox={`${x0} ${vy} ${x1 - x0} ${h}`}
+        preserveAspectRatio="xMidYMid meet"
+        style={lens ? { transform: 'scale(2.6)', transformOrigin: `${lens.x}% ${lens.y}%` } : undefined}
+      >
+        <image href={image} x={0} y={0} width={size.w} height={size.h} />
+      </svg>
+    </span>
   )
 }
 
@@ -159,5 +176,5 @@ export async function looksLikeBack(image: string, frame: FrameCorners): Promise
       if (d[i + 2]! > d[i]! + 30 && d[i + 2]! > d[i + 1]!) blue += 1
     }
   }
-  return blue / Math.max(1, n) > 0.42
+  return blue / Math.max(1, n) > 0.5
 }
