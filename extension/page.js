@@ -268,11 +268,15 @@ async function fetchValo(name, number, lang) {
   if (hit && Date.now() - hit.at < 86400000) return hit
   let id = ids[k]
   if (!id) {
-    const q = `${name} ${number || ''}`.trim()
+    // Sans le total (« XY202/84 » → « XY202 ») : les promos n'en ont pas chez ValoTCG.
+    const q = `${name} ${String(number || '').split('/')[0]}`.trim()
     const r = await valoGet(`/analysis/identify?q=${encodeURIComponent(q)}&game=pokemon&language=${language}`, key)
     const words = foldName(name).split(' ').filter((w) => w.length > 2 && w !== 'ex')
     const good = (r.candidates || []).find((c) => {
-      const num = String(c.card?.printed_number || c.card?.number || '').replace(/^0+(?=\d)/, '')
+      // Promos : « XY202 », « SWSH020 » → on compare les chiffres (et le préfixe s'il y en a un).
+      const raw = String(c.card?.printed_number || c.card?.number || '')
+      const num = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+      if (want?.prefix && /[a-z]/i.test(raw) && !raw.toLowerCase().startsWith(want.prefix)) return false
       const nm = foldName(`${c.card?.name} ${c.card?.name_en}`)
       return (!want || num === String(want.num)) && words.every((w) => nm.includes(w))
     })

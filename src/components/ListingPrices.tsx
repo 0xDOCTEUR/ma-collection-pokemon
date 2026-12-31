@@ -192,7 +192,7 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
     ? classic
     : lang === 'ja'
       ? card.number
-      : card.printedTotal
+      : card.printedTotal && !/[a-z]/i.test(card.number)
         ? printedNumber(card)
         : card.number
   const byName = nameKey(lang, name, number)

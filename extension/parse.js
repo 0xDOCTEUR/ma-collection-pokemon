@@ -10,7 +10,8 @@
   function parseNumber(input) {
     const s = String(input || '')
     // Promos : « XY124 », « SM210 », « SWSH020 », « SVP 044 »… (lettres collées au numéro).
-    const p = s.match(/^\s*([a-z]{2,5})\s*-?\s*0*(\d{1,4})\s*$/i)
+    // « XY202/84 » : un total collé à une promo vient du catalogue, pas de la carte → ignoré.
+    const p = s.match(/^\s*([a-z]{2,5})\s*-?\s*0*(\d{1,4})\s*(?:\/\s*\d{1,4})?\s*$/i)
     if (p) return { num: Number(p[2]), total: null, prefix: p[1].toLowerCase() }
     const m = s.match(/(\d{1,4})\s*(?:\/\s*(\d{1,4}))?/)
     if (!m) return null
