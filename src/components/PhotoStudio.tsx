@@ -110,6 +110,15 @@ export function PhotoStudio({
       /* stockage indisponible */
     }
   }
+  /** Carte qui vient d'être terminée (recto + verso) : écran de fin. */
+  const [done, setDone] = useState<string | null>(null)
+  /** Consigne après une photo, affichée en grand quelques secondes. */
+  const [notice, setNotice] = useState<string | null>(null)
+  useEffect(() => {
+    if (!notice) return
+    const t = window.setTimeout(() => setNotice(null), 6000)
+    return () => window.clearTimeout(t)
+  }, [notice])
   const [panel, setPanel] = useState<'settings' | 'filters' | 'cards' | null>(null)
   /** Photo affichée en grand pour la vérifier. */
   const [view, setView] = useState<{ cardId: string; face: Face } | null>(null)
@@ -120,6 +129,49 @@ export function PhotoStudio({
   const prevSmall = useRef<Float32Array | null>(null)
   const sharpBest = useRef(0)
   const capturing = useRef(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const viewRef = useRef<HTMLDivElement>(null)
+  /** Taille d'affichage de la vidéo : la plus grande possible, sans déformation. */
+  const [viewBox, setViewBox] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = viewRef.current
+    if (!el) return
+    const up = () => setViewBox({ w: el.clientWidth, h: el.clientHeight })
+    up()
+    const ro = new ResizeObserver(up)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  // Conteneur posé directement sous <html>, hors du <body> rétréci (vue ordinateur réduite).
+  const [hostEl] = useState(() => {
+    const el = document.createElement('div')
+    el.className = 'ps-host'
+    return el
+  })
+  useEffect(() => {
+    document.documentElement.appendChild(hostEl)
+    return () => hostEl.remove()
+  }, [hostEl])
+  // Le site s'affiche en « vue ordinateur » (800 px réduits) sur téléphone : tout y paraît
+  // minuscule. Le temps du studio, on repasse à la vraie taille de l'écran du téléphone.
+  useEffect(() => {
+    const vp = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
+    const saved = vp?.getAttribute('content') ?? null
+    vp?.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover')
+    window.dispatchEvent(new Event('resize'))
+    return () => {
+      if (vp && saved != null) vp.setAttribute('content', saved)
+      window.dispatchEvent(new Event('resize'))
+    }
+  }, [])
+  // Plein écran du téléphone pour le studio (ouvert juste après un appui : c'est permis).
+  useEffect(() => {
+    const el = rootRef.current
+    void el?.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {})
+    return () => {
+      if (document.fullscreenElement === el) void document.exitFullscreen().catch(() => {})
+    }
+  }, [])
   /** Après une photo, l'auto attend que la carte change (retournée, remplacée). */
   const armed = useRef(true)
 
@@ -338,7 +390,7 @@ export function PhotoStudio({
     setOkSince((s) => s ?? Date.now())
   }, [allOk])
   useEffect(() => {
-    if (!auto || okSince == null || busy || !armed.current || view) return
+    if (!auto || okSince == null || busy || !armed.current || view || done) return
     const t = window.setInterval(() => {
       setTick((x) => x + 1)
       if (Date.now() - okSince >= 1000) {
@@ -348,7 +400,7 @@ export function PhotoStudio({
     }, 100)
     return () => window.clearInterval(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, okSince, busy, view])
+  }, [auto, okSince, busy, view, done])
 
   const tip = !ready
     ? 'Ouverture de la caméra…'
@@ -436,6 +488,7 @@ export function PhotoStudio({
       }
       if (face === 'front') {
         const id = currentId
+        setNotice('✓ Recto pris. Retourne la carte et place le VERSO dans le cadre.')
         setCards((list) => {
           const exists = list.some((c) => c.id === id)
           const card: StudioCard = { id, target: null, name: '', number: '', front: url, back: null }
@@ -468,7 +521,8 @@ export function PhotoStudio({
       } else {
         setCards((list) => list.map((c) => (c.id === currentId ? { ...c, back: url } : c)))
         setLast({ cardId: currentId, face: 'back' })
-        // Carte terminée : on passe à la suivante.
+        // Carte terminée : on montre le résultat et ce qu'on peut faire ensuite.
+        setDone(currentId)
         setCurrentId(newId())
         setFace('front')
       }
@@ -523,7 +577,7 @@ export function PhotoStudio({
 
   // Au-dessus de toute la page (une animation de la page casserait le plein écran fixe) ;
   // dans l'élément en plein écran s'il y en a un, sinon il serait invisible.
-  const host = (document.fullscreenElement as HTMLElement | null) ?? document.body
+  const host = hostEl
   const cardsDone = cards.filter((c) => c.front).length
   const checkChips = (
     <div className="ps-chips">
@@ -535,7 +589,12 @@ export function PhotoStudio({
     </div>
   )
   return createPortal(
-    <div className={`ps hand-${hand}${panel ? ' has-panel' : ''}`} role="dialog" aria-modal="true" aria-label="Studio photo">
+    <div
+      className={`ps hand-${hand}${panel ? ' has-panel' : ''}`}
+      // Mode « ordinateur réduit » : la page est rétrécie ; le studio garde la taille réelle
+      // de l'écran du téléphone (boutons et textes lisibles).
+      ref={rootRef}
+      role="dialog" aria-modal="true" aria-label="Studio photo">
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
         <filter id="ps-relief">
           <feColorMatrix type="saturate" values="0" />
@@ -543,8 +602,15 @@ export function PhotoStudio({
         </filter>
       </svg>
 
-      <div className="ps-view" onPointerDown={() => void askSensors()}>
-        <div className="ps-stage">
+      <div className="ps-view" ref={viewRef} onPointerDown={() => void askSensors()}>
+        <div
+          className="ps-stage"
+          style={(() => {
+            if (!viewBox.w || !viewBox.h) return undefined
+            const k = Math.min(viewBox.w / vsize.w, viewBox.h / vsize.h)
+            return { width: Math.round(vsize.w * k), height: Math.round(vsize.h * k) }
+          })()}
+        >
           <video ref={videoRef} playsInline muted autoPlay style={{ filter: filterCss }} />
           <div
             className={`ps-guide${allOk ? ' is-ok' : ''}`}
@@ -584,9 +650,47 @@ export function PhotoStudio({
           )}
         </div>
 
-        <p className={allOk ? 'ps-tip is-ok' : warn || error ? 'ps-tip is-warn' : 'ps-tip'} aria-live="polite">
-          {error ?? warn ?? tip}
+        <div className="ps-topstack">
+          <p className={notice && !warn && !error ? 'ps-tip is-notice' : allOk ? 'ps-tip is-ok' : warn || error ? 'ps-tip is-warn' : 'ps-tip'} aria-live="polite">
+          {error ?? warn ?? notice ?? tip}
         </p>
+          <div className="ps-topchips">{checkChips}</div>
+        </div>
+
+        {/* Réglages rapides, utilisables pendant la prise de vue. */}
+        <div className="ps-quick" onPointerDown={(e) => e.stopPropagation()}>
+          {zoomCap ? (
+            <label className="ps-range">
+              <span>🔍 Zoom <b>{zoom.toFixed(1)}×</b></span>
+              <input
+                type="range"
+                min={zoomCap.min}
+                max={zoomCap.max}
+                step={Math.max(zoomCap.step, 0.05)}
+                value={zoom}
+                onChange={(e) => setZoomTo(Number(e.target.value))}
+              />
+            </label>
+          ) : null}
+          {expCap ? (
+            <label className="ps-range">
+              <span>☀ Luminosité <b>{exp > 0 ? '+' : ''}{exp.toFixed(1)}</b></span>
+              <input
+                type="range"
+                min={expCap.min}
+                max={expCap.max}
+                step={expCap.step}
+                value={exp}
+                onChange={(e) => setExpTo(Number(e.target.value))}
+              />
+            </label>
+          ) : null}
+          {torchOk ? (
+            <button type="button" className={torch ? 'ps-q-torch is-on' : 'ps-q-torch'} onClick={toggleTorch}>
+              🔦 Lampe {torch ? 'allumée' : 'éteinte'}
+            </button>
+          ) : null}
+        </div>
 
         <div className="ps-hud-bottom">
           {checkChips}
@@ -713,23 +817,6 @@ export function PhotoStudio({
                   </button>
                 </div>
               ) : null}
-              {zoomCap ? (
-                <label className="ps-slider">
-                  <span>Zoom {zoom.toFixed(1)}×</span>
-                  <input type="range" min={zoomCap.min} max={zoomCap.max} step={zoomCap.step} value={zoom} onChange={(e) => setZoomTo(Number(e.target.value))} />
-                </label>
-              ) : null}
-              {expCap ? (
-                <label className="ps-slider">
-                  <span>Luminosité {exp > 0 ? '+' : ''}{exp.toFixed(1)} (réglée seule)</span>
-                  <input type="range" min={expCap.min} max={expCap.max} step={expCap.step} value={exp} onChange={(e) => setExpTo(Number(e.target.value))} />
-                </label>
-              ) : null}
-              {torchOk ? (
-                <button type="button" className={torch ? 'btn primary' : 'btn ghost'} onClick={toggleTorch}>
-                  {torch ? '🔦 Lampe allumée (souvent des reflets)' : '🔦 Lampe'}
-                </button>
-              ) : null}
               <div className="ps-tips">
                 <p className="ps-k">Pour une photo idéale</p>
                 <ul>
@@ -790,6 +877,60 @@ export function PhotoStudio({
           ) : null}
         </div>
       ) : null}
+      {done
+        ? (() => {
+            const c = cards.find((x) => x.id === done)
+            if (!c) return null
+            return (
+              <div className="ps-done" role="dialog" aria-label="Carte terminée">
+                <p className="ps-done-t">✓ Carte terminée</p>
+                <strong>{c.name || 'Carte'}{c.number ? ` · ${c.number}` : ''}</strong>
+                <div className="ps-done-pics">
+                  {c.front ? (
+                    <button type="button" onClick={() => setView({ cardId: c.id, face: 'front' })}>
+                      <img src={c.front} alt="Recto" />
+                      <em>Recto</em>
+                    </button>
+                  ) : null}
+                  {c.back ? (
+                    <button type="button" onClick={() => setView({ cardId: c.id, face: 'back' })}>
+                      <img src={c.back} alt="Verso" />
+                      <em>Verso</em>
+                    </button>
+                  ) : null}
+                </div>
+                <p className="ps-done-help">Vérifie que les 4 bords sont visibles avec du fond autour. Touche une photo pour la voir en grand.</p>
+                <div className="ps-done-actions">
+                  <button type="button" className="btn primary" onClick={() => setDone(null)}>
+                    ＋ Carte suivante
+                  </button>
+                  {onUse ? (
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      disabled={needTarget && !c.target}
+                      onClick={() => {
+                        setDone(null)
+                        onUse(c)
+                      }}
+                    >
+                      {useLabel} cette carte
+                    </button>
+                  ) : null}
+                  <button type="button" className="btn ghost" onClick={() => { setCurrentId(c.id); setFace('front'); setDone(null) }}>
+                    ↺ Refaire le recto
+                  </button>
+                  <button type="button" className="btn ghost" onClick={() => { setCurrentId(c.id); setFace('back'); setDone(null) }}>
+                    ↺ Refaire le verso
+                  </button>
+                  <button type="button" className="btn ghost" onClick={() => { setDone(null); setPanel('cards') }}>
+                    Toutes les cartes ({cardsDone})
+                  </button>
+                </div>
+              </div>
+            )
+          })()
+        : null}
       {view
         ? (() => {
             const c = cards.find((x) => x.id === view.cardId)
