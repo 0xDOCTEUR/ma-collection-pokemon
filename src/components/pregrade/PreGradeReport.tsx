@@ -10,6 +10,7 @@ import {
   type DefectMark,
 } from '../../utils/pregrade/defects'
 import { MarkGlyph, markShape } from './MarkGlyph'
+import { focusForZone, ZONE_DEFS } from '../../utils/pregrade/zones'
 import { loadHtmlImage } from '../../utils/pregrade/photoCrop'
 import {
   formatGrade,
@@ -82,10 +83,13 @@ function CroppedCard({
   frame,
   pins = [],
   insets,
+  plain = false,
 }: {
   image: string
   frame: FrameCorners
   pins?: Pin[]
+  /** Photo d'origine, sans aucun tracé (première page). */
+  plain?: boolean
   /** Bordures mesurées : tracées sur la photo, pour voir d'où vient le centrage. */
   insets?: BorderInsets | null
 }) {
@@ -147,8 +151,10 @@ function CroppedCard({
         clipPath={`url(#${clipId})`}
       />
       {/* Centrage : bord de la carte (trait plein) et bord intérieur mesuré (pointillés). */}
-      <polygon points={outerPts} fill="none" stroke="rgba(111,231,183,0.9)" strokeWidth={cardW * 0.007} />
-      {insets ? (
+      {plain ? null : (
+        <polygon points={outerPts} fill="none" stroke="rgba(111,231,183,0.9)" strokeWidth={cardW * 0.007} />
+      )}
+      {insets && !plain ? (
         <polygon
           points={(() => {
             const inner = innerFrameCorners(frame, insets)
@@ -160,7 +166,7 @@ function CroppedCard({
           strokeDasharray={`${cardW * 0.015} ${cardW * 0.01}`}
         />
       ) : null}
-      {pins.map((p) => {
+      {(plain ? [] : pins).map((p) => {
         const cx = p.x * size.w
         const cy = p.y * size.h
         const r = Math.max(p.r * size.w, cardW * 0.035)
@@ -197,6 +203,98 @@ function CroppedCard({
   )
 }
 
+/** Gros plan d'une zone de la photo (coin, bord ou surface), sans le fond. */
+function ZoneZoom({
+  image,
+  frame,
+  point,
+  span,
+  label,
+  wide = false,
+}: {
+  image: string
+  frame: FrameCorners
+  point: { x: number; y: number }
+  /** Côté du gros plan, en fraction de la largeur de la carte. */
+  span: number
+  label: string
+  wide?: boolean
+}) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
+  const clipId = `pgr-zz-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+  useEffect(() => {
+    let cancelled = false
+    void loadHtmlImage(image)
+      .then((img) => {
+        if (!cancelled) setSize({ w: img.naturalWidth, h: img.naturalHeight })
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [image])
+  if (!size) return <div className="pgr-zz" />
+  const pts = [frame.tl, frame.tr, frame.br, frame.bl].map((p) => ({ x: p.x * size.w, y: p.y * size.h }))
+  const cardW = Math.max(1, Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x)))
+  const w = cardW * span * (wide ? 2 : 1)
+  const h = cardW * span
+  // Coin ou bord un peu décalé vers l'intérieur : on voit plus de carte que de fond.
+  const mx = pts.reduce((a, p) => a + p.x, 0) / 4
+  const my = pts.reduce((a, p) => a + p.y, 0) / 4
+  const px = point.x * size.w
+  const py = point.y * size.h
+  const d = Math.hypot(mx - px, my - py) || 1
+  const shift = wide ? 0 : Math.min(d, h * 0.22)
+  const cx = px + ((mx - px) / d) * shift
+  const cy = py + ((my - py) / d) * shift
+  return (
+    <figure className={wide ? 'pgr-zz is-wide' : 'pgr-zz'}>
+      <svg viewBox={`${cx - w / 2} ${cy - h / 2} ${w} ${h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <clipPath id={clipId}>
+            <polygon points={pts.map((p) => `${p.x},${p.y}`).join(' ')} />
+          </clipPath>
+        </defs>
+        <rect x={cx - w} y={cy - h} width={w * 2} height={h * 2} fill="#0a0e14" />
+        <image href={image} x={0} y={0} width={size.w} height={size.h} clipPath={`url(#${clipId})`} />
+      </svg>
+      <figcaption>{label}</figcaption>
+    </figure>
+  )
+}
+
+function FaceZooms({ image, frame, face }: { image: string | null; frame: FrameCorners; face: 'front' | 'back' }) {
+  if (!image) return null
+  const zones = ZONE_DEFS.filter((z) => z.face === face)
+  const corners = zones.filter((z) => z.group === 'corners')
+  const edges = zones.filter((z) => z.group === 'edges')
+  const surface = zones.find((z) => z.group === 'surface')
+  const short = (label: string) => label.replace(/^(Recto|Verso)\s*·\s*/i, '')
+  return (
+    <div className="pgr-zooms">
+      <div className="pgr-zooms-t">{face === 'front' ? 'Recto' : 'Verso'}</div>
+      <div className="pgr-zooms-k">Coins</div>
+      <div className="pgr-zooms-row">
+        {corners.map((z) => (
+          <ZoneZoom key={z.id} image={image} frame={frame} point={focusForZone(z, frame)} span={0.2} label={short(z.label)} />
+        ))}
+      </div>
+      <div className="pgr-zooms-k">Bords</div>
+      <div className="pgr-zooms-row">
+        {edges.map((z) => (
+          <ZoneZoom key={z.id} image={image} frame={frame} point={focusForZone(z, frame)} span={0.2} label={short(z.label)} />
+        ))}
+      </div>
+      {surface ? (
+        <>
+          <div className="pgr-zooms-k">Surface</div>
+          <ZoneZoom image={image} frame={frame} point={focusForZone(surface, frame)} span={0.42} label="Centre de la carte" wide />
+        </>
+      ) : null}
+    </div>
+  )
+}
+
 function CenteringSide({
   title,
   image,
@@ -207,7 +305,9 @@ function CenteringSide({
   pins,
   measured = true,
   insets,
+  plain = false,
 }: {
+  plain?: boolean
   insets?: BorderInsets | null
   measured?: boolean
   pins: Pin[]
@@ -227,11 +327,13 @@ function CenteringSide({
     <div className="pgr-side">
       <div className="pgr-card">
         {image ? (
-          <CroppedCard image={image} frame={frame} pins={pins} insets={measured ? insets : null} />
+          <CroppedCard image={image} frame={frame} pins={pins} insets={measured ? insets : null} plain={plain} />
         ) : (
           <div className="pgr-card-empty">{missingLabel}</div>
         )}
       </div>
+      {plain ? <div className="pgr-meas-t">{title}</div> : null}
+      {plain ? null : (
       <div className="pgr-meas">
         <div className="pgr-meas-t">{title}</div>
         <div className="pgr-ratios">
@@ -266,6 +368,7 @@ function CenteringSide({
           )}
         </p>
       </div>
+      )}
     </div>
   )
 }
@@ -317,7 +420,7 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
         detail:
           draft.centeringMeasured?.front === false && draft.centeringMeasured?.back === false
             ? 'Non mesuré (bordures introuvables)'
-            : `Recto ${formatRatio(frontMeasure.lr)} · ${formatRatio(frontMeasure.tb)} — verso ${formatRatio(backMeasure.lr)} · ${formatRatio(backMeasure.tb)}`,
+            : `Recto ${formatRatio(frontMeasure.lr)} · ${formatRatio(frontMeasure.tb)}\nVerso ${formatRatio(backMeasure.lr)} · ${formatRatio(backMeasure.tb)}`,
       },
       ...(['front', 'back'] as const).map((face) => {
         const n = (draft.faceMarks?.[face] ?? []).length
@@ -332,23 +435,33 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
       }),
     ]
 
-    const chips = [draft.identity.setName || null, languageLabel(draft.identity.language)].filter(Boolean) as string[]
+    const chips = [languageLabel(draft.identity.language), draft.identity.rarity || null].filter(Boolean) as string[]
+    const idLine = [draft.identity.setName, draft.identity.number ? `n° ${draft.identity.number}` : ''].filter(Boolean).join(' · ')
+
+    const pageTop = (n: number) => (
+      <div className="pgr-top">
+        <PokedocLogo />
+        <div className="pgr-kicker">
+          <b>Pré-grade</b> · {formatDate(draft.updatedAt)} · page {n}/2
+        </div>
+      </div>
+    )
+    const pageFoot = (
+      <div className="pgr-foot">
+        <PokedocLogo compact />
+        <span className="pgr-foot-note">Estimation personnelle à partir de photos.</span>
+      </div>
+    )
 
     return (
-      <div className="pgr-page" ref={ref}>
-        <div className="pgr-top">
-          <PokedocLogo />
-          <div className="pgr-kicker">
-            <b>Pré-grade</b> · {formatDate(draft.updatedAt)}
-          </div>
-        </div>
+      <div className="pgr-doc" ref={ref}>
+      <div className="pgr-page">
+        {pageTop(1)}
 
         <div className="pgr-hero">
           <div className="pgr-id">
-            <h1>
-              {draft.identity.name || 'Carte sans nom'}{' '}
-              {draft.identity.number ? <span className="pgr-num">{draft.identity.number}</span> : null}
-            </h1>
+            <h1>{draft.identity.name || 'Carte sans nom'}</h1>
+            {idLine ? <p className="pgr-idline">{idLine}</p> : null}
             <div className="pgr-chips">
               {chips.map((c) => (
                 <span key={c} className="pgr-chip">
@@ -376,17 +489,30 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
         <div className="pgr-subs">
           {subs.map((s) => (
             <div key={s.key} className="pgr-sub">
-              <div className="pgr-sub-txt">
-                <div className="pgr-sub-k">{s.label}</div>
-                <div className="pgr-sub-d">{s.detail}</div>
-              </div>
+              <div className="pgr-sub-k">{s.label}</div>
               <div className={s.warn ? 'pgr-sub-v warn' : 'pgr-sub-v ok'}>{s.value}</div>
+              <div className="pgr-sub-d">{s.detail}</div>
             </div>
           ))}
         </div>
 
+        <div className="pgr-panel pgr-originals">
+          <h2 className="pgr-h2">Recto et verso</h2>
+          <div className="pgr-photos">
+            <CenteringSide title="Recto" image={draft.frontImage} missingLabel="Ajoute la photo recto"
+              frame={draft.frontFrame} measure={frontMeasure} side="front" pins={[]} plain />
+            <CenteringSide title="Verso" image={draft.backImage} missingLabel="Ajoute la photo verso"
+              frame={draft.backFrame} measure={backMeasure} side="back" pins={[]} plain />
+          </div>
+        </div>
+
+        {pageFoot}
+      </div>
+
+      <div className="pgr-page pgr-page-2">
+        {pageTop(2)}
         <div className="pgr-panel">
-          <h2 className="pgr-h2">{defectItems.length ? 'Centrage et défauts' : 'Centrage'}</h2>
+          <h2 className="pgr-h2">Centrage et défauts</h2>
           <div className="pgr-photos">
             <CenteringSide
               title="Recto"
@@ -432,15 +558,21 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
             </ol>
           </div>
         ) : (
-          <p className="pgr-def-t pgr-def-none">Aucun défaut relevé au recto ni au verso.</p>
+          <div className="pgr-panel pgr-nodef">
+            <span aria-hidden="true">✓</span> Aucun défaut relevé au recto ni au verso.
+          </div>
         )}
 
-        <div className="pgr-foot">
-          <PokedocLogo compact />
-          <span className="pgr-foot-note">
-            Estimation personnelle à partir de photos.
-          </span>
+        <div className="pgr-panel">
+          <h2 className="pgr-h2">Gros plans : coins, bords et surface</h2>
+          <div className="pgr-zooms-wrap">
+            <FaceZooms image={draft.frontImage} frame={draft.frontFrame} face="front" />
+            <FaceZooms image={draft.backImage} frame={draft.backFrame} face="back" />
+          </div>
         </div>
+
+        {pageFoot}
+      </div>
       </div>
     )
   },

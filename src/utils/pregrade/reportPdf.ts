@@ -67,14 +67,20 @@ export async function downloadPreGradePdf(input: {
   name: string
   number: string
 }): Promise<void> {
-  const png = await renderReportPng(input.node)
-  // Rapport plus long qu'un A4 (beaucoup de défauts) : page à la hauteur du rapport,
-  // plus rien de coupé en bas.
-  const ratio = input.node.scrollHeight / Math.max(1, input.node.scrollWidth)
+  // Une page PDF par page du rapport (originaux, puis détails et gros plans).
+  const pages = Array.from(input.node.querySelectorAll<HTMLElement>('.pgr-page'))
+  const list = pages.length ? pages : [input.node]
   const pageW = 210
-  const pageH = Math.max(297, pageW * ratio)
-  const doc = new jsPDF({ unit: 'mm', format: [pageW, pageH], orientation: 'portrait' })
-  doc.addImage(png, 'PNG', 0, 0, pageW, pageW * ratio)
+  let doc: jsPDF | null = null
+  for (const page of list) {
+    const png = await renderReportPng(page)
+    // Page plus longue qu'un A4 (beaucoup de défauts) : à la hauteur du contenu, rien de coupé.
+    const ratio = page.scrollHeight / Math.max(1, page.scrollWidth)
+    const pageH = Math.max(297, pageW * ratio)
+    if (!doc) doc = new jsPDF({ unit: 'mm', format: [pageW, pageH], orientation: 'portrait' })
+    else doc.addPage([pageW, pageH], 'portrait')
+    doc.addImage(png, 'PNG', 0, 0, pageW, pageW * ratio)
+  }
   const file = `pregrade-${safeName(input.name) || 'carte'}-${safeName(input.number) || 'x'}.pdf`
-  doc.save(file)
+  doc?.save(file)
 }
