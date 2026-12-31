@@ -132,6 +132,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   const step: PreGradeWizardStep =
     cur.kind === 'card' ? 0 : cur.kind === 'centering' ? 2 : cur.kind === 'report' ? 4 : 3
   const [fullscreen, setFullscreen] = useState(false)
+  const fullscreenRef = useRef(false)
+  fullscreenRef.current = fullscreen
   const rootRef = useRef<HTMLElement>(null)
   // Dernières zones connues : les analyses auto du recto et du verso arrivent en même temps.
   const zonesRef = useRef(draft.zones)
@@ -513,8 +515,25 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     // Le navigateur quitte son plein écran quand on ouvre le choix de fichiers : on garde
     // alors le mode plein écran de la page (fond qui couvre tout), seul le bouton le quitte.
     const onChange = () => {}
+    // Le navigateur sort de son plein écran quand il ouvre le choix de fichiers (sécurité,
+    // impossible à empêcher) : on y revient dès que possible, au retour du choix de fichiers
+    // ou au clic suivant n'importe où (fenêtre de recadrage comprise).
+    const reenter = (e: Event) => {
+      if (!fullscreenRef.current || document.fullscreenElement) return
+      const t = e.target as HTMLElement | null
+      if (e.type === 'pointerdown' && t?.closest?.('input[type=file], label:has(input[type=file]), .pregrade-top-actions')) return
+      void rootRef.current?.requestFullscreen?.().catch(() => {})
+    }
+    window.addEventListener('pointerdown', reenter, true)
+    window.addEventListener('change', reenter, true)
+    window.addEventListener('focus', reenter)
     document.addEventListener('fullscreenchange', onChange)
-    return () => document.removeEventListener('fullscreenchange', onChange)
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+      window.removeEventListener('pointerdown', reenter, true)
+      window.removeEventListener('change', reenter, true)
+      window.removeEventListener('focus', reenter)
+    }
   }, [])
   useEffect(() => {
     document.body.classList.toggle('pregrade-fs-lock', fullscreen)
@@ -543,13 +562,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     <section
       ref={rootRef}
       className={fullscreen ? 'pregrade pregrade-wizard is-fullscreen' : 'pregrade pregrade-wizard'}
-      onPointerDown={(e) => {
-        // Le navigateur sort de son plein écran (choix de fichiers, Échap) : on y revient au
-        // clic suivant, sauf sur un bouton d'import (qui le referait sortir aussitôt).
-        if (!fullscreen || document.fullscreenElement) return
-        if ((e.target as HTMLElement).closest('label, input[type=file], .pregrade-top-actions')) return
-        void rootRef.current?.requestFullscreen?.().catch(() => {})
-      }}
+
     >
       <header className="pregrade-top">
         <div>
