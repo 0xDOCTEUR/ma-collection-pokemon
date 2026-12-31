@@ -1191,7 +1191,8 @@ function ScaledPreview({ children }: { children: React.ReactNode }) {
     const fit = () => {
       const w = i.scrollWidth || 1
       // Les deux pages côte à côte, réduites pour tenir en largeur et dans la hauteur visible.
-      const availH = Math.max(320, window.innerHeight - o.getBoundingClientRect().top - 90)
+      const navH = o.closest('.pregrade-step-panel')?.querySelector<HTMLElement>('.pregrade-step-nav')?.offsetHeight ?? 70
+      const availH = Math.max(240, window.innerHeight - o.getBoundingClientRect().top - navH - 76)
       const sc = Math.min(1, o.clientWidth / w)
       o.style.maxHeight = `${availH}px`
       setScale(sc)
