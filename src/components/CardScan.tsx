@@ -1814,37 +1814,52 @@ export function CardScan({
       <div className="scan-body">
         {step === 'capture' && !chosen ? (
           <div className="scan-choose">
-            <p className="scan-choose-title">Que veux-tu faire ?</p>
-            <button
-              type="button"
-              className="scan-choose-btn"
-              onClick={() => {
-                setPurpose('recognize')
-                setChosen(true)
-              }}
-            >
-              <span className="scan-choose-ico" aria-hidden="true">🔎</span>
-              <span className="scan-choose-txt">
-                <strong>Reconnaître une carte</strong>
-                <small>Trouver la carte et l’ajouter à ta collection</small>
-              </span>
-              <span className="scan-choose-go" aria-hidden="true">›</span>
-            </button>
-            <button
-              type="button"
-              className="scan-choose-btn"
-              onClick={() => {
-                setPurpose('pregrade')
-                setChosen(true)
-              }}
-            >
-              <span className="scan-choose-ico" aria-hidden="true">🏅</span>
-              <span className="scan-choose-txt">
-                <strong>Pré-grader une carte</strong>
-                <small>Photos recto et verso, puis note estimée</small>
-              </span>
-              <span className="scan-choose-go" aria-hidden="true">›</span>
-            </button>
+            <header className="scan-choose-head">
+              <h2>Scanner</h2>
+              <p>Que veux-tu faire avec ta carte ?</p>
+            </header>
+            <div className="scan-choose-grid">
+              <button
+                type="button"
+                className="scan-choose-btn is-recognize"
+                onClick={() => {
+                  setPurpose('recognize')
+                  setChosen(true)
+                }}
+              >
+                <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
+                  <rect x="38" y="22" width="44" height="62" rx="5" className="art-card" />
+                  <rect x="44" y="28" width="32" height="24" rx="2" className="art-pic" />
+                  <rect x="44" y="58" width="22" height="3" rx="1.5" className="art-line" />
+                  <rect x="44" y="65" width="16" height="3" rx="1.5" className="art-line" />
+                  <path d="M28 30 V18 H40 M92 30 V18 H80 M28 76 V88 H40 M92 76 V88 H80" className="art-frame" />
+                  <line x1="30" y1="53" x2="90" y2="53" className="art-beam" />
+                </svg>
+                <strong>Reconnaître</strong>
+                <small>Trouve la carte, sa cote, et ajoute-la à ta collection.</small>
+                <span className="scan-choose-cta">Ouvrir la caméra →</span>
+              </button>
+              <button
+                type="button"
+                className="scan-choose-btn is-pregrade"
+                onClick={() => {
+                  setPurpose('pregrade')
+                  setChosen(true)
+                }}
+              >
+                <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
+                  <rect x="32" y="22" width="44" height="62" rx="5" className="art-card" />
+                  <rect x="38" y="28" width="32" height="24" rx="2" className="art-pic" />
+                  <rect x="38" y="58" width="22" height="3" rx="1.5" className="art-line" />
+                  <rect x="38" y="65" width="16" height="3" rx="1.5" className="art-line" />
+                  <circle cx="80" cy="76" r="17" className="art-badge" />
+                  <text x="80" y="82" textAnchor="middle" className="art-badge-txt">10</text>
+                </svg>
+                <strong>Pré-grader</strong>
+                <small>Photos recto et verso, puis une note PSA estimée.</small>
+                <span className="scan-choose-cta">Commencer →</span>
+              </button>
+            </div>
           </div>
         ) : null}
         {step === 'capture' && chosen && (
