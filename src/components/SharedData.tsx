@@ -3,7 +3,7 @@ import { useBackClose } from '../utils/overlayHistory'
 import { cardNumKey, readInventory } from '../utils/inventory'
 import { loadFrPrices } from '../utils/frPrices'
 import { fetchSharedPrices, type PriceReport } from '../utils/priceShare'
-import { fetchVisits, type VisitDay } from '../utils/visits'
+import { fetchVisitBreakdown, fetchVisits, ME_KEY, type VisitBreakdown, type VisitDay } from '../utils/visits'
 import './SharedData.css'
 
 type Row = PriceReport & { created_at?: string }
@@ -52,6 +52,24 @@ export function SharedData({ onClose }: { onClose: () => void }) {
   const [view, setView] = useState<'cartes' | 'prix'>('cartes')
   const [visits, setVisits] = useState<VisitDay[] | null>(null)
   const [visitError, setVisitError] = useState<string | null>(null)
+  const [detail, setDetail] = useState<VisitBreakdown | null>(null)
+  const [meOn, setMeOn] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem(ME_KEY))
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    void fetchVisitBreakdown().then(setDetail)
+    // L'administrateur ouvre cette page : cet appareil ne compte plus dans les visites.
+    try {
+      localStorage.setItem(ME_KEY, '1')
+      setMeOn(true)
+    } catch {
+      /* stockage indisponible */
+    }
+  }, [])
   const local = useMemo(() => localNames(), [])
   const [catalogNames, setCatalogNames] = useState<Map<string, string>>(new Map())
   const names = useMemo(() => new Map([...catalogNames, ...local]), [catalogNames, local])
@@ -161,6 +179,40 @@ export function SharedData({ onClose }: { onClose: () => void }) {
               })()} Une
               visite = une ouverture du site (les rechargements ne comptent pas).
             </p>
+            {detail?.available ? (
+              <div className="shared-visit-detail">
+                <p className="muted">
+                  Détail sur 30 jours ({detail.total - detail.bots} visites, {detail.bots} robot{detail.bots > 1 ? 's' : ''} écarté{detail.bots > 1 ? 's' : ''}). La région vient du fuseau horaire du
+                  navigateur, sans adresse IP.
+                </p>
+                {(
+                  [
+                    ['Régions', detail.byRegion],
+                    ['Provenance', detail.bySource],
+                    ['Appareils', detail.byDevice],
+                    ['Langue', detail.byLang],
+                  ] as const
+                ).map(([title, list]) => (
+                  <div key={title}>
+                    <b>{title}</b>
+                    <ul>
+                      {list.map(([k, n]) => (
+                        <li key={k}>
+                          <span>{k}</span>
+                          <em>{n}</em>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : detail ? (
+              <p className="muted">
+                Détail des visites (région, provenance, appareil, robots) : lance une fois le fichier docs/supabase-visites-detail.sql dans le SQL Editor de
+                Supabase.
+              </p>
+            ) : null}
+            <p className="muted">{meOn ? 'Cet appareil est reconnu comme le tien : tes visites ne sont plus comptées.' : null}</p>
             <div className="shared-data-chart" aria-label="Visites par jour, 30 derniers jours">
               {visits.map((d) => (
                 <span

@@ -8,15 +8,47 @@ import { supabase } from './cloudSync'
 
 const SESSION_KEY = 'bubbledex-visit-counted'
 const SEEN_KEY = 'bubbledex-seen'
+/** Appareils de l'administrateur : leurs visites ne sont pas comptées. */
+export const ME_KEY = 'bubbledex-me'
+
+/** Infos grossières, sans adresse IP ni identifiant : fuseau horaire, type d'appareil, provenance. */
+function visitDetails() {
+  const ua = navigator.userAgent || ''
+  const bot = Boolean((navigator as Navigator & { webdriver?: boolean }).webdriver) || /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|whatsapp|telegram|discord/i.test(ua)
+  let source = 'direct'
+  try {
+    if (document.referrer) {
+      const h = new URL(document.referrer).hostname.replace(/^www\./, '')
+      if (h && h !== location.hostname) source = h
+    }
+  } catch {
+    /* référent illisible */
+  }
+  return {
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+    lang: (navigator.language || '').slice(0, 5) || null,
+    device: /Mobi|Android|iPhone|iPad/i.test(ua) ? 'mobile' : 'ordinateur',
+    source,
+    bot,
+  }
+}
 
 export function recordVisit() {
   try {
     if (/^(localhost|127\.|\[::1\])/.test(location.hostname)) return
     if (sessionStorage.getItem(SESSION_KEY)) return
+    if (localStorage.getItem(ME_KEY)) return
     sessionStorage.setItem(SESSION_KEY, '1')
     const isNew = !localStorage.getItem(SEEN_KEY)
     localStorage.setItem(SEEN_KEY, '1')
-    void supabase().from('site_visits').insert({ new_visitor: isNew }).then(() => undefined)
+    const db = supabase()
+    // Colonnes détaillées absentes (SQL pas encore lancé) : on retombe sur le comptage simple.
+    void db
+      .from('site_visits')
+      .insert({ new_visitor: isNew, ...visitDetails() })
+      .then(({ error }) => {
+        if (error) void db.from('site_visits').insert({ new_visitor: isNew }).then(() => undefined)
+      })
   } catch {
     /* stockage ou réseau indisponible : la visite n'est simplement pas comptée */
   }
@@ -53,4 +85,63 @@ export async function fetchVisits(days = 30): Promise<VisitDay[]> {
     out.push(byDay.get(day) ?? { day, visits: 0, newVisitors: 0 })
   }
   return out
+}
+
+export interface VisitBreakdown {
+  total: number
+  bots: number
+  byRegion: Array<[string, number]>
+  byDevice: Array<[string, number]>
+  bySource: Array<[string, number]>
+  byLang: Array<[string, number]>
+  /** Faux si les colonnes détaillées n'existent pas encore. */
+  available: boolean
+}
+
+const TZ_LABEL: Record<string, string> = {
+  'Europe/Paris': 'France',
+  'Europe/Brussels': 'Belgique',
+  'Europe/Zurich': 'Suisse',
+  'Europe/Luxembourg': 'Luxembourg',
+  'America/Montreal': 'Québec',
+  'America/Toronto': 'Canada (Est)',
+  'America/New_York': 'États-Unis (Est)',
+  'America/Chicago': 'États-Unis (Centre)',
+  'America/Los_Angeles': 'États-Unis (Ouest)',
+  'Europe/London': 'Royaume-Uni',
+  'Europe/Madrid': 'Espagne',
+  'Europe/Berlin': 'Allemagne',
+  'Europe/Rome': 'Italie',
+  'Asia/Tokyo': 'Japon',
+  UTC: 'Inconnu (UTC, souvent un robot)',
+}
+
+/** Détail des visites (administrateur) : régions d'après le fuseau horaire, appareils, provenance. */
+export async function fetchVisitBreakdown(days = 30): Promise<VisitBreakdown> {
+  const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10)
+  const { data, error } = await supabase()
+    .from('site_visits')
+    .select('tz,device,source,bot,lang')
+    .gte('day', since)
+    .limit(20000)
+  if (error) return { total: 0, bots: 0, byRegion: [], byDevice: [], bySource: [], byLang: [], available: false }
+  const rows = data as Array<{ tz: string | null; device: string | null; source: string | null; bot: boolean | null; lang: string | null }>
+  const fixed = (pick: (r: (typeof rows)[number]) => string) => {
+    const m = new Map<string, number>()
+    for (const r of rows) {
+      if (r.bot) continue
+      const k = pick(r)
+      m.set(k, (m.get(k) ?? 0) + 1)
+    }
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
+  }
+  return {
+    total: rows.length,
+    bots: rows.filter((r) => r.bot).length,
+    byRegion: fixed((r) => (r.tz ? TZ_LABEL[r.tz] ?? r.tz : 'Avant le détail')),
+    byDevice: fixed((r) => r.device ?? 'Avant le détail'),
+    bySource: fixed((r) => r.source ?? 'Avant le détail'),
+    byLang: fixed((r) => r.lang ?? 'Avant le détail'),
+    available: true,
+  }
 }

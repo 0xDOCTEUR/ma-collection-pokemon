@@ -17569,3 +17569,12 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .bg-music { pointer-events: none; }
 .bg-music > * { pointer-events: auto; }
 .bg-spotify-close { align-self: flex-end; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.15); background: rgba(9,13,19,0.95); color: #fff; margin-top: 0.3rem; }
+/* Plein écran du pré-grade sans l'API (après le choix de fichiers) : rien ne doit contenir
+   le calque fixe (animation/transform du panneau) ni passer devant. */
+body.pregrade-fs-lock .page-panel { animation: none !important; transform: none !important; filter: none !important; z-index: 3000 !important; }
+body.pregrade-fs-lock .bg-music, body.pregrade-fs-lock .site-top { z-index: 0 !important; }
+.shared-visit-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.6rem 1rem; margin: 0.6rem 0; }
+.shared-visit-detail > p { grid-column: 1 / -1; margin: 0; }
+.shared-visit-detail ul { list-style: none; margin: 0.25rem 0 0; padding: 0; font-size: 0.82rem; }
+.shared-visit-detail li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.15rem 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.shared-visit-detail em { font-style: normal; font-weight: 700; }
