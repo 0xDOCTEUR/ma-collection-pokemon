@@ -11,6 +11,7 @@ type IconName =
   | 'pregrade'
   | 'graded'
   | 'notes'
+  | 'music'
   | 'collapse'
   | 'expand'
 
@@ -28,6 +29,7 @@ const PATHS: Record<IconName, string> = {
   pregrade: 'M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM16 16l4 4',
   graded: 'M7 3h10v18H7zM9 6h6M9 10h6',
   // Boîtier de gradation : étiquette avec la note en haut, la carte dessous.
+  music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   notes: 'M6 2h12v20H6zM6 7.5h12M8.5 4.75h4M14.5 4.75h1M8.5 10h7v9.5h-7zM10.5 13.5h3',
   collapse: 'M15 6l-6 6 6 6',
   expand: 'M9 6l6 6-6 6',

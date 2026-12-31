@@ -14,13 +14,25 @@ export function BackgroundMusic() {
   const [open, setOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
 
+  // Ouvert par le bouton « Spotify » du menu.
+  useEffect(() => {
+    const toggle = () => {
+      setLoaded(true)
+      setOpen((v) => !v)
+    }
+    window.addEventListener('bubbledex:music', toggle)
+    return () => window.removeEventListener('bubbledex:music', toggle)
+  }, [])
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
     }
     const onPointer = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
+      const t = e.target as HTMLElement
+      if (t.closest?.('[data-music-toggle]')) return
+      if (!rootRef.current?.contains(t)) setOpen(false)
     }
     window.addEventListener('keydown', onKey)
     window.addEventListener('mousedown', onPointer)
@@ -48,21 +60,11 @@ export function BackgroundMusic() {
           </p>
         </div>
       ) : null}
-      <button
-        type="button"
-        className={loaded ? 'bg-music-bubble is-playing' : 'bg-music-bubble'}
-        onClick={() => {
-          setLoaded(true)
-          setOpen((v) => !v)
-        }}
-        aria-expanded={open}
-        aria-label={open ? 'Fermer le lecteur de musique' : 'Ouvrir le lecteur de musique'}
-        title="Musique (Spotify)"
-      >
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <path d="M9 18.5a2.5 2.5 0 1 1-2.2-2.48V7.2l10-2.2v9.52A2.5 2.5 0 1 1 14.6 12V8.1L9 9.3v9.2z" fill="currentColor" />
-        </svg>
-      </button>
+      {open ? (
+        <button type="button" className="bg-spotify-close" onClick={() => setOpen(false)} aria-label="Fermer le lecteur">
+          ✕
+        </button>
+      ) : null}
     </div>
   )
 }

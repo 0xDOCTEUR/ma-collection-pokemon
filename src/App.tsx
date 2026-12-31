@@ -1883,9 +1883,11 @@ export default function App() {
                   <NavIcon name="scan" />
                   <span className="tab-label">Scanner</span>
                 </button>
+              </nav>
+              <div className="nav-foot">
                 <button
                   type="button"
-                  className="tab tab-notes"
+                  className="tab nav-foot-btn"
                   onClick={() => window.dispatchEvent(new Event('bubbledex:grade-guide'))}
                   title="Guide de notation"
                   aria-label="Guide de notation"
@@ -1893,8 +1895,17 @@ export default function App() {
                   <NavIcon name="notes" />
                   <span className="tab-label">Notation</span>
                 </button>
-              </nav>
-              <div className="nav-foot">
+                <button
+                  type="button"
+                  className="tab nav-foot-btn"
+                  data-music-toggle=""
+                  onClick={() => window.dispatchEvent(new Event('bubbledex:music'))}
+                  title="Musique (Spotify)"
+                  aria-label="Musique (Spotify)"
+                >
+                  <NavIcon name="music" />
+                  <span className="tab-label">Spotify</span>
+                </button>
                 <CloudSync owned={ownedTotal} />
               </div>
               <button
@@ -1906,16 +1917,6 @@ export default function App() {
               >
                 <NavIcon name={navCollapsed ? 'expand' : 'collapse'} />
                 <span className="tab-label">Replier le menu</span>
-              </button>
-              <button
-                type="button"
-                className="nav-collapse-btn nav-fullscreen-btn nav-notation-btn"
-                onClick={() => window.dispatchEvent(new Event('bubbledex:grade-guide'))}
-                aria-label="Guide de notation"
-                title="Guide de notation"
-              >
-                <NavIcon name="notes" />
-                <span className="tab-label">Guide de notation</span>
               </button>
               <FullscreenButton />
             </header>
