@@ -240,9 +240,16 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
             <p className="stat-label">Recadrage</p>
             <h3>{title}</h3>
             <p>
-              La carte est redressée et centrée automatiquement. Ajuste si besoin : molette = zoom,
-              glisser = déplacer, curseur Rotation pour la remettre droite.
+              La carte est redressée et centrée automatiquement. Vérifie juste ceci :{' '}
+              <b>les 4 bords de la carte doivent tomber sur le pointillé</b>, avec une fine bande de
+              fond visible entre le pointillé et le cadre jaune, tout autour. Cette marge permet de
+              mesurer le centrage et de voir les coins et les tranches en entier.
             </p>
+            <ul className="pregrade-crop-tips">
+              <li><b>Bord coupé</b> ou carte qui dépasse le cadre jaune : dézoome.</li>
+              <li><b>Grosse bande de fond</b> : zoome jusqu’à ce que la carte touche le pointillé.</li>
+              <li><b>Carte de travers</b> : utilise Rotation. Molette = zoom, glisser = déplacer.</li>
+            </ul>
           </div>
           <button type="button" className="btn ghost" onClick={onCancel} disabled={busy}>
             Annuler
@@ -284,7 +291,11 @@ export function PhotoCropEditor({ source, title, onConfirm, onCancel }: Props) {
               top: cropTop,
             }}
             aria-hidden="true"
-          />
+          >
+            {/* Repère : les bords de la carte doivent tomber ici (marge de 5 % tout autour). */}
+            <span className="pregrade-crop-guide" />
+            <span className="pregrade-crop-legend">Bords de la carte sur le pointillé</span>
+          </div>
         </div>
 
         <div className="pregrade-crop-controls">

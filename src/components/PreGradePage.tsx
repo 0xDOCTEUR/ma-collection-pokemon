@@ -132,6 +132,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   const step: PreGradeWizardStep =
     cur.kind === 'card' ? 0 : cur.kind === 'centering' ? 2 : cur.kind === 'report' ? 4 : 3
   const [fullscreen, setFullscreen] = useState(false)
+  const [confirmNew, setConfirmNew] = useState(false)
   const fullscreenRef = useRef(false)
   fullscreenRef.current = fullscreen
   const rootRef = useRef<HTMLElement>(null)
@@ -575,16 +576,38 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
 
     >
       <header className="pregrade-top">
-        <div>
+        <div className="pregrade-top-title">
           <h1>Pré-grade</h1>
-          <p>Estime la note PSA de ta carte à partir de deux photos. Indicatif, pas une note officielle.</p>
+          {draft.identity.name || draft.frontImage ? (
+            confirmNew ? (
+              <span className="pregrade-new-confirm">
+                Effacer ce pré-grade et repartir de zéro ?
+                <button type="button" className="btn ghost" onClick={() => setConfirmNew(false)}>
+                  Non
+                </button>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => {
+                    setConfirmNew(false)
+                    setAutoId(null)
+                    reset()
+                  }}
+                >
+                  Oui, nouvelle carte
+                </button>
+              </span>
+            ) : (
+              <button type="button" className="pregrade-new-btn" onClick={() => setConfirmNew(true)}>
+                ＋ Nouvelle carte
+              </button>
+            )
+          ) : null}
+          <p>Estime la note de ta carte à partir de deux photos. Indicatif, pas une note officielle.</p>
         </div>
         <div className="pregrade-top-actions">
           <button type="button" className="btn ghost" onClick={() => void toggleFullscreen()}>
             {fullscreen ? '✕ Quitter le plein écran' : '⛶ Plein écran'}
-          </button>
-          <button type="button" className="btn ghost pregrade-reset-btn" onClick={reset}>
-            Nouvelle carte
           </button>
         </div>
       </header>

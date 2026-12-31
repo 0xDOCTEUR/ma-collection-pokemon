@@ -33,6 +33,7 @@ import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
 import { deleteScanPhotos, loadScanPhoto, saveScanPhoto, shrinkPhoto } from '../utils/scanPhotos'
 import { ZoomViewer } from './ZoomViewer'
+import { ScanReport, type ScanWant } from './ScanReport'
 import {
   analyzeCornerCloseup,
   detectCardFrame,
@@ -200,12 +201,20 @@ export function CardScan({
   const [matches, setMatches] = useState<ScanMatch[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [conditionId, setConditionId] = useState<LooseConditionId>('nm')
-  const [conditionReason, setConditionReason] = useState('')
+  const [, setConditionReason] = useState('')
   const [cameraReady, setCameraReady] = useState(false)
   const [manualNumber, setManualNumber] = useState('')
   const [manualName, setManualName] = useState('')
   /** « Ce n'est pas ma carte » : autres propositions et recherche à la main. */
   const [wrongOpen, setWrongOpen] = useState(false)
+  /** Ce que veut l'utilisateur après un scan : juste le prix, ou un mini rapport d'état. */
+  const [scanWant, setScanWant] = useState<ScanWant>(() => {
+    try {
+      return localStorage.getItem('bubbledex-scan-want') === 'report' ? 'report' : 'price'
+    } catch {
+      return 'price'
+    }
+  })
   /** Photo importée en attente de recadrage (cadre placé automatiquement, ajustable). */
   const [cropSrc, setCropSrc] = useState<string | null>(null)
   /** Auto : la caméra est analysée en continu, sans appuyer sur « Prendre la photo ». */
@@ -2590,27 +2599,22 @@ export function CardScan({
             ) : null}
 
             {!hideCondition && selected ? (
-              <div className="scan-condition">
-                <p className="stat-label">État de ta carte</p>
-                {purpose === 'pregrade' && conditionReason ? (
-                  <p className="muted">{conditionReason} (estimation, à confirmer)</p>
-                ) : (
-                  <p className="muted">Choisis l’état : il sert à calculer le prix.</p>
-                )}
-                <div className="scan-condition-list">
-                  {LOOSE_CONDITIONS.map((condition) => (
-                    <button
-                      key={condition.id}
-                      type="button"
-                      className={conditionId === condition.id ? 'chip active-owned' : 'chip'}
-                      title={condition.hint}
-                      onClick={() => setConditionId(condition.id)}
-                    >
-                      {condition.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <ScanReport
+                want={purpose === 'pregrade' ? 'report' : scanWant}
+                onWant={(w) => {
+                  setScanWant(w)
+                  try {
+                    localStorage.setItem('bubbledex-scan-want', w)
+                  } catch {
+                    /* stockage indisponible */
+                  }
+                }}
+                target={selected}
+                photo={pregradeUrls?.front ?? previewUrl}
+                conditionId={conditionId}
+                onCondition={setConditionId}
+                onRetake={backToCamera}
+              />
             ) : null}
 
             <div className="scan-actions">
