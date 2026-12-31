@@ -20,6 +20,8 @@ export interface StudioCard {
   back: string | null
   /** Autres cartes possibles, si la lecture s'est trompée. */
   alts?: ScanTarget[]
+  /** Vidéos de la carte (reflets, surface, bords en mouvement). */
+  videos?: Array<{ face: Face; url: string; ext: string }>
 }
 
 type Face = 'front' | 'back'
@@ -129,6 +131,27 @@ export function PhotoStudio({
   const prevSmall = useRef<Float32Array | null>(null)
   const sharpBest = useRef(0)
   const capturing = useRef(false)
+  /** Dernier état de stabilité mesuré (image + gyroscope), lu pendant la stabilisation. */
+  const stillRef = useRef(false)
+  const stabilizing = useRef(false)
+  const [stab, setStab] = useState(() => {
+    try {
+      return localStorage.getItem('bubbledex-studio-stab') !== 'off'
+    } catch {
+      return true
+    }
+  })
+  const [mode, setMode] = useState<'photo' | 'video'>('photo')
+  const [recording, setRecording] = useState<number | null>(null)
+  const [lastVideo, setLastVideo] = useState<{ cardId: string; url: string } | null>(null)
+  const [playing, setPlaying] = useState<string | null>(null)
+  // Chronomètre affiché pendant l'enregistrement.
+  useEffect(() => {
+    if (recording == null) return
+    const t = window.setInterval(() => setTick((x) => x + 1), 250)
+    return () => window.clearInterval(t)
+  }, [recording])
+  const recorderRef = useRef<MediaRecorder | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<HTMLDivElement>(null)
   /** Taille d'affichage de la vidéo : la plus grande possible, sans déformation. */
@@ -317,6 +340,7 @@ export function PhotoStudio({
       prevSmall.current = small
       const gyro = motion.current.length ? Math.max(...motion.current) : 0
       const still = diff < 6 && gyro < 12
+      stillRef.current = still
       const sharp = sharpness(c)
       sharpBest.current = Math.max(sharpBest.current * 0.98, sharp)
       // Carte dans le cadre : ses bords doivent tomber sur le pointillé (5 % de marge).
@@ -390,7 +414,7 @@ export function PhotoStudio({
     setOkSince((s) => s ?? Date.now())
   }, [allOk])
   useEffect(() => {
-    if (!auto || okSince == null || busy || !armed.current || view || done) return
+    if (!auto || mode !== 'photo' || okSince == null || busy || !armed.current || view || done) return
     const t = window.setInterval(() => {
       setTick((x) => x + 1)
       if (Date.now() - okSince >= 1000) {
@@ -400,9 +424,13 @@ export function PhotoStudio({
     }, 100)
     return () => window.clearInterval(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, okSince, busy, view, done])
+  }, [auto, okSince, busy, view, done, mode])
 
-  const tip = !ready
+  const tip = mode === 'video' && ready
+    ? recording != null
+      ? 'Incline doucement la carte d’un côté puis de l’autre sous la lumière : reflets, rayures et bords apparaissent.'
+      : 'Vidéo : place la carte dans le cadre, appuie sur ⏺ puis incline-la doucement (10 à 20 s).'
+    : !ready
     ? 'Ouverture de la caméra…'
     : !checks
       ? 'Analyse…'
@@ -435,15 +463,30 @@ export function PhotoStudio({
                             : 'Parfait ✓ Appuie sur le déclencheur'
 
   async function shoot() {
-    if (capturing.current || !ready) return
+    if (capturing.current || stabilizing.current || !ready) return
+    setWarn(null)
+    // Stabilisateur : on attend que le téléphone ne bouge plus (jusqu'à 3 s), puis rafale.
+    if (stab) {
+      stabilizing.current = true
+      setBusy('Stabilisation… ne bouge plus')
+      const t0 = Date.now()
+      let stillSince: number | null = null
+      while (Date.now() - t0 < 3000) {
+        if (stillRef.current) {
+          stillSince = stillSince ?? Date.now()
+          if (Date.now() - stillSince >= 500) break
+        } else stillSince = null
+        await new Promise((res) => window.setTimeout(res, 60))
+      }
+      stabilizing.current = false
+    }
     capturing.current = true
     setBusy('Photo…')
-    setWarn(null)
     try {
-      // Stabilisateur : rafale de 5 images, on garde la plus nette.
+      // Rafale (8 images avec le stabilisateur, 3 sans) : on garde la plus nette.
       let best: HTMLCanvasElement | null = null
       let bestSharp = -1
-      for (let i = 0; i < 5; i += 1) {
+      for (let i = 0; i < (stab ? 8 : 3); i += 1) {
         const c = grab(Math.min(1400, Math.round(guideRect().w)))
         if (c) {
           const s = sharpness(c)
@@ -452,7 +495,7 @@ export function PhotoStudio({
             bestSharp = s
           }
         }
-        await new Promise((r) => window.setTimeout(r, 110))
+        await new Promise((r) => window.setTimeout(r, stab ? 90 : 110))
       }
       if (!best) return
       const url = best.toDataURL('image/jpeg', 0.94)
@@ -532,6 +575,68 @@ export function PhotoStudio({
       setBusy(null)
       setOkSince(null)
     }
+  }
+
+  function chooseStab(v: boolean) {
+    setStab(v)
+    try {
+      localStorage.setItem('bubbledex-studio-stab', v ? 'on' : 'off')
+    } catch {
+      /* stockage indisponible */
+    }
+  }
+
+  /** Vidéo : on filme la carte qu'on incline sous la lumière (reflets, rayures, bords). */
+  function startRecording() {
+    const stream = streamRef.current
+    if (!stream || typeof MediaRecorder === 'undefined') {
+      setWarn('Vidéo non disponible sur ce navigateur.')
+      return
+    }
+    const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+    const mime = types.find((t) => MediaRecorder.isTypeSupported?.(t)) ?? ''
+    let rec: MediaRecorder
+    try {
+      rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : undefined)
+    } catch {
+      setWarn('Vidéo non disponible sur ce navigateur.')
+      return
+    }
+    const chunks: BlobPart[] = []
+    const id = currentId
+    const f = face
+    rec.ondataavailable = (e) => {
+      if (e.data.size) chunks.push(e.data)
+    }
+    rec.onstop = () => {
+      const type = rec.mimeType || mime || 'video/webm'
+      const blob = new Blob(chunks, { type })
+      const url = URL.createObjectURL(blob)
+      const ext = type.includes('mp4') ? 'mp4' : 'webm'
+      setCards((list) => {
+        const exists = list.some((c) => c.id === id)
+        const base: StudioCard = exists
+          ? list.find((c) => c.id === id)!
+          : { id, target: null, name: '', number: '', front: null, back: null }
+        const next = { ...base, videos: [...(base.videos ?? []), { face: f, url, ext }] }
+        return exists ? list.map((c) => (c.id === id ? next : c)) : [...list, next]
+      })
+      setRecording(null)
+      setNotice('✓ Vidéo enregistrée. Touche « Voir » pour la regarder.')
+      setLastVideo({ cardId: id, url })
+    }
+    recorderRef.current = rec
+    rec.start(500)
+    setRecording(Date.now())
+    // Arrêt automatique après 20 s.
+    window.setTimeout(() => {
+      if (recorderRef.current === rec && rec.state === 'recording') rec.stop()
+    }, 20000)
+  }
+  function stopRecording() {
+    const rec = recorderRef.current
+    if (rec && rec.state === 'recording') rec.stop()
+    recorderRef.current = null
   }
 
   function setZoomTo(v: number) {
@@ -661,6 +766,25 @@ export function PhotoStudio({
         </div>
 
         <div className="ps-panel">
+        <div className="ps-modes">
+          <div className="ps-seg" role="radiogroup" aria-label="Mode">
+            <button type="button" role="radio" aria-checked={mode === 'photo'} className={mode === 'photo' ? 'is-on' : undefined} onClick={() => { if (recording == null) setMode('photo') }}>
+              📷 Photo
+            </button>
+            <button type="button" role="radio" aria-checked={mode === 'video'} className={mode === 'video' ? 'is-on' : undefined} onClick={() => setMode('video')}>
+              🎬 Vidéo
+            </button>
+          </div>
+          {mode === 'photo' ? (
+            <button type="button" className={stab ? 'ps-stab is-on' : 'ps-stab'} onClick={() => chooseStab(!stab)} aria-pressed={stab}>
+              ✋ Stabilisateur {stab ? 'activé' : 'désactivé'}
+            </button>
+          ) : (
+            <span className="ps-rec-info">
+              {recording != null ? `● ${Math.floor((Date.now() - recording) / 1000)} s / 20 s` : 'Max 20 s'}
+            </span>
+          )}
+        </div>
         {/* Réglages rapides, utilisables pendant la prise de vue. */}
         <div className="ps-quick" onPointerDown={(e) => e.stopPropagation()}>
           {zoomCap ? (
@@ -713,7 +837,13 @@ export function PhotoStudio({
               <b>◐</b>
               <small>{filter === 'none' ? 'Filtres' : FILTERS.find((f) => f.id === filter)?.label}</small>
             </button>
-            <button type="button" className="ps-shutter" disabled={!ready || Boolean(busy)} onClick={() => void shoot()} aria-label="Prendre la photo">
+            <button
+              type="button"
+              className={mode === 'video' ? (recording != null ? 'ps-shutter is-video is-rec' : 'ps-shutter is-video') : 'ps-shutter'}
+              disabled={!ready || (mode === 'photo' && Boolean(busy))}
+              onClick={() => (mode === 'video' ? (recording != null ? stopRecording() : startRecording()) : void shoot())}
+              aria-label={mode === 'video' ? (recording != null ? 'Arrêter la vidéo' : 'Filmer') : 'Prendre la photo'}
+            >
               <span />
             </button>
             <button type="button" className={auto ? 'ps-ctl is-active' : 'ps-ctl'} onClick={() => setAuto((v) => !v)}>
@@ -723,6 +853,13 @@ export function PhotoStudio({
             {(() => {
               const lc = last ? cards.find((c) => c.id === last.cardId) : null
               const lu = lc ? (last!.face === 'front' ? lc.front : lc.back) : null
+              if (mode === 'video' && lastVideo)
+                return (
+                  <button type="button" className="ps-ctl" onClick={() => setPlaying(lastVideo.url)}>
+                    <b>▶</b>
+                    <small>Voir vidéo</small>
+                  </button>
+                )
               return lu ? (
                 <button type="button" className="ps-ctl" onClick={() => { setView(last); setViewZoom(false) }}>
                   <b><img src={lu} alt="" /></b>
@@ -858,6 +995,18 @@ export function PhotoStudio({
                         <button type="button" onClick={() => download(c)} disabled={!c.front} aria-label="Télécharger les photos" title="Télécharger">⬇</button>
                         <button type="button" onClick={() => setCards((l) => l.filter((x) => x.id !== c.id))} aria-label="Supprimer la carte" title="Supprimer">🗑</button>
                       </div>
+                      {c.videos?.length ? (
+                        <div className="ps-card-videos">
+                          {c.videos.map((v, vi) => (
+                            <span key={v.url}>
+                              <button type="button" onClick={() => setPlaying(v.url)}>
+                                ▶ Vidéo {vi + 1} ({v.face === 'front' ? 'recto' : 'verso'})
+                              </button>
+                              <a href={v.url} download={`${(c.name || 'carte').replace(/[^a-zA-Z0-9]+/g, '-')}-video-${vi + 1}.${v.ext}`}>⬇</a>
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
                       {onUse ? (
                         <button
                           type="button"
@@ -877,6 +1026,21 @@ export function PhotoStudio({
               <small>Aucune carte encore : prends le recto de ta première carte.</small>
             )
           ) : null}
+        </div>
+      ) : null}
+      {playing ? (
+        <div className="ps-viewer" role="dialog" aria-label="Vidéo">
+          <div className="ps-viewer-img">
+            <video src={playing} controls autoPlay playsInline style={{ maxWidth: '100%', maxHeight: '100%' }} />
+          </div>
+          <div className="ps-viewer-bar">
+            <a className="btn ghost" href={playing} download="carte-video">
+              ⬇ Télécharger
+            </a>
+            <button type="button" className="btn primary" onClick={() => setPlaying(null)}>
+              OK
+            </button>
+          </div>
         </div>
       ) : null}
       {done

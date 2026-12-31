@@ -17375,3 +17375,18 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .ps.hand-center .ps-shutter { order: 0; }
 .ps.hand-right .ps-controls .ps-shutter { order: 10 !important; }
 .ps.hand-left .ps-controls .ps-shutter { order: -10 !important; }
+.ps-modes { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.ps-seg { display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+.ps-seg button { border: 0; background: none; color: #fff; font: inherit; font-size: 0.85rem; font-weight: 700; padding: 0.35rem 0.85rem; border-radius: 999px; cursor: pointer; }
+.ps-seg button.is-on { background: #f0c24b; color: #0b1018; }
+.ps-stab { border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.05); color: #fff; font: inherit; font-size: 0.8rem; font-weight: 600; padding: 0.35rem 0.75rem; border-radius: 999px; cursor: pointer; }
+.ps-stab.is-on { border-color: rgba(53,208,127,0.6); color: #7fe8b0; background: rgba(53,208,127,0.1); }
+.ps-rec-info { font-size: 0.85rem; font-weight: 700; color: #ff8a95; font-variant-numeric: tabular-nums; }
+.ps-shutter.is-video span { background: #e5394b; }
+.ps-shutter.is-rec span { border-radius: 12px; transform: scale(0.55); transition: all .2s; }
+.ps-shutter.is-rec { border-color: #ff4d5e !important; animation: psRec 1s ease-in-out infinite; }
+@keyframes psRec { 50% { box-shadow: 0 0 0 8px rgba(255,77,94,0.25); } }
+.ps-card-videos { display: grid; gap: 0.25rem; }
+.ps-card-videos span { display: flex; gap: 0.3rem; }
+.ps-card-videos button, .ps-card-videos a { border: 1px solid rgba(255,255,255,0.14); background: transparent; color: inherit; font: inherit; font-size: 0.8rem; padding: 0.35rem 0.6rem; border-radius: 8px; cursor: pointer; text-decoration: none; }
+.ps-viewer-img video { border-radius: 8px; background: #000; }
