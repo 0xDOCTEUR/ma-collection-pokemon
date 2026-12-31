@@ -159,5 +159,5 @@ export async function looksLikeBack(image: string, frame: FrameCorners): Promise
       if (d[i + 2]! > d[i]! + 30 && d[i + 2]! > d[i + 1]!) blue += 1
     }
   }
-  return blue / Math.max(1, n) > 0.5
+  return blue / Math.max(1, n) > 0.42
 }

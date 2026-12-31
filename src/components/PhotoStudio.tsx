@@ -121,6 +121,16 @@ export function PhotoStudio({
     const t = window.setTimeout(() => setNotice(null), 6000)
     return () => window.clearTimeout(t)
   }, [notice])
+  const [landscape, setLandscape] = useState(() => window.innerWidth > window.innerHeight)
+  useEffect(() => {
+    const up = () => setLandscape(window.innerWidth > window.innerHeight)
+    window.addEventListener('resize', up)
+    screen.orientation?.addEventListener?.('change', up)
+    return () => {
+      window.removeEventListener('resize', up)
+      screen.orientation?.removeEventListener?.('change', up)
+    }
+  }, [])
   const [panel, setPanel] = useState<'settings' | 'filters' | 'cards' | null>(null)
   /** Photo affichée en grand pour la vérifier. */
   const [view, setView] = useState<{ cardId: string; face: Face } | null>(null)
@@ -513,7 +523,18 @@ export function PhotoStudio({
         ].filter(Boolean)
         return sides.length ? sides.join(', ') : null
       })()
-      const isBack = await looksLikeBack(url, INNER_FRAME).catch(() => false)
+      // Recto ou verso : on regarde la bordure de la carte trouvée sur la photo (la carte n'est
+      // pas forcément pile sur le pointillé).
+      const found = detectCardRect(best, 200)
+      const cardFrame = found
+        ? {
+            tl: { x: found.sx / best.width, y: found.sy / best.height },
+            tr: { x: (found.sx + found.sw) / best.width, y: found.sy / best.height },
+            br: { x: (found.sx + found.sw) / best.width, y: (found.sy + found.sh) / best.height },
+            bl: { x: found.sx / best.width, y: (found.sy + found.sh) / best.height },
+          }
+        : INNER_FRAME
+      const isBack = await looksLikeBack(url, cardFrame).catch(() => false)
       if (face === 'front' && isBack) {
         setWarn('C’est le verso : montre d’abord le RECTO de la carte.')
         return
@@ -675,8 +696,16 @@ export function PhotoStudio({
     : face === 'back'
       ? 'Carte en cours de lecture…'
       : `Carte ${cards.filter((c) => c.front).length + 1}`
+  // Paysage : les axes du capteur tournent avec l'écran, la bulle suit l'orientation.
+  const angle = ((screen.orientation?.angle ?? 0) * Math.PI) / 180
   const bubble = checks?.tilt
-    ? { x: Math.max(-1, Math.min(1, checks.tilt.g / 12)), y: Math.max(-1, Math.min(1, checks.tilt.b / 12)) }
+    ? (() => {
+        const gx = checks.tilt.g / 12
+        const gy = checks.tilt.b / 12
+        const x = gx * Math.cos(angle) + gy * Math.sin(angle)
+        const y = -gx * Math.sin(angle) + gy * Math.cos(angle)
+        return { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) }
+      })()
     : null
   const gr = guideRect()
 
@@ -695,7 +724,7 @@ export function PhotoStudio({
   )
   return createPortal(
     <div
-      className={`ps hand-${hand}${panel ? ' has-panel' : ''}`}
+      className={`ps hand-${hand}${panel ? ' has-panel' : ''}${landscape ? ' is-landscape' : ''}`}
       // Mode « ordinateur réduit » : la page est rétrécie ; le studio garde la taille réelle
       // de l'écran du téléphone (boutons et textes lisibles).
       ref={rootRef}
@@ -777,7 +806,7 @@ export function PhotoStudio({
           </div>
           {mode === 'photo' ? (
             <button type="button" className={stab ? 'ps-stab is-on' : 'ps-stab'} onClick={() => chooseStab(!stab)} aria-pressed={stab}>
-              ✋ Stabilisateur {stab ? 'activé' : 'désactivé'}
+              ✋ Stabilisateur <i>{stab ? 'ON' : 'OFF'}</i>
             </button>
           ) : (
             <span className="ps-rec-info">
@@ -815,7 +844,8 @@ export function PhotoStudio({
           ) : null}
           {torchOk ? (
             <button type="button" className={torch ? 'ps-q-torch is-on' : 'ps-q-torch'} onClick={toggleTorch}>
-              🔦 Lampe {torch ? 'allumée' : 'éteinte'}
+              <span aria-hidden="true">🔦</span>
+              <small>{torch ? 'ON' : 'OFF'}</small>
             </button>
           ) : null}
         </div>

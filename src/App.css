@@ -17390,3 +17390,39 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .ps-card-videos span { display: flex; gap: 0.3rem; }
 .ps-card-videos button, .ps-card-videos a { border: 1px solid rgba(255,255,255,0.14); background: transparent; color: inherit; font: inherit; font-size: 0.8rem; padding: 0.35rem 0.6rem; border-radius: 8px; cursor: pointer; text-decoration: none; }
 .ps-viewer-img video { border-radius: 8px; background: #000; }
+/* Pas de « font boosting » Android : les textes gardent la taille prévue. */
+.ps, .ps * { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Panneau compact, tout sur une ligne. */
+.ps-seg button { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; font-size: 0.82rem !important; padding: 0.35rem 0.8rem !important; }
+.ps-stab { white-space: nowrap; font-size: 0.78rem !important; padding: 0.35rem 0.7rem !important; }
+.ps-stab i { font-style: normal; font-weight: 800; margin-left: 0.2rem; }
+.ps-quick { grid-template-columns: 1fr 1fr 56px !important; }
+.ps-range span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.78rem !important; }
+.ps-q-torch { display: grid !important; place-items: center; gap: 0; padding: 0.2rem !important; min-width: 0 !important; font-size: 1.2rem !important; }
+.ps-q-torch small { font-size: 0.66rem; font-weight: 800; }
+/* Le conseil a une hauteur fixe : la caméra et le cadre ne bougent plus quand il change. */
+.ps-topstack { height: 6.4rem; justify-content: flex-start; overflow: hidden; }
+.ps-topstack .ps-tip { height: 3.9rem; display: flex !important; align-items: center; justify-content: center; overflow: hidden; line-height: 1.25 !important; }
+.ps-topchips { height: 1.9rem; }
+
+/* Paysage : caméra à gauche (ou à droite pour un gaucher), commandes en colonne sur le côté. */
+.ps.is-landscape .ps-view { display: grid !important; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "hud panel" "top panel" "cam panel"; }
+.ps.is-landscape.hand-left .ps-view { grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "panel hud" "panel top" "panel cam"; }
+.ps.is-landscape .ps-hud-top { grid-area: hud; padding-top: 0.3rem !important; }
+.ps.is-landscape .ps-topstack { grid-area: top; height: 4.6rem; }
+.ps.is-landscape .ps-topstack .ps-tip { height: 2.6rem; font-size: 0.85rem !important; }
+.ps.is-landscape .ps-topchips { display: none !important; }
+.ps.is-landscape .ps-cam { grid-area: cam; }
+.ps.is-landscape .ps-panel { grid-area: panel; border-top: 0; border-left: 1px solid rgba(255,255,255,0.08); overflow-y: auto; align-content: center; }
+.ps.is-landscape.hand-left .ps-panel { border-left: 0; border-right: 1px solid rgba(255,255,255,0.08); }
+.ps.is-landscape .ps-quick { grid-template-columns: 1fr 1fr 52px !important; }
+.ps.is-landscape .ps-controls { flex-wrap: wrap !important; justify-content: center !important; }
+.ps.is-landscape .ps-sheet { left: auto; right: 0; top: 0; width: 340px; max-height: none; border-radius: 0; }
+.ps.is-landscape.hand-left .ps-sheet { right: auto; left: 0; }
+.ps.is-landscape .ps-view { grid-template-columns: minmax(0, 1fr) 360px; height: 100%; overflow: hidden; }
+.ps.is-landscape.hand-left .ps-view { grid-template-columns: 360px minmax(0, 1fr); }
+.ps.is-landscape .ps-cam { min-height: 0; min-width: 0; overflow: hidden; }
+.ps.is-landscape .ps-panel { min-width: 0; min-height: 0; box-sizing: border-box; padding: 0.5rem 0.6rem !important; display: flex !important; flex-direction: column; justify-content: center; gap: 0.5rem; }
+.ps.is-landscape .ps-modes { flex-wrap: wrap; justify-content: center; }
+.ps.is-landscape .ps-quick > * { min-width: 0; }
+.ps.is-landscape .ps-controls { gap: 0.4rem 0.6rem !important; }
