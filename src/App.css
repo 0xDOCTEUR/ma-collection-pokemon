@@ -17426,3 +17426,22 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .ps.is-landscape .ps-modes { flex-wrap: wrap; justify-content: center; }
 .ps.is-landscape .ps-quick > * { min-width: 0; }
 .ps.is-landscape .ps-controls { gap: 0.4rem 0.6rem !important; }
+/* Panneau v4 : compact. */
+.ps-modes, .ps-quick { display: none !important; }
+.ps-panel { gap: 0.45rem !important; padding: 0.45rem 0.6rem calc(0.5rem + env(safe-area-inset-bottom)) !important; }
+.ps-tools { display: flex; align-items: center; justify-content: center; gap: 0.4rem; flex-wrap: wrap; }
+.ps-tools .ps-seg { display: inline-flex; padding: 2px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+.ps-tools .ps-seg button { min-width: 0 !important; width: 42px; height: 34px; padding: 0 !important; border-radius: 999px; font-size: 1rem !important; border: 0; background: transparent; color: #fff; }
+.ps-tools .ps-seg button.is-on { background: var(--accent, #f2c14e); }
+.ps-chip { height: 36px; padding: 0 0.75rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #ddd; font-size: 0.8rem; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.25rem; }
+.ps-chip.is-on { border-color: #35d07f; background: rgba(53,208,127,0.16); color: #7ff0b0; }
+.ps-chip.is-rec-info { border-color: rgba(255,77,94,0.5); color: #ff8a96; }
+.ps-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.ps-sliders:has(> :only-child) { grid-template-columns: 1fr; }
+.ps-slide { display: flex; align-items: center; gap: 0.35rem; min-width: 0; height: 34px; }
+.ps-slide span { font-size: 0.95rem; }
+.ps-slide b { font-size: 0.76rem; color: var(--accent, #f2c14e); min-width: 2.4em; text-align: right; }
+.ps-slide input[type=range] { flex: 1; min-width: 0; height: 28px; accent-color: var(--accent, #f2c14e); }
+.ps-controls { justify-content: space-around !important; }
+.ps-shot-info { display: block; font-style: normal; font-size: 0.75rem; color: #7ff0b0; margin-top: 0.2rem; }
+.ps.is-landscape .ps-sliders { grid-template-columns: 1fr; }

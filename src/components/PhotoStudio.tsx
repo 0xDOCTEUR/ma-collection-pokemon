@@ -116,6 +116,8 @@ export function PhotoStudio({
   const [done, setDone] = useState<string | null>(null)
   /** Consigne après une photo, affichée en grand quelques secondes. */
   const [notice, setNotice] = useState<string | null>(null)
+  // Ce que le stabilisateur a fait sur chaque photo (affiché dans la visionneuse).
+  const [shotInfo, setShotInfo] = useState<Record<string, string>>({})
   useEffect(() => {
     if (!notice) return
     const t = window.setTimeout(() => setNotice(null), 6000)
@@ -144,6 +146,7 @@ export function PhotoStudio({
   /** Dernier état de stabilité mesuré (image + gyroscope), lu pendant la stabilisation. */
   const stillRef = useRef(false)
   const stabilizing = useRef(false)
+  const lastSharp = useRef(0)
   const [stab, setStab] = useState(() => {
     try {
       return localStorage.getItem('bubbledex-studio-stab') !== 'off'
@@ -352,6 +355,7 @@ export function PhotoStudio({
       const still = diff < 6 && gyro < 12
       stillRef.current = still
       const sharp = sharpness(c)
+      lastSharp.current = sharp
       sharpBest.current = Math.max(sharpBest.current * 0.98, sharp)
       // Carte dans le cadre : ses bords doivent tomber sur le pointillé (5 % de marge).
       const rect = detectCardRect(c, 160)
@@ -482,7 +486,7 @@ export function PhotoStudio({
       const t0 = Date.now()
       let stillSince: number | null = null
       while (Date.now() - t0 < 3000) {
-        if (stillRef.current) {
+        if (stillRef.current && lastSharp.current >= sharpBest.current * 0.85) {
           stillSince = stillSince ?? Date.now()
           if (Date.now() - stillSince >= 500) break
         } else stillSince = null
@@ -496,10 +500,13 @@ export function PhotoStudio({
       // Rafale (8 images avec le stabilisateur, 3 sans) : on garde la plus nette.
       let best: HTMLCanvasElement | null = null
       let bestSharp = -1
+      let worstSharp = Infinity
+      const waited = stab ? Date.now() : 0
       for (let i = 0; i < (stab ? 8 : 3); i += 1) {
         const c = grab(Math.min(1400, Math.round(guideRect().w)))
         if (c) {
           const s = sharpness(c)
+          worstSharp = Math.min(worstSharp, s)
           if (s > bestSharp) {
             best = c
             bestSharp = s
@@ -546,6 +553,15 @@ export function PhotoStudio({
       if (navigator.vibrate) navigator.vibrate(50)
       const shotFace = face
       const shotId = currentId
+      {
+        const gain = worstSharp > 0 && Number.isFinite(worstSharp) ? Math.round((bestSharp / worstSharp - 1) * 100) : 0
+        const n = stab ? 8 : 3
+        const info = stab
+          ? `Stabilisateur : ${n} images, la plus nette gardée (${gain > 0 ? `+${gain} % de netteté par rapport à la moins nette` : 'toutes aussi nettes'}).`
+          : `Sans stabilisateur : ${n} images, la plus nette gardée (${gain > 0 ? `+${gain} %` : 'écart nul'}).`
+        void waited
+        setShotInfo((m) => ({ ...m, [`${shotId}-${shotFace}`]: info }))
+      }
       if (cut) {
         setWarn(`Bord coupé (${cut}) : la carte touche le bord de la photo. Recule un peu et refais-la.`)
         window.setTimeout(() => setView({ cardId: shotId, face: shotFace }), 400)
@@ -795,60 +811,71 @@ export function PhotoStudio({
         </div>
 
         <div className="ps-panel">
-        <div className="ps-modes">
+        {/* Ligne d'outils compacte : mode, stabilisateur, lampe, auto. */}
+        <div className="ps-tools" onPointerDown={(e) => e.stopPropagation()}>
           <div className="ps-seg" role="radiogroup" aria-label="Mode">
-            <button type="button" role="radio" aria-checked={mode === 'photo'} className={mode === 'photo' ? 'is-on' : undefined} onClick={() => { if (recording == null) setMode('photo') }}>
-              📷 Photo
+            <button type="button" role="radio" aria-checked={mode === 'photo'} className={mode === 'photo' ? 'is-on' : undefined} onClick={() => { if (recording == null) setMode('photo') }} aria-label="Photo">
+              📷
             </button>
-            <button type="button" role="radio" aria-checked={mode === 'video'} className={mode === 'video' ? 'is-on' : undefined} onClick={() => setMode('video')}>
-              🎬 Vidéo
+            <button type="button" role="radio" aria-checked={mode === 'video'} className={mode === 'video' ? 'is-on' : undefined} onClick={() => setMode('video')} aria-label="Vidéo">
+              🎬
             </button>
           </div>
           {mode === 'photo' ? (
-            <button type="button" className={stab ? 'ps-stab is-on' : 'ps-stab'} onClick={() => chooseStab(!stab)} aria-pressed={stab}>
-              ✋ Stabilisateur <i>{stab ? 'ON' : 'OFF'}</i>
-            </button>
+            <>
+              <button type="button" className={stab ? 'ps-chip is-on' : 'ps-chip'} onClick={() => chooseStab(!stab)} aria-pressed={stab} title="Stabilisateur">
+                ✋ Stab.
+              </button>
+              <button type="button" className={auto ? 'ps-chip is-on' : 'ps-chip'} onClick={() => setAuto((v) => !v)} aria-pressed={auto} title="Photo automatique">
+                Auto
+              </button>
+            </>
           ) : (
-            <span className="ps-rec-info">
+            <span className="ps-chip is-rec-info">
               {recording != null ? `● ${Math.floor((Date.now() - recording) / 1000)} s / 20 s` : 'Max 20 s'}
             </span>
           )}
-        </div>
-        {/* Réglages rapides, utilisables pendant la prise de vue. */}
-        <div className="ps-quick" onPointerDown={(e) => e.stopPropagation()}>
-          {zoomCap ? (
-            <label className="ps-range">
-              <span>🔍 Zoom <b>{zoom.toFixed(1)}×</b></span>
-              <input
-                type="range"
-                min={zoomCap.min}
-                max={zoomCap.max}
-                step={Math.max(zoomCap.step, 0.05)}
-                value={zoom}
-                onChange={(e) => setZoomTo(Number(e.target.value))}
-              />
-            </label>
-          ) : null}
-          {expCap ? (
-            <label className="ps-range">
-              <span>☀ Luminosité <b>{exp > 0 ? '+' : ''}{exp.toFixed(1)}</b></span>
-              <input
-                type="range"
-                min={expCap.min}
-                max={expCap.max}
-                step={expCap.step}
-                value={exp}
-                onChange={(e) => setExpTo(Number(e.target.value))}
-              />
-            </label>
-          ) : null}
           {torchOk ? (
-            <button type="button" className={torch ? 'ps-q-torch is-on' : 'ps-q-torch'} onClick={toggleTorch}>
-              <span aria-hidden="true">🔦</span>
-              <small>{torch ? 'ON' : 'OFF'}</small>
+            <button type="button" className={torch ? 'ps-chip is-on' : 'ps-chip'} onClick={toggleTorch} aria-pressed={torch} aria-label="Lampe">
+              🔦
             </button>
           ) : null}
         </div>
+        {/* Curseurs fins, utilisables pendant la prise de vue. */}
+        {zoomCap || expCap ? (
+          <div className="ps-sliders" onPointerDown={(e) => e.stopPropagation()}>
+            {zoomCap ? (
+              <label className="ps-slide">
+                <span aria-hidden="true">🔍</span>
+                <input
+                  type="range"
+                  aria-label="Zoom"
+                  min={zoomCap.min}
+                  max={zoomCap.max}
+                  step={Math.max(zoomCap.step, 0.05)}
+                  value={zoom}
+                  onChange={(e) => setZoomTo(Number(e.target.value))}
+                />
+                <b>{zoom.toFixed(1)}×</b>
+              </label>
+            ) : null}
+            {expCap ? (
+              <label className="ps-slide">
+                <span aria-hidden="true">☀</span>
+                <input
+                  type="range"
+                  aria-label="Luminosité"
+                  min={expCap.min}
+                  max={expCap.max}
+                  step={expCap.step}
+                  value={exp}
+                  onChange={(e) => setExpTo(Number(e.target.value))}
+                />
+                <b>{exp > 0 ? '+' : ''}{exp.toFixed(1)}</b>
+              </label>
+            ) : null}
+          </div>
+        ) : null}
 
           <div className="ps-controls">
             <button
@@ -875,10 +902,6 @@ export function PhotoStudio({
               aria-label={mode === 'video' ? (recording != null ? 'Arrêter la vidéo' : 'Filmer') : 'Prendre la photo'}
             >
               <span />
-            </button>
-            <button type="button" className={auto ? 'ps-ctl is-active' : 'ps-ctl'} onClick={() => setAuto((v) => !v)}>
-              <b>{auto ? 'A' : 'M'}</b>
-              <small>{auto ? 'Auto' : 'Manuel'}</small>
             </button>
             {(() => {
               const lc = last ? cards.find((c) => c.id === last.cardId) : null
@@ -1141,6 +1164,7 @@ export function PhotoStudio({
                   <span>
                     {view.face === 'front' ? 'Recto' : 'Verso'} · {c.name || 'Carte'}
                     {c.number ? ` · ${c.number}` : ''} — touche la photo pour zoomer
+                    {shotInfo[`${c.id}-${view.face}`] ? <em className="ps-shot-info">{shotInfo[`${c.id}-${view.face}`]}</em> : null}
                   </span>
                   <button
                     type="button"
