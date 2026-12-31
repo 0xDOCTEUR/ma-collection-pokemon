@@ -1896,6 +1896,16 @@ export default function App() {
                 <NavIcon name={navCollapsed ? 'expand' : 'collapse'} />
                 <span className="tab-label">Replier le menu</span>
               </button>
+              <button
+                type="button"
+                className="nav-collapse-btn nav-fullscreen-btn nav-notation-btn"
+                onClick={() => window.dispatchEvent(new Event('bubbledex:grade-guide'))}
+                aria-label="Guide de notation"
+                title="Guide de notation"
+              >
+                <NavIcon name="notes" />
+                <span className="tab-label">Guide de notation</span>
+              </button>
               <FullscreenButton />
             </header>
             <div key={tab} className="page-panel">
