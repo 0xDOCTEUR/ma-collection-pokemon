@@ -93,6 +93,23 @@ export function PhotoStudio({
   const [torch, setTorch] = useState(false)
   const [okSince, setOkSince] = useState<number | null>(null)
   const [, setTick] = useState(0)
+  /** Côté des boutons : à droite (droitier), à gauche (gaucher) ou en bas au centre. */
+  const [hand, setHand] = useState<'right' | 'left' | 'center'>(() => {
+    try {
+      const v = localStorage.getItem('bubbledex-studio-hand')
+      return v === 'left' || v === 'center' ? v : 'right'
+    } catch {
+      return 'right'
+    }
+  })
+  function chooseHand(h: 'right' | 'left' | 'center') {
+    setHand(h)
+    try {
+      localStorage.setItem('bubbledex-studio-hand', h)
+    } catch {
+      /* stockage indisponible */
+    }
+  }
   const [panel, setPanel] = useState<'settings' | 'filters' | 'cards' | null>(null)
   /** Photo affichée en grand pour la vérifier. */
   const [view, setView] = useState<{ cardId: string; face: Face } | null>(null)
@@ -518,7 +535,7 @@ export function PhotoStudio({
     </div>
   )
   return createPortal(
-    <div className={panel ? `ps has-panel` : 'ps'} role="dialog" aria-modal="true" aria-label="Studio photo">
+    <div className={`ps hand-${hand}${panel ? ' has-panel' : ''}`} role="dialog" aria-modal="true" aria-label="Studio photo">
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
         <filter id="ps-relief">
           <feColorMatrix type="saturate" values="0" />
@@ -640,6 +657,22 @@ export function PhotoStudio({
 
           {panel === 'settings' ? (
             <>
+              <div className="ps-hand">
+                <p className="ps-k">Place des boutons</p>
+                <div className="ps-filters">
+                  {(
+                    [
+                      ['left', '◀ À gauche (gaucher)'],
+                      ['center', 'En bas'],
+                      ['right', 'À droite (droitier) ▶'],
+                    ] as const
+                  ).map(([id, lab]) => (
+                    <button key={id} type="button" className={hand === id ? 'is-on' : undefined} onClick={() => chooseHand(id)}>
+                      {lab}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {face === 'back' && current ? (
                 <div className="ps-id">
                   <p className="ps-k">Carte en cours</p>

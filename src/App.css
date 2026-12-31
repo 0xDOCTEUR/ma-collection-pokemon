@@ -17248,3 +17248,19 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 .ps-card-actions { display: flex !important; flex-wrap: wrap; gap: 0.3rem; }
 .ps-card-actions button { flex: 0 0 auto !important; padding: 0.35rem 0.6rem !important; font-size: 0.76rem !important; }
 .ps-use { justify-self: start; padding: 0.45rem 1rem !important; }
+/* Boutons du studio : grands, et du côté du pouce (droitier / gaucher). */
+.ps-ctl b { width: 54px !important; height: 54px !important; font-size: 1.25rem !important; }
+.ps-ctl small { font-size: 0.74rem !important; }
+.ps-shutter { width: 84px !important; height: 84px !important; }
+.ps-round, .ps-level { width: 48px !important; height: 48px !important; }
+.ps.hand-right .ps-controls, .ps.hand-left .ps-controls { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 0.9rem); display: flex; flex-direction: column-reverse; align-items: center; gap: 0.55rem; width: auto; max-width: none; margin: 0; }
+.ps.hand-right .ps-controls { right: 0.7rem; }
+.ps.hand-left .ps-controls { left: 0.7rem; }
+.ps.hand-right .ps-shutter, .ps.hand-left .ps-shutter { order: -1; }
+.ps.hand-right .ps-hud-bottom, .ps.hand-left .ps-hud-bottom { background: none; padding: 0; top: auto; height: 0; }
+.ps.hand-right .ps-chips, .ps.hand-left .ps-chips { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 0.9rem); flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+.ps.hand-right .ps-chips { left: 0.7rem; }
+.ps.hand-left .ps-chips { right: 0.7rem; align-items: flex-end; }
+.ps.hand-right .ps-chips span, .ps.hand-left .ps-chips span { font-size: 0.8rem; padding: 0.25rem 0.6rem; }
+.ps.hand-right .ps-ctl, .ps.hand-left .ps-ctl { background: rgba(0,0,0,0.45); border-radius: 16px; padding: 0.3rem 0.35rem; }
+.ps-hand { display: grid; gap: 0.4rem; }
