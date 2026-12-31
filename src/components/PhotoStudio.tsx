@@ -45,6 +45,28 @@ const FILTERS = [
   { id: 'gray', label: 'N&B', css: 'grayscale(1) contrast(1.5)' },
 ] as const
 
+/** Icônes au trait, même style que le menu du site. */
+const ICONS = {
+  photo: 'M4 8h3l1.5-2h7L17 8h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
+  video: 'M3 7h12v10H3zM15 10.5 21 7v10l-6-3.5',
+  stab: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  flash: 'M13 2 5 13h6l-1 9 8-11h-6z',
+  zoom: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20M8 10.5h5M10.5 8v5',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM10 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  filters: 'M9 15a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM15 19a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
+  play: 'M8 5v14l11-7z',
+  gallery: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  auto: 'M5 19 10 5h4l5 14M7.5 13h9',
+} as const
+function Ico({ name, size = 20 }: { name: keyof typeof ICONS; size?: number }) {
+  return (
+    <svg className="ps-ico" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  )
+}
+
 interface Checks {
   card: 'none' | 'small' | 'big' | 'off' | 'ok'
   offHint: string
@@ -255,6 +277,10 @@ export function PhotoStudio({
           }
           if (v.videoWidth) onMeta()
           else v.onloadedmetadata = onMeta
+          // Rotation du téléphone : le flux change de sens, on recalcule la taille de l'image.
+          v.onresize = () => {
+            if (v.videoWidth) setVsize({ w: v.videoWidth, h: v.videoHeight })
+          }
         }
       } catch {
         setError('Caméra indisponible : autorise la caméra dans ton navigateur, puis rouvre le studio.')
@@ -449,7 +475,7 @@ export function PhotoStudio({
   const tip = mode === 'video' && ready
     ? recording != null
       ? 'Incline doucement la carte d’un côté puis de l’autre sous la lumière : reflets, rayures et bords apparaissent.'
-      : 'Vidéo : place la carte dans le cadre, appuie sur ⏺ puis incline-la doucement (10 à 20 s).'
+      : 'Vidéo libre : appuie sur ⏺ pour filmer. Elle part dans tes téléchargements.'
     : !ready
     ? 'Ouverture de la caméra…'
     : !checks
@@ -640,7 +666,7 @@ export function PhotoStudio({
     const mime = types.find((t) => MediaRecorder.isTypeSupported?.(t)) ?? ''
     let rec: MediaRecorder
     try {
-      rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : undefined)
+      rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6_000_000 } : undefined)
     } catch {
       setWarn('Vidéo non disponible sur ce navigateur.')
       return
@@ -665,16 +691,27 @@ export function PhotoStudio({
         return exists ? list.map((c) => (c.id === id ? next : c)) : [...list, next]
       })
       setRecording(null)
-      setNotice('✓ Vidéo enregistrée. Touche « Voir » pour la regarder.')
+      // Enregistrée tout de suite dans le téléphone (dossier Téléchargements).
+      try {
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `bubbledex-video-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${ext}`
+        document.body.appendChild(a)
+        a.click()
+        a.remove()
+      } catch {
+        /* téléchargement refusé : la vidéo reste disponible dans « Voir vidéo » */
+      }
+      setNotice('✓ Vidéo enregistrée dans tes téléchargements. « Voir vidéo » pour la regarder.')
       setLastVideo({ cardId: id, url })
     }
     recorderRef.current = rec
     rec.start(500)
     setRecording(Date.now())
-    // Arrêt automatique après 20 s.
+    // Arrêt automatique après 3 min.
     window.setTimeout(() => {
       if (recorderRef.current === rec && rec.state === 'recording') rec.stop()
-    }, 20000)
+    }, 180000)
   }
   function stopRecording() {
     const rec = recorderRef.current
@@ -746,7 +783,7 @@ export function PhotoStudio({
   )
   return createPortal(
     <div
-      className={`ps hand-${hand}${panel ? ' has-panel' : ''}${landscape ? ' is-landscape' : ''}`}
+      className={`ps hand-${hand}${panel ? ' has-panel' : ''}${landscape ? ' is-landscape' : ''}${mode === 'video' ? ' is-video' : ''}`}
       // Mode « ordinateur réduit » : la page est rétrécie ; le studio garde la taille réelle
       // de l'écran du téléphone (boutons et textes lisibles).
       ref={rootRef}
@@ -765,12 +802,12 @@ export function PhotoStudio({
           </button>
           <button
             type="button"
-            className={face === 'front' ? 'ps-face is-front' : 'ps-face is-back'}
+            className={mode === 'video' ? 'ps-face is-video' : face === 'front' ? 'ps-face is-front' : 'ps-face is-back'}
             onClick={() => face === 'back' && setPanel('settings')}
             title={face === 'back' ? 'Corriger le nom ou le numéro' : undefined}
           >
-            <b>{face === 'front' ? 'RECTO' : 'VERSO'}</b>
-            <span>{label}</span>
+            <b>{mode === 'video' ? 'VIDÉO' : face === 'front' ? 'RECTO' : 'VERSO'}</b>
+            {mode === 'video' ? null : <span>{label}</span>}
             {face === 'back' && current ? <em>✎</em> : null}
           </button>
           {bubble ? (
@@ -821,29 +858,31 @@ export function PhotoStudio({
         <div className="ps-tools" onPointerDown={(e) => e.stopPropagation()}>
           <div className="ps-seg" role="radiogroup" aria-label="Mode">
             <button type="button" role="radio" aria-checked={mode === 'photo'} className={mode === 'photo' ? 'is-on' : undefined} onClick={() => { if (recording == null) setMode('photo') }} aria-label="Photo">
-              📷
+              <Ico name="photo" size={18} />
             </button>
             <button type="button" role="radio" aria-checked={mode === 'video'} className={mode === 'video' ? 'is-on' : undefined} onClick={() => setMode('video')} aria-label="Vidéo">
-              🎬
+              <Ico name="video" size={18} />
             </button>
           </div>
           {mode === 'photo' ? (
             <>
               <button type="button" className={stab ? 'ps-chip is-on' : 'ps-chip'} onClick={() => chooseStab(!stab)} aria-pressed={stab} title="Stabilisateur">
-                ✋ Stab.
+                <Ico name="stab" size={16} /> Stab.
               </button>
               <button type="button" className={auto ? 'ps-chip is-on' : 'ps-chip'} onClick={() => setAuto((v) => !v)} aria-pressed={auto} title="Photo automatique">
-                Auto
+                <Ico name="auto" size={15} /> Auto
               </button>
             </>
           ) : (
             <span className="ps-chip is-rec-info">
-              {recording != null ? `● ${Math.floor((Date.now() - recording) / 1000)} s / 20 s` : 'Max 20 s'}
+              {recording != null
+                ? `● ${Math.floor((Date.now() - recording) / 60000)}:${String(Math.floor((Date.now() - recording) / 1000) % 60).padStart(2, '0')} / 3:00`
+                : 'Max 3 min'}
             </span>
           )}
           {torchOk ? (
             <button type="button" className={torch ? 'ps-chip is-on' : 'ps-chip'} onClick={toggleTorch} aria-pressed={torch} aria-label="Lampe">
-              🔦
+              <Ico name="flash" size={17} />
             </button>
           ) : null}
         </div>
@@ -852,7 +891,7 @@ export function PhotoStudio({
           <div className="ps-sliders" onPointerDown={(e) => e.stopPropagation()}>
             {zoomCap ? (
               <label className="ps-slide">
-                <span aria-hidden="true">🔍</span>
+                <Ico name="zoom" size={18} />
                 <input
                   type="range"
                   aria-label="Zoom"
@@ -867,7 +906,7 @@ export function PhotoStudio({
             ) : null}
             {expCap ? (
               <label className="ps-slide">
-                <span aria-hidden="true">☀</span>
+                <Ico name="sun" size={18} />
                 <input
                   type="range"
                   aria-label="Luminosité"
@@ -889,7 +928,7 @@ export function PhotoStudio({
               className={panel === 'settings' ? 'ps-ctl is-on' : 'ps-ctl'}
               onClick={() => setPanel(panel === 'settings' ? null : 'settings')}
             >
-              <b>⚙</b>
+              <b><Ico name="settings" /></b>
               <small>Réglages</small>
             </button>
             <button
@@ -897,7 +936,7 @@ export function PhotoStudio({
               className={panel === 'filters' ? 'ps-ctl is-on' : filter !== 'none' ? 'ps-ctl is-active' : 'ps-ctl'}
               onClick={() => setPanel(panel === 'filters' ? null : 'filters')}
             >
-              <b>◐</b>
+              <b><Ico name="filters" /></b>
               <small>{filter === 'none' ? 'Filtres' : FILTERS.find((f) => f.id === filter)?.label}</small>
             </button>
             <button
@@ -915,19 +954,19 @@ export function PhotoStudio({
               if (mode === 'video' && lastVideo)
                 return (
                   <button type="button" className="ps-ctl" onClick={() => setPlaying(lastVideo.url)}>
-                    <b>▶</b>
+                    <b><Ico name="play" /></b>
                     <small>Voir vidéo</small>
                   </button>
                 )
               return lu ? (
                 <button type="button" className="ps-ctl" onClick={() => { setView(last); setViewZoom(false) }}>
                   <b><img src={lu} alt="" /></b>
-                  <small>Voir ({cardsDone})</small>
+                  <small>Galerie ({cardsDone})</small>
                 </button>
               ) : (
                 <button type="button" className={panel === 'cards' ? 'ps-ctl is-on' : 'ps-ctl'} onClick={() => setPanel(panel === 'cards' ? null : 'cards')}>
-                  <b>{cardsDone}</b>
-                  <small>Cartes</small>
+                  <b><Ico name="gallery" /></b>
+                  <small>Galerie</small>
                 </button>
               )
             })()}
@@ -938,7 +977,7 @@ export function PhotoStudio({
       {panel ? (
         <div className="ps-sheet">
           <div className="ps-sheet-head">
-            <strong>{panel === 'settings' ? 'Réglages' : panel === 'filters' ? 'Filtre d’aperçu' : `Cartes (${cardsDone})`}</strong>
+            <strong>{panel === 'settings' ? 'Réglages' : panel === 'filters' ? 'Filtre d’aperçu' : `Galerie (${cardsDone})`}</strong>
             <button type="button" className="ps-round" onClick={() => setPanel(null)} aria-label="Fermer">
               ✕
             </button>
@@ -1149,7 +1188,7 @@ export function PhotoStudio({
                     ↺ Refaire le verso
                   </button>
                   <button type="button" className="btn ghost" onClick={() => { setDone(null); setPanel('cards') }}>
-                    Toutes les cartes ({cardsDone})
+                    Galerie ({cardsDone})
                   </button>
                 </div>
               </div>
@@ -1209,7 +1248,7 @@ export function PhotoStudio({
                     </button>
                   ) : null}
                   <button type="button" className="btn ghost" onClick={() => { setView(null); setPanel('cards') }}>
-                    Toutes les cartes
+                    Galerie
                   </button>
                   <button type="button" className="btn primary" onClick={() => setView(null)}>
                     OK

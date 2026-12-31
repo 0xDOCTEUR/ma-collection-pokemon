@@ -17471,3 +17471,39 @@ svg.pregrade-band { width: 100%; height: 64px; display: block; }
 @media (min-width: 780px) and (pointer: fine) {
   .nav-notation-btn { display: none !important; }
 }
+/* Mode vidéo : pas d'indicateurs de la photo (niveau, voyants, cadre). */
+.ps.is-video .ps-level, .ps.is-video .ps-topchips, .ps.is-video .ps-guide { display: none !important; }
+.ps.is-video .ps-topstack { height: auto; min-height: 3.2rem; }
+.ps-face.is-video b { color: #ff6b7a; }
+/* Paysage v2 : colonne de commandes étroite (≈ 1/5 de l'écran), l'image garde la place. */
+.ps.is-landscape .ps-view { grid-template-columns: minmax(0, 1fr) clamp(150px, 20vw, 200px) !important; grid-template-rows: auto auto minmax(0, 1fr); }
+.ps.is-landscape.hand-left .ps-view { grid-template-columns: clamp(150px, 20vw, 200px) minmax(0, 1fr) !important; }
+.ps.is-landscape .ps-hud-top { padding: 0.25rem 0.5rem 0 !important; min-height: 0; }
+.ps.is-landscape .ps-hud-top .ps-round, .ps.is-landscape .ps-level { width: 34px !important; height: 34px !important; font-size: 0.9rem; }
+.ps.is-landscape .ps-face { font-size: 0.8rem !important; }
+.ps.is-landscape .ps-topstack { height: 2.4rem !important; min-height: 0 !important; padding: 0 0.5rem !important; }
+.ps.is-landscape .ps-topstack .ps-tip { height: 2.2rem !important; font-size: 0.74rem !important; padding: 0.15rem 0.5rem !important; }
+.ps.is-landscape .ps-panel { padding: 0.35rem 0.4rem !important; gap: 0.35rem !important; justify-content: space-evenly; }
+.ps.is-landscape .ps-tools { gap: 0.25rem; }
+.ps.is-landscape .ps-tools .ps-seg button { width: 34px; height: 28px; font-size: 0.85rem !important; }
+.ps.is-landscape .ps-chip { height: 30px; padding: 0 0.5rem; font-size: 0.7rem; }
+.ps.is-landscape .ps-sliders { gap: 0.2rem; }
+.ps.is-landscape .ps-slide { height: 26px; gap: 0.2rem; }
+.ps.is-landscape .ps-slide span { font-size: 0.75rem; }
+.ps.is-landscape .ps-slide b { font-size: 0.66rem; min-width: 2em; }
+.ps.is-landscape .ps-controls { display: grid !important; grid-template-columns: 1fr 1fr; justify-items: center; gap: 0.3rem !important; }
+.ps.is-landscape .ps-controls .ps-ctl { width: auto !important; min-width: 0 !important; }
+.ps.is-landscape .ps-controls .ps-ctl b { width: 38px !important; height: 38px !important; font-size: 0.95rem !important; }
+.ps.is-landscape .ps-controls .ps-ctl small { font-size: 0.62rem !important; }
+.ps.is-landscape .ps-controls .ps-shutter { grid-column: 1 / -1; order: 99 !important; width: 62px !important; height: 62px !important; }
+.ps-ico { display: block; flex: none; }
+.ps-ctl b .ps-ico { margin: auto; }
+.ps-slide .ps-ico { color: #cfd6df; }
+.ps-chip .ps-ico { margin-right: 0.1rem; }
+.ps-tools .ps-seg button { display: inline-grid !important; place-items: center; }
+.ps-tools .ps-seg button.is-on { color: #111; }
+.ps-ico { display: block; flex: none; }
+.ps-ctl b .ps-ico { margin: auto; }
+.ps-slide .ps-ico { color: #cfd6df; }
+.ps-tools .ps-seg button { display: inline-grid !important; place-items: center; }
+.ps-tools .ps-seg button.is-on { color: #111; }
