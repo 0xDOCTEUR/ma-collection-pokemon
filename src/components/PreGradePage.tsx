@@ -27,7 +27,7 @@ import { DefectStudio } from './pregrade/DefectStudio'
 import { PhotoStudio } from './PhotoStudio'
 import { CardBand, FaceThumb, looksLikeBack } from './pregrade/FaceThumb'
 import { PhotoImport } from './pregrade/PhotoImport'
-import { MintYourCardLink } from './PreGradePartner'
+import { MINT_YOUR_CARD_URL, MintYourCardLink } from './PreGradePartner'
 import { PreGradeReport } from './pregrade/PreGradeReport'
 import { GRADES, GradeGuidePanel, gradeFromId, gradeIndex } from './GradeGuide'
 
@@ -721,6 +721,17 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                     <small>Je n’ai pas les photos : le studio m’aide à prendre le recto et le verso parfaits.</small>
                     <span className="scan-choose-cta">Ouvrir le studio →</span>
                   </button>
+                  <a className="scan-choose-btn is-mint" href={MINT_YOUR_CARD_URL} target="_blank" rel="noopener noreferrer">
+                    <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
+                      <rect x="40" y="30" width="40" height="56" rx="5" className="art-card" />
+                      <circle cx="30" cy="44" r="9" className="art-badge" />
+                      <circle cx="90" cy="44" r="9" className="art-badge" />
+                      <circle cx="60" cy="96" r="9" className="art-badge" />
+                    </svg>
+                    <strong>Avis de la communauté</strong>
+                    <small>Fais pré-noter ta carte par d’autres collectionneurs sur Mint Your Card, gratuitement (lien de parrainage).</small>
+                    <span className="scan-choose-cta">Ouvrir Mint Your Card ↗</span>
+                  </a>
                 </div>
               </div>
             ) : step === 0 ? (

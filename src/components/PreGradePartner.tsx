@@ -1,4 +1,4 @@
-const MINT_YOUR_CARD_URL = 'https://app.mint-your-card.com/?parrain=YlpGuVrwl5WEG8xKTSNvEpOfFM43'
+export const MINT_YOUR_CARD_URL = 'https://app.mint-your-card.com/?parrain=YlpGuVrwl5WEG8xKTSNvEpOfFM43'
 
 const STEPS = [
   {
