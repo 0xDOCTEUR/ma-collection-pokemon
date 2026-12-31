@@ -17016,3 +17016,33 @@ body.pregrade-fs-lock { overflow: hidden; }
 .pregrade-grade-cats i { font-style: normal; }
 .pregrade-grade-guide { padding: 1rem; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12); background: rgba(12,16,24,0.96); }
 @media (max-width: 900px) { .pregrade-grade-step { grid-template-columns: 1fr; } .pregrade-grade-facts li { grid-template-columns: 1fr; } }
+
+/* ---------- Résultat du scan : verdict clair ---------- */
+.scan-verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; padding: 0.9rem; border-radius: 18px; border: 1px solid rgba(255,255,255,0.1); background: rgba(14,18,26,0.9); }
+.scan-verdict-pics { display: flex; gap: 0.5rem; }
+.scan-verdict-pic { position: relative; padding: 0; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; background: #05070b; cursor: zoom-in; width: 108px; aspect-ratio: 63 / 88; }
+.scan-verdict-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-verdict-pic span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 0.65rem; font-weight: 700; padding: 0.2rem; background: rgba(5,7,11,0.8); color: #fff; text-align: center; }
+.scan-verdict-pic.is-ref { border-color: rgba(61,214,198,0.5); }
+.scan-verdict-info { display: grid; gap: 0.3rem; justify-items: start; min-width: 0; }
+.scan-verdict-info h3 { margin: 0; font-size: 1.35rem; line-height: 1.15; }
+.scan-verdict-info p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.scan-verdict-badge { font-size: 0.72rem; font-weight: 800; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(53,208,127,0.15); color: #35d07f; border: 1px solid rgba(53,208,127,0.4); }
+.scan-verdict-badge.is-check { background: rgba(255,138,61,0.15); color: #ffb38a; border-color: rgba(255,138,61,0.45); }
+p.scan-verdict-q { color: var(--text, #fff); margin-top: 0.35rem; font-weight: 600; }
+.scan-verdict-note { margin: 0; font-size: 0.82rem; }
+.scan-wrong-btn { margin-top: 0.2rem; background: none; border: 1px solid rgba(255,255,255,0.15); color: var(--text, #fff); font: inherit; font-size: 0.82rem; padding: 0.35rem 0.8rem; border-radius: 999px; cursor: pointer; }
+.scan-wrong-btn.is-on { border-color: #f0c24b; color: #f0c24b; }
+.scan-wrong { display: grid; gap: 0.5rem; padding: 0.8rem; border-radius: 16px; border: 1px dashed rgba(255,255,255,0.14); }
+.scan-alts { display: grid; grid-auto-flow: column; grid-auto-columns: 96px; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.3rem; }
+.scan-alt { display: grid; gap: 0.2rem; padding: 0.35rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.scan-alt img { width: 100%; aspect-ratio: 63/88; object-fit: cover; border-radius: 6px; }
+.scan-alt strong { font-size: 0.74rem; line-height: 1.2; }
+.scan-alt small { font-size: 0.65rem; color: var(--muted); }
+.scan-alt.is-on { border-color: #3dd6c6; }
+.scan-condition-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+@media (max-width: 520px) {
+  .scan-verdict { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .scan-verdict-info { justify-items: center; }
+  .scan-verdict-pic { width: 42vw; max-width: 150px; }
+}

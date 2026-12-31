@@ -204,6 +204,8 @@ export function CardScan({
   const [cameraReady, setCameraReady] = useState(false)
   const [manualNumber, setManualNumber] = useState('')
   const [manualName, setManualName] = useState('')
+  /** « Ce n'est pas ma carte » : autres propositions et recherche à la main. */
+  const [wrongOpen, setWrongOpen] = useState(false)
   /** Photo importée en attente de recadrage (cadre placé automatiquement, ajustable). */
   const [cropSrc, setCropSrc] = useState<string | null>(null)
   /** Auto : la caméra est analysée en continu, sans appuyer sur « Prendre la photo ». */
@@ -290,7 +292,7 @@ export function CardScan({
     }
   }
   /** Centrage mesuré sur les photos complètes du recto et du verso (estimation). */
-  const [centering, setCentering] = useState<{ front?: CenteringMeasure; back?: CenteringMeasure } | null>(null)
+  const [, setCentering] = useState<{ front?: CenteringMeasure; back?: CenteringMeasure } | null>(null)
   /** Aperçu de la photo sans reflet (rouge = encore un reflet) et part de carte propre. */
   const [deglareView, setDeglareView] = useState<{ preview: string; coverage: number } | null>(null)
   /** Part de l'image brûlée par un reflet (pixels blancs saturés au centre). */
@@ -396,14 +398,14 @@ export function CardScan({
   /** Chaque nouvelle analyse invalide les résultats du mode direct encore en cours. */
   const scanRunRef = useRef(0)
   /** Résultat trouvé en mode direct : une seule carte affichée (les autres sur demande). */
-  const [liveFound, setLiveFound] = useState(false)
+  const [, setLiveFound] = useState(false)
   /**
    * Le résultat du mode direct apparaît sans prévenir et décale l'écran : on bloque les boutons
    * un court instant, pour qu'un doigt posé au mauvais endroit n'ajoute pas une carte par erreur.
    */
   const [actionsLocked, setActionsLocked] = useState(false)
   const resultTopRef = useRef<HTMLDivElement>(null)
-  const [showAllMatches, setShowAllMatches] = useState(true)
+  const [, setShowAllMatches] = useState(true)
   /** Cartes gardées au fil des scans, à ajouter ensuite à la collection ou à une liste. */
   const [tray, setTray] = useState<TrayItem[]>(() => loadTray())
   useEffect(() => {
@@ -541,10 +543,26 @@ export function CardScan({
       setPreviewUrl(result.previewUrl)
       setMatches(result.matches)
       setSelectedId(result.matches[0]?.target.id ?? null)
-      setConditionId(result.condition.id)
-      setConditionReason(result.condition.reason)
-      if (result.numbers[0]) setManualNumber(result.numbers[0])
-      if (result.names[0]) setManualName(result.names[0])
+      // Recherche à la main pré-remplie avec la carte trouvée (le texte lu peut être faux :
+      // « Résistance » lu sur la carte donnait un nom inventé).
+      const top = result.matches[0]?.target
+      if (top) {
+        setManualNumber(top.number)
+        setManualName(frenchCardName(top.name))
+      } else {
+        if (result.numbers[0]) setManualNumber(result.numbers[0])
+        if (result.names[0]) setManualName(result.names[0])
+      }
+      setWrongOpen(false)
+      // Depuis une photo de téléphone, l'état et le centrage ne sont pas fiables : on part de
+      // Near Mint et c'est l'utilisateur qui choisit (le vrai examen se fait dans Pré-grade).
+      if (purposeRef.current === 'recognize') {
+        setConditionId('nm')
+        setConditionReason('')
+      } else {
+        setConditionId(result.condition.id)
+        setConditionReason(result.condition.reason)
+      }
       if (result.matches.length === 0) {
         const lu = [
           result.names[0] ? `nom « ${result.names[0]} »` : '',
@@ -2417,7 +2435,7 @@ export function CardScan({
             ref={resultTopRef}
             className={actionsLocked ? 'scan-result is-locked' : 'scan-result'}
           >
-            {previewUrl && (
+            {previewUrl && !selected && (
               <button
                 type="button"
                 className="scan-preview-btn"
@@ -2439,156 +2457,153 @@ export function CardScan({
                 <span>Verso joint</span>
               </button>
             )}
-            {message && <p className="state-msg">{message}</p>}
-
-            {matches.length > 0 ? (
-              <div className="scan-matches">
-                <p className="stat-label">Carte reconnue</p>
-                {matches.slice(0, showAllMatches ? 8 : 1).map((match) => (
-                  <label key={match.target.id} className="scan-match">
-                    <input
-                      type="radio"
-                      name="scan-card"
-                      checked={selectedId === match.target.id}
-                      onChange={() => {
-                        setSelectedId(match.target.id)
-                        if (confirmOnPick) onConfirm(match.target, conditionId, { previewUrl, backUrl })
-                      }}
-                    />
-                    {match.target.imageSmall ? (
+            {selected ? (
+              <div className="scan-verdict">
+                <div className="scan-verdict-pics">
+                  {previewUrl ? (
+                    <button
+                      type="button"
+                      className="scan-verdict-pic"
+                      onClick={() => setZoom({ src: previewUrl, title: 'Ta photo' })}
+                    >
+                      <img src={previewUrl} alt="Ta photo" />
+                      <span>Ta photo</span>
+                    </button>
+                  ) : null}
+                  {selected.imageSmall ? (
+                    <button
+                      type="button"
+                      className="scan-verdict-pic is-ref"
+                      onClick={() =>
+                        setZoom({
+                          src: largeImage(selected.imageSmall),
+                          fallback: selected.imageFallback || selected.imageSmall,
+                          title: `${frenchCardName(selected.name)} · ${selected.setLabel}`,
+                        })
+                      }
+                    >
                       <img
-                        src={match.target.imageSmall}
+                        src={selected.imageSmall}
                         alt=""
-                        width={48}
-                        height={68}
                         onError={(e) => {
                           const img = e.currentTarget
-                          if (match.target.imageFallback && img.dataset.fallbackTried !== '1') {
+                          if (selected.imageFallback && img.dataset.fallbackTried !== '1') {
                             img.dataset.fallbackTried = '1'
-                            img.src = match.target.imageFallback
+                            img.src = selected.imageFallback
                           }
                         }}
                       />
-                    ) : (
-                      <span className="scan-match-fallback" aria-hidden="true" />
-                    )}
-                    {match.target.imageSmall ? (
-                      <button
-                        type="button"
-                        className="btn ghost scan-match-zoom"
-                        aria-label={`Agrandir ${frenchCardName(match.target.name)}`}
-                        onClick={(e) => {
-                          e.preventDefault()
-                          e.stopPropagation()
-                          setZoom({
-                            src: largeImage(match.target.imageSmall),
-                            fallback: match.target.imageFallback || match.target.imageSmall,
-                            title: `#${match.target.number} · ${frenchCardName(match.target.name)} · ${match.target.setLabel}`,
-                          })
-                        }}
-                      >
-                        🔍
-                      </button>
-                    ) : null}
-                    <span>
-                      <strong>
-                        #{match.target.number} · {frenchCardName(match.target.name)}
-                      </strong>
-                      <small>
-                        {match.target.setLabel} · {match.why}
-                      </small>
-                    </span>
-                  </label>
-                ))}
-                {!showAllMatches && matches.length > 1 ? (
+                      <span>Catalogue</span>
+                    </button>
+                  ) : null}
+                </div>
+                <div className="scan-verdict-info">
+                  <span className={message ? 'scan-verdict-badge is-check' : 'scan-verdict-badge'}>
+                    {message ? 'À vérifier' : '✓ Reconnue'}
+                  </span>
+                  <h3>{frenchCardName(selected.name)}</h3>
+                  <p>
+                    {selected.setLabel} · n° {selected.number}
+                  </p>
+                  <p className="scan-verdict-q">Compare les deux images : c’est bien ta carte ?</p>
                   <button
                     type="button"
-                    className="btn ghost scan-more"
-                    onClick={() => setShowAllMatches(true)}
+                    className={wrongOpen ? 'scan-wrong-btn is-on' : 'scan-wrong-btn'}
+                    onClick={() => setWrongOpen((v) => !v)}
                   >
-                    Pas celle-ci ? Voir les {Math.min(matches.length, 8) - 1} autres propositions
+                    {wrongOpen ? 'Fermer' : 'Non, ce n’est pas elle'}
                   </button>
-                ) : null}
+                </div>
               </div>
-            ) : !message ? (
+            ) : (
               <p className="state-msg">
-                Aucune carte assez sûre. Tape le nom du Pokémon ci-dessous ou reprends une photo.
+                {message ?? 'Aucune carte assez sûre.'} Cherche-la ci-dessous ou rescanne.
               </p>
+            )}
+            {selected && message ? <p className="muted scan-verdict-note">{message}</p> : null}
+
+            {wrongOpen || !selected ? (
+              <div className="scan-wrong">
+                {matches.length > 1 ? (
+                  <>
+                    <p className="stat-label">Autres cartes possibles</p>
+                    <div className="scan-alts">
+                      {matches.slice(0, 8).map((match) => (
+                        <button
+                          key={match.target.id}
+                          type="button"
+                          className={selectedId === match.target.id ? 'scan-alt is-on' : 'scan-alt'}
+                          onClick={() => {
+                            setSelectedId(match.target.id)
+                            setWrongOpen(false)
+                            if (confirmOnPick) onConfirm(match.target, conditionId, { previewUrl, backUrl })
+                          }}
+                        >
+                          {match.target.imageSmall ? (
+                            <img src={match.target.imageSmall} alt="" loading="lazy" />
+                          ) : (
+                            <span className="scan-match-fallback" aria-hidden="true" />
+                          )}
+                          <strong>{frenchCardName(match.target.name)}</strong>
+                          <small>
+                            {match.target.setLabel} · {match.target.number}
+                          </small>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+                <p className="stat-label">Chercher à la main</p>
+                <div className="scan-manual">
+                  <label>
+                    Numéro
+                    <input
+                      value={manualNumber}
+                      onChange={(event) => setManualNumber(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') void applyManual()
+                      }}
+                      placeholder="212/172"
+                    />
+                  </label>
+                  <label>
+                    Nom
+                    <input
+                      value={manualName}
+                      onChange={(event) => setManualName(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') void applyManual()
+                      }}
+                      placeholder="Dracaufeu"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    disabled={manualBusy}
+                    onClick={() => void applyManual()}
+                  >
+                    {manualBusy ? 'Comparaison…' : 'Chercher'}
+                  </button>
+                </div>
+              </div>
             ) : null}
 
-            <p className="stat-label scan-manual-t">
-              Pas la bonne carte ? Cherche-la à la main (numéro, nom, ou les deux)
-            </p>
-            <div className="scan-manual">
-              <label>
-                Numéro
-                <input
-                  value={manualNumber}
-                  onChange={(event) => setManualNumber(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') void applyManual()
-                  }}
-                  placeholder="212/172"
-                />
-              </label>
-              <label>
-                Nom
-                <input
-                  value={manualName}
-                  onChange={(event) => setManualName(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') void applyManual()
-                  }}
-                  placeholder="Dracaufeu VSTAR"
-                />
-              </label>
-              <button
-                type="button"
-                className="btn ghost"
-                disabled={manualBusy}
-                onClick={() => void applyManual()}
-              >
-                {manualBusy ? 'Comparaison…' : 'Chercher'}
-              </button>
-            </div>
-
-            {!hideCondition && (
+            {!hideCondition && selected ? (
               <div className="scan-condition">
-                <p className="stat-label">État estimé — à confirmer</p>
-                {conditionReason && <p className="muted">{conditionReason}</p>}
-                {centering ? (
-                  <p className="muted scan-centering">
-                    Centrage (estimation) :{' '}
-                    {centering.front ? `recto ${centering.front.label}` : 'recto non mesuré'}
-                    {' · '}
-                    {centering.back ? `verso ${centering.back.label}` : 'verso non mesuré'}
-                    {(() => {
-                      const grades = [centering.front?.suggestedGrade, centering.back?.suggestedGrade].filter(
-                        (g): g is number => g != null,
-                      )
-                      return grades.length
-                        ? ` → pas mieux que ${Math.min(...grades)} sur le centrage`
-                        : ''
-                    })()}
-                  </p>
-                ) : null}
-                {surfaceAuto ? (
-                  <p className="muted scan-centering">
-                    Surface (flash, estimation) :{' '}
-                    {[
-                      surfaceAuto.front ? `recto ${surfaceAuto.front.grade}` : '',
-                      surfaceAuto.back ? `verso ${surfaceAuto.back.grade}` : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                ) : null}
+                <p className="stat-label">État de ta carte</p>
+                {purpose === 'pregrade' && conditionReason ? (
+                  <p className="muted">{conditionReason} (estimation, à confirmer)</p>
+                ) : (
+                  <p className="muted">Choisis l’état : il sert à calculer le prix.</p>
+                )}
                 <div className="scan-condition-list">
                   {LOOSE_CONDITIONS.map((condition) => (
                     <button
                       key={condition.id}
                       type="button"
                       className={conditionId === condition.id ? 'chip active-owned' : 'chip'}
+                      title={condition.hint}
                       onClick={() => setConditionId(condition.id)}
                     >
                       {condition.label}
@@ -2596,7 +2611,7 @@ export function CardScan({
                   ))}
                 </div>
               </div>
-            )}
+            ) : null}
 
             <div className="scan-actions">
               <button
@@ -2626,7 +2641,7 @@ export function CardScan({
                   backToCamera()
                 }}
               >
-                Garder, carte suivante
+                ＋ Ajouter et scanner la suivante
               </button>
               <button
                 type="button"
@@ -2660,7 +2675,7 @@ export function CardScan({
                 className="btn ghost"
                 onClick={backToCamera}
               >
-                {liveFound ? 'Pas la bonne carte, rescanner' : 'Reprendre une photo'}
+                ↺ Rescanner
               </button>
             </div>
           </div>
