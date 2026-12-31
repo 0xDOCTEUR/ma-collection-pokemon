@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { PhotoCropEditor } from './PhotoCropEditor'
 
 interface Props {
@@ -166,6 +166,29 @@ export function PhotoImport({ frontImage, backImage, onFront, onBack, embedded =
     setCropJob({ side, source: raw })
   }
 
+  // Coller une image (Ctrl+V) : comme le glisser-déposer, ça n'ouvre pas la fenêtre de
+  // fichiers du navigateur, donc le plein écran reste actif.
+  const pasteRef = useRef<(files: File[]) => void>(() => {})
+  pasteRef.current = (files) => {
+    if (files.length >= 2) void importPair(files)
+    else if (files[0]) {
+      const side = !frontImage ? 'front' : !backImage ? 'back' : null
+      if (side) void readFile(files[0]).then((raw) => startImport(side, raw))
+    }
+  }
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const files = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'))
+      if (!files.length) return
+      const t = e.target as HTMLElement | null
+      if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && (t as HTMLInputElement).type !== 'file') return
+      e.preventDefault()
+      pasteRef.current(files)
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [])
+
   function startRecrop(side: 'front' | 'back') {
     const raw = side === 'front' ? rawFront || frontImage : rawBack || backImage
     if (!raw) return
@@ -196,7 +219,10 @@ export function PhotoImport({ frontImage, backImage, onFront, onBack, embedded =
               }}
             />
           </label>
-          <span>Sélectionne les 2 photos d’un coup : la première (par nom) devient le recto.</span>
+          <span>
+            Sélectionne les 2 photos d’un coup : la première (par nom) devient le recto. En plein
+            écran, glisse-les dans les cases ou colle-les (Ctrl+V) : ça ne quitte pas le plein écran.
+          </span>
           </>
         )}
         {frontImage && backImage ? (
