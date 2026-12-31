@@ -8,6 +8,8 @@ interface Props {
   onBack: (dataUrl: string | null) => void
   /** Sans en-tête de panneau, zones compactes. */
   embedded?: boolean
+  /** Photos déjà choisies (écran d'accueil du pré-grade) : recadrage lancé tout de suite. */
+  initialFiles?: File[] | null
 }
 
 function readFile(file: File): Promise<string> {
@@ -127,7 +129,7 @@ function Slot({
   )
 }
 
-export function PhotoImport({ frontImage, backImage, onFront, onBack, embedded = false }: Props) {
+export function PhotoImport({ frontImage, backImage, onFront, onBack, embedded = false, initialFiles = null }: Props) {
   const [cropJob, setCropJob] = useState<CropJob | null>(null)
   const [rawFront, setRawFront] = useState<string | null>(null)
   const [rawBack, setRawBack] = useState<string | null>(null)
@@ -143,6 +145,18 @@ export function PhotoImport({ frontImage, backImage, onFront, onBack, embedded =
     setCropJob({ side: 'front', source: front })
     setQueue([{ side: 'back', source: back }])
   }
+
+  const initDone = useRef(false)
+  useEffect(() => {
+    if (initDone.current || !initialFiles?.length) return
+    initDone.current = true
+    const files = initialFiles
+      .filter((f) => f.type.startsWith('image/'))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+    if (files.length >= 2) void importPair(files)
+    else if (files[0]) void readFile(files[0]).then((raw) => startImport('front', raw))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFiles])
 
   function nextJob() {
     const [next, ...rest] = queue

@@ -1509,6 +1509,9 @@ export default function App() {
   // Pages quittées avec « Retour » : la flèche « Suivant » y ramène.
   const navForward = useRef<NavSnap[]>([])
   const [fwdDepth, setFwdDepth] = useState(0)
+  // Un historique par onglet : Retour / Suivant restent dans l'onglet en cours,
+  // changer d'onglet n'ajoute rien à l'historique.
+  const tabStacks = useRef(new Map<AppTab, { back: NavSnap[]; fwd: NavSnap[] }>())
 
   useEffect(() => {
     const onScroll = () => {
@@ -1525,7 +1528,16 @@ export default function App() {
       navRestoring.current = false
       return
     }
-    if (prev && (prev.tab !== tab || prev.setId !== selectedSetId)) {
+    if (prev && prev.tab !== tab) {
+      // Changement d'onglet : on garde l'historique de l'onglet quitté et on reprend celui du nouveau.
+      tabStacks.current.set(prev.tab, { back: navStack.current, fwd: navForward.current })
+      const st = tabStacks.current.get(tab) ?? { back: [], fwd: [] }
+      navStack.current = st.back
+      navForward.current = st.fwd
+      setNavDepth(st.back.length)
+      setFwdDepth(st.fwd.length)
+      window.scrollTo({ top: 0 })
+    } else if (prev && prev.setId !== selectedSetId) {
       // Nouvelle navigation : l'avant n'existe plus (comme dans un navigateur).
       navForward.current = []
       setFwdDepth(0)

@@ -137,6 +137,13 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   const [studioOpen, setStudioOpen] = useState(false)
   // Écran d'accueil : importer ses photos ou passer par le Studio photo.
   const [importChosen, setImportChosen] = useState(false)
+  const [pickedFiles, setPickedFiles] = useState<File[] | null>(null)
+  /** Pré-grade lancé : la page passe en plein écran (retour automatique au clic suivant si besoin). */
+  function startFullscreen() {
+    setFullscreen(true)
+    fullscreenRef.current = true
+    void rootRef.current?.requestFullscreen?.().catch(() => {})
+  }
   const fullscreenRef = useRef(false)
   fullscreenRef.current = fullscreen
   const rootRef = useRef<HTMLElement>(null)
@@ -617,6 +624,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                     setConfirmNew(false)
                     setAutoId(null)
                     setImportChosen(false)
+                    setPickedFiles(null)
                     reset()
                   }}
                 >
@@ -632,9 +640,11 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
           <p>Estime la note de ta carte à partir de deux photos. Indicatif, pas une note officielle.</p>
         </div>
         <div className="pregrade-top-actions">
-          <button type="button" className="btn ghost" onClick={() => void toggleFullscreen()}>
-            {fullscreen ? '✕ Quitter le plein écran' : '⛶ Plein écran'}
-          </button>
+          {fullscreen ? (
+            <button type="button" className="btn ghost" onClick={() => void toggleFullscreen()} title="Quitter le plein écran">
+              ✕ Plein écran
+            </button>
+          ) : null}
         </div>
       </header>
 
@@ -675,16 +685,30 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                   <p>Tu as déjà les photos recto et verso de ta carte ?</p>
                 </header>
                 <div className="scan-choose-grid">
-                  <button type="button" className="scan-choose-btn is-recognize" onClick={() => setImportChosen(true)}>
+                  <label className="scan-choose-btn is-recognize">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files ?? [])
+                        e.target.value = ''
+                        if (!files.length) return
+                        setPickedFiles(files)
+                        setImportChosen(true)
+                        startFullscreen()
+                      }}
+                    />
                     <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
                       <rect x="26" y="28" width="38" height="54" rx="5" className="art-card" />
                       <rect x="56" y="36" width="38" height="54" rx="5" className="art-card" />
                       <path d="M75 20 V44 M66 35 L75 44 L84 35" className="art-frame" />
                     </svg>
                     <strong>Importer mes photos</strong>
-                    <small>J’ai déjà le recto et le verso : je les importe (fichier, glisser-déposer ou coller).</small>
-                    <span className="scan-choose-cta">Importer →</span>
-                  </button>
+                    <small>J’ai déjà le recto et le verso : je les sélectionne tous les deux d’un coup, le pré-grade se lance en plein écran.</small>
+                    <span className="scan-choose-cta">Choisir mes photos →</span>
+                  </label>
                   <button type="button" className="scan-choose-btn is-pregrade" onClick={() => setStudioOpen(true)}>
                     <svg className="scan-choose-art" viewBox="0 0 120 120" aria-hidden="true">
                       <rect x="30" y="34" width="60" height="44" rx="8" className="art-card" />
@@ -722,6 +746,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                     void runAutoDetect('back', backImage)
                   }}
                   embedded
+                  initialFiles={pickedFiles}
                 />
               </>
             ) : null}
@@ -1079,6 +1104,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
             void runAutoDetect('front', card.front)
             void runAutoDetect('back', card.back)
             if (card.target) setAutoId({ state: 'done', target: card.target, others: [], sure: true })
+            window.setTimeout(startFullscreen, 60)
           }}
         />
       ) : null}

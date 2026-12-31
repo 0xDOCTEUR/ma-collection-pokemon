@@ -114,6 +114,9 @@ export function PhotoStudio({
   const [busy, setBusy] = useState<string | null>(null)
   const [warn, setWarn] = useState<string | null>(null)
   const [zoomCap, setZoomCap] = useState<{ min: number; max: number; step: number } | null>(null)
+  const zoomStops = zoomCap
+    ? [zoomCap.min, 1, 1.5, 2, 3, 5, 10].filter((z, i, a) => z >= zoomCap.min && z <= zoomCap.max && a.indexOf(z) === i).slice(0, 5)
+    : []
   const [zoom, setZoom] = useState(1)
   const [expCap, setExpCap] = useState<{ min: number; max: number; step: number } | null>(null)
   const [exp, setExp] = useState(0)
@@ -159,6 +162,7 @@ export function PhotoStudio({
       screen.orientation?.removeEventListener?.('change', up)
     }
   }, [])
+  const [showExp, setShowExp] = useState(false)
   const [panel, setPanel] = useState<'settings' | 'filters' | 'cards' | null>(null)
   /** Photo affichée en grand pour la vérifier. */
   const [view, setView] = useState<{ cardId: string; face: Face } | null>(null)
@@ -853,92 +857,99 @@ export function PhotoStudio({
 
         </div>
 
-        <div className="ps-panel">
-        {/* Ligne d'outils compacte : mode, stabilisateur, lampe, auto. */}
-        <div className="ps-tools" onPointerDown={(e) => e.stopPropagation()}>
-          <div className="ps-seg" role="radiogroup" aria-label="Mode">
-            <button type="button" role="radio" aria-checked={mode === 'photo'} className={mode === 'photo' ? 'is-on' : undefined} onClick={() => { if (recording == null) setMode('photo') }} aria-label="Photo">
-              <Ico name="photo" size={18} />
-            </button>
-            <button type="button" role="radio" aria-checked={mode === 'video'} className={mode === 'video' ? 'is-on' : undefined} onClick={() => setMode('video')} aria-label="Vidéo">
-              <Ico name="video" size={18} />
-            </button>
-          </div>
-          {mode === 'photo' ? (
-            <>
-              <button type="button" className={stab ? 'ps-chip is-on' : 'ps-chip'} onClick={() => chooseStab(!stab)} aria-pressed={stab} title="Stabilisateur">
-                <Ico name="stab" size={16} /> Stab.
+        {/* Pastilles de zoom sur l'image, façon appareil photo du téléphone. */}
+        {zoomCap ? (
+          <div className="ps-zoompills" onPointerDown={(e) => e.stopPropagation()}>
+            {zoomStops.map((z) => (
+              <button key={z} type="button" className={Math.abs(zoom - z) < 0.05 ? 'is-on' : undefined} onClick={() => setZoomTo(z)}>
+                {Math.abs(zoom - z) < 0.05 ? `${z}×` : z}
               </button>
-              <button type="button" className={auto ? 'ps-chip is-on' : 'ps-chip'} onClick={() => setAuto((v) => !v)} aria-pressed={auto} title="Photo automatique">
-                <Ico name="auto" size={15} /> Auto
-              </button>
-            </>
-          ) : (
-            <span className="ps-chip is-rec-info">
-              {recording != null
-                ? `● ${Math.floor((Date.now() - recording) / 60000)}:${String(Math.floor((Date.now() - recording) / 1000) % 60).padStart(2, '0')} / 3:00`
-                : 'Max 3 min'}
-            </span>
-          )}
-          {torchOk ? (
-            <button type="button" className={torch ? 'ps-chip is-on' : 'ps-chip'} onClick={toggleTorch} aria-pressed={torch} aria-label="Lampe">
-              <Ico name="flash" size={17} />
-            </button>
-          ) : null}
-        </div>
-        {/* Curseurs fins, utilisables pendant la prise de vue. */}
-        {zoomCap || expCap ? (
-          <div className="ps-sliders" onPointerDown={(e) => e.stopPropagation()}>
-            {zoomCap ? (
-              <label className="ps-slide">
-                <Ico name="zoom" size={18} />
-                <input
-                  type="range"
-                  aria-label="Zoom"
-                  min={zoomCap.min}
-                  max={zoomCap.max}
-                  step={Math.max(zoomCap.step, 0.05)}
-                  value={zoom}
-                  onChange={(e) => setZoomTo(Number(e.target.value))}
-                />
-                <b>{zoom.toFixed(1)}×</b>
-              </label>
-            ) : null}
-            {expCap ? (
-              <label className="ps-slide">
-                <Ico name="sun" size={18} />
-                <input
-                  type="range"
-                  aria-label="Luminosité"
-                  min={expCap.min}
-                  max={expCap.max}
-                  step={expCap.step}
-                  value={exp}
-                  onChange={(e) => setExpTo(Number(e.target.value))}
-                />
-                <b>{exp > 0 ? '+' : ''}{exp.toFixed(1)}</b>
-              </label>
-            ) : null}
+            ))}
           </div>
         ) : null}
 
-          <div className="ps-controls">
+        <div className="ps-panel">
+          {/* Barre d'options rapides : icônes seules. */}
+          <div className="ps-quickbar" onPointerDown={(e) => e.stopPropagation()}>
+            {mode === 'photo' ? (
+              <>
+                <button type="button" className={stab ? 'ps-qb is-on' : 'ps-qb'} onClick={() => chooseStab(!stab)} aria-pressed={stab} aria-label="Stabilisateur" title="Stabilisateur">
+                  <Ico name="stab" />
+                </button>
+                <button type="button" className={auto ? 'ps-qb is-on' : 'ps-qb'} onClick={() => setAuto((v) => !v)} aria-pressed={auto} aria-label="Photo automatique" title="Photo automatique">
+                  <Ico name="auto" />
+                </button>
+              </>
+            ) : (
+              <span className="ps-qb-rec">
+                {recording != null
+                  ? `● ${Math.floor((Date.now() - recording) / 60000)}:${String(Math.floor((Date.now() - recording) / 1000) % 60).padStart(2, '0')}`
+                  : 'Max 3 min'}
+              </span>
+            )}
+            {torchOk ? (
+              <button type="button" className={torch ? 'ps-qb is-on' : 'ps-qb'} onClick={toggleTorch} aria-pressed={torch} aria-label="Lampe" title="Lampe">
+                <Ico name="flash" />
+              </button>
+            ) : null}
+            {expCap ? (
+              <button type="button" className={showExp ? 'ps-qb is-on' : 'ps-qb'} onClick={() => setShowExp((v) => !v)} aria-pressed={showExp} aria-label="Luminosité" title="Luminosité">
+                <Ico name="sun" />
+              </button>
+            ) : null}
             <button
               type="button"
-              className={panel === 'settings' ? 'ps-ctl is-on' : 'ps-ctl'}
-              onClick={() => setPanel(panel === 'settings' ? null : 'settings')}
-            >
-              <b><Ico name="settings" /></b>
-              <small>Réglages</small>
-            </button>
-            <button
-              type="button"
-              className={panel === 'filters' ? 'ps-ctl is-on' : filter !== 'none' ? 'ps-ctl is-active' : 'ps-ctl'}
+              className={panel === 'filters' || filter !== 'none' ? 'ps-qb is-on' : 'ps-qb'}
               onClick={() => setPanel(panel === 'filters' ? null : 'filters')}
+              aria-label="Filtres"
+              title="Filtres"
             >
-              <b><Ico name="filters" /></b>
-              <small>{filter === 'none' ? 'Filtres' : FILTERS.find((f) => f.id === filter)?.label}</small>
+              <Ico name="filters" />
             </button>
+            <button type="button" className={panel === 'settings' ? 'ps-qb is-on' : 'ps-qb'} onClick={() => setPanel(panel === 'settings' ? null : 'settings')} aria-label="Réglages" title="Réglages">
+              <Ico name="settings" />
+            </button>
+          </div>
+          {expCap && showExp ? (
+            <label className="ps-slide ps-exp" onPointerDown={(e) => e.stopPropagation()}>
+              <Ico name="sun" size={16} />
+              <input type="range" aria-label="Luminosité" min={expCap.min} max={expCap.max} step={expCap.step} value={exp} onChange={(e) => setExpTo(Number(e.target.value))} />
+              <b>{exp > 0 ? '+' : ''}{exp.toFixed(1)}</b>
+            </label>
+          ) : null}
+
+          {/* Modes en texte, le mode choisi dans une pastille. */}
+          <div className="ps-modetabs" role="radiogroup" aria-label="Mode">
+            <button type="button" role="radio" aria-checked={mode === 'photo'} className={mode === 'photo' ? 'is-on' : undefined} onClick={() => { if (recording == null) setMode('photo') }}>
+              PHOTO
+            </button>
+            <button type="button" role="radio" aria-checked={mode === 'video'} className={mode === 'video' ? 'is-on' : undefined} onClick={() => setMode('video')}>
+              VIDÉO
+            </button>
+          </div>
+
+          {/* Galerie à gauche, déclencheur au centre, cartes à droite. */}
+          <div className="ps-shootrow">
+            {(() => {
+              const lc = last ? cards.find((c) => c.id === last.cardId) : null
+              const lu = lc ? (last!.face === 'front' ? lc.front : lc.back) : null
+              if (mode === 'video' && lastVideo)
+                return (
+                  <button type="button" className="ps-thumb" onClick={() => setPlaying(lastVideo.url)} aria-label="Voir la vidéo">
+                    <Ico name="play" />
+                  </button>
+                )
+              return (
+                <button
+                  type="button"
+                  className="ps-thumb"
+                  onClick={() => (lu ? (setView(last), setViewZoom(false)) : setPanel(panel === 'cards' ? null : 'cards'))}
+                  aria-label="Galerie"
+                >
+                  {lu ? <img src={lu} alt="" /> : <Ico name="gallery" />}
+                </button>
+              )
+            })()}
             <button
               type="button"
               className={mode === 'video' ? (recording != null ? 'ps-shutter is-video is-rec' : 'ps-shutter is-video') : 'ps-shutter'}
@@ -948,28 +959,10 @@ export function PhotoStudio({
             >
               <span />
             </button>
-            {(() => {
-              const lc = last ? cards.find((c) => c.id === last.cardId) : null
-              const lu = lc ? (last!.face === 'front' ? lc.front : lc.back) : null
-              if (mode === 'video' && lastVideo)
-                return (
-                  <button type="button" className="ps-ctl" onClick={() => setPlaying(lastVideo.url)}>
-                    <b><Ico name="play" /></b>
-                    <small>Voir vidéo</small>
-                  </button>
-                )
-              return lu ? (
-                <button type="button" className="ps-ctl" onClick={() => { setView(last); setViewZoom(false) }}>
-                  <b><img src={lu} alt="" /></b>
-                  <small>Galerie ({cardsDone})</small>
-                </button>
-              ) : (
-                <button type="button" className={panel === 'cards' ? 'ps-ctl is-on' : 'ps-ctl'} onClick={() => setPanel(panel === 'cards' ? null : 'cards')}>
-                  <b><Ico name="gallery" /></b>
-                  <small>Galerie</small>
-                </button>
-              )
-            })()}
+            <button type="button" className={panel === 'cards' ? 'ps-thumb is-on' : 'ps-thumb'} onClick={() => setPanel(panel === 'cards' ? null : 'cards')} aria-label="Galerie">
+              <Ico name="gallery" />
+              {cardsDone ? <i>{cardsDone}</i> : null}
+            </button>
           </div>
         </div>
       </div>
