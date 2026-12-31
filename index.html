@@ -62,6 +62,30 @@
           apply(800)
           setTimeout(update, 300)
         })
+        // Saisie de texte : le téléphone zoome sur le champ, mais ne dézoome pas après.
+        // En quittant le champ (ou avec Entrée), on remet l'échelle de départ.
+        function unzoom() {
+          var vv = window.visualViewport
+          if (!vv || vv.scale <= 1.02 * Math.min(1, (screen.width || target) / target) + 0.01) return
+          var c = vp.getAttribute('content') || ''
+          var scale = Math.min(1, (screen.width || target) / target).toFixed(4)
+          vp.setAttribute('content', c.replace(/,?\s*maximum-scale=[^,]*/, '') + ', maximum-scale=' + scale)
+          setTimeout(function () {
+            vp.setAttribute('content', c)
+          }, 350)
+        }
+        document.addEventListener('focusout', function (e) {
+          var t = e.target
+          if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) setTimeout(unzoom, 60)
+        })
+        document.addEventListener('keydown', function (e) {
+          var t = e.target
+          if (e.key === 'Enter' && t && t.tagName === 'INPUT' && t.type !== 'range') {
+            setTimeout(function () {
+              if (document.activeElement === t) t.blur()
+            }, 0)
+          }
+        })
       })()
     </script>
     <meta

@@ -79,3 +79,16 @@ export function MintYourCardBanner() {
     </aside>
   )
 }
+
+/** Lien discret Mint Your Card, une ligne, sous le rapport de pré-grade. */
+export function MintYourCardLink() {
+  return (
+    <p className="pregrade-mint-link">
+      Un deuxième avis ?{' '}
+      <a href={MINT_YOUR_CARD_URL} target="_blank" rel="noopener noreferrer">
+        Fais pré-noter ta carte par la communauté sur Mint Your Card ↗
+      </a>
+      <small> · lien de parrainage, gratuit pour toi</small>
+    </p>
+  )
+}

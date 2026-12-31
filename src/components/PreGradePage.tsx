@@ -27,6 +27,7 @@ import { DefectStudio } from './pregrade/DefectStudio'
 import { PhotoStudio } from './PhotoStudio'
 import { CardBand, FaceThumb, looksLikeBack } from './pregrade/FaceThumb'
 import { PhotoImport } from './pregrade/PhotoImport'
+import { MintYourCardLink } from './PreGradePartner'
 import { PreGradeReport } from './pregrade/PreGradeReport'
 import { GRADES, GradeGuidePanel, gradeFromId, gradeIndex } from './GradeGuide'
 
@@ -1052,6 +1053,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                 <ScaledPreview>
                   <PreGradeReport ref={reportRef} {...reportProps} />
                 </ScaledPreview>
+                <MintYourCardLink />
               </>
             ) : null}
 

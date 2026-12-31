@@ -30,7 +30,6 @@ import {
 } from './utils/collectionGoal'
 import { CARD_TYPES, cardTypeOf } from './utils/cardType'
 import { HomePage } from './components/HomePage'
-import { MintYourCardBanner } from './components/PreGradePartner'
 import { PreGradePage } from './components/PreGradePage'
 import { PokedocLogo } from './components/PokedocLogo'
 import { NavIcon } from './components/NavIcon'
@@ -2058,8 +2057,6 @@ export default function App() {
                     incoming={preGradeIncoming}
                     onIncomingUsed={() => setPreGradeIncoming(null)}
                   />
-                  {/* Mint Your Card en bas de page : l'outil de pré-grade passe en premier. */}
-                  <MintYourCardBanner />
                 </>
               ) : tab === 'scan' ? (
                 loading ? (
