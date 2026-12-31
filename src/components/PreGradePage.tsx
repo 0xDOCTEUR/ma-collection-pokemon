@@ -24,6 +24,7 @@ import { CardScan } from './CardScan'
 import { CardIdentityForm } from './pregrade/CardIdentityForm'
 import { CenteringWorkbench } from './pregrade/CenteringWorkbench'
 import { DefectStudio } from './pregrade/DefectStudio'
+import { FaceThumb } from './pregrade/FaceThumb'
 import { PhotoImport } from './pregrade/PhotoImport'
 import { PreGradeReport } from './pregrade/PreGradeReport'
 import { GRADES, GradeGuidePanel, gradeFromId, gradeIndex } from './GradeGuide'
@@ -798,6 +799,23 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                 </header>
                 <div className="pregrade-grade-step">
                   <div className="pregrade-grade-recap">
+                    <div className="pregrade-grade-faces">
+                      <FaceThumb
+                        image={draft.frontImage}
+                        frame={draft.frontFrame}
+                        marks={sideMarks('front')}
+                        label="Recto"
+                        onOpen={() => goFlow(FLOW.findIndex((f) => f.kind === 'defects' && f.side === 'front'))}
+                      />
+                      <FaceThumb
+                        image={draft.backImage}
+                        frame={draft.backFrame}
+                        marks={sideMarks('back')}
+                        label="Verso"
+                        startAt={sideMarks('front').length + 1}
+                        onOpen={() => goFlow(FLOW.findIndex((f) => f.kind === 'defects' && f.side === 'back'))}
+                      />
+                    </div>
                     <div className="pregrade-grade-suggest">
                       <span>Conseillé d’après tes repères</span>
                       <strong>PSA {suggestedGrade != null ? formatGrade(suggestedGrade) : '—'}</strong>
