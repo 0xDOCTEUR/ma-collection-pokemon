@@ -106,6 +106,7 @@ import {
   frenchPsaAlias,
 } from './utils/psaHunt'
 import './App.css'
+import { GradeGuide } from './components/GradeGuide'
 import './mobile.css'
 import './filters.css'
 import { layoutWidth } from './utils/layoutWidth'
@@ -2908,6 +2909,7 @@ export default function App() {
               </p>
             </footer>
             <BackgroundMusic />
+            <GradeGuide hidden={tab === 'scan'} />
           </div>
         </SearchSlotContext.Provider>
       </NavLinksProvider>
