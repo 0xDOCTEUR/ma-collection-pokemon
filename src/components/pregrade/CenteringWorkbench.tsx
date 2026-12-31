@@ -215,7 +215,7 @@ function loupeRay(
 }
 
 /** Pousse un trait d'un cran ; maintenu, il continue tout seul. */
-function NudgeButton({
+export function NudgeButton({
   label,
   arrow,
   onNudge,

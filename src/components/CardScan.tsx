@@ -2156,11 +2156,9 @@ export function CardScan({
                   className={purpose === id ? 'is-on' : undefined}
                   onClick={() => {
                     if (purpose === id) return
-                    // Même chemin qu'avant (« Changer ») : on relance la caméra dans le nouveau mode.
+                    // La caméra reste ouverte : seule la lecture en cours repart dans le nouveau mode.
                     scanRunRef.current += 1
-                    setChosen(false)
                     setPurpose(id)
-                    window.setTimeout(() => setChosen(true), 0)
                   }}
                 >
                   {label}

@@ -1,7 +1,8 @@
 import { forwardRef, useEffect, useId, useState } from 'react'
 import { PokedocLogo } from '../PokedocLogo'
 import { formatRatio, innerFrameCorners, psa10CenteringLimit } from '../../utils/pregrade/centering'
-import { severityInfo } from '../../utils/pregrade/defects'
+import { defectColor, severityInfo, type DefectMark } from '../../utils/pregrade/defects'
+import { MarkGlyph, markShape } from './MarkGlyph'
 import { loadHtmlImage } from '../../utils/pregrade/photoCrop'
 import {
   formatGrade,
@@ -70,6 +71,8 @@ interface Pin {
   r: number
   n: number
   color: string
+  /** Repère posé à la main : sa forme (zone, trait…) est redessinée sur le rapport. */
+  mark?: DefectMark
 }
 
 function CroppedCard({
@@ -163,9 +166,15 @@ function CroppedCard({
         const lx = cx + r * 0.8
         const ly = cy - r * 0.8
         return (
-          <g key={p.n}>
-            <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(5,8,12,0.8)" strokeWidth={cardW * 0.016} />
-            <circle cx={cx} cy={cy} r={r} fill="none" stroke={p.color} strokeWidth={cardW * 0.008} />
+          <g key={`${p.n}-${cx}-${cy}`}>
+            {p.mark && markShape(p.mark) !== 'circle' ? (
+              <MarkGlyph mark={p.mark} cx={cx} cy={cy} k={size.w} n={p.n} hideLabel stroke={cardW * 0.008} minPx={cardW * 0.02} />
+            ) : (
+              <>
+                <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(5,8,12,0.8)" strokeWidth={cardW * 0.016} />
+                <circle cx={cx} cy={cy} r={r} fill="none" stroke={p.color} strokeWidth={cardW * 0.008} />
+              </>
+            )}
             <circle cx={lx} cy={ly} r={fs * 0.72} fill={p.color} stroke="rgba(5,8,12,0.85)" strokeWidth={cardW * 0.006} />
             <text
               x={lx}
@@ -297,14 +306,20 @@ export const PreGradeReport = forwardRef<HTMLDivElement, PreGradeReportProps>(
       const color = severityInfo(score.grade >= 9 ? 'light' : score.grade >= 8 ? 'medium' : 'strong').color
       const marks = score.marks ?? []
       const points = marks.length
-        ? marks.map((m) => ({ x: m.x, y: m.y, r: m.r }))
+        ? marks.map((m) => ({ x: m.x, y: m.y, r: m.r, mark: m }))
         : [{ ...focusForZone(zone, frame), r: zone.group === 'surface' ? 0.12 : 0.05 }]
       return { zone, score, n: i + 1, color, points }
     })
     const pinsFor = (face: 'front' | 'back'): Pin[] =>
       defectItems
         .filter((d) => d.zone.face === face)
-        .flatMap((d) => d.points.map((p) => ({ ...p, n: d.n, color: d.color })))
+        .flatMap((d) =>
+          d.points.map((p) => ({
+            ...p,
+            n: d.n,
+            color: 'mark' in p && p.mark ? defectColor(p.mark.type) : d.color,
+          })),
+        )
     const notJudged = ZONE_DEFS.filter((z) => !draft.zones[z.id].inspected).length
     const inspectedCount = ZONE_DEFS.filter((z) => draft.zones[z.id].inspected).length
     const groupStats = (['corners', 'edges', 'surface'] as const).map((id) => {
