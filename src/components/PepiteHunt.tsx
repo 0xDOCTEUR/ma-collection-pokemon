@@ -68,7 +68,10 @@ function preSwsh(set: PsaHuntSet, jpOrder: Map<string, number>, jpSwordIdx: numb
 }
 
 type Lang = 'all' | 'en' | 'ja'
-type Sort = 'score' | 'price' | 'pop10' | 'multiple'
+type Sort = 'score' | 'price' | 'pop10' | 'multiple' | 'gain'
+/** Acheter brute pour la faire grader, ou acheter déjà gradée (PSA 10). */
+type Goal = 'all' | 'grade' | 'graded'
+const FEE = 25
 const POP10 = [
   { id: 'all', label: 'Toutes', max: Infinity },
   { id: '2000', label: '≤ 2 000', max: 2000 },
@@ -89,6 +92,7 @@ function money(v: number): string {
 
 export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: Props) {
   const [lang, setLang] = useState<Lang>('all')
+  const [goal, setGoal] = useState<Goal>('all')
   const [oldOnly, setOldOnly] = useState(true)
   const [limitedOnly, setLimitedOnly] = useState(false)
   const [starOnly, setStarOnly] = useState(true)
@@ -147,7 +151,10 @@ export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: P
         else if (packs >= 200) score += 1
       }
       if (card.set.language === 'ja') reasons.push('Japonaise')
-      return { card, raw, psa, old, limited, trophy, star, rScore, rLabel, packs, rate, score, reasons }
+      // Gain si la carte sort en PSA 10 (frais de gradation compris), et gain moyen selon le taux de 10.
+      const gain10 = psa != null ? psa - raw - FEE : null
+      const expected = gain10 != null && rate != null ? rate * gain10 - (1 - rate) * FEE : null
+      return { card, raw, psa, gain10, expected, old, limited, trophy, star, rScore, rLabel, packs, rate, score, reasons }
     })
   }, [hunt, frPrices])
 
@@ -156,6 +163,9 @@ export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: P
     const maxRaw = BUDGET.find((x) => x.id === budget)!.max
     const list = base.filter(
       (r) =>
+        (goal !== 'grade' ||
+          (r.psa != null && r.psa >= r.raw * 3 && (r.gain10 ?? 0) >= 20 && r.rate != null && r.rate >= 0.4)) &&
+        (goal !== 'graded' || (r.psa != null && r.psa < maxRaw)) &&
         (lang === 'all' || r.card.set.language === lang) &&
         (!oldOnly || r.old) &&
         (!limitedOnly || r.limited) &&
@@ -163,20 +173,40 @@ export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: P
         r.rScore >= minRarity &&
         r.card.psa10 <= maxPop &&
         r.raw >= 2 &&
-        r.raw < maxRaw,
+        (goal === 'graded' || r.raw < maxRaw),
     )
     const key = (r: (typeof list)[number]) =>
-      sort === 'price' ? r.raw : sort === 'pop10' ? r.card.psa10 : sort === 'multiple' ? (r.psa ?? 0) / r.raw : r.score
+      sort === 'gain' ? r.expected ?? -Infinity : sort === 'price' ? (goal === 'graded' ? r.psa ?? 0 : r.raw) : sort === 'pop10' ? r.card.psa10 : sort === 'multiple' ? (r.psa ?? 0) / r.raw : r.score
     list.sort((a, b) => key(b) - key(a) || b.card.total - a.card.total)
     if (asc) list.reverse()
     return list
-  }, [base, lang, oldOnly, limitedOnly, starOnly, minRarity, pop10, budget, sort, asc])
+  }, [base, goal, lang, oldOnly, limitedOnly, starOnly, minRarity, pop10, budget, sort, asc])
   const shown = rows.slice(0, 120)
 
   return (
     <div className="grading-picks pepite-hunt">
       <div className="bubbles-controls">
         {viewControl}
+        <div className="bubbles-seg" role="group" aria-label="Objectif">
+          {([
+            ['all', 'Toutes'],
+            ['grade', 'Brute à faire grader'],
+            ['graded', 'Déjà gradée PSA 10'],
+          ] as Array<[Goal, string]>).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={goal === id ? 'is-on' : undefined}
+              onClick={() => {
+                setGoal(id)
+                if (id === 'grade') setSort('gain')
+                if (id === 'graded' && sort === 'gain') setSort('score')
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <label className="bubbles-select">
           Langue
           <FilterSelect value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
@@ -205,7 +235,7 @@ export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: P
           </FilterSelect>
         </label>
         <label className="bubbles-select">
-          Prix brut
+          {goal === 'graded' ? 'Prix PSA 10' : 'Prix brut'}
           <FilterSelect value={budget} onChange={(e) => setBudget(e.target.value)}>
             {BUDGET.map((x) => (
               <option key={x.id} value={x.id}>{x.label}</option>
@@ -219,6 +249,7 @@ export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: P
             <option value="price">Prix brut</option>
             <option value="pop10">Pop PSA 10</option>
             <option value="multiple">PSA 10 ÷ brut</option>
+            <option value="gain">Gain moyen à la gradation</option>
           </FilterSelect>
         </label>
         <button type="button" className="hunt-order" onClick={() => setAsc((v) => !v)}>
@@ -255,7 +286,7 @@ export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: P
           <span>Score</span>
           <span>Brut</span>
           <span>PSA 10</span>
-          <span>Pop 10</span>
+          <span>{goal === 'grade' ? 'Gain moyen' : 'Pop 10'}</span>
         </div>
         {shown.map((r) => {
           const img = huntImageUrl(r.card, 'low')
@@ -283,14 +314,21 @@ export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: P
               <span className="grade-num hunt-score" data-label="Score">{r.score}</span>
               <span className="grade-num" data-label="Brut">{money(r.raw)}</span>
               <span className="grade-num" data-label="PSA 10">{r.psa != null ? money(r.psa) : '—'}</span>
-              <span className="grade-num" data-label="Pop 10">{r.card.psa10.toLocaleString('fr-FR')}</span>
+              {goal === 'grade' ? (
+                <span className={`grade-num grade-gain ${(r.expected ?? 0) >= 0 ? 'is-up' : 'is-down'}`} data-label="Gain moyen" title={r.rate != null ? `${Math.round(r.rate * 100)} % de PSA 10, gain si 10 : ${money(r.gain10 ?? 0)}` : undefined}>
+                  {r.expected != null ? `${r.expected >= 0 ? '+' : ''}${money(r.expected)}` : '—'}
+                </span>
+              ) : (
+                <span className="grade-num" data-label="Pop 10">{r.card.psa10.toLocaleString('fr-FR')}</span>
+              )}
             </div>
           )
         })}
       </div>
       <p className="bubbles-sub">
         Score : rareté (0 à 10) + 3 avant Épée et Bouclier + 3 promo / tirage limité (5 si trophée ou concours) + 3 Pokémon
-        culte + 1 à 3 si peu de PSA 10 + 1 à 2 si très rare en booster. Prix : Cardmarket quand il existe, sinon marché
+        culte + 1 à 3 si peu de PSA 10 + 1 à 2 si très rare en booster. « Brute à faire grader » : PSA 10 au moins 3 fois le
+        brut, au moins 40 % de PSA 10, gain moyen = taux de 10 × (PSA 10 − brut − 25 € de frais) − le reste × 25 €. Prix : Cardmarket quand il existe, sinon marché
         américain converti.
       </p>
     </div>
