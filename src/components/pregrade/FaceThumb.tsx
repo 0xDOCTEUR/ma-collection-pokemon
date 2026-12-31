@@ -96,3 +96,68 @@ export function FaceThumb({
     </figure>
   )
 }
+
+/** Bande du haut (nom) ou du bas (numéro) de la carte, recadrée sur la carte elle-même. */
+export function CardBand({ image, frame, part }: { image: string; frame: FrameCorners; part: 'top' | 'bottom' }) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
+  useEffect(() => {
+    const img = new Image()
+    img.onload = () => setSize({ w: img.naturalWidth, h: img.naturalHeight })
+    img.src = image
+  }, [image])
+  if (!size) return <span className="pregrade-band" />
+  const xs = [frame.tl.x, frame.tr.x, frame.br.x, frame.bl.x].map((v) => v * size.w)
+  const ys = [frame.tl.y, frame.tr.y, frame.br.y, frame.bl.y].map((v) => v * size.h)
+  const x0 = Math.min(...xs)
+  const x1 = Math.max(...xs)
+  const y0 = Math.min(...ys)
+  const y1 = Math.max(...ys)
+  const h = (y1 - y0) * 0.13
+  const vy = part === 'top' ? y0 : y1 - h
+  return (
+    <svg className="pregrade-band" viewBox={`${x0} ${vy} ${x1 - x0} ${h}`} preserveAspectRatio="xMidYMid meet">
+      <image href={image} x={0} y={0} width={size.w} height={size.h} />
+    </svg>
+  )
+}
+
+/** Le dos d'une carte Pokémon a une bordure bleue : on regarde la couronne juste dans le bord. */
+export async function looksLikeBack(image: string, frame: FrameCorners): Promise<boolean> {
+  const img = new Image()
+  await new Promise<void>((res, rej) => {
+    img.onload = () => res()
+    img.onerror = () => rej(new Error('image'))
+    img.src = image
+  })
+  const W = 120
+  const H = 168
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const ctx = c.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return false
+  const xs = [frame.tl.x, frame.tr.x, frame.br.x, frame.bl.x]
+  const ys = [frame.tl.y, frame.tr.y, frame.br.y, frame.bl.y]
+  const sx = Math.min(...xs) * img.naturalWidth
+  const sy = Math.min(...ys) * img.naturalHeight
+  const sw = (Math.max(...xs) - Math.min(...xs)) * img.naturalWidth
+  const sh = (Math.max(...ys) - Math.min(...ys)) * img.naturalHeight
+  if (sw < 10 || sh < 10) return false
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H)
+  const d = ctx.getImageData(0, 0, W, H).data
+  let blue = 0
+  let n = 0
+  for (let y = 0; y < H; y += 1) {
+    for (let x = 0; x < W; x += 1) {
+      const u = x / W
+      const v = y / H
+      const ring = u < 0.06 || u > 0.94 || v < 0.045 || v > 0.955
+      const inside = u > 0.015 && u < 0.985 && v > 0.012 && v < 0.988
+      if (!ring || !inside) continue
+      const i = (y * W + x) * 4
+      n += 1
+      if (d[i + 2]! > d[i]! + 30 && d[i + 2]! > d[i + 1]!) blue += 1
+    }
+  }
+  return blue / Math.max(1, n) > 0.5
+}

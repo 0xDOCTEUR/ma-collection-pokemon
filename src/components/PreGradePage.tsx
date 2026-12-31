@@ -24,7 +24,7 @@ import { CardScan } from './CardScan'
 import { CardIdentityForm } from './pregrade/CardIdentityForm'
 import { CenteringWorkbench } from './pregrade/CenteringWorkbench'
 import { DefectStudio } from './pregrade/DefectStudio'
-import { FaceThumb } from './pregrade/FaceThumb'
+import { CardBand, FaceThumb, looksLikeBack } from './pregrade/FaceThumb'
 import { PhotoImport } from './pregrade/PhotoImport'
 import { PreGradeReport } from './pregrade/PreGradeReport'
 import { GRADES, GradeGuidePanel, gradeFromId, gradeIndex } from './GradeGuide'
@@ -339,6 +339,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     | { state: 'busy' }
     | { state: 'done'; target: ScanTarget; others: ScanTarget[]; sure: boolean }
     | { state: 'none' }
+    | { state: 'moved' }
     | null
   >(null)
   const autoRun = useRef(0)
@@ -351,6 +352,15 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
       if (run !== autoRun.current) return
       const top = result.matches[0]
       if (!top) {
+        // Le verso a été mis dans la case Recto ? On le range à sa place.
+        const d = draftRef.current
+        if (!d.backImage && (await looksLikeBack(image, d.frontFrame).catch(() => false))) {
+          if (run !== autoRun.current) return
+          patch({ backImage: image, backFrame: d.frontFrame, backInsets: d.frontInsets, frontImage: null })
+          setAutoId({ state: 'moved' })
+          void runAutoDetect('back', image)
+          return
+        }
         setAutoId({ state: 'none' })
         return
       }
@@ -640,11 +650,11 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                   <div className="pregrade-bands" aria-label="Nom et numéro lus sur ta photo">
                     <div>
                       <small>Haut de ta carte (nom)</small>
-                      <span className="pregrade-band is-top" style={{ backgroundImage: `url(${draft.frontImage})` }} />
+                      <CardBand image={draft.frontImage} frame={draft.frontFrame} part="top" />
                     </div>
                     <div>
                       <small>Bas de ta carte (numéro)</small>
-                      <span className="pregrade-band is-bottom" style={{ backgroundImage: `url(${draft.frontImage})` }} />
+                      <CardBand image={draft.frontImage} frame={draft.frontFrame} part="bottom" />
                     </div>
                     <button
                       type="button"
@@ -693,6 +703,10 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                       ) : null}
                     </div>
                   </div>
+                ) : autoId?.state === 'moved' ? (
+                  <p className="pregrade-autoid is-check">
+                    C’était le dos de la carte : je l’ai mis dans la case Verso. Importe maintenant le recto.
+                  </p>
                 ) : autoId?.state === 'none' ? (
                   <p className="pregrade-autoid is-check">
                     Carte pas reconnue sur la photo : tape son nom ci-dessous, ou utilise « Scanner pour remplir ».

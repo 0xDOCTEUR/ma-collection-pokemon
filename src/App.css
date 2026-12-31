@@ -17089,3 +17089,4 @@ p.scan-verdict-q { color: var(--text, #fff); margin-top: 0.35rem; font-weight: 6
 .face-thumb figcaption { font-size: 0.8rem; color: var(--muted); text-align: center; }
 .face-thumb.is-empty { display: grid; place-items: center; aspect-ratio: 63/88; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.15); color: var(--muted); font-size: 0.8rem; }
 .pregrade.is-fullscreen .face-thumb svg { max-height: calc(100dvh - 520px); }
+svg.pregrade-band { width: 100%; height: 64px; display: block; }
