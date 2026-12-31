@@ -22,7 +22,7 @@ interface Props {
   viewControl?: ReactNode
 }
 
-type Sort = 'demand' | 'gain' | 'expected' | 'recent'
+type Sort = 'demand' | 'gain' | 'expected' | 'recent' | 'raw' | 'psa10' | 'pop10'
 type Lang = 'all' | 'en' | 'ja'
 type BandId = 'all' | 'low' | 'cheap' | 'mid' | 'high'
 
@@ -144,6 +144,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
   }, [pref])
   const [band, setBand] = useState<BandId>('all')
   const [sort, setSort] = useState<Sort>('demand')
+  const [asc, setAsc] = useState(false)
   const [setFilter, setSetFilter] = useState('')
   // Critères « à la carte » (chasse de cartes à acheter en plusieurs exemplaires et faire grader).
   const [popularOnly, setPopularOnly] = useState(false)
@@ -235,7 +236,13 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
       return g?.[1] ?? g?.[0] ?? 0
     }
     list.sort((a, b) =>
-      sort === 'recent'
+      sort === 'raw'
+        ? b.raw - a.raw
+        : sort === 'psa10'
+          ? b.psa - a.psa
+          : sort === 'pop10'
+            ? b.card.psa10 - a.card.psa10
+            : sort === 'recent'
         ? recent(b.card) - recent(a.card) || b.card.total - a.card.total
         : sort === 'gain'
           ? b.gain - a.gain || b.card.total - a.card.total
@@ -243,8 +250,9 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
             ? b.expected - a.expected || b.gain - a.gain
             : b.card.total - a.card.total || b.gain - a.gain,
     )
+    if (asc) list.reverse()
     return list
-  }, [hunt, band, lang, sort, setFilter, growth, psa9Prices, safeIn9, frPrices, popularOnly, promoOnly, outOfPrint, holoOnly, pop10, nameFilter, current])
+  }, [hunt, band, lang, sort, setFilter, growth, psa9Prices, safeIn9, frPrices, asc, popularOnly, promoOnly, outOfPrint, holoOnly, pop10, nameFilter, current])
 
   const setOptions = useMemo(() => {
     const seen = new Map<string, string>()
@@ -306,12 +314,23 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
         <label className="bubbles-select">
           Trier
           <FilterSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="demand">Envois chez PSA : les plus nombreux</option>
-            <option value="recent">Notations : les plus récentes</option>
-            <option value="gain">Gain si PSA 10 : le plus élevé</option>
-            <option value="expected">Gain moyen : le plus élevé</option>
+            <option value="demand">Envois chez PSA</option>
+            <option value="recent">Notations récentes</option>
+            <option value="gain">Gain si PSA 10</option>
+            <option value="expected">Gain moyen</option>
+            <option value="raw">Prix brut</option>
+            <option value="psa10">Prix PSA 10</option>
+            <option value="pop10">Pop PSA 10</option>
           </FilterSelect>
         </label>
+        <button
+          type="button"
+          className="hunt-order"
+          onClick={() => setAsc((v) => !v)}
+          title={asc ? 'Ordre croissant (cliquer pour décroissant)' : 'Ordre décroissant (cliquer pour croissant)'}
+        >
+          {asc ? '↑ Croissant' : '↓ Décroissant'}
+        </button>
         <label className="bubbles-check">
           <input type="checkbox" checked={safeIn9} onChange={(e) => setSafeIn9(e.target.checked)} />
           Rentable même en PSA 9
