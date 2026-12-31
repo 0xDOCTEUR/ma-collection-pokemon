@@ -602,31 +602,7 @@ export function PhotoStudio({
         </filter>
       </svg>
 
-      <div className="ps-view" ref={viewRef} onPointerDown={() => void askSensors()}>
-        <div
-          className="ps-stage"
-          style={(() => {
-            if (!viewBox.w || !viewBox.h) return undefined
-            const k = Math.min(viewBox.w / vsize.w, viewBox.h / vsize.h)
-            return { width: Math.round(vsize.w * k), height: Math.round(vsize.h * k) }
-          })()}
-        >
-          <video ref={videoRef} playsInline muted autoPlay style={{ filter: filterCss }} />
-          <div
-            className={`ps-guide${allOk ? ' is-ok' : ''}`}
-            style={{
-              left: `${(gr.x / vsize.w) * 100}%`,
-              top: `${(gr.y / vsize.h) * 100}%`,
-              width: `${(gr.w / vsize.w) * 100}%`,
-              height: `${(gr.h / vsize.h) * 100}%`,
-            }}
-          >
-            <span className="ps-guide-inner" />
-          </div>
-          {countdown != null && !busy ? <div className="ps-count">{Math.ceil(countdown * 3) || 1}</div> : null}
-          {busy ? <div className="ps-busy">{busy}</div> : null}
-        </div>
-
+      <div className="ps-view" onPointerDown={() => void askSensors()}>
         <div className="ps-hud-top">
           <button type="button" className="ps-round" onClick={onClose} aria-label="Fermer le studio">
             ✕
@@ -657,6 +633,34 @@ export function PhotoStudio({
           <div className="ps-topchips">{checkChips}</div>
         </div>
 
+        <div className="ps-cam" ref={viewRef}>
+        <div
+          className="ps-stage"
+          style={(() => {
+            if (!viewBox.w || !viewBox.h) return undefined
+            const k = Math.min(viewBox.w / vsize.w, viewBox.h / vsize.h)
+            return { width: Math.round(vsize.w * k), height: Math.round(vsize.h * k) }
+          })()}
+        >
+          <video ref={videoRef} playsInline muted autoPlay style={{ filter: filterCss }} />
+          <div
+            className={`ps-guide${allOk ? ' is-ok' : ''}`}
+            style={{
+              left: `${(gr.x / vsize.w) * 100}%`,
+              top: `${(gr.y / vsize.h) * 100}%`,
+              width: `${(gr.w / vsize.w) * 100}%`,
+              height: `${(gr.h / vsize.h) * 100}%`,
+            }}
+          >
+            <span className="ps-guide-inner" />
+          </div>
+          {countdown != null && !busy ? <div className="ps-count">{Math.ceil(countdown * 3) || 1}</div> : null}
+          {busy ? <div className="ps-busy">{busy}</div> : null}
+        </div>
+
+        </div>
+
+        <div className="ps-panel">
         {/* Réglages rapides, utilisables pendant la prise de vue. */}
         <div className="ps-quick" onPointerDown={(e) => e.stopPropagation()}>
           {zoomCap ? (
@@ -692,8 +696,6 @@ export function PhotoStudio({
           ) : null}
         </div>
 
-        <div className="ps-hud-bottom">
-          {checkChips}
           <div className="ps-controls">
             <button
               type="button"
