@@ -86,6 +86,9 @@ export interface PreGradeDraft {
   zones: ZoneScoreMap
   /** Étape courante du parcours (mémorisée dans le brouillon). */
   wizardStep?: PreGradeWizardStep
+  /** Parcours pas à pas (0 Carte … 9 Rapport) et plus loin étape validée. */
+  flowStep?: number
+  flowMax?: number
   updatedAt: string
 }
 

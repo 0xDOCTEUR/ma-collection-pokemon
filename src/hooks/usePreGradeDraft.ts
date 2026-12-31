@@ -29,6 +29,19 @@ function clampWizardStep(value: unknown): PreGradeWizardStep {
   return 0
 }
 
+/** Ancien parcours (0 Carte, 2 Centrage, 3 État, 4 Rapport) → nouveau parcours en 10 étapes. */
+function flowFromStored(stored: { flowStep?: unknown; flowMax?: unknown; wizardStep?: unknown }) {
+  const clamp = (v: unknown) => {
+    const n = typeof v === 'number' ? Math.round(v) : NaN
+    return Number.isFinite(n) ? Math.min(9, Math.max(0, n)) : null
+  }
+  const step = clamp(stored.flowStep)
+  if (step != null) return { flowStep: step, flowMax: Math.max(step, clamp(stored.flowMax) ?? step) }
+  const old = clampWizardStep(stored.wizardStep)
+  const mapped = old === 4 ? 9 : old === 3 ? 3 : old === 2 ? 1 : 0
+  return { flowStep: mapped, flowMax: mapped }
+}
+
 function createEmptyDraft(): PreGradeDraft {
   const zones = mergeZoneScores()
   return {
@@ -46,6 +59,8 @@ function createEmptyDraft(): PreGradeDraft {
     ...criteriaFromZones(zones),
     zones,
     wizardStep: 0,
+    flowStep: 0,
+    flowMax: 0,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -99,6 +114,7 @@ export function usePreGradeDraft() {
       ...criteriaFromZones(zones),
       zones,
       wizardStep: clampWizardStep(stored.wizardStep),
+      ...flowFromStored(stored),
     }
   })
 

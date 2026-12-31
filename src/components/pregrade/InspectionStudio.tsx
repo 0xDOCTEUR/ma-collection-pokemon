@@ -36,6 +36,9 @@ interface Props {
   onZonesChange: (next: ZoneScoreMap) => void
   /** Sans en-tête de panneau (parcours étape). */
   embedded?: boolean
+  /** Parcours pas à pas : une seule famille de zones sur une seule face, sans onglets. */
+  lockGroup?: ZoneGroup
+  lockFace?: ZoneFace
 }
 
 const GROUPS: Array<{ id: ZoneGroup; label: string }> = [
@@ -330,19 +333,28 @@ export function InspectionStudio({
   zones,
   onZonesChange,
   embedded = false,
+  lockGroup,
+  lockFace,
 }: Props) {
-  /** Parcours guidé : toutes les zones dans l'ordre (recto puis verso). */
-  const sequence = useMemo(
-    () =>
-      ZONE_DEFS.filter((z) => (z.face === 'front' ? frontImage : backImage)).length
-        ? ZONE_DEFS.filter((z) => (z.face === 'front' ? frontImage : backImage))
-        : ZONE_DEFS,
-    [frontImage, backImage],
-  )
+  const locked = lockGroup != null && lockFace != null
+  /** Parcours guidé : toutes les zones dans l'ordre (recto puis verso), ou celles de l'étape. */
+  const sequence = useMemo(() => {
+    if (lockGroup && lockFace) return zonesForGroup(lockGroup, lockFace)
+    const withPhoto = ZONE_DEFS.filter((z) => (z.face === 'front' ? frontImage : backImage))
+    return withPhoto.length ? withPhoto : ZONE_DEFS
+  }, [frontImage, backImage, lockGroup, lockFace])
   const firstTodo = sequence.find((z) => !zones[z.id].inspected) ?? sequence[0]!
   const [group, setGroup] = useState<ZoneGroup>(firstTodo.group)
   const [face, setFace] = useState<ZoneFace>(firstTodo.face)
   const [activeId, setActiveId] = useState<ZoneId>(firstTodo.id)
+  // Changement d'étape : on repart sur la première zone de la nouvelle étape.
+  useEffect(() => {
+    if (!lockGroup || !lockFace) return
+    const list = zonesForGroup(lockGroup, lockFace)
+    setGroup(lockGroup)
+    setFace(lockFace)
+    if (list[0]) setActiveId(list[0].id)
+  }, [lockGroup, lockFace])
   const [views, setViews] = useState<Partial<Record<ZoneId, ViewState>>>({})
   const [markMode, setMarkMode] = useState(false)
   const [markType, setMarkType] = useState(DEFAULT_DEFECT_TYPE)
@@ -355,7 +367,10 @@ export function InspectionStudio({
   }, [activeId])
 
   const groupZones = useMemo(() => zonesForGroup(group, face), [group, face])
-  const active = ZONE_DEFS.find((z) => z.id === activeId) ?? groupZones[0]
+  const active =
+    (locked ? sequence.find((z) => z.id === activeId) ?? sequence[0] : undefined) ??
+    ZONE_DEFS.find((z) => z.id === activeId) ??
+    groupZones[0]
   const activeScore = zones[active.id]
   const faceImage = face === 'back' ? backImage : frontImage
   const faceFrame = face === 'back' ? backFrame : frontFrame
@@ -477,6 +492,7 @@ export function InspectionStudio({
   const content = (
       <div className={embedded ? 'pregrade-inspect is-embedded' : 'pregrade-inspect'}>
         <div className="pregrade-inspect-left">
+          {!locked ? (
           <div className="pregrade-inspect-bar">
           <div className="pregrade-inspect-tabs" role="tablist" aria-label="Zones">
             {GROUPS.map((row) => (
@@ -509,6 +525,7 @@ export function InspectionStudio({
             ))}
           </div>
           </div>
+          ) : null}
 
           {!faceImage ? (
             <p className="pregrade-empty">
@@ -587,7 +604,11 @@ export function InspectionStudio({
                   <strong>{active.label}</strong>
 
                   <div className="pregrade-quick" role="group" aria-label="Note rapide">
-                    <span>Note cette zone (passe ensuite à la suivante)</span>
+                    <span>
+                      {locked && seqIndex === sequence.length - 1
+                        ? 'Note cette zone, puis valide l’étape'
+                        : 'Note cette zone (passe ensuite à la suivante)'}
+                    </span>
                     <div>
                       {QUICK_GRADES.map((q) => (
                         <button

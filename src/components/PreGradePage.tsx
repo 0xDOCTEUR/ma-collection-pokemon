@@ -24,6 +24,9 @@ import {
   countUninspectedZones,
   groupNotInspected,
   mergeZoneScores,
+  zonesForGroup,
+  type ZoneFace,
+  type ZoneGroup,
   type ZoneScoreMap,
 } from '../utils/pregrade/zones'
 import { DEFAULT_INSETS, type FrameCorners } from '../utils/pregrade/types'
@@ -55,12 +58,44 @@ const ENABLE_EDGE_NICKS = false
 
 // Identité et photos réunies sur une seule étape « Carte » (l'étape 1 de l'ancien parcours
 // s'affiche donc comme la 0).
-const STEPS: Array<{ id: PreGradeWizardStep; label: string; hint: string }> = [
-  { id: 0, label: 'Carte', hint: 'Nom et photos' },
-  { id: 2, label: 'Centrage', hint: 'Bordures' },
-  { id: 3, label: 'État', hint: 'Coins, bords, surface' },
-  { id: 4, label: 'Rapport', hint: 'Note finale' },
+/**
+ * Parcours strictement dans l'ordre : on ne passe à l'étape suivante qu'en validant
+ * la précédente, pour n'oublier aucun centrage ni aucune zone.
+ */
+type FlowStep =
+  | { kind: 'card'; label: string }
+  | { kind: 'centering'; side: PreGradeSide; label: string }
+  | { kind: 'zones'; face: ZoneFace; group: ZoneGroup; label: string }
+  | { kind: 'report'; label: string }
+
+const FLOW: FlowStep[] = [
+  { kind: 'card', label: 'Carte' },
+  { kind: 'centering', side: 'front', label: 'Centrage recto' },
+  { kind: 'centering', side: 'back', label: 'Centrage verso' },
+  { kind: 'zones', face: 'front', group: 'corners', label: 'Recto · coins' },
+  { kind: 'zones', face: 'front', group: 'edges', label: 'Recto · tranches' },
+  { kind: 'zones', face: 'front', group: 'surface', label: 'Recto · surface' },
+  { kind: 'zones', face: 'back', group: 'corners', label: 'Verso · coins' },
+  { kind: 'zones', face: 'back', group: 'edges', label: 'Verso · tranches' },
+  { kind: 'zones', face: 'back', group: 'surface', label: 'Verso · surface' },
+  { kind: 'report', label: 'Rapport' },
 ]
+
+/** Repères du fil d'étapes : chaque bloc couvre plusieurs étapes du parcours. */
+const STAGES: Array<{ label: string; from: number; to: number }> = [
+  { label: 'Carte', from: 0, to: 0 },
+  { label: 'Centrage recto', from: 1, to: 1 },
+  { label: 'Centrage verso', from: 2, to: 2 },
+  { label: 'Recto', from: 3, to: 5 },
+  { label: 'Verso', from: 6, to: 8 },
+  { label: 'Rapport', from: 9, to: 9 },
+]
+
+const GROUP_HELP: Record<ZoneGroup, string> = {
+  corners: 'Regarde chaque coin : pointe nette, pas de blanc, pas d’écrasement.',
+  edges: 'Suis chaque tranche : pas de blanc, d’éclat ni d’entaille sur le bord.',
+  surface: 'Cherche rayures, griffes, traces, creux ou défauts d’impression.',
+}
 
 function languageFromScan(value: string): PreGradeLanguage {
   if (
@@ -118,12 +153,14 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   const [exporting, setExporting] = useState<'png' | 'pdf' | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
   const [scanOpen, setScanOpen] = useState(false)
-  const [centeringSide, setCenteringSide] = useState<PreGradeSide>('front')
   const reportRef = useRef<HTMLDivElement>(null)
   const offscreenRef = useRef<HTMLDivElement>(null)
 
-  const rawStep: PreGradeWizardStep = draft.wizardStep ?? 0
-  const step: PreGradeWizardStep = rawStep === 1 ? 0 : rawStep
+  const flowIdx = Math.min(FLOW.length - 1, Math.max(0, draft.flowStep ?? 0))
+  const flowMax = Math.max(flowIdx, draft.flowMax ?? 0)
+  const cur = FLOW[flowIdx]!
+  const step: PreGradeWizardStep =
+    cur.kind === 'card' ? 0 : cur.kind === 'centering' ? 2 : cur.kind === 'zones' ? 3 : 4
   const [guideIdx, setGuideIdx] = useState(1)
   // Dernières zones connues : les analyses auto du recto et du verso arrivent en même temps.
   const zonesRef = useRef(draft.zones)
@@ -183,10 +220,32 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
   useEffect(() => {
     if (estRounded != null) setGuideIdx(gradeIndex(estRounded))
   }, [estRounded])
-  const canNext = stepComplete(step, draft)
+  const canNext =
+    cur.kind === 'card'
+      ? stepComplete(0, draft)
+      : cur.kind === 'centering'
+        ? Boolean(cur.side === 'front' ? draft.frontImage : draft.backImage)
+        : true
 
-  function setStep(next: PreGradeWizardStep) {
-    patch({ wizardStep: next })
+  function goFlow(next: number) {
+    const idx = Math.min(FLOW.length - 1, Math.max(0, next))
+    patch({ flowStep: idx, flowMax: Math.max(flowMax, idx) })
+    requestAnimationFrame(() =>
+      document.querySelector('.pregrade-steps')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+    )
+  }
+
+  /** Valider : les zones de la fenêtre sont confirmées avec leur note actuelle. */
+  function validateStep() {
+    if (!canNext) return
+    if (cur.kind === 'zones') {
+      const next = { ...draft.zones }
+      for (const z of zonesForGroup(cur.group, cur.face)) {
+        next[z.id] = { ...next[z.id], inspected: true }
+      }
+      applyZones(next)
+    }
+    goFlow(flowIdx + 1)
   }
 
   /** Message affiché sous le centrage après une détection automatique. */
@@ -494,7 +553,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
             ))}
           </ul>
           {uninspected > 0 ? (
-            <p className="pregrade-summary-todo">{uninspected} zone{uninspected > 1 ? 's' : ''} à vérifier à l’étape État</p>
+            <p className="pregrade-summary-todo">{uninspected} zone{uninspected > 1 ? 's' : ''} encore à valider</p>
           ) : null}
           {autoDone ? (
             <p className="muted pregrade-auto-note" title={[autoGradeNote.front, autoGradeNote.back].filter(Boolean).join(' ')}>
@@ -521,28 +580,31 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
       </header>
 
       <nav className="pregrade-steps" aria-label="Étapes du parcours">
-        {STEPS.map((s) => {
-          const done = s.id < step && stepComplete(s.id, draft)
-          const current = s.id === step
+        {STAGES.map((st, i) => {
+          const current = flowIdx >= st.from && flowIdx <= st.to
+          const done = flowMax > st.to && !current
+          // On peut revenir sur une étape déjà validée, jamais sauter en avant.
+          const reachable = st.from <= flowMax
           return (
             <button
-              key={s.id}
+              key={st.label}
               type="button"
               className={
-                current
-                  ? 'pregrade-step is-current'
-                  : done
-                    ? 'pregrade-step is-done'
-                    : 'pregrade-step'
+                current ? 'pregrade-step is-current' : done ? 'pregrade-step is-done' : 'pregrade-step'
               }
-              onClick={() => setStep(s.id)}
+              disabled={!reachable || current}
+              onClick={() => goFlow(st.from)}
             >
               <span className="pregrade-step-num" aria-hidden="true">
-                {done ? '✓' : STEPS.indexOf(s) + 1}
+                {done ? '✓' : i + 1}
               </span>
               <span className="pregrade-step-label">
-                {s.label}
-                <small>{s.hint}</small>
+                {st.label}
+                {current && st.to > st.from ? (
+                  <small>
+                    {flowIdx - st.from + 1}/{st.to - st.from + 1}
+                  </small>
+                ) : null}
               </span>
             </button>
           )
@@ -591,32 +653,15 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               </>
             ) : null}
 
-            {step === 2 ? (
+            {cur.kind === 'centering' ? (
               <>
                 <header className="pregrade-panel-head">
                   <div>
-                    <h2>Centrage</h2>
-                    <p>Les bordures sont détectées toutes seules. Vérifie que le cadre colle à la carte, recto puis verso.</p>
-                  </div>
-                  <div className="pregrade-side-tabs" role="tablist" aria-label="Face">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={centeringSide === 'front'}
-                      className={centeringSide === 'front' ? 'is-on' : undefined}
-                      onClick={() => setCenteringSide('front')}
-                    >
-                      Recto
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={centeringSide === 'back'}
-                      className={centeringSide === 'back' ? 'is-on' : undefined}
-                      onClick={() => setCenteringSide('back')}
-                    >
-                      Verso
-                    </button>
+                    <h2>{cur.label}</h2>
+                    <p>
+                      Les bordures sont détectées toutes seules. Vérifie que le cadre colle à la carte,
+                      puis valide.
+                    </p>
                   </div>
                 </header>
                 <div className="pregrade-autodetect">
@@ -624,21 +669,19 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                     type="button"
                     className="btn ghost"
                     onClick={() =>
-                      void runAutoDetect(
-                        centeringSide,
-                        centeringSide === 'front' ? draft.frontImage : draft.backImage,
-                      )
+                      void runAutoDetect(cur.side, cur.side === 'front' ? draft.frontImage : draft.backImage)
                     }
-                    disabled={!(centeringSide === 'front' ? draft.frontImage : draft.backImage)}
+                    disabled={!(cur.side === 'front' ? draft.frontImage : draft.backImage)}
                   >
                     Détecter les bords
                   </button>
-                  {autoStatus[centeringSide] ? (
-                    <p className="pregrade-autodetect-status">{autoStatus[centeringSide]}</p>
+                  {autoStatus[cur.side] ? (
+                    <p className="pregrade-autodetect-status">{autoStatus[cur.side]}</p>
                   ) : null}
                 </div>
-                {centeringSide === 'front' ? (
+                {cur.side === 'front' ? (
                   <CenteringWorkbench
+                    key="front"
                     side="front"
                     title="Recto"
                     image={draft.frontImage}
@@ -656,6 +699,7 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                   />
                 ) : (
                   <CenteringWorkbench
+                    key="back"
                     side="back"
                     title="Verso"
                     image={draft.backImage}
@@ -675,12 +719,12 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               </>
             ) : null}
 
-            {step === 3 ? (
+            {cur.kind === 'zones' ? (
               <>
                 <header className="pregrade-panel-head">
                   <div>
-                    <h2>État de la carte</h2>
-                    <p>Pour chaque zone, regarde la photo agrandie et choisis la note. Le guide à droite t’aide à juger.</p>
+                    <h2>{cur.label}</h2>
+                    <p>{GROUP_HELP[cur.group]} Note chaque zone, puis valide.</p>
                   </div>
                 </header>
                 <InspectionStudio
@@ -691,6 +735,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                   zones={draft.zones}
                   onZonesChange={applyZones}
                   embedded
+                  lockGroup={cur.group}
+                  lockFace={cur.face}
                 />
               </>
             ) : null}
@@ -752,20 +798,22 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
               <button
                 type="button"
                 className="btn ghost"
-                disabled={step === 0}
-                onClick={() => setStep((step === 2 ? 0 : Math.max(0, step - 1)) as PreGradeWizardStep)}
+                disabled={flowIdx === 0}
+                onClick={() => goFlow(flowIdx - 1)}
               >
                 Précédent
               </button>
-              {step < 4 ? (
+              {cur.kind !== 'report' ? (
                 <button
                   type="button"
                   className="btn primary"
                   disabled={!canNext}
-                  title={!canNext && step === 0 ? 'Il faut le nom de la carte et les deux photos' : undefined}
-                  onClick={() => setStep((step === 0 ? 2 : Math.min(4, step + 1)) as PreGradeWizardStep)}
+                  title={!canNext && cur.kind === 'card' ? 'Il faut le nom de la carte et les deux photos' : undefined}
+                  onClick={validateStep}
                 >
-                  Suivant
+                  {cur.kind === 'card'
+                    ? 'Commencer'
+                    : `Valider · ${FLOW[flowIdx + 1]?.label ?? ''} →`}
                 </button>
               ) : (
                 <span className="pregrade-step-nav-hint">
