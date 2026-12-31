@@ -125,9 +125,24 @@ export function buildPokemonSuggestionsFromIndex(
   const q = query.trim()
   if (q.length < 2 || index.length === 0) return []
   const scored: Array<{ entry: HuntSearchEntry; score: number }> = []
-  for (const entry of index) {
-    if (!entryMatchesQuery(entry, q)) continue
-    scored.push({ entry, score: scoreEntry(entry, q) })
+  // « dracaufeu 199 » ou « dracaufeu 199/165 » : nom + numéro, la carte exacte d'abord.
+  const numTok = q.match(/(?:^|\s)([a-z]{0,5}\d{1,4})(?:\s*\/\s*\d{1,4})?(?=\s|$)/i)
+  const namePart = numTok ? q.replace(numTok[0], ' ').trim() : ''
+  if (numTok && namePart.length >= 2) {
+    const want = normalizeCardNumberKey(numTok[1]!)
+    for (const entry of index) {
+      if (!matchesSearchText(entry.searchKey, namePart)) continue
+      const exact = entry.numberKey === want
+      const loose = /^\d+$/.test(want) && entry.numberKey.replace(/^0+/, '').endsWith(want.replace(/^0+/, ''))
+      if (!exact && !loose) continue
+      scored.push({ entry, score: scoreEntry(entry, namePart) + (exact ? 100 : 60) })
+    }
+  }
+  if (scored.length === 0) {
+    for (const entry of index) {
+      if (!entryMatchesQuery(entry, q)) continue
+      scored.push({ entry, score: scoreEntry(entry, q) })
+    }
   }
   scored.sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name, 'fr'))
   const seen = new Set<string>()

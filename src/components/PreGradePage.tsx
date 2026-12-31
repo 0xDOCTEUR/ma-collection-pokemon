@@ -542,6 +542,13 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
     <section
       ref={rootRef}
       className={fullscreen ? 'pregrade pregrade-wizard is-fullscreen' : 'pregrade pregrade-wizard'}
+      onPointerDown={(e) => {
+        // Le navigateur sort de son plein écran (choix de fichiers, Échap) : on y revient au
+        // clic suivant, sauf sur un bouton d'import (qui le referait sortir aussitôt).
+        if (!fullscreen || document.fullscreenElement) return
+        if ((e.target as HTMLElement).closest('label, input[type=file], .pregrade-top-actions')) return
+        void rootRef.current?.requestFullscreen?.().catch(() => {})
+      }}
     >
       <header className="pregrade-top">
         <div>
@@ -615,6 +622,26 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
             {step === 0 ? (
               <>
                 <h3 className="pregrade-sub-title">La carte</h3>
+                {draft.frontImage ? (
+                  <div className="pregrade-bands" aria-label="Nom et numéro lus sur ta photo">
+                    <div>
+                      <small>Haut de ta carte (nom)</small>
+                      <span className="pregrade-band is-top" style={{ backgroundImage: `url(${draft.frontImage})` }} />
+                    </div>
+                    <div>
+                      <small>Bas de ta carte (numéro)</small>
+                      <span className="pregrade-band is-bottom" style={{ backgroundImage: `url(${draft.frontImage})` }} />
+                    </div>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      disabled={autoId?.state === 'busy' || !scanTargets.length}
+                      onClick={() => void recognizeFront(draft.frontImage)}
+                    >
+                      🔎 Relire la photo
+                    </button>
+                  </div>
+                ) : null}
                 {autoId?.state === 'busy' ? (
                   <p className="pregrade-autoid is-busy">Reconnaissance de la carte…</p>
                 ) : autoId?.state === 'done' ? (
