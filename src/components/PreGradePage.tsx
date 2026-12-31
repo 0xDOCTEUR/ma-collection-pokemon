@@ -809,6 +809,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                     Carte pas reconnue sur la photo : tape son nom ci-dessous, ou utilise « Scanner pour remplir ».
                   </p>
                 ) : null}
+                <div className="pregrade-card-cols">
+                <div className="pregrade-card-photos">
                 <header className="pregrade-panel-head">
                   <div>
                     <h2>Tes photos</h2>
@@ -837,10 +839,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                   embedded
                   initialFiles={pickedFiles}
                 />
-              </>
-            ) : null}
-            {step === 0 && (draft.frontImage || draft.backImage || importChosen) ? (
-              <>
+                </div>
+                <div className="pregrade-card-info">
                 {issues.map((m) => (
                   <p key={m} className="pregrade-photo-issue">⚠ {m}</p>
                 ))}
@@ -876,6 +876,8 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                   embedded
                   onOpenScan={scanReady ? () => setScanOpen(true) : undefined}
                 />
+                </div>
+                </div>
               </>
             ) : null}
 
