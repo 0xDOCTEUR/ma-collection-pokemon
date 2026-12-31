@@ -728,9 +728,14 @@ export function PreGradePage({ hunt, scanTargets, scanReady, incoming, onIncomin
                       <circle cx="90" cy="44" r="9" className="art-badge" />
                       <circle cx="60" cy="96" r="9" className="art-badge" />
                     </svg>
-                    <strong>Avis de la communauté</strong>
-                    <small>Fais pré-noter ta carte par d’autres collectionneurs sur Mint Your Card, gratuitement (lien de parrainage).</small>
-                    <span className="scan-choose-cta">Ouvrir Mint Your Card ↗</span>
+                    <em className="mint-badge">Recommandé par BubbleDex · service externe</em>
+                    <strong>Mint Your Card</strong>
+                    <small>
+                      Une appli d’entraide entre collectionneurs : tu filmes ta carte, au moins 20 membres la notent, gratuitement. En option, tu la scelles dans
+                      un étui numéroté, avec un QR code qui prouve son état à un acheteur.
+                    </small>
+                    <span className="scan-choose-cta">Découvrir Mint Your Card ↗</span>
+                    <small className="mint-note">Lien de parrainage</small>
                   </a>
                 </div>
               </div>

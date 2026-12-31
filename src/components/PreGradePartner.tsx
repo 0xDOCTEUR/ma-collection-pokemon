@@ -84,11 +84,12 @@ export function MintYourCardBanner() {
 export function MintYourCardLink() {
   return (
     <p className="pregrade-mint-link">
-      Un deuxième avis ?{' '}
+      Recommandé par BubbleDex :{' '}
       <a href={MINT_YOUR_CARD_URL} target="_blank" rel="noopener noreferrer">
-        Fais pré-noter ta carte par la communauté sur Mint Your Card ↗
-      </a>
-      <small> · lien de parrainage, gratuit pour toi</small>
+        Mint Your Card ↗
+      </a>{' '}
+      — fais noter ta carte en vidéo par la communauté, et scelle-la pour prouver son état.
+      <small> Service externe · lien de parrainage</small>
     </p>
   )
 }
