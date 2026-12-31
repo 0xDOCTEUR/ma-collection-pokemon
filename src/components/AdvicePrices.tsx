@@ -1,3 +1,4 @@
+import { publishSheetPrices } from '../utils/sheetPrices'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { gradeLabel, type FrGraded } from '../utils/frGraded'
 import { CompactGradeSelect } from './GradeChooser'
@@ -165,7 +166,9 @@ export function ConditionTable({
   fr = null,
   cardmarketUrl,
   listing = null,
+  publishKey,
 }: {
+  publishKey?: string
   rows: ReturnType<typeof loosePrices>
   highlighted?: string | null
   /** Annonces françaises (ValoTCG) : colonne « Annonce FR » quand elles existent. */
@@ -224,6 +227,10 @@ export function ConditionTable({
       : rows[i].eur / rows[i + 1].eur,
   )
   const simplePrice = (row: (typeof rows)[number]): Priced => ordered[rows.indexOf(row)] ?? rawPrice(row)
+  const published = Object.fromEntries(rows.map((r, i) => [r.id, { eur: Math.round((ordered[i]?.eur ?? 0) * 100) / 100, estimate: !!ordered[i]?.estimate }]))
+  useEffect(() => {
+    if (publishKey) publishSheetPrices(publishKey, { conditions: published })
+  })
   if (!detailed)
     return (
       <>
@@ -738,7 +745,9 @@ function GradedPricesTable({
   frGraded,
   quote,
   listing,
+  publishKey,
 }: {
+  publishKey?: string
   frGraded: FrGraded | null
   quote: PsaPriceQuote | null
   listing: ListingPricesState
@@ -805,7 +814,7 @@ function GradedPricesTable({
   const rawPriceOf = (r: Row): Priced | null => {
     const g = listingGroup(listing.result, r.key)
     // Ventes françaises relevées, sauf si les annonces récupérées ont plus de ventes conclues.
-    if (r.fr?.sales && r.fr.sales >= (g?.soldCount ?? 0)) return { eur: r.fr.eur, estimate: false, weight: 200 + r.fr.sales }
+    if (r.fr?.sales && (r.fr.sales >= (g?.soldCount ?? 0) || (g?.soldCount ?? 0) < 3)) return { eur: r.fr.eur, estimate: false, weight: 200 + r.fr.sales }
     const m = market(r.key)
     if (m) return { eur: m.eur, estimate: !m.sold, weight: m.sold ? 100 + (g?.soldCount ?? 0) : (g?.count ?? 0) }
     if (r.fr) return { eur: r.fr.eur, estimate: true, weight: -1 }
@@ -852,6 +861,18 @@ function GradedPricesTable({
     if (p && (p.weight ?? 0) < 100 && p.eur < floorFor(r.note)) return { ...p, eur: floorFor(r.note), estimate: true }
     return p
   }
+  // Prix PSA partagés avec le haut de fiche et Investir (ordre gardé même si une autre société est affichée).
+  const psaRows = list.filter((r) => r.company === 'PSA').sort((a, b) => b.note - a.note)
+  const psaOrdered = company === 'PSA' ? psaRows.map(priceOf) : keepOrder(psaRows.map(rawPriceOf), () => 1.3)
+  const gradesOut: Record<string, { eur: number; estimate: boolean }> = {}
+  psaRows.forEach((r, i) => {
+    let p = psaOrdered[i]
+    if (p && (p.weight ?? 0) < 100 && p.eur < floorFor(r.note)) p = { ...p, eur: floorFor(r.note), estimate: true }
+    if (p?.eur) gradesOut[`PSA ${r.note}`] = { eur: Math.round(p.eur * 100) / 100, estimate: !!p.estimate }
+  })
+  useEffect(() => {
+    if (publishKey) publishSheetPrices(publishKey, { grades: gradesOut })
+  })
   return (
     <>
       {companies.length > 1 ? (
@@ -1073,6 +1094,7 @@ export function AdvicePrices({
               fr={fr}
               cardmarketUrl={cardmarketUrl}
               listing={listing}
+              publishKey={card.id}
             />
           )}
           <ListingBar
@@ -1091,7 +1113,7 @@ export function AdvicePrices({
             </div>
             {!frGraded?.rows.length && state === 'loading' ? <p className="pop-note">Chargement…</p> : null}
             {frGraded?.rows.length || state !== 'loading' ? (
-              <GradedPricesTable frGraded={frGraded} quote={shown} listing={listing} />
+              <GradedPricesTable frGraded={frGraded} quote={shown} listing={listing} publishKey={card.id} />
             ) : null}
             <ListingBar state={listing} />
           </section>

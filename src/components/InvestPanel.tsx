@@ -5,6 +5,7 @@ import { formatAdvice, potentialSignal } from '../utils/investSignal'
 import { GRADE_TEXT, ownedLabel, useOpportunity, VERDICT_LABEL } from '../utils/opportunities'
 import { RULES } from '../utils/opportunityEngine'
 import { fetchPsaPrices, type PsaPriceQuote } from '../utils/advicePrice'
+import type { ListingResult } from './ListingPrices'
 import RELEASE_DATES from '../data/setReleaseDates.json'
 
 const releaseDates = RELEASE_DATES as Record<string, string>
@@ -56,6 +57,47 @@ interface Props {
   psa9Fr?: number | null
   /** Ventes françaises par mois (médiane) : pour juger si c'est le bon moment. */
   frHistory?: PriceHistoryPoint[] | null
+  /** Dernière recherche d'annonces (extension) : offre, ventes récentes, bonnes affaires. */
+  listing?: ListingResult | null
+}
+
+/** Ce que disent les annonces du moment, comparées au prix juste (Near Mint affiché). */
+function listingMoment(fair: number | null | undefined, r: ListingResult | null | undefined) {
+  if (!fair || !r) return null
+  const g = r.groups.find((x) => x.key === 'Near Mint')
+  if (!g) return null
+  const onSale = (g.ads ?? []).filter((a) => !a.v).map((a) => a.p).sort((a, b) => a - b)
+  const med = onSale.length ? onSale[onSale.length >> 1] : null
+  // Une annonce sous le tiers de la médiane est presque toujours une autre carte ou un lot.
+  const cheapest = onSale.find((p) => !med || p >= med / 3) ?? null
+  const sold = g.soldCount ?? 0
+  const reasons: string[] = []
+  let verdict = 'Dans la moyenne'
+  let cls = 'watch'
+  if (cheapest != null && cheapest <= fair * 0.85) {
+    verdict = 'Bonne affaire en vente'
+    cls = 'buy'
+    reasons.push(`Une annonce Near Mint à ${euro(cheapest)}, ${Math.round((1 - cheapest / fair) * 100)} % sous le prix juste (${euro(fair)})`)
+  } else if (cheapest != null && cheapest >= fair * 1.25) {
+    verdict = 'Vendeurs trop gourmands'
+    cls = 'avoid'
+    reasons.push(`La moins chère est à ${euro(cheapest)}, ${Math.round((cheapest / fair - 1) * 100)} % au-dessus du prix juste (${euro(fair)}) : négocie ou attends`)
+  } else if (cheapest != null) {
+    reasons.push(`La moins chère est à ${euro(cheapest)}, proche du prix juste (${euro(fair)})`)
+  }
+  if (med != null && g.soldMean) {
+    const gap = med / g.soldMean - 1
+    if (Math.abs(gap) >= 0.15) reasons.push(`Annonces ${gap > 0 ? '+' : ''}${Math.round(gap * 100)} % par rapport aux ventes conclues (${euro(g.soldMean)})`)
+  }
+  reasons.push(
+    sold >= 5
+      ? `${sold} ventes eBay récentes : se revend facilement`
+      : sold
+        ? `Seulement ${sold} vente${sold > 1 ? 's' : ''} eBay récente${sold > 1 ? 's' : ''} : revente plus lente`
+        : 'Aucune vente eBay récente : difficile à revendre vite',
+  )
+  reasons.push(`${onSale.length} annonce${onSale.length > 1 ? 's' : ''} Near Mint en vente${onSale.length <= 2 ? ' : peu d’offre' : ''}`)
+  return { verdict, cls, reasons }
 }
 
 /** Le bon moment, d'après les ventes françaises : prix actuel vs moyenne des 6 derniers mois et plus haut. */
@@ -100,8 +142,10 @@ export function InvestPanel({
   psa10Fr = null,
   psa9Fr = null,
   frHistory = null,
+  listing = null,
 }: Props) {
   const moment = frMoment(rawEur, frHistory)
+  const fromListing = listingMoment(rawEur, listing)
   const [quote, setQuote] = useState<PsaPriceQuote | null>(null)
   useEffect(() => {
     let cancelled = false
@@ -161,6 +205,19 @@ export function InvestPanel({
 
   return (
     <div className="invest-panel">
+      {fromListing ? (
+        <section className={`invest-block is-${fromListing.cls}`}>
+          <header>
+            <span>Annonces du moment</span>
+            <b>{fromListing.verdict}</b>
+          </header>
+          <ul>
+            {fromListing.reasons.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {moment ? (
         <section className={`invest-block is-${moment.cls}`}>
           <header>

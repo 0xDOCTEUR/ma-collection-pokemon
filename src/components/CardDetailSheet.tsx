@@ -1,3 +1,4 @@
+import { useSheetPrices } from '../utils/sheetPrices'
 import { cardImageChain } from '../utils/cardImages'
 import { useBackClose } from '../utils/overlayHistory'
 import { PurchaseEditor } from './PurchaseEditor'
@@ -274,7 +275,12 @@ export function CardDetailSheet({
   const frenchBase =
     soldInFrance?.median != null && (soldInFrance.sales ?? 0) >= 5 ? soldInFrance.median : null
   const sheetListing = useListingPrices(card, setLanguage)
-  const sheetMarket = marketPrices(sheetListing.result)('Near Mint')
+  const sheetMarketRaw = marketPrices(sheetListing.result)('Near Mint')
+  // Prix finaux des tableaux (garde-fous compris) : le haut de fiche et Investir montrent les mêmes.
+  const sheetPrices = useSheetPrices(card.id)
+  const finalNm = sheetPrices.conditions?.nm?.eur
+  const sheetMarket = sheetMarketRaw && finalNm ? { ...sheetMarketRaw, eur: finalNm } : sheetMarketRaw
+  const finalGrade = (note: string) => (sheetListing.result ? sheetPrices.grades?.[`PSA ${note}`]?.eur ?? null : null)
   /** Prix PSA français d'une note : annonces / ventes récupérées, sinon ventes FR relevées. */
   const psaFr = (note: string): number | null => {
     const m = marketPrices(sheetListing.result)(`PSA ${note}`)
@@ -511,6 +517,8 @@ export function CardDetailSheet({
               valo={sheetListing.result?.valo ?? null}
               nmGroup={sheetListing.result?.groups.find((g) => g.key === 'Near Mint') ?? null}
               psa10Fr={(() => {
+                const f = finalGrade('10')
+                if (f) return f
                 const m = marketPrices(sheetListing.result)('PSA 10')
                 if (m) return m.eur
                 const i = frGradedData?.grades.indexOf('10') ?? -1
@@ -588,8 +596,10 @@ export function CardDetailSheet({
               ) : null}
             </div>
 
-            {tab === 'market' ? (
-              <div role="tabpanel" className="sheet-tab-panel">
+            {/* Marché et Gradation restent montés (cachés) : leurs prix finaux servent au haut de
+                fiche et à Investir, et une recherche en cours ne se perd pas. */}
+            {(
+              <div role="tabpanel" className="sheet-tab-panel" hidden={tab !== 'market'}>
                 <AdvicePrices
                   card={card}
                   stats={stats}
@@ -675,10 +685,10 @@ export function CardDetailSheet({
                 </p>
                 </details>
               </div>
-            ) : null}
+            )}
 
-            {tab === 'grading' ? (
-              <div role="tabpanel" className="sheet-tab-panel">
+            {(
+              <div role="tabpanel" className="sheet-tab-panel" hidden={tab !== 'grading'}>
                 <AdvicePrices
                   card={card}
                   stats={stats}
@@ -719,15 +729,16 @@ export function CardDetailSheet({
                   />
                 </AdvicePrices>
               </div>
-            ) : null}
+            )}
 
             {tab === 'invest' ? (
               <div role="tabpanel" className="sheet-tab-panel">
                 <InvestPanel
                   card={card}
-                  psa10Fr={psaFr('10')}
+                  psa10Fr={finalGrade('10') ?? psaFr('10')}
                   frHistory={frSales?.points ?? null}
-                  psa9Fr={psaFr('9')}
+                  psa9Fr={finalGrade('9') ?? psaFr('9')}
+                  listing={sheetListing.result ?? null}
                   catalogRef={catalogRef}
                   owned={owned}
                   setCards={setCards}
