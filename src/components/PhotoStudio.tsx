@@ -715,36 +715,39 @@ export function PhotoStudio({
                 {cards.map((c, i) => (
                   <div key={c.id} className={c.id === currentId ? 'ps-card is-on' : 'ps-card'}>
                     <div className="ps-card-pics">
-                      {c.front ? (
-                        <button type="button" onClick={() => { setView({ cardId: c.id, face: 'front' }); setViewZoom(false) }}>
-                          <img src={c.front} alt="Recto" />
-                        </button>
-                      ) : <span>Recto</span>}
-                      {c.back ? (
-                        <button type="button" onClick={() => { setView({ cardId: c.id, face: 'back' }); setViewZoom(false) }}>
-                          <img src={c.back} alt="Verso" />
-                        </button>
-                      ) : <span>Verso</span>}
+                      {(['front', 'back'] as const).map((f) => {
+                        const u = f === 'front' ? c.front : c.back
+                        return u ? (
+                          <button key={f} type="button" onClick={() => { setView({ cardId: c.id, face: f }); setViewZoom(false) }}>
+                            <img src={u} alt={f === 'front' ? 'Recto' : 'Verso'} />
+                            <em>{f === 'front' ? 'Recto' : 'Verso'}</em>
+                          </button>
+                        ) : (
+                          <span key={f}>{f === 'front' ? 'Recto' : 'Verso'}<br />à prendre</span>
+                        )
+                      })}
                     </div>
-                    <strong>{c.name || `Carte ${i + 1}`}</strong>
-                    <small>{c.number ? `n° ${c.number}` : c.target?.setLabel ?? ''}</small>
-                    <div className="ps-card-actions">
-                      <button type="button" onClick={() => { setCurrentId(c.id); setFace('front'); setPanel(null) }}>Recto ↺</button>
-                      <button type="button" onClick={() => { setCurrentId(c.id); setFace('back'); setPanel(null) }} disabled={!c.front}>Verso ↺</button>
-                      <button type="button" onClick={() => download(c)} disabled={!c.front} aria-label="Télécharger">⬇</button>
-                      <button type="button" onClick={() => setCards((l) => l.filter((x) => x.id !== c.id))} aria-label="Supprimer">✕</button>
+                    <div className="ps-card-info">
+                      <strong>{c.name || `Carte ${i + 1}`}</strong>
+                      <small>{[c.number ? `n° ${c.number}` : '', c.target?.setLabel ?? ''].filter(Boolean).join(' · ')}</small>
+                      <div className="ps-card-actions">
+                        <button type="button" onClick={() => { setCurrentId(c.id); setFace('front'); setPanel(null) }}>↺ Recto</button>
+                        <button type="button" onClick={() => { setCurrentId(c.id); setFace('back'); setPanel(null) }} disabled={!c.front}>↺ Verso</button>
+                        <button type="button" onClick={() => download(c)} disabled={!c.front} aria-label="Télécharger les photos" title="Télécharger">⬇</button>
+                        <button type="button" onClick={() => setCards((l) => l.filter((x) => x.id !== c.id))} aria-label="Supprimer la carte" title="Supprimer">🗑</button>
+                      </div>
+                      {onUse ? (
+                        <button
+                          type="button"
+                          className="btn primary ps-use"
+                          disabled={!c.front || !c.back || (needTarget && !c.target)}
+                          title={needTarget && !c.target ? 'Carte pas reconnue : refais le recto' : undefined}
+                          onClick={() => onUse(c)}
+                        >
+                          {useLabel}
+                        </button>
+                      ) : null}
                     </div>
-                    {onUse ? (
-                      <button
-                        type="button"
-                        className="btn primary ps-use"
-                        disabled={!c.front || !c.back || (needTarget && !c.target)}
-                        title={needTarget && !c.target ? 'Carte pas reconnue : refais le recto' : undefined}
-                        onClick={() => onUse(c)}
-                      >
-                        {useLabel}
-                      </button>
-                    ) : null}
                   </div>
                 ))}
               </div>
