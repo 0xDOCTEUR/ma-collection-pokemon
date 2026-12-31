@@ -17595,3 +17595,15 @@ body.pregrade-fs-lock .bg-music, body.pregrade-fs-lock .site-top { z-index: 0 !i
 .pregrade-band-wrap .pregrade-band { transition: transform 0.12s ease-out; }
 .pregrade-band-wrap.is-lens { box-shadow: 0 0 0 2px rgba(242,193,78,0.6); }
 .pregrade-bands .btn { display: inline-flex; align-items: center; gap: 0.4rem; }
+/* Carte reconnue à gauche, autres possibilités (simples propositions) à droite. */
+.pregrade-autoid { display: flex !important; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.pregrade-autoid > img { width: 64px !important; height: auto; border-radius: 5px; }
+.pregrade-autoid-alts { margin-left: auto; display: grid; gap: 0.3rem; min-width: 0; }
+.pregrade-autoid-alts > small { color: var(--muted, #9aa4b2); font-size: 0.72rem; }
+.pregrade-autoid-alt-list { display: flex; gap: 0.45rem; overflow-x: auto; }
+.pregrade-autoid-alt-list button { flex: none; width: 92px; display: grid; justify-items: center; gap: 0.15rem; padding: 0.3rem; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.18); background: rgba(255,255,255,0.03); color: inherit; cursor: pointer; opacity: 0.8; text-align: center; }
+.pregrade-autoid-alt-list button:hover { opacity: 1; border-style: solid; border-color: rgba(242,193,78,0.6); }
+.pregrade-autoid-alt-list img { width: 56px; border-radius: 3px; }
+.pregrade-autoid-alt-list b { font-size: 0.68rem; line-height: 1.15; }
+.pregrade-autoid-alt-list small { font-size: 0.6rem; color: var(--muted, #9aa4b2); line-height: 1.15; }
+.pregrade-autoid-noimg { width: 56px; height: 78px; border-radius: 3px; background: rgba(255,255,255,0.06); }
