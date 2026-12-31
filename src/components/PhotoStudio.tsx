@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { detectCardRect } from '../utils/cardRect'
 import { scanCardPhoto, sharpness } from '../utils/cardScan'
-import { PhotoAnalysis } from './ScanReport'
+import { PhotoAnalysis, StudioReport } from './ScanReport'
 import { FilterTuner, ReliefSvg, filterCssFor, resolveTune, useFilterTunes } from '../utils/cardFilters'
 import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
@@ -59,6 +59,10 @@ const ICONS = {
   play: 'M8 5v14l11-7z',
   gallery: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   auto: 'M5 19 10 5h4l5 14M7.5 13h9',
+  redo: 'M4 11a8 8 0 1 1 2.3 5.7M4 4v7h7',
+  download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
+  report: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
 } as const
 function Ico({ name, size = 20 }: { name: keyof typeof ICONS; size?: number }) {
   return (
@@ -144,6 +148,8 @@ export function PhotoStudio({
   }
   /** Carte qui vient d'être terminée (recto + verso) : écran de fin. */
   const [done, setDone] = useState<string | null>(null)
+  /** Carte dont le compte-rendu (centrage + défauts) est ouvert. */
+  const [report, setReport] = useState<string | null>(null)
   /** Consigne après une photo, affichée en grand quelques secondes. */
   const [notice, setNotice] = useState<string | null>(null)
   // Ce que le stabilisateur a fait sur chaque photo (affiché dans la visionneuse).
@@ -641,6 +647,7 @@ export function PhotoStudio({
         setLast({ cardId: currentId, face: 'back' })
         // Carte terminée : on montre le résultat et ce qu'on peut faire ensuite.
         setDone(currentId)
+        if (!free) setReport(currentId)
         setCurrentId(newId())
         setFace('front')
       }
@@ -1079,19 +1086,22 @@ export function PhotoStudio({
                       <strong>{c.name || `Carte ${i + 1}`}</strong>
                       <small>{[c.number ? `n° ${c.number}` : '', c.target?.setLabel ?? ''].filter(Boolean).join(' · ')}</small>
                       <div className="ps-card-actions">
-                        <button type="button" onClick={() => { setCurrentId(c.id); setFace('front'); setPanel(null) }}>↺ Recto</button>
-                        <button type="button" onClick={() => { setCurrentId(c.id); setFace('back'); setPanel(null) }} disabled={!c.front}>↺ Verso</button>
-                        <button type="button" onClick={() => download(c)} disabled={!c.front} aria-label="Télécharger les photos" title="Télécharger">⬇</button>
-                        <button type="button" onClick={() => setCards((l) => l.filter((x) => x.id !== c.id))} aria-label="Supprimer la carte" title="Supprimer">🗑</button>
+                        <button type="button" onClick={() => { setCurrentId(c.id); setFace('front'); setPanel(null) }}><Ico name="redo" size={15} /> Recto</button>
+                        <button type="button" onClick={() => { setCurrentId(c.id); setFace('back'); setPanel(null) }} disabled={!c.front}><Ico name="redo" size={15} /> Verso</button>
+                        <button type="button" onClick={() => download(c)} disabled={!c.front} aria-label="Télécharger les photos" title="Télécharger"><Ico name="download" size={17} /></button>
+                        <button type="button" onClick={() => setCards((l) => l.filter((x) => x.id !== c.id))} aria-label="Supprimer la carte" title="Supprimer"><Ico name="trash" size={17} /></button>
                       </div>
+                      <button type="button" className="btn ghost ps-use" disabled={!c.front} onClick={() => setReport(c.id)}>
+                        <Ico name="report" size={16} /> Compte-rendu
+                      </button>
                       {c.videos?.length ? (
                         <div className="ps-card-videos">
                           {c.videos.map((v, vi) => (
                             <span key={v.url}>
                               <button type="button" onClick={() => setPlaying(v.url)}>
-                                ▶ Vidéo {vi + 1} ({v.face === 'front' ? 'recto' : 'verso'})
+                                <Ico name="play" size={14} /> Vidéo {vi + 1} ({v.face === 'front' ? 'recto' : 'verso'})
                               </button>
-                              <a href={v.url} download={`${(c.name || 'carte').replace(/[^a-zA-Z0-9]+/g, '-')}-video-${vi + 1}.${v.ext}`}>⬇</a>
+                              <a href={v.url} download={`${(c.name || 'carte').replace(/[^a-zA-Z0-9]+/g, '-')}-video-${vi + 1}.${v.ext}`} aria-label="Télécharger la vidéo"><Ico name="download" size={15} /></a>
                             </span>
                           ))}
                         </div>
@@ -1124,7 +1134,7 @@ export function PhotoStudio({
           </div>
           <div className="ps-viewer-bar">
             <a className="btn ghost" href={playing} download="carte-video">
-              ⬇ Télécharger
+              <Ico name="download" size={16} /> Télécharger
             </a>
             <button type="button" className="btn primary" onClick={() => setPlaying(null)}>
               OK
@@ -1156,6 +1166,9 @@ export function PhotoStudio({
                 </div>
                 <p className="ps-done-help">Vérifie que les 4 bords sont visibles avec du fond autour. Touche une photo pour la voir en grand.</p>
                 <div className="ps-done-actions">
+                  <button type="button" className="btn ghost" onClick={() => setReport(c.id)}>
+                    <Ico name="report" size={16} /> Compte-rendu
+                  </button>
                   <button type="button" className="btn primary" onClick={() => setDone(null)}>
                     ＋ Carte suivante
                   </button>
@@ -1173,16 +1186,40 @@ export function PhotoStudio({
                     </button>
                   ) : null}
                   <button type="button" className="btn ghost" onClick={() => { setCurrentId(c.id); setFace('front'); setDone(null) }}>
-                    ↺ Refaire le recto
+                    <Ico name="redo" size={16} /> Refaire le recto
                   </button>
                   <button type="button" className="btn ghost" onClick={() => { setCurrentId(c.id); setFace('back'); setDone(null) }}>
-                    ↺ Refaire le verso
+                    <Ico name="redo" size={16} /> Refaire le verso
                   </button>
                   <button type="button" className="btn ghost" onClick={() => { setDone(null); setPanel('cards') }}>
                     Galerie ({cardsDone})
                   </button>
                 </div>
               </div>
+            )
+          })()
+        : null}
+      {report
+        ? (() => {
+            const c = cards.find((x) => x.id === report)
+            if (!c) return null
+            return (
+              <StudioReport
+                front={c.front}
+                back={c.back}
+                name={c.name || 'Carte'}
+                onClose={() => setReport(null)}
+                useLabel={useLabel}
+                onUse={
+                  onUse && c.back && !(needTarget && !c.target)
+                    ? () => {
+                        setReport(null)
+                        setDone(null)
+                        onUse(c)
+                      }
+                    : undefined
+                }
+              />
             )
           })()
         : null}
@@ -1203,7 +1240,7 @@ export function PhotoStudio({
                     </button>
                   ))}
                   <button type="button" className={viewAna ? 'ps-chip is-on' : 'ps-chip'} onClick={() => setViewAna((v) => !v)}>
-                    📊 Centrage + défauts
+                    <Ico name="report" size={15} /> Centrage + défauts
                   </button>
                 </div>
                 <FilterTuner id={viewFilter} tune={tunes.get(viewFilter)} onChange={(t) => tunes.set(viewFilter, t)} className="ps-tuner" />
@@ -1228,7 +1265,7 @@ export function PhotoStudio({
                       setPanel(null)
                     }}
                   >
-                    ↺ Refaire cette photo
+                    <Ico name="redo" size={16} /> Refaire cette photo
                   </button>
                   {view.face === 'front' && c.back ? (
                     <button type="button" className="btn ghost" onClick={() => setView({ cardId: c.id, face: 'back' })}>

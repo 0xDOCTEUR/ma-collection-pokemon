@@ -4,8 +4,8 @@ import { LOOSE_CONDITIONS } from '../utils/advicePrice'
 import { sharpness, type LooseConditionId } from '../utils/cardScan'
 import { autoGradeFace } from '../utils/pregrade/autoGrade'
 import { detectCentering } from '../utils/pregrade/autoDetect'
-import { formatRatio, measureCentering } from '../utils/pregrade/centering'
-import type { CenteringMeasure } from '../utils/pregrade/types'
+import { formatRatio, innerFrameCorners, measureCentering } from '../utils/pregrade/centering'
+import type { BorderInsets, CenteringMeasure, FrameCorners } from '../utils/pregrade/types'
 import { ZONE_DEFS } from '../utils/pregrade/zones'
 import { USD_TO_EUR } from '../utils/psaHunt'
 import type { ScanTarget } from '../utils/scanTargets'
@@ -81,6 +81,10 @@ interface Analysis {
   /** Note équivalente du guide (id : '9', '8'…), déduite du centrage et des défauts. */
   grade: string
   why: string[]
+  /** Repères à dessiner sur la photo : cadre de la carte, bordures mesurées, défauts proposés. */
+  frame: FrameCorners | null
+  insets: BorderInsets | null
+  spots: Array<{ x: number; y: number; r: number }>
 }
 
 /** Analyse indicative d'une photo de carte : netteté, centrage, défauts, note équivalente. */
@@ -92,6 +96,9 @@ export async function analyzePhoto(photo: string, face: 'front' | 'back' = 'fron
   // Fiabilité : contour sûr + photo nette. Une photo prise à la main reste ±3 points.
   const centeringTrust = centering ? Math.max(20, (det.confident === false ? 50 : 75) - qualityPenalty) : 0
   const auto = await autoGradeFace(photo, det.frame, face)
+  const spots = Object.values(auto.zones).flatMap((z) =>
+    z && z.inspected && z.grade < 10 ? (z.marks ?? []).map((m) => ({ x: m.x, y: m.y, r: m.r ?? 0.04 })) : [],
+  )
   const defects = Object.entries(auto.zones)
     .filter(([, z]) => z && z.inspected && z.grade < 10)
     .map(([id, z]) => {
@@ -128,7 +135,7 @@ export async function analyzePhoto(photo: string, face: 'front' | 'back' = 'fron
   const grade = String(g)
   const suggested = gradeToCond(grade)
   const suggestedTrust = Math.max(15, 55 - qualityPenalty - (det.confident === false ? 15 : 0))
-  return { quality, centering, centeringTrust, defects, suggested, suggestedTrust, grade, why }
+  return { quality, centering, centeringTrust, defects, suggested, suggestedTrust, grade, why, frame: det.frame, insets: det.insets, spots }
 }
 
 export function ScanReport({
@@ -161,11 +168,12 @@ export function ScanReport({
     setAnalysis(null)
     void (async () => {
       try {
-        const { quality, centering, centeringTrust, defects, suggested, suggestedTrust, grade, why } = await analyzePhoto(photo)
+        const full = await analyzePhoto(photo)
+        const { suggested } = full
         if (!cancelled) {
-          setAnalysis({ quality, centering, centeringTrust, defects, suggested, suggestedTrust, grade, why })
+          setAnalysis(full)
           // Présélection : l'état et la note du guide conseillés, l'utilisateur garde la main.
-          setGuideIdx(Math.max(0, GRADES.findIndex((x) => x.id === grade)))
+          setGuideIdx(Math.max(0, GRADES.findIndex((x) => x.id === full.grade)))
           onCondition(suggested)
         }
       } catch {
@@ -425,6 +433,150 @@ export function PhotoAnalysis({ photo, face }: { photo: string; face: 'front' | 
       </details>
       </>
       )}
+    </div>
+  )
+}
+
+function MarkedPhoto({ url, a, label }: { url: string; a: Analysis | null; label: string }) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
+  const pts = (f: FrameCorners) => [f.tl, f.tr, f.br, f.bl].map((p) => `${p.x * (size?.w ?? 1)},${p.y * (size?.h ?? 1)}`).join(' ')
+  return (
+    <div className="srep-photo">
+      <img src={url} alt={label} onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
+      {size && a?.frame ? (
+        <svg viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="none" aria-hidden="true">
+          <polygon points={pts(a.frame)} className="srep-outer" />
+          {a.insets ? <polygon points={pts(innerFrameCorners(a.frame, a.insets))} className="srep-inner" /> : null}
+          {a.spots.map((s, i) => (
+            <g key={i}>
+              <circle cx={s.x * size.w} cy={s.y * size.h} r={s.r * size.w * 1.3} className="srep-spot" />
+              <text x={s.x * size.w} y={s.y * size.h} dy="0.35em" textAnchor="middle" fontSize={size.w * 0.045} className="srep-num">
+                {i + 1}
+              </text>
+            </g>
+          ))}
+        </svg>
+      ) : null}
+    </div>
+  )
+}
+
+/** Compte-rendu du studio : centrage et défauts proposés, avec repères sur les deux faces. */
+export function StudioReport({ front, back, name, onClose, onUse, useLabel }: {
+  front: string | null
+  back: string | null
+  name: string
+  onClose: () => void
+  onUse?: () => void
+  useLabel?: string
+}) {
+  const [res, setRes] = useState<{ front?: Analysis | 'fail'; back?: Analysis | 'fail' }>({})
+  const [gIdx, setGIdx] = useState(0)
+  useEffect(() => {
+    let cancelled = false
+    setRes({})
+    for (const [face, url] of [['front', front], ['back', back]] as const) {
+      if (!url) continue
+      analyzePhoto(url, face)
+        .then((a) => !cancelled && setRes((r) => ({ ...r, [face]: a })))
+        .catch(() => !cancelled && setRes((r) => ({ ...r, [face]: 'fail' })))
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [front, back])
+  const faces = ([['front', 'Recto', front], ['back', 'Verso', back]] as const).filter((f) => f[2])
+  const done = faces.every(([face]) => res[face])
+  const ok = faces.flatMap(([face]) => {
+    const a = res[face]
+    return a && a !== 'fail' && a.quality.verdict !== 'bad' ? [a] : []
+  })
+  const grade = done && ok.length === faces.length && ok.length ? String(Math.min(...ok.map((a) => Number(a.grade)))) : null
+  useEffect(() => {
+    if (grade) setGIdx(Math.max(0, GRADES.findIndex((x) => x.id === grade)))
+  }, [grade])
+  return (
+    <div className="srep" role="dialog" aria-label="Compte-rendu">
+      <div className="srep-head">
+        <strong>Compte-rendu · {name}</strong>
+        <button type="button" className="btn ghost" onClick={onClose}>
+          Fermer
+        </button>
+      </div>
+      <div className="srep-body">
+        <div className="srep-grade">
+          {!done ? (
+            <strong>Analyse des photos…</strong>
+          ) : grade ? (
+            <>
+              <strong>
+                Note proposée : {grade}
+                {GRADES.find((x) => x.id === grade) ? ` · ${GRADES.find((x) => x.id === grade)!.name}` : ''}
+              </strong>
+              <small>Indicatif : une photo ne montre ni les rayures fines ni les petites bosses.</small>
+            </>
+          ) : (
+            <>
+              <strong>Pas de note</strong>
+              <small>Au moins une photo est trop floue ou gênée par un reflet : refais-la.</small>
+            </>
+          )}
+        </div>
+        <div className="srep-faces">
+          {faces.map(([face, label, url]) => {
+            const r = res[face]
+            const a = r && r !== 'fail' ? r : null
+            return (
+              <section key={face}>
+                <h4>{label}</h4>
+                <MarkedPhoto url={url!} a={a} label={label} />
+                {r === 'fail' ? <p className="muted">Analyse impossible sur cette photo.</p> : null}
+                {a ? (
+                  <>
+                    <p className="srep-ratio">
+                      <span>Centrage</span>
+                      {a.centering ? (
+                        <>
+                          <b>{formatRatio(a.centering.lr)} · {formatRatio(a.centering.tb)}</b>
+                          <small>gauche/droite · haut/bas, {a.centering.suggestedGrade}/10 au mieux</small>
+                        </>
+                      ) : (
+                        <b>Non mesuré</b>
+                      )}
+                    </p>
+                    <p className="srep-ratio">
+                      <span>Défauts proposés</span>
+                      {a.defects.length ? null : <b>Aucun visible</b>}
+                    </p>
+                    {a.defects.length ? (
+                      <ul>
+                        {a.defects.map((d) => (
+                          <li key={d.label}>{d.label}{d.note ? ` : ${d.note}` : ''}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {a.quality.reasons.length ? <small className="srep-warn">{a.quality.reasons.join(' · ')}</small> : null}
+                  </>
+                ) : null}
+              </section>
+            )
+          })}
+        </div>
+        <p className="srep-note">Trait jaune : bord de la carte. Pointillé vert : bord de l’illustration. Cercles : blanchiment possible, à vérifier (un reflet peut tromper).</p>
+        {grade ? (
+          <details className="ps-ana-guide">
+            <summary>Guide des notes</summary>
+            <GradeGuidePanel idx={gIdx} setIdx={setGIdx} compact />
+          </details>
+        ) : null}
+      </div>
+      {onUse ? (
+        <div className="srep-foot">
+          <button type="button" className="btn primary" onClick={onUse}>
+            {useLabel}
+          </button>
+        </div>
+      ) : null}
     </div>
   )
 }
