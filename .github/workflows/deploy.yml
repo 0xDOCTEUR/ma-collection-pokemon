@@ -117,6 +117,9 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /ma-collection-pokemon/
+      # Téléchargement direct de l'extension : toujours la version du dépôt.
+      - name: Archive de l'extension
+        run: cd extension && zip -qr ../dist/BubbleSearch.zip .
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
