@@ -25,6 +25,7 @@ const KEYS = [
   LISTING_KEY,
   // Liens personnels de l'onglet « Liens ».
   'bubbledex-links-v1',
+  'bubbledex-links-picked-v1',
 ]
 const META_KEY = 'pokedoc-sync-meta'
 

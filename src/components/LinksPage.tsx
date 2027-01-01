@@ -1,21 +1,26 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   LINK_GROUPS,
+  linkKey,
   linkUrl,
   mergeLinks,
   parseBookmarks,
   readMyLinks,
+  readPicked,
   safeUrl,
   saveMyLinks,
+  savePicked,
   type MyLink,
 } from '../utils/links'
 import './LinksPage.css'
 
-const LINKS_VERSION = '1.0'
+const LINKS_VERSION = '1.1'
 
 export function LinksPage() {
   const [query, setQuery] = useState('')
   const [mine, setMine] = useState<MyLink[]>(() => readMyLinks())
+  const [picked, setPicked] = useState<string[]>(() => readPicked())
+  const [choosing, setChoosing] = useState(false)
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
   const [group, setGroup] = useState('')
@@ -30,6 +35,17 @@ export function LinksPage() {
     setMine(next)
     saveMyLinks(next)
   }
+
+  const toggle = (key: string) => {
+    const next = picked.includes(key) ? picked.filter((k) => k !== key) : [...picked, key]
+    setPicked(next)
+    savePicked(next)
+  }
+
+  const shown = LINK_GROUPS.map((g) => ({
+    ...g,
+    links: g.links.filter((l) => picked.includes(linkKey(g, l))),
+  })).filter((g) => g.links.length > 0)
 
   const add = (event: FormEvent) => {
     event.preventDefault()
@@ -80,8 +96,33 @@ export function LinksPage() {
         aria-label="Carte recherchée"
       />
 
+      <button type="button" className="links-choose" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+        {choosing ? 'Terminé' : 'Choisir parmi les sites proposés'}
+      </button>
+      {choosing ? (
+        <div className="links-grid">
+          {LINK_GROUPS.map((g) => (
+            <fieldset key={g.id} className="links-card">
+              <legend>{g.title}</legend>
+              {g.links.map((link) => (
+                <label key={link.name}>
+                  <input type="checkbox" checked={picked.includes(linkKey(g, link))} onChange={() => toggle(linkKey(g, link))} />
+                  <span>
+                    <b>{link.name}</b>
+                    <small>{link.hint}</small>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          ))}
+        </div>
+      ) : null}
+      {!choosing && !shown.length && !mine.length ? (
+        <p className="links-intro">Aucun lien pour l’instant : ajoute les tiens plus bas, ou coche des sites proposés.</p>
+      ) : null}
+
       <div className="links-grid">
-        {LINK_GROUPS.map((g) => (
+        {shown.map((g) => (
           <div key={g.id} className="links-card">
             <h3>{g.title}</h3>
             {g.links.map((link) => (

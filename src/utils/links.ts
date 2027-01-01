@@ -23,6 +23,30 @@ export interface MyLink {
 
 export const MY_LINKS_KEY = 'bubbledex-links-v1'
 
+/** Sites proposés que l'on a choisi d'afficher (clé « rubrique/nom »). Aucun au départ. */
+export const PICKED_LINKS_KEY = 'bubbledex-links-picked-v1'
+
+export function linkKey(group: LinkGroup, link: SiteLink): string {
+  return `${group.id}/${link.name}`
+}
+
+export function readPicked(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(PICKED_LINKS_KEY) ?? '[]')
+    return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function savePicked(keys: string[]) {
+  try {
+    localStorage.setItem(PICKED_LINKS_KEY, JSON.stringify(keys))
+  } catch {
+    /* stockage plein ou bloqué */
+  }
+}
+
 export const LINK_GROUPS: LinkGroup[] = [
   {
     id: 'prix',
