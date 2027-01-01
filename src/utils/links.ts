@@ -1,3 +1,5 @@
+import { englishCardName } from './marketplace'
+
 /** Onglet « Liens » : sites utiles classés par besoin, plus les liens personnels. */
 export interface SiteLink {
   name: string
@@ -6,6 +8,8 @@ export interface SiteLink {
   home: string
   /** Adresse de recherche directe, « {q} » remplacé par la carte cherchée. */
   search?: string
+  /** Site qui nomme les cartes en anglais : « Léviator » devient « Gyarados ». */
+  english?: boolean
 }
 
 export interface LinkGroup {
@@ -53,9 +57,9 @@ export const LINK_GROUPS: LinkGroup[] = [
     title: 'Connaître le prix',
     links: [
       { name: 'eBay, ventes réussies', hint: 'Prix réellement payés', home: 'https://www.ebay.fr/sch/i.html?_nkw=carte+pokemon&LH_Sold=1&LH_Complete=1', search: 'https://www.ebay.fr/sch/i.html?_nkw={q}&LH_Sold=1&LH_Complete=1' },
-      { name: 'Cardmarket', hint: 'Référence européenne : filtrer langue et état', home: 'https://www.cardmarket.com/fr/Pokemon', search: 'https://www.cardmarket.com/fr/Pokemon/Products/Search?category=-1&searchMode=v2&searchString={q}' },
+      { name: 'Cardmarket', english: true, hint: 'Référence européenne : filtrer langue et état', home: 'https://www.cardmarket.com/fr/Pokemon', search: 'https://www.cardmarket.com/fr/Pokemon/Products/Search?category=-1&searchMode=v2&searchString={q}' },
       { name: 'Market VF', hint: 'Cotes des cartes françaises', home: 'https://maptcg.com/market' },
-      { name: 'PriceCharting', hint: 'Cartes anglaises et japonaises, brutes et gradées (dollars)', home: 'https://www.pricecharting.com/category/pokemon-cards', search: 'https://www.pricecharting.com/search-products?type=prices&q={q}' },
+      { name: 'PriceCharting', english: true, hint: 'Cartes anglaises et japonaises, brutes et gradées (dollars)', home: 'https://www.pricecharting.com/category/pokemon-cards', search: 'https://www.pricecharting.com/search-products?type=prices&q={q}' },
     ],
   },
   {
@@ -114,8 +118,31 @@ export const LINK_GROUPS: LinkGroup[] = [
 ]
 
 export function linkUrl(link: SiteLink, query: string): string {
+  let q = query.trim()
+  if (!q || !link.search) return link.home
+  // Les sites anglais ne connaissent pas le total de la série (« 114/122 » devient « 114 »).
+  if (link.english) q = englishCardName(q).replace(/(\d+)\/\d+/, '$1')
+  return link.search.replace('{q}', encodeURIComponent(q))
+}
+
+/** Mot à chercher sur un site pour obtenir une adresse réutilisable. */
+export const SAMPLE_WORD = 'pikachu'
+
+/** Remplace le mot témoin de l'adresse (après le nom du site) par « {q} ». */
+export function toTemplate(url: string): string {
+  const parsed = new URL(url)
+  const rest = url.slice(parsed.origin.length)
+  return parsed.origin + rest.replace(new RegExp(SAMPLE_WORD, 'i'), '{q}')
+}
+
+export function isSearchable(link: MyLink): boolean {
+  return link.url.includes('{q}')
+}
+
+export function myLinkUrl(link: MyLink, query: string): string {
+  if (!isSearchable(link)) return link.url
   const q = query.trim()
-  return q && link.search ? link.search.replace('{q}', encodeURIComponent(q)) : link.home
+  return q ? link.url.replace('{q}', encodeURIComponent(q)) : new URL(link.url).origin
 }
 
 /** Adresse web valide, ou null (on refuse javascript:, file:, etc.). */

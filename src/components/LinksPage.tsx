@@ -3,6 +3,10 @@ import {
   LINK_GROUPS,
   linkKey,
   linkUrl,
+  isSearchable,
+  myLinkUrl,
+  toTemplate,
+  SAMPLE_WORD,
   mergeLinks,
   parseBookmarks,
   readMyLinks,
@@ -14,13 +18,15 @@ import {
 } from '../utils/links'
 import './LinksPage.css'
 
-const LINKS_VERSION = '1.1'
+const LINKS_VERSION = '1.2'
 
 export function LinksPage() {
   const [query, setQuery] = useState('')
   const [mine, setMine] = useState<MyLink[]>(() => readMyLinks())
   const [picked, setPicked] = useState<string[]>(() => readPicked())
   const [choosing, setChoosing] = useState(false)
+  const [need, setNeed] = useState('')
+  const [blocked, setBlocked] = useState(false)
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
   const [group, setGroup] = useState('')
@@ -47,6 +53,29 @@ export function LinksPage() {
     links: g.links.filter((l) => picked.includes(linkKey(g, l))),
   })).filter((g) => g.links.length > 0)
 
+  // Liens qui savent chercher, rangés par besoin.
+  const searchable = [
+    ...shown.flatMap((g) =>
+      g.links.filter((l) => l.search).map((l) => ({ need: g.title, name: l.name, url: linkUrl(l, query) })),
+    ),
+    ...mine.filter(isSearchable).map((l) => ({ need: l.group, name: l.name, url: myLinkUrl(l, query) })),
+  ]
+  const needs = [...new Set(searchable.map((l) => l.need))]
+  const current = needs.includes(need) ? need : needs[0]
+  const targets = searchable.filter((l) => l.need === current)
+
+  const search = (event: FormEvent) => {
+    event.preventDefault()
+    if (!query.trim()) return
+    let refused = false
+    for (const target of targets) {
+      const opened = window.open(target.url, '_blank')
+      if (opened) opened.opener = null
+      else refused = true
+    }
+    setBlocked(refused)
+  }
+
   const add = (event: FormEvent) => {
     event.preventDefault()
     const clean = safeUrl(url)
@@ -56,7 +85,7 @@ export function LinksPage() {
     }
     update(
       mergeLinks(mine, [
-        { name: name.trim() || new URL(clean).hostname.replace(/^www\./, ''), url: clean, group: group.trim() || 'Mes liens' },
+        { name: name.trim() || new URL(clean).hostname.replace(/^www\./, ''), url: toTemplate(clean), group: group.trim() || 'Mes liens' },
       ]),
     )
     setName('')
@@ -84,18 +113,45 @@ export function LinksPage() {
     <section className="links-page">
       <span className="links-version">Liens v{LINKS_VERSION}</span>
       <h2>Liens</h2>
-      <p className="links-intro">
-        Tape une carte : les liens marqués « recherche » s’ouvrent directement dessus.
-      </p>
-      <input
-        className="links-search"
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Ex. : Léviator EX 114/122"
-        aria-label="Carte recherchée"
-      />
-
+      <p className="links-intro">Tape une carte, choisis ton besoin : les résultats s’ouvrent sur tes sites.</p>
+      <form className="links-searchbar" onSubmit={search}>
+        <input
+          className="links-search"
+          type="search"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setBlocked(false)
+          }}
+          placeholder="Ex. : Léviator EX 114/122"
+          aria-label="Carte recherchée"
+        />
+        <button type="submit" disabled={!query.trim() || !targets.length}>
+          Rechercher
+        </button>
+      </form>
+      {needs.length ? (
+        <div className="links-needs">
+          {needs.map((n) => (
+            <button key={n} type="button" className={n === current ? 'is-on' : ''} aria-pressed={n === current} onClick={() => setNeed(n)}>
+              {n}
+            </button>
+          ))}
+          <small>S’ouvre sur : {targets.map((t) => t.name).join(', ')}</small>
+        </div>
+      ) : (
+        <p className="links-intro">Pour chercher, coche au moins un site (Cardmarket, eBay, Vinted…) ci-dessous.</p>
+      )}
+      {blocked ? (
+        <div className="links-needs" role="status">
+          <small>Ton navigateur a bloqué des onglets. Autorise les pop-ups pour BubbleDex, ou ouvre-les ici :</small>
+          {targets.map((t) => (
+            <a key={t.name} href={t.url} target="_blank" rel="noreferrer">
+              {t.name}
+            </a>
+          ))}
+        </div>
+      ) : null}
       <button type="button" className="links-choose" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
         {choosing ? 'Terminé' : 'Choisir parmi les sites proposés'}
       </button>
@@ -143,11 +199,12 @@ export function LinksPage() {
               .filter((l) => l.group === g)
               .map((l) => (
                 <div key={l.url} className="links-row">
-                  <a href={l.url} target="_blank" rel="noreferrer">
+                  <a href={myLinkUrl(l, query)} target="_blank" rel="noreferrer">
                     <span>
                       <b>{l.name}</b>
                       <small>{new URL(l.url).hostname.replace(/^www\./, '')}</small>
                     </span>
+                    {query.trim() && isSearchable(l) ? <em>recherche</em> : null}
                   </a>
                   <button
                     type="button"
@@ -167,6 +224,10 @@ export function LinksPage() {
 
       <div className="links-card links-add">
         <h3>Ajouter mes liens</h3>
+        <p>
+          Pour qu’un de tes sites réponde à la recherche : cherche « {SAMPLE_WORD} » dessus, puis colle ici l’adresse de la
+          page de résultats.
+        </p>
         <form onSubmit={add}>
           <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Adresse du site" aria-label="Adresse du site" />
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom (facultatif)" aria-label="Nom" />
