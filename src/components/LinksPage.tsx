@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   LINK_GROUPS,
   linkKey,
@@ -16,12 +16,14 @@ import {
   saveMyLinks,
   savePicked,
   type MyLink,
+  type SiteLink,
 } from '../utils/links'
 import './LinksPage.css'
 
-const LINKS_VERSION = '1.3'
+const LINKS_VERSION = '2.0'
 
-export function LinksPage() {
+/** `panel` : version de l'extension quand la page est dans son panneau latéral. */
+export function LinksPage({ panel }: { panel?: string } = {}) {
   const [query, setQuery] = useState('')
   const [mine, setMine] = useState<MyLink[]>(() => readMyLinks())
   const [picked, setPicked] = useState<string[]>(() => readPicked())
@@ -38,6 +40,16 @@ export function LinksPage() {
   const groups = useMemo(() => [...new Set(mine.map((l) => l.group))], [mine])
   const folders = useMemo(() => [...new Set((imported ?? []).map((l) => l.group))], [imported])
 
+  // Le panneau et le site partagent les mêmes réglages : on suit les changements de l'autre.
+  useEffect(() => {
+    const reload = () => {
+      setMine(readMyLinks())
+      setPicked(readPicked())
+    }
+    window.addEventListener('storage', reload)
+    return () => window.removeEventListener('storage', reload)
+  }, [])
+
   const update = (next: MyLink[]) => {
     setMine(next)
     saveMyLinks(next)
@@ -49,10 +61,33 @@ export function LinksPage() {
     savePicked(next)
   }
 
-  const shown = LINK_GROUPS.map((g) => ({
+  const all = LINK_GROUPS.map((g) => ({
     ...g,
     links: g.links.filter((l) => picked.includes(linkKey(g, l))),
-  })).filter((g) => g.links.length > 0)
+    more: g.links.filter((l) => !picked.includes(linkKey(g, l))),
+  }))
+  const shown = all.filter((g) => g.links.length > 0)
+
+  // Les sites sans recherche directe : la carte est copiée, il reste à la coller.
+  const [copied, setCopied] = useState('')
+  const copy = () => {
+    const text = query.trim()
+    if (!text) return
+    navigator.clipboard?.writeText(text).then(
+      () => setCopied(text),
+      () => setCopied(''),
+    )
+  }
+  const siteLink = (link: SiteLink) => (
+    <a key={link.name} href={linkUrl(link, query)} target="_blank" rel="noreferrer" onClick={link.search ? undefined : copy}>
+      <span>
+        <b>{link.name}</b>
+        <small>{link.hint}</small>
+        {link.access ? <small className="links-access">{link.access}</small> : null}
+      </span>
+      {query.trim() && link.search ? <em>recherche</em> : null}
+    </a>
+  )
 
   // Liens qui savent chercher, rangés par besoin.
   const searchable = [
@@ -68,6 +103,12 @@ export function LinksPage() {
   const search = (event: FormEvent) => {
     event.preventDefault()
     if (!query.trim()) return
+    copy()
+    // Dans le panneau, c'est l'extension qui ouvre les onglets : Chrome ne les bloque pas.
+    if (panel !== undefined && window.parent !== window) {
+      window.parent.postMessage({ source: 'bubbledex-panel', urls: targets.map((t) => t.url) }, '*')
+      return
+    }
     let refused = false
     for (const target of targets) {
       const opened = window.open(target.url, '_blank')
@@ -111,9 +152,12 @@ export function LinksPage() {
   }
 
   return (
-    <section className="links-page">
-      <span className="links-version">Liens v{LINKS_VERSION}</span>
-      <h2>Que cherches-tu ?</h2>
+    <section className={panel === undefined ? 'links-page' : 'links-page links-panel'}>
+      <span className="links-version">
+        Liens v{LINKS_VERSION}
+        {panel ? ` · ext. ${panel}` : ''}
+      </span>
+      <h2>{panel === undefined ? 'Que cherches-tu ?' : 'BubbleSearch'}</h2>
       <p className="links-intro">Tape une carte, choisis ton besoin : les résultats s’ouvrent sur tes sites.</p>
       <form className="links-searchbar" onSubmit={search}>
         <input
@@ -126,7 +170,7 @@ export function LinksPage() {
           }}
           placeholder="Ex. : Léviator EX 114/122"
           aria-label="Carte recherchée"
-          autoFocus={window.matchMedia('(min-width: 800px)').matches}
+          autoFocus={panel !== undefined || window.matchMedia('(min-width: 800px)').matches}
         />
         <button type="submit" disabled={!query.trim() || !targets.length}>
           Rechercher
@@ -142,7 +186,7 @@ export function LinksPage() {
           <small>S’ouvre sur : {targets.map((t) => t.name).join(', ')}</small>
         </div>
       ) : (
-        <p className="links-intro">Pour chercher, coche au moins un site (Cardmarket, eBay, Vinted…) ci-dessous.</p>
+        <p className="links-intro">Pour chercher, coche au moins un site principal (Cardmarket, eBay, Vinted…).</p>
       )}
       {blocked ? (
         <div className="links-needs" role="status">
@@ -155,7 +199,7 @@ export function LinksPage() {
         </div>
       ) : null}
       <button type="button" className="links-choose" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
-        {choosing ? 'Terminé' : 'Choisir parmi les sites proposés'}
+        {choosing ? 'Terminé' : 'Choisir mes sites principaux'}
       </button>
       {choosing ? (
         <>
@@ -163,12 +207,11 @@ export function LinksPage() {
           type="button"
           className="links-choose"
           onClick={() => {
-            const next = [...new Set([...picked, ...DEFAULT_PICKS])]
-            setPicked(next)
-            savePicked(next)
+            setPicked(DEFAULT_PICKS)
+            savePicked(DEFAULT_PICKS)
           }}
         >
-          Cocher la sélection conseillée
+          Revenir à la sélection conseillée
         </button>
         <div className="links-grid">
           {LINK_GROUPS.map((g) => (
@@ -188,23 +231,23 @@ export function LinksPage() {
         </div>
         </>
       ) : null}
-      {!choosing && !shown.length && !mine.length ? (
-        <p className="links-intro">Aucun lien pour l’instant : ajoute les tiens plus bas, ou coche des sites proposés.</p>
+      {copied ? (
+        <p className="links-intro" role="status">
+          « {copied} » copiée : Ctrl+V sur les sites sans recherche directe.
+        </p>
       ) : null}
 
       <div className="links-grid">
-        {shown.map((g) => (
+        {all.map((g) => (
           <div key={g.id} className="links-card">
             <h3>{g.title}</h3>
-            {g.links.map((link) => (
-              <a key={link.name} href={linkUrl(link, query)} target="_blank" rel="noreferrer">
-                <span>
-                  <b>{link.name}</b>
-                  <small>{link.hint}</small>
-                </span>
-                {query.trim() && link.search ? <em>recherche</em> : null}
-              </a>
-            ))}
+            {g.links.map(siteLink)}
+            {g.more.length ? (
+              <details>
+                <summary>Autres sites ({g.more.length})</summary>
+                {g.more.map(siteLink)}
+              </details>
+            ) : null}
           </div>
         ))}
         {groups.map((g) => (

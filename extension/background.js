@@ -14,6 +14,11 @@ async function retryTabs(fn) {
   }
 }
 
+// Bouton « Liens » posé sur BubbleDex : ouvre le panneau latéral (Chrome exige un clic).
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.type === 'openPanel' && sender.tab) chrome.sidePanel.open({ windowId: sender.tab.windowId })
+})
+
 // Clic sur l'icône : ouvre la page du comparateur.
 chrome.action.onClicked.addListener(() => openComparator(chrome.runtime.getURL('page.html')))
 

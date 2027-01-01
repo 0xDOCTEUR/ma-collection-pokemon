@@ -6,6 +6,10 @@ export interface SiteLink {
   /** Ce qu'on y trouve, en quelques mots. */
   hint: string
   home: string
+  /** Compte ou paiement nécessaire, quand on le sait. */
+  access?: string
+  /** Site principal de l'usage : coché au départ. */
+  main?: boolean
   /** Adresse de recherche directe, « {q} » remplacé par la carte cherchée. */
   search?: string
   /** Site qui nomme les cartes en anglais : « Léviator » devient « Gyarados ». */
@@ -28,27 +32,10 @@ export interface MyLink {
 export const MY_LINKS_KEY = 'bubbledex-links-v1'
 
 /** Sites proposés que l'on a choisi d'afficher (clé « rubrique/nom »). */
-export const PICKED_LINKS_KEY = 'bubbledex-links-picked-v1'
+export const PICKED_LINKS_KEY = 'bubbledex-links-picked-v2'
 
 export function linkKey(group: LinkGroup, link: SiteLink): string {
   return `${group.id}/${link.name}`
-}
-
-/** Sélection de départ, tant qu'on n'a rien coché soi-même. */
-export const DEFAULT_PICKS = [
-  'prix/eBay, ventes réussies', 'prix/Cardmarket', 'prix/Market VF', 'prix/PriceCharting', 'prix/Card Ladder',
-  'prix/Pokescam', 'prix/Collectionniste', 'prix/PepitaCards',
-  'acheter/Cardmarket, acheter', 'acheter/Vinted', 'acheter/Leboncoin', 'acheter/eBay, achat immédiat', 'acheter/GCC',
-  'gradation/GemRate', 'gradation/BetterPop', 'gradation/GCC, gradation', 'gradation/Mint Your Card',
-  'collection/Pokdex', 'collection/Pokécardex',
-  'actu/PokéViews', 'actu/UniversTCG', 'actu/PepitaCards, top cartes',
-  'materiel/Amazon, classeurs',
-]
-
-/** Sites qui ont changé de rubrique. */
-const MOVED: Record<string, string> = {
-  'similaires/Pokdex': 'collection/Pokdex',
-  'infos/Pokécardex': 'collection/Pokécardex',
 }
 
 export function readPicked(): string[] {
@@ -56,7 +43,7 @@ export function readPicked(): string[] {
     const raw = localStorage.getItem(PICKED_LINKS_KEY)
     if (raw === null) return DEFAULT_PICKS
     const value: unknown = JSON.parse(raw)
-    return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string').map((v) => MOVED[v] ?? v) : []
+    return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
   } catch {
     return DEFAULT_PICKS
   }
@@ -75,92 +62,83 @@ export const LINK_GROUPS: LinkGroup[] = [
     id: 'prix',
     title: 'Connaître le prix',
     links: [
-      { name: 'eBay, ventes réussies', hint: 'Prix réellement payés', home: 'https://www.ebay.fr/sch/i.html?_nkw=carte+pokemon&LH_Sold=1&LH_Complete=1', search: 'https://www.ebay.fr/sch/i.html?_nkw={q}&LH_Sold=1&LH_Complete=1' },
-      { name: 'Cardmarket', english: true, hint: 'Référence européenne : filtrer langue et état', home: 'https://www.cardmarket.com/fr/Pokemon', search: 'https://www.cardmarket.com/fr/Pokemon/Products/Search?category=-1&searchMode=v2&searchString={q}' },
-      { name: 'Market VF', hint: 'Cotes des cartes françaises', home: 'https://maptcg.com/market' },
-      { name: 'PriceCharting', english: true, hint: 'Cartes anglaises et japonaises, brutes et gradées (dollars)', home: 'https://www.pricecharting.com/category/pokemon-cards', search: 'https://www.pricecharting.com/search-products?type=prices&q={q}' },
-      { name: 'Card Ladder', hint: 'Ventes et indices de cartes gradées (anglais)', home: 'https://app.cardladder.com/' },
-      { name: 'Pokescam', hint: 'Cote du jour et boutiques signalées', home: 'https://pokescam.com/rechercher/' },
-      { name: 'Collectionniste', hint: 'Cote par langue, en partie payant', home: 'https://www.collectionniste.fr/' },
-      { name: 'PepitaCards', hint: 'Cote, historique et outils gratuits', home: 'https://pepitacards.com/' },
+      { name: 'eBay, ventes réussies', hint: 'Prix réellement payés', access: 'Consultation libre', main: true, home: 'https://www.ebay.fr/sch/i.html?_nkw=carte+pokemon&LH_Sold=1&LH_Complete=1', search: 'https://www.ebay.fr/sch/i.html?_nkw={q}&LH_Sold=1&LH_Complete=1' },
+      { name: 'Cardmarket', hint: 'Référence européenne : filtrer langue et état', access: 'Compte pour acheter', main: true, english: true, home: 'https://www.cardmarket.com/fr/Pokemon', search: 'https://www.cardmarket.com/fr/Pokemon/Products/Search?category=-1&searchMode=v2&searchString={q}' },
+      { name: 'Market VF', hint: 'Cotes des cartes françaises', access: 'Libre ; compte gratuit pour le suivi', home: 'https://maptcg.com/market' },
+      { name: 'PepitaCards', hint: 'Cote, historique et outils', access: 'Outils annoncés gratuits', home: 'https://pepitacards.com/' },
+      { name: 'Collectionniste', hint: 'Cote par langue', access: 'Formule Premium en plus', home: 'https://www.collectionniste.fr/recherche/' },
+      { name: 'Pokescam', hint: 'Cote du jour', access: 'Sans compte ; estimation photo limitée', home: 'https://pokescam.com/rechercher/' },
     ],
   },
   {
     id: 'acheter',
     title: 'Acheter',
     links: [
-      { name: 'Cardmarket, acheter', english: true, hint: 'Marché européen des cartes', home: 'https://www.cardmarket.com/fr/Pokemon', search: 'https://www.cardmarket.com/fr/Pokemon/Products/Search?category=-1&searchMode=v2&searchString={q}' },
-      { name: 'Vinted', hint: 'Cartes à collectionner', home: 'https://www.vinted.fr/catalog?catalog[]=4874', search: 'https://www.vinted.fr/catalog?search_text={q}&catalog[]=4874' },
-      { name: 'Leboncoin', hint: 'Rubrique Collection', home: 'https://www.leboncoin.fr/recherche?category=40&text=pokemon', search: 'https://www.leboncoin.fr/recherche?category=40&text={q}' },
+      { name: 'Vinted', hint: 'Cartes à collectionner', access: 'Compte pour acheter', main: true, home: 'https://www.vinted.fr/catalog?catalog[]=4874', search: 'https://www.vinted.fr/catalog?search_text={q}&catalog[]=4874' },
+      { name: 'Leboncoin', hint: 'Rubrique Collection', access: 'Compte pour contacter', main: true, home: 'https://www.leboncoin.fr/recherche?category=40&text=pokemon', search: 'https://www.leboncoin.fr/recherche?category=40&text={q}' },
+      { name: 'Cardmarket, acheter', hint: 'Marché européen des cartes', access: 'Compte pour acheter', main: true, english: true, home: 'https://www.cardmarket.com/fr/Pokemon', search: 'https://www.cardmarket.com/fr/Pokemon/Products/Search?category=-1&searchMode=v2&searchString={q}' },
       { name: 'eBay, achat immédiat', hint: 'Du moins cher au plus cher', home: 'https://www.ebay.fr/sch/i.html?_nkw=carte+pokemon&_sop=15&LH_BIN=1', search: 'https://www.ebay.fr/sch/i.html?_nkw={q}&_sop=15&LH_BIN=1' },
-      { name: 'GCC', hint: 'Cartes gradées, coffre et envoi à PSA', home: 'https://gradedcardcenter.com/' },
+      { name: 'GCC', hint: 'Cartes gradées et coffre', access: 'Compte pour l’historique des ventes', home: 'https://gradedcardcenter.com/' },
     ],
   },
   {
-    id: 'tendances',
-    title: 'Suivre le marché',
+    id: 'gradees',
+    title: 'Gradées et japonaises',
     links: [
+      { name: 'eBay, ventes PSA', hint: 'Cartes gradées PSA déjà vendues', access: 'Consultation libre', main: true, home: 'https://www.ebay.fr/sch/i.html?_nkw=carte+pokemon+PSA&LH_Sold=1&LH_Complete=1', search: 'https://www.ebay.fr/sch/i.html?_nkw={q}%20PSA&LH_Sold=1&LH_Complete=1' },
+      { name: 'PriceCharting', hint: 'Anglaises et japonaises, brutes et gradées (dollars)', access: 'Gratuit ; option payante', main: true, english: true, home: 'https://www.pricecharting.com/category/pokemon-cards', search: 'https://www.pricecharting.com/search-products?type=prices&q={q}' },
+      { name: 'GemRate', hint: 'Populations et taux de 10', main: true, home: 'https://www.gemrate.com/' },
+      { name: 'PSA, vérifier un certificat', hint: 'Avant d’acheter un boîtier', access: 'Sans compte', main: true, home: 'https://www.psacard.com/cert' },
+      { name: 'Mint Your Card', hint: 'Avis avant gradation', home: 'https://app.mint-your-card.com/app' },
+      { name: 'BetterPop', hint: 'Populations PSA en images', access: 'Sans connexion', home: 'https://better-pop.com/' },
+      { name: 'Card Ladder', hint: 'Ventes de cartes gradées (anglais)', access: 'Gratuit limité ; Pro payant', home: 'https://app.cardladder.com/' },
+      { name: 'GCC, gradation', hint: 'Envoyer des cartes à PSA', access: 'Service payant', home: 'https://gradedcardcenter.com/grade' },
+      { name: 'PSA, populations', hint: 'Nombre de cartes par note', access: 'Connexion demandée', home: 'https://www.psacard.com/pop' },
+      { name: 'CGC, vérifier un certificat', hint: 'Boîtiers CGC', home: 'https://www.cgccards.com/certlookup/' },
+    ],
+  },
+  {
+    id: 'marche',
+    title: 'Marché et actu',
+    links: [
+      { name: 'PepitaCards, marché', hint: 'Indice et tendances', main: true, home: 'https://www.pepitacards.com/marche-pokemon' },
+      { name: 'UniversTCG', hint: 'Actualité des cartes en français', main: true, home: 'https://universtcg.fr/category/actualite/' },
+      { name: 'PepitaCards, top cartes', hint: 'Hausses, baisses et plus chères', home: 'https://www.pepitacards.com/cartes/les-plus-cheres' },
+      { name: 'PokéViews', hint: 'Classements (anglais)', home: 'https://www.pokeviews.com/' },
+      { name: 'Pokescam, arnaques', hint: 'Vérifier une boutique avant de payer', home: 'https://pokescam.com/verifier/' },
       { name: 'Project151, indice', hint: 'Indice des cartes françaises', home: 'https://project151.fr/evaluer-prix-carte-pokemon' },
       { name: 'Pokécote', hint: 'Cote Cardmarket du jour', home: 'https://pokecote.fr/valeur-carte-pokemon' },
-    ],
-  },
-  {
-    id: 'similaires',
-    title: 'Outils similaires',
-    links: [
-      { name: 'Project151', hint: 'Scan d’une photo ou d’une annonce, alertes sous un seuil de prix', home: 'https://project151.fr/' },
-      { name: 'Trakdex', hint: 'Repérage de cartes peu chères sur Vinted', home: 'https://trakdex.fr/pokemon' },
-      { name: 'Pokardex', hint: 'Scan et valeur de collection, plusieurs langues', home: 'https://pokardex.netlify.app/' },
+      { name: 'PokeBeach', hint: 'Prochaines extensions (anglais)', home: 'https://www.pokebeach.com/' },
+      { name: 'Pokémon-France', hint: 'Sorties et annonces', home: 'https://www.pokemon-france.com/' },
     ],
   },
   {
     id: 'collection',
     title: 'Ma collection',
     links: [
-      { name: 'Pokdex', hint: 'Suivi des cartes et du scellé, alertes de prix', home: 'https://www.pokdex.com/' },
-      { name: 'Pokécardex', hint: 'Séries françaises en images', home: 'https://www.pokecardex.com/' },
-    ],
-  },
-  {
-    id: 'gradation',
-    title: 'Gradation',
-    links: [
-      { name: 'PSA, populations', hint: 'Nombre de cartes par note', home: 'https://www.psacard.com/pop' },
-      { name: 'PSA, vérifier un certificat', hint: 'Avant d’acheter un boîtier', home: 'https://www.psacard.com/cert' },
-      { name: 'CGC, vérifier un certificat', hint: 'Boîtiers CGC', home: 'https://www.cgccards.com/certlookup/' },
-      { name: 'GemRate', hint: 'Populations et taux de 10 par gradeur', home: 'https://www.gemrate.com/' },
-      { name: 'BetterPop', hint: 'Populations PSA en images (anglais)', home: 'https://better-pop.com/' },
-      { name: 'GCC, gradation', hint: 'Envoyer des cartes à PSA', home: 'https://gradedcardcenter.com/grade' },
-      { name: 'Mint Your Card', hint: 'Pré-gradation depuis tes photos', home: 'https://app.mint-your-card.com/app' },
+      { name: 'Pokécardex', hint: 'Séries françaises en images', access: 'Compte pour sa collection ; Plus payant', main: true, home: 'https://www.pokecardex.com/' },
+      { name: 'Pokdex', hint: 'Suivi des cartes et du scellé', access: 'Option Pro payante', home: 'https://www.pokdex.com/' },
     ],
   },
   {
     id: 'infos',
     title: 'Identifier une carte',
     links: [
-      { name: 'Poképédia', hint: 'Extensions, numéros, illustrateurs', home: 'https://www.pokepedia.fr/', search: 'https://www.pokepedia.fr/index.php?search={q}' },
+      { name: 'Poképédia', hint: 'Extensions, numéros, illustrateurs', access: 'Libre', main: true, home: 'https://www.pokepedia.fr/', search: 'https://www.pokepedia.fr/index.php?search={q}' },
       { name: 'Cartes japonaises (officiel)', hint: 'Recherche en japonais', home: 'https://www.pokemon-card.com/card-search/' },
-    ],
-  },
-  {
-    id: 'actu',
-    title: 'Classements et actu',
-    links: [
-      { name: 'Pokémon-France', hint: 'Sorties et annonces en français', home: 'https://www.pokemon-france.com/' },
-      { name: 'PokeBeach', hint: 'Prochaines extensions (anglais)', home: 'https://www.pokebeach.com/' },
-      { name: 'PokéViews', hint: 'Classements des cartes les plus chères (anglais)', home: 'https://www.pokeviews.com/' },
-      { name: 'UniversTCG', hint: 'Actualité des cartes en français', home: 'https://universtcg.fr/category/actualite/' },
-      { name: 'PepitaCards, top cartes', hint: 'Hausses, baisses et plus chères', home: 'https://pepitacards.com/' },
     ],
   },
   {
     id: 'materiel',
     title: 'Matériel',
     links: [
-      { name: 'Amazon, classeurs', hint: 'Classeurs et protections', home: 'https://www.amazon.fr/s?k=classeur+cartes+pokemon' },
+      { name: 'Amazon, classeurs', hint: 'Classeurs et protections', main: true, home: 'https://www.amazon.fr/s?k=classeur+cartes+pokemon' },
     ],
   },
 ]
+
+/** Sélection de départ : seulement les sites principaux de chaque usage. */
+export const DEFAULT_PICKS = LINK_GROUPS.flatMap((g) => g.links.filter((l) => l.main).map((l) => linkKey(g, l)))
 
 export function linkUrl(link: SiteLink, query: string): string {
   let q = query.trim()

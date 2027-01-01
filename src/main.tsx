@@ -5,11 +5,12 @@ import '@fontsource/fredoka/latin-700.css'
 import './index.css'
 import App from './App.tsx'
 import { recordVisit } from './utils/visits'
+import { LinksPage } from './components/LinksPage'
 
-recordVisit()
+// « ?panneau=<version> » : la page Liens seule, affichée dans le panneau latéral de l'extension.
+const panel = new URLSearchParams(window.location.search).get('panneau')
+if (panel === null) recordVisit()
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+  <StrictMode>{panel === null ? <App /> : <LinksPage panel={panel} />}</StrictMode>,
 )

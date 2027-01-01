@@ -1,11 +1,15 @@
-# BubbleDex – Comparateur d'annonces (extension Chrome)
+# BubbleSearch (extension Chrome)
 
 1. Ouvre `chrome://extensions`, active le « Mode développeur » (en haut à droite).
 2. « Charger l'extension non empaquetée » → choisis ce dossier `extension`.
-3. Ouvre vinted.fr et leboncoin.fr une fois dans Chrome (connecté), puis clique sur l'icône BubbleDex.
+3. Ouvre vinted.fr et leboncoin.fr une fois dans Chrome (connecté), puis clique sur l'icône BubbleSearch.
 4. Tape le nom et le numéro de la carte → « Chercher ».
 
 Les annonces sont lues dans ton navigateur, avec tes connexions, seulement quand tu lances une recherche.
+
+## Panneau BubbleSearch (v0.11.0)
+
+Sur BubbleDex (ordinateur), clique sur la languette « BubbleSearch » au bord droit : la page de recherche s'ouvre à côté du site. Les recherches lancées depuis ce panneau s'ouvrent dans de nouveaux onglets, et le panneau reste là.
 
 ## Recherche par image (v0.10.0)
 
