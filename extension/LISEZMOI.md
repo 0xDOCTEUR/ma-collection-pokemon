@@ -6,3 +6,7 @@
 4. Tape le nom et le numéro de la carte → « Chercher ».
 
 Les annonces sont lues dans ton navigateur, avec tes connexions, seulement quand tu lances une recherche.
+
+## Recherche par image (v0.10.0)
+
+Sur le comparateur : « Image de la carte » (ou Ctrl+V, ou glisser une image), puis Vinted cherche les annonces qui y ressemblent. Depuis BubbleDex, l'image de la carte est transmise toute seule ; pour une carte japonaise, la recherche part d'elle-même. Il faut être connecté à Vinted.

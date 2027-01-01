@@ -16,6 +16,17 @@
       <input id="number" placeholder="Numéro (ex. 101/108)" />
       <button type="submit" class="primary">Chercher</button>
     </form>
+    <div class="imgsearch" id="imgDrop">
+      <img id="imgPreview" alt="" hidden />
+      <label class="imgpick">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>
+        <span>Image de la carte</span>
+        <input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp" hidden />
+      </label>
+      <button type="button" id="imgSearch" disabled>Chercher par image sur Vinted</button>
+      <button type="button" id="imgClear" hidden>Retirer</button>
+      <small>Tu peux aussi coller (Ctrl+V) ou glisser une image.</small>
+    </div>
     <div class="toolbar">
       <span class="sites">
         <label class="site-chip"><input type="checkbox" class="site" value="Vinted" checked /> Vinted</label>
@@ -76,6 +87,7 @@
     <button type="button" id="tabHist" class="tab">🕘 Historique</button>
   </nav>
   <main id="results"></main>
+  <main id="imgResults" hidden></main>
   <main id="favs" hidden></main>
   <main id="hist" hidden></main>
 

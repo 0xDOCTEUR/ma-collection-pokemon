@@ -140,11 +140,83 @@ async function inTabOnce(url, func, args = [], { keepIfFails = false, hidden = t
 
 // --- fonctions exécutées DANS la page du site ---
 
-async function vintedSearchInPage(query) {
+// Recherche par image de Vinted : on dépose l'image de la carte dans son champ d'envoi, puis on
+// valide le recadrage. La page se recharge ensuite avec les annonces ressemblantes.
+async function vintedImageUploadInPage(dataUrl) {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  const input = () => document.querySelector('input[data-testid="search-by-image-upload-input"]')
+  for (let i = 0; i < 20 && !input(); i += 1) {
+    const btn = document.querySelector('[data-testid="search-by-image-button"]')
+    if (btn && i % 5 === 0) btn.click()
+    if (location.pathname.includes('/member/')) break
+    await wait(500)
+  }
+  if (location.pathname.includes('/member/')) return { error: 'connecte-toi à Vinted (la recherche par image le demande)' }
+  const el = input()
+  if (!el) return { error: 'recherche par image introuvable sur la page Vinted' }
+  const blob = await (await fetch(dataUrl)).blob()
+  const dt = new DataTransfer()
+  dt.items.add(new File([blob], `carte.${(blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}`, { type: blob.type || 'image/jpeg' }))
+  el.files = dt.files
+  el.dispatchEvent(new Event('change', { bubbles: true }))
+  for (let i = 0; i < 24; i += 1) {
+    await wait(500)
+    const go = [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.innerText.trim() === 'Rechercher' && !b.disabled)
+    if (go) {
+      // Un instant plus tard : le rechargement de la page ne doit pas couper cette réponse.
+      setTimeout(() => go.click(), 200)
+      return { ok: true }
+    }
+  }
+  return { error: "Vinted n'a pas accepté l'image" }
+}
+
+async function vintedImageSearch(dataUrl) {
+  let last = { error: 'recherche par image impossible' }
+  // D'abord dans la fenêtre réduite, puis dans un onglet en arrière-plan si Chrome l'a freinée.
+  for (const hidden of [true, false]) {
+    const tab = hidden ? await hiddenTab('https://www.vinted.fr/catalog') : await retryTabs(() => chrome.tabs.create({ url: 'https://www.vinted.fr/catalog', active: false }))
+    let keep = false
+    try {
+      await waitLoaded(tab.id)
+      const [up] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: vintedImageUploadInPage, args: [dataUrl] })
+      if (!up?.result?.ok) {
+        last = { error: up?.result?.error || 'envoi de l\'image impossible' }
+        if (/connecte-toi/.test(last.error)) {
+          keep = true
+          await retryTabs(() => chrome.tabs.update(tab.id, { active: true }))
+          return { ...last, keptTab: true }
+        }
+        continue
+      }
+      let arrived = false
+      for (let i = 0; i < 30 && !arrived; i += 1) {
+        await new Promise((r) => setTimeout(r, 500))
+        arrived = /search_by_image_id=/.test((await chrome.tabs.get(tab.id)).url || '')
+      }
+      if (!arrived) {
+        last = { error: 'Vinted n\'a pas affiché de résultats pour cette image' }
+        continue
+      }
+      await waitLoaded(tab.id)
+      const [read] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: vintedSearchInPage, args: ['', true] })
+      if (read?.result?.items) return read.result
+      last = { error: read?.result?.error || 'aucune annonce lue' }
+    } catch (e) {
+      last = { error: String(e?.message || e) }
+    } finally {
+      if (!keep) closeTab(tab.id)
+    }
+  }
+  return last
+}
+
+async function vintedSearchInPage(query, pageOnly) {
   const url = (page) =>
     `/api/v2/catalog/items?search_text=${encodeURIComponent(query)}&per_page=96&page=${page}&order=relevance`
   let apiError = ''
-  try {
+  // Résultats d'une recherche par image : l'API par texte ne les donne pas, on lit la page.
+  if (!pageOnly) try {
     const res = await fetch(url(1), { credentials: 'include', headers: { accept: 'application/json' } })
     if (res.ok) {
       const items = (await res.json()).items || []
@@ -315,6 +387,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
           { keepIfFails: true },
         ),
       )
+    } else if (msg.type === 'vintedImage') {
+      reply(await vintedImageSearch(msg.dataUrl))
     } else if (msg.type === 'lbc') {
       reply(await inTab(`https://www.leboncoin.fr/recherche?text=${encodeURIComponent(msg.query)}`, lbcReadInPage, [], { keepIfFails: true }))
     } else if (msg.type === 'ebay') {
@@ -325,11 +399,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     } else if (msg.type === 'siteSearch') {
       // Demande venant du site BubbleDex : on ouvre le comparateur avec la recherche lancée ;
       // il renverra les moyennes à l'onglet du site.
-      const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', reprint: msg.reprint ? '1' : '', replyTab: String(_sender.tab?.id ?? ''), reqId: msg.reqId || '' })
+      const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', reprint: msg.reprint ? '1' : '', img: msg.image || '', replyTab: String(_sender.tab?.id ?? ''), reqId: msg.reqId || '' })
       hiddenTab(chrome.runtime.getURL(`page.html?${q}`))
       reply({ ok: true })
     } else if (msg.type === 'siteOpen') {
-      const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', reprint: msg.reprint ? '1' : '', group: msg.group || '' })
+      const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', reprint: msg.reprint ? '1' : '', img: msg.image || '', group: msg.group || '' })
       await openComparator(chrome.runtime.getURL(`page.html?${q}`))
       reply({ ok: true })
     } else if (msg.type === 'siteSync') {

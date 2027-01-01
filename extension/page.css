@@ -226,3 +226,11 @@ select option { background: #121925; color: var(--text); }
 .valo-key { display: flex; flex-direction: column; gap: 4px; }
 .valo-key input { width: 100%; }
 .valo-key small { opacity: .7; }
+
+.imgsearch { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
+.imgsearch img { height: 44px; border-radius: 4px; }
+.imgsearch small { opacity: 0.65; }
+.imgpick { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+.imgpick:hover { text-decoration: underline; }
+#imgResults { margin-top: 1rem; }
+#imgResults.off-tab { display: none; }

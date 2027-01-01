@@ -76,6 +76,101 @@ async function fetchVinted(query) {
   return r.items.map(BDX.fromVinted)
 }
 
+// ---------- Recherche par image (Vinted) ----------
+// Les résultats ressemblent à la carte sans être forcément la même : ils restent dans leur
+// propre rubrique et n'entrent pas dans les prix moyens.
+let cardImage = ''
+let imgAds = []
+function setCardImage(dataUrl) {
+  cardImage = dataUrl || ''
+  $('imgPreview').src = cardImage
+  $('imgPreview').hidden = !cardImage
+  $('imgClear').hidden = !cardImage
+  $('imgSearch').disabled = !cardImage
+}
+const toDataUrl = (blob) =>
+  new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(r.result)
+    r.onerror = reject
+    r.readAsDataURL(blob)
+  })
+async function useImageFile(file) {
+  if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return
+  setCardImage(await toDataUrl(file))
+  searchByImage()
+}
+async function useImageUrl(url) {
+  try {
+    const res = await fetch(url)
+    if (!res.ok) return false
+    setCardImage(await toDataUrl(await res.blob()))
+    return true
+  } catch {
+    return false
+  }
+}
+let imageRun = 0
+async function searchByImage() {
+  if (!cardImage) return
+  const run = ++imageRun
+  imgAds = []
+  $('imgResults').hidden = false
+  $('imgResults').innerHTML = '<p class="empty">Recherche par image sur Vinted…</p>'
+  const r = await ask({ type: 'vintedImage', dataUrl: cardImage })
+  if (run !== imageRun) return
+  if (!r || r.error) {
+    $('imgResults').innerHTML = `<p class="empty">Recherche par image : ${esc(r?.error || 'pas de réponse')}.</p>`
+    return
+  }
+  imgAds = r.items.map(BDX.fromVinted).map((a) => {
+    const n = BDX.numberMatch(a.text, wanted)
+    const other = wanted && BDX.otherNumber(a.text, wanted)
+    return { ...a, match: n === 'exact' || n === 'numéro' ? n : other ? 'non' : 'image' }
+  })
+  renderImage()
+}
+function renderImage() {
+  if (!imgAds.length) return
+  const lang = $('lang').value
+  const shown = new Set(visibleAds().map((a) => a.id))
+  const list = imgAds
+    .filter(
+      (a) =>
+        !shown.has(a.id) &&
+        a.price > 0 &&
+        (a.match !== 'non' || $('showLoose').checked) &&
+        ($('showLots').checked || !a.lot) &&
+        (lang === 'all' || a.lang === '?' || a.lang === (lang === 'ja' ? 'JP' : lang === 'en' ? 'EN' : 'FR')),
+    )
+    .sort((a, b) => a.price - b.price)
+  $('imgResults').hidden = false
+  $('imgResults').innerHTML = `<section class="group">
+    <h2>Trouvées par l'image <small>${list.length} annonce${list.length > 1 ? 's' : ''} Vinted · à vérifier à l'œil, hors des prix moyens</small></h2>
+    ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<p class="empty">Rien de plus que les résultats ci-dessus.</p>'}
+  </section>`
+}
+$('imgFile').addEventListener('change', (e) => {
+  useImageFile(e.target.files[0])
+  e.target.value = ''
+})
+$('imgSearch').addEventListener('click', searchByImage)
+$('imgClear').addEventListener('click', () => {
+  imageRun += 1
+  imgAds = []
+  setCardImage('')
+  $('imgResults').hidden = true
+})
+document.addEventListener('paste', (e) => {
+  const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/'))
+  if (f) useImageFile(f)
+})
+document.addEventListener('dragover', (e) => e.preventDefault())
+document.addEventListener('drop', (e) => {
+  e.preventDefault()
+  useImageFile([...(e.dataTransfer?.files || [])].find((x) => x.type.startsWith('image/')))
+})
+
 async function fetchLbc(query) {
   const r = await ask({ type: 'lbc', query })
   if (!r || r.error) throw Object.assign(new Error(r?.error || 'pas de réponse'), { kept: r?.keptTab })
@@ -353,6 +448,9 @@ async function searchInner(name, number) {
   }
   // eBay : moins de recherches (le site est très large), en vente + ventes conclues (vrais prix payés).
   const ebayQueries = queries.slice(0, 2)
+  // Promos japonaises : les vendeurs écrivent souvent « S-P 3 » au lieu de « 003/S-P ».
+  const promo = /^0*(\d+)\s*\/\s*([a-z-]+-?p)$/i.exec(String(number || '').trim())
+  if (promo) queries.push(`${name} ${promo[2].toUpperCase()} ${promo[1]}`)
   const runEbay = async (sold) => {
     for (const q of ebayQueries) {
       try {
@@ -438,6 +536,7 @@ function visibleAds(allStates = false) {
 }
 
 function render() {
+  queueMicrotask(renderImage)
   renderValo()
   const ads = visibleAds()
   {
@@ -569,7 +668,7 @@ async function photosOf(ad) {
 }
 
 async function openViewer(ids) {
-  const ads = ids.map((id) => allAds.find((a) => a.id === id) || favs.find((a) => a.id === id)).filter(Boolean)
+  const ads = ids.map((id) => adById(id)).filter(Boolean)
   $('viewer').hidden = false
   $('viewerBody').innerHTML = '<p class="empty">Chargement des photos…</p>'
   const cols = await Promise.all(
@@ -600,15 +699,23 @@ $('search').addEventListener('submit', (e) => {
   }
   groupFilter = ''
   renderGroupChip()
+  // Autre carte que la précédente : son image ne vaut plus.
+  if (cardImage && lastName && $('name').value.trim() !== lastName) $('imgClear').click()
   search($('name').value.trim(), $('number').value.trim())
 })
-;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated', 'view', 'lang', 'exactOnly'].forEach((id) => $(id).addEventListener('change', render))
-$('results').addEventListener('click', (e) => {
+;['showLoose', 'showLots', 'sort', 'maxAge', 'hideUndated', 'view', 'lang', 'exactOnly'].forEach((id) =>
+  $(id).addEventListener('change', () => {
+    render()
+    renderImage()
+  }),
+)
+const onAdClick = (e) => {
   const fav = e.target.closest('[data-fav]')
   if (fav) return toggleFav(fav.dataset.fav)
   const open = e.target.closest('[data-open]')
   if (open) openViewer([open.dataset.open])
-})
+}
+;['results', 'imgResults'].forEach((id) => $(id).addEventListener('click', onAdClick))
 
 // ---------- Onglet Favoris : tri par prix, date ajoutée, date de l'annonce, carte ----------
 function renderFavs() {
@@ -687,6 +794,7 @@ function showTab(which) {
   $('results').hidden = which !== 'results'
   $('favs').hidden = which !== 'favs'
   $('hist').hidden = which !== 'hist'
+  $('imgResults').classList.toggle('off-tab', which !== 'results')
   $('tabResults').classList.toggle('is-on', which === 'results')
   $('tabFavs').classList.toggle('is-on', which === 'favs')
   $('tabHist').classList.toggle('is-on', which === 'hist')
@@ -697,7 +805,7 @@ $('tabResults').addEventListener('click', () => showTab('results'))
 $('tabFavs').addEventListener('click', () => showTab('favs'))
 $('tabHist').addEventListener('click', () => showTab('hist'))
 loadFavs()
-$('results').addEventListener('change', (e) => {
+const onAdSelect = (e) => {
   const id = e.target.dataset?.sel
   if (!id) return
   if (e.target.checked) {
@@ -709,7 +817,8 @@ $('results').addEventListener('change', (e) => {
   } else selected.delete(id)
   e.target.closest('.card')?.classList.toggle('is-sel', e.target.checked)
   updateCompare()
-})
+}
+;['results', 'imgResults'].forEach((id) => $(id).addEventListener('change', onAdSelect))
 function updateCompare() {
   $('compareBtn').textContent = `Comparer (${selected.size})`
   $('compareBtn').disabled = selected.size < 2
@@ -725,6 +834,17 @@ document.addEventListener('keydown', (e) => {
   const p = new URLSearchParams(location.search)
   if (p.get('lang') && ['fr', 'en', 'ja', 'all'].includes(p.get('lang'))) $('lang').value = p.get('lang')
   altName = p.get('altName') || ''
+  // Image de la carte envoyée par BubbleDex : prête à servir ; lancée d'office pour une japonaise.
+  const imgUrl = p.get('img') || ''
+  const imageReady = /^https:\/\//.test(imgUrl) ? useImageUrl(imgUrl) : Promise.resolve(false)
+  const replyTab = p.get('replyTab')
+  imageReady.then((ok) => {
+    // Pas pour une recherche de prix en arrière-plan : la page se ferme dès l'envoi.
+    if (ok && !replyTab && p.get('lang') === 'ja') {
+      wanted = BDX.parseNumber(p.get('number') || '')
+      searchByImage()
+    }
+  })
   let last = p.get('name') ? { name: p.get('name'), number: p.get('number') || '' } : null
   if (!last) {
     // Ouvert à la main : on affiche tout de suite la dernière recherche (même lancée depuis le site).
@@ -767,7 +887,7 @@ try {
 // requête de plus. Vinted et eBay n'en donnent qu'une : pas de survol pour eux.
 let hoverId = null
 function adById(id) {
-  return allAds.find((a) => a.id === id) || favs.find((a) => a.id === id)
+  return allAds.find((a) => a.id === id) || imgAds.find((a) => a.id === id) || favs.find((a) => a.id === id)
 }
 function placeHover(el) {
   const box = $('hover')

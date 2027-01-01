@@ -244,10 +244,10 @@ export function useListingPrices(card: PokemonCard, setLanguage?: string | null)
       PENDING.set(cardKey, Date.now())
       setWaiting(true)
       window.setTimeout(() => setWaiting(isPending(cardKey)), PENDING_MS)
-      window.postMessage({ source: 'bubbledex-site', type: 'search', name, altName, number, lang, reprint: classic ? 1 : 0, reqId: cardKey }, '*')
+      window.postMessage({ source: 'bubbledex-site', type: 'search', name, altName, number, lang, reprint: classic ? 1 : 0, image: card.imageLarge || card.imageSmall, reqId: cardKey }, '*')
     },
     openGroup: (group: string) => {
-      window.postMessage({ source: 'bubbledex-site', type: 'open', name, altName, number, lang, reprint: classic ? 1 : 0, group }, '*')
+      window.postMessage({ source: 'bubbledex-site', type: 'open', name, altName, number, lang, reprint: classic ? 1 : 0, group, image: card.imageLarge || card.imageSmall }, '*')
     },
   }
 }
