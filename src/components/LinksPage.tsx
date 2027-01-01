@@ -8,6 +8,7 @@ import {
   toTemplate,
   SAMPLE_WORD,
   mergeLinks,
+  DEFAULT_PICKS,
   parseBookmarks,
   readMyLinks,
   readPicked,
@@ -18,7 +19,7 @@ import {
 } from '../utils/links'
 import './LinksPage.css'
 
-const LINKS_VERSION = '1.2'
+const LINKS_VERSION = '1.3'
 
 export function LinksPage() {
   const [query, setQuery] = useState('')
@@ -112,7 +113,7 @@ export function LinksPage() {
   return (
     <section className="links-page">
       <span className="links-version">Liens v{LINKS_VERSION}</span>
-      <h2>Liens</h2>
+      <h2>Que cherches-tu ?</h2>
       <p className="links-intro">Tape une carte, choisis ton besoin : les résultats s’ouvrent sur tes sites.</p>
       <form className="links-searchbar" onSubmit={search}>
         <input
@@ -125,6 +126,7 @@ export function LinksPage() {
           }}
           placeholder="Ex. : Léviator EX 114/122"
           aria-label="Carte recherchée"
+          autoFocus={window.matchMedia('(min-width: 800px)').matches}
         />
         <button type="submit" disabled={!query.trim() || !targets.length}>
           Rechercher
@@ -156,6 +158,18 @@ export function LinksPage() {
         {choosing ? 'Terminé' : 'Choisir parmi les sites proposés'}
       </button>
       {choosing ? (
+        <>
+        <button
+          type="button"
+          className="links-choose"
+          onClick={() => {
+            const next = [...new Set([...picked, ...DEFAULT_PICKS])]
+            setPicked(next)
+            savePicked(next)
+          }}
+        >
+          Cocher la sélection conseillée
+        </button>
         <div className="links-grid">
           {LINK_GROUPS.map((g) => (
             <fieldset key={g.id} className="links-card">
@@ -172,6 +186,7 @@ export function LinksPage() {
             </fieldset>
           ))}
         </div>
+        </>
       ) : null}
       {!choosing && !shown.length && !mine.length ? (
         <p className="links-intro">Aucun lien pour l’instant : ajoute les tiens plus bas, ou coche des sites proposés.</p>

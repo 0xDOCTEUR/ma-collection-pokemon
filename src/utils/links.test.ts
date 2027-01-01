@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LINK_GROUPS, linkUrl, mergeLinks, myLinkUrl, safeUrl, toTemplate } from './links'
+import { DEFAULT_PICKS, LINK_GROUPS, linkKey, linkUrl, mergeLinks, myLinkUrl, safeUrl, toTemplate } from './links'
 
 describe('liens', () => {
   it('ouvre la recherche quand le site le permet, sinon l’accueil', () => {
@@ -23,6 +23,11 @@ describe('liens', () => {
     const link = { name: 'x', url, group: 'y' }
     expect(myLinkUrl(link, 'mew 151')).toBe('https://pikachu-shop.fr/s?q=mew%20151&tri=1')
     expect(myLinkUrl(link, '')).toBe('https://pikachu-shop.fr')
+  })
+  it('ne propose par défaut que des sites existants, sans doublon de clé', () => {
+    const keys = LINK_GROUPS.flatMap((g) => g.links.map((l) => linkKey(g, l)))
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(DEFAULT_PICKS.filter((k) => !keys.includes(k))).toEqual([])
   })
   it('cherche en anglais sur Cardmarket', () => {
     const cm = LINK_GROUPS[0].links.find((l) => l.name === 'Cardmarket')!
