@@ -18,9 +18,18 @@ import {
   type MyLink,
   type SiteLink,
 } from '../utils/links'
+import { englishCardName } from '../utils/generations'
 import './LinksPage.css'
 
-const LINKS_VERSION = '2.0'
+const LINKS_VERSION = '2.1'
+
+/** Nom traduit en anglais (PokéWallet cherche en anglais), numéros laissés tels quels. */
+function priceQuery(query: string) {
+  const words = query.trim().split(/\s+/)
+  const numbers = words.filter((w) => /\d/.test(w))
+  const name = words.filter((w) => !/\d/.test(w)).join(' ')
+  return [name ? englishCardName(name) : '', ...numbers].filter(Boolean).join(' ')
+}
 
 /** `panel` : version de l'extension quand la page est dans son panneau latéral. */
 export function LinksPage({ panel }: { panel?: string } = {}) {
@@ -69,6 +78,12 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
   const shown = all.filter((g) => g.links.length > 0)
 
   // Les sites sans recherche directe : la carte est copiée, il reste à la coller.
+  // Le prix s'affiche dans le panneau à partir de l'extension 0.12.
+  const canPrice = !!panel && panel.localeCompare('0.12.0', undefined, { numeric: true }) >= 0
+  const askPrice = () => {
+    if (canPrice && query.trim()) window.parent.postMessage({ source: 'bubbledex-panel', price: priceQuery(query) }, '*')
+  }
+
   const [copied, setCopied] = useState('')
   const copy = () => {
     const text = query.trim()
@@ -104,6 +119,7 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
     event.preventDefault()
     if (!query.trim()) return
     copy()
+    askPrice()
     // Dans le panneau, c'est l'extension qui ouvre les onglets : Chrome ne les bloque pas.
     if (panel !== undefined && window.parent !== window) {
       window.parent.postMessage({ source: 'bubbledex-panel', urls: targets.map((t) => t.url) }, '*')
@@ -175,6 +191,11 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
         <button type="submit" disabled={!query.trim() || !targets.length}>
           Rechercher
         </button>
+        {canPrice ? (
+          <button type="button" className="links-price" disabled={!query.trim()} onClick={askPrice}>
+            Prix
+          </button>
+        ) : null}
       </form>
       {needs.length ? (
         <div className="links-needs">

@@ -31,6 +31,7 @@ fieldset.links-card { margin: 0; min-width: 0; }
 .links-searchbar .links-search { flex: 1; }
 .links-searchbar button, .links-needs button, .links-needs a { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 10px; color: var(--text); padding: 0.5rem 0.8rem; cursor: pointer; font: inherit; font-size: var(--fs-small); text-decoration: none; }
 .links-searchbar button { background: var(--red); font-weight: 700; }
+.links-searchbar button.links-price { background: rgba(255, 255, 255, 0.06); }
 .links-searchbar button:disabled { opacity: 0.45; cursor: default; }
 .links-needs { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 .links-needs small { color: var(--muted); font-size: var(--fs-small); width: 100%; }

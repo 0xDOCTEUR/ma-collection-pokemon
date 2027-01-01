@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BubbleSearch",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Recherche de cartes Pokémon : les bons sites dans le panneau latéral et les annonces comparées.",
   "permissions": [
     "storage",
@@ -15,6 +15,7 @@
     "https://www.leboncoin.fr/*",
     "https://www.ebay.fr/*",
     "https://api.valotcg.com/*",
+    "https://api.pokewallet.io/*",
     "https://0xdocteur.github.io/*"
   ],
   "background": {

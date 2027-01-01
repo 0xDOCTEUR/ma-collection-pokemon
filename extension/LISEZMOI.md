@@ -7,6 +7,10 @@
 
 Les annonces sont lues dans ton navigateur, avec tes connexions, seulement quand tu lances une recherche.
 
+## Prix de référence (v0.12.0)
+
+Dans le panneau : colle une clé gratuite de pokewallet.io, puis « Prix » ou « Rechercher ». La tendance Cardmarket s'affiche en haut (toutes langues et tous états). La clé reste dans l'extension.
+
 ## Panneau BubbleSearch (v0.11.0)
 
 Sur BubbleDex (ordinateur), clique sur la languette « BubbleSearch » au bord droit : la page de recherche s'ouvre à côté du site. Les recherches lancées depuis ce panneau s'ouvrent dans de nouveaux onglets, et le panneau reste là.
