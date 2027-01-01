@@ -1,0 +1,23 @@
+.links-page { position: relative; display: flex; flex-direction: column; gap: 0.9rem; }
+.links-page h2 { margin: 0; font-size: var(--fs-page); }
+.links-version { position: absolute; top: 0; right: 0; font-size: var(--fs-tiny); color: var(--muted); }
+.links-intro, .links-add p { margin: 0; color: var(--muted); font-size: var(--fs-small); }
+.links-search, .links-add input:not([type='file']) {
+  background: var(--ink-2); border: 1px solid var(--line); border-radius: 12px;
+  color: var(--text); padding: 0.65rem 0.8rem; font: inherit; min-width: 0;
+}
+.links-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0.8rem; align-items: start; }
+.links-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.85rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.links-card h3 { margin: 0 0 0.15rem; font-size: var(--fs-block); }
+.links-card a { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.6rem; border-radius: 10px; color: var(--text); text-decoration: none; background: rgba(255, 255, 255, 0.03); }
+.links-card a:hover { background: rgba(255, 255, 255, 0.08); }
+.links-card a span { display: flex; flex-direction: column; min-width: 0; }
+.links-card b { font-size: var(--fs-body); }
+.links-card small { color: var(--muted); font-size: var(--fs-small); overflow-wrap: anywhere; }
+.links-card em { font-style: normal; font-size: var(--fs-tiny); color: var(--mint); }
+.links-row { display: flex; gap: 0.35rem; }
+.links-row a { flex: 1; min-width: 0; }
+.links-card button { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 10px; color: var(--text); padding: 0.5rem 0.75rem; cursor: pointer; font: inherit; font-size: var(--fs-small); }
+.links-add { gap: 0.6rem; align-items: flex-start; }
+.links-add form, .links-folders { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; width: 100%; }
+.links-add form input { flex: 1 1 160px; }

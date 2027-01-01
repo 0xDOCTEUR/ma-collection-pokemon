@@ -33,6 +33,7 @@ import { HomePage } from './components/HomePage'
 import { PreGradePage } from './components/PreGradePage'
 import { PokedocLogo } from './components/PokedocLogo'
 import { NavIcon } from './components/NavIcon'
+import { LinksPage } from './components/LinksPage'
 import { CloudSync } from './components/CloudSync'
 import { BackgroundMusic } from './components/BackgroundMusic'
 import { isSpecialProductSet, SPECIAL_PRODUCT_SET_IDS } from './utils/specialProducts'
@@ -178,7 +179,8 @@ function readInitialTab(): AppTab {
       savedTab === 'controle' ||
       savedTab === 'bulles' ||
       savedTab === 'pepites' ||
-      savedTab === 'pregrade'
+      savedTab === 'pregrade' ||
+      savedTab === 'liens'
     ) {
       return savedTab
     }
@@ -1867,6 +1869,15 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  className={tab === 'liens' ? 'tab active' : 'tab'}
+                  onClick={() => setTab('liens')}
+                  title="Liens"
+                >
+                  <NavIcon name="links" />
+                  <span className="tab-label">Liens</span>
+                </button>
+                <button
+                  type="button"
                   className={tab === 'pregrade' ? 'tab active tab-pregrade' : 'tab tab-pregrade'}
                   onClick={() => setTab('pregrade')}
                   title="Pré-grade"
@@ -2049,6 +2060,8 @@ export default function App() {
                   onOpenFrenchCard={openFrenchCard}
                   ownedCardIds={ownedCardIds}
                 />
+              ) : tab === 'liens' ? (
+                <LinksPage />
               ) : tab === 'pregrade' ? (
                 <>
                   <PreGradePage

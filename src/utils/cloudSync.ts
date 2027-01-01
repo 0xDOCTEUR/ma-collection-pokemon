@@ -23,6 +23,8 @@ const KEYS = [
   INVENTORY_KEY,
   // Prix des annonces récupérés par l'extension (ordinateur) : visibles aussi sur téléphone.
   LISTING_KEY,
+  // Liens personnels de l'onglet « Liens ».
+  'bubbledex-links-v1',
 ]
 const META_KEY = 'pokedoc-sync-meta'
 

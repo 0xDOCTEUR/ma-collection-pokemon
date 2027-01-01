@@ -112,4 +112,5 @@ export type AppTab =
   | 'bulles'
   | 'pepites'
   | 'pregrade'
+  | 'liens'
   | 'gradees'
