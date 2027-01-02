@@ -7,6 +7,10 @@
 
 Les annonces sont lues dans ton navigateur, avec tes connexions, seulement quand tu lances une recherche.
 
+## Panneau mis à jour avec le site (v0.15.0)
+
+Le panneau est une coquille : tout son affichage (liens et prix) vient de BubbleDex et suit les mises à jour du site. La clé PokéWallet se saisit dans une page de l’extension (« Clé PokéWallet » en haut du panneau) et ne passe jamais par le site. Il ne faut recharger l’extension que si ses propres fichiers changent (comparateur, lecture des annonces, onglet sur BubbleDex).
+
 ## Onglet ouvrir / fermer (v0.14.0)
 
 L’onglet rouge « BubbleSearch » posé sur BubbleDex ouvre le panneau latéral, puis le referme au clic suivant. Après la mise à jour de l’extension, recharger aussi la page BubbleDex.

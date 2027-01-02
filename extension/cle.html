@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>BubbleSearch – Clé PokéWallet</title>
+<style>
+  :root { color-scheme: dark; }
+  body { max-width: 420px; margin: 48px auto; padding: 0 16px; background: #0c1118; color: #f4f1ec; font: 14px/1.5 system-ui, sans-serif; }
+  form { display: flex; gap: 8px; }
+  input, button { font: inherit; color: inherit; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 8px 12px; background: #121925; }
+  input { flex: 1; min-width: 0; }
+  button { background: linear-gradient(135deg, #e63946, #9d1c28); border-color: transparent; font-weight: 700; cursor: pointer; }
+  a { color: #f0c24b; }
+  p { color: #b4becb; }
+</style>
+</head>
+<body>
+<h1>Clé PokéWallet</h1>
+<form id="keyForm">
+  <input id="key" type="password" placeholder="Colle ta clé ici" autocomplete="off" aria-label="Clé PokéWallet">
+  <button type="submit">Enregistrer</button>
+</form>
+<p id="keyState" aria-live="polite"></p>
+<p>Clé gratuite sur <a href="https://pokewallet.io" target="_blank" rel="noreferrer">pokewallet.io</a>. Champ vide + Enregistrer pour l’effacer. La clé reste dans l’extension.</p>
+<script src="cle.js"></script>
+</body>
+</html>

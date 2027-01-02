@@ -19,9 +19,10 @@ import {
   type SiteLink,
 } from '../utils/links'
 import { englishCardName } from '../utils/generations'
+import { PanelPrice } from './PanelPrice'
 import './LinksPage.css'
 
-const LINKS_VERSION = '3.0'
+const LINKS_VERSION = '3.1'
 
 /** Nom traduit en anglais (PokéWallet cherche en anglais), numéros laissés tels quels. */
 function priceQuery(query: string) {
@@ -99,6 +100,8 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
   // Les sites sans recherche directe : la carte est copiée, il reste à la coller.
   // Le prix s'affiche dans le panneau à partir de l'extension 0.12.
   const canPrice = !!panel && panel.localeCompare('0.12.0', undefined, { numeric: true }) >= 0
+  // À partir de la 0.15, l'extension n'affiche plus rien : le bloc du prix vient d'ici.
+  const drawsPrice = !!panel && panel.localeCompare('0.15.0', undefined, { numeric: true }) >= 0
   const askPrice = () => {
     if (canPrice && query.trim()) window.parent.postMessage({ source: 'bubbledex-panel', price: priceQuery(query) }, '*')
   }
@@ -253,6 +256,7 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
         </div>
       ) : null}
       </header>
+      {drawsPrice ? <PanelPrice /> : null}
       {choosing ? (
         <>
         <button

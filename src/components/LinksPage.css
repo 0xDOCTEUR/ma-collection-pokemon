@@ -66,3 +66,19 @@ fieldset.links-card { min-width: 0; }
 .links-panel .links-searchbar .links-search { flex: 1 1 100%; width: 100%; }
 .links-panel .links-searchbar button { flex: 1; }
 .links-panel .bubbles-seg { display: flex; }
+
+/* Prix de référence dans le panneau latéral. */
+.links-panel .panel-price-key { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--fs-tiny); text-decoration: underline; cursor: pointer; }
+.panel-price { display: flex; flex-direction: column; gap: 6px; padding: 0.75rem 0.9rem; font-size: var(--fs-small); }
+.panel-price p { margin: 0; }
+.panel-price select { width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: #121925; color: inherit; font: inherit; font-weight: 600; }
+.panel-price small { display: block; color: var(--muted); font-size: var(--fs-tiny); }
+.panel-price a { color: var(--gold); }
+.panel-price-kicker { margin-top: 6px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.panel-price-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.panel-price-head strong { color: var(--gold); font-size: 1.9rem; }
+.panel-price-head span { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: var(--fs-tiny); }
+.panel-price dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin: 6px 0; }
+.panel-price dl div { padding: 6px 8px; border: 1px solid var(--line); border-radius: 12px; }
+.panel-price dt { color: var(--muted); font-size: var(--fs-tiny); }
+.panel-price dd { margin: 0; font-weight: 700; white-space: nowrap; }
