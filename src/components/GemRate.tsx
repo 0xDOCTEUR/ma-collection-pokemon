@@ -1,3 +1,5 @@
+import { filterCards } from '../search'
+import { marketText, useMarketQuery } from '../search/market'
 import { isStampedPrinting } from '../utils/psaHunt'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLangPref } from './LangPref'
@@ -47,6 +49,7 @@ function rateClass(rate: number): string {
 }
 
 export function GemRate({ hunt, onOpenCard, viewControl }: Props) {
+  const search = useMarketQuery()
   const pref = useLangPref()
   const [lang, setLang] = useState<Lang>(pref === 'all' ? 'en' : pref)
   // Suit la langue choisie dans la barre.
@@ -90,8 +93,8 @@ export function GemRate({ hunt, onOpenCard, viewControl }: Props) {
     list.sort((a, b) =>
       sort === 'hard' ? a.rate - b.rate || b.card.total - a.card.total : b.rate - a.rate,
     )
-    return list.slice(0, LIMIT)
-  }, [hunt, lang, sort, minGraded, setFilter])
+    return filterCards(list, search, { text: (r) => marketText(r.card) }).slice(0, LIMIT)
+  }, [hunt, lang, sort, minGraded, setFilter, search])
 
   return (
     <div className="rankings">

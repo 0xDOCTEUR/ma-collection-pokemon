@@ -1,0 +1,81 @@
+/* Ajustements des onglets Séries, Marché et Pokémon. */
+
+.series-worth-legend {
+  display: block;
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+/* Marché : raisons du score en gris, pour laisser le doré au score et aux prix. */
+.app .hunt-reasons > span {
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Marché : cases à cocher en pastilles, comme les autres filtres. */
+.app .pepites-page .bubbles-controls .bubbles-check {
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(12, 17, 24, 0.8);
+  cursor: pointer;
+}
+
+.app .pepites-page .bubbles-controls .bubbles-check:has(input:checked) {
+  color: var(--text);
+  border-color: rgba(240, 194, 75, 0.45);
+  background: rgba(240, 194, 75, 0.1);
+}
+
+.app .pepites-page .bubbles-controls .bubbles-check input {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.app .pepites-page .bubbles-controls .bubbles-check input:checked {
+  border-color: var(--gold);
+}
+
+.app .pepites-page .bubbles-controls .bubbles-check input:checked::before {
+  content: '';
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border: solid var(--gold);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Pokémon : fond en retrait et nombre de cartes possédées. */
+.app:has(.poke-grid) .market-bubble-backdrop {
+  opacity: 0.25 !important;
+}
+
+.poke-tile {
+  position: relative;
+}
+
+.poke-owned {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  min-width: 1.5em;
+  padding: 1px 6px;
+  border: 1px solid rgba(240, 194, 75, 0.35);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 0.66rem;
+  font-weight: 700;
+}

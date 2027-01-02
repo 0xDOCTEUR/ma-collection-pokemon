@@ -1,3 +1,5 @@
+import { filterCards } from '../search'
+import { marketText, useMarketQuery } from '../search/market'
 import { useMemo, useState, type ReactNode } from 'react'
 import { cardmarketEurFor, type FrPriceLookup } from '../utils/frPrices'
 import { frenchCardName } from '../utils/generations'
@@ -91,6 +93,7 @@ function money(v: number): string {
 }
 
 export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: Props) {
+  const search = useMarketQuery()
   const [lang, setLang] = useState<Lang>('all')
   const [goal, setGoal] = useState<Goal>('all')
   const [oldOnly, setOldOnly] = useState(true)
@@ -179,8 +182,8 @@ export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: P
       sort === 'gain' ? r.expected ?? -Infinity : sort === 'price' ? (goal === 'graded' ? r.psa ?? 0 : r.raw) : sort === 'pop10' ? r.card.psa10 : sort === 'multiple' ? (r.psa ?? 0) / r.raw : r.score
     list.sort((a, b) => key(b) - key(a) || b.card.total - a.card.total)
     if (asc) list.reverse()
-    return list
-  }, [base, goal, lang, oldOnly, limitedOnly, starOnly, minRarity, pop10, budget, sort, asc])
+    return filterCards(list, search, { text: (r) => marketText(r.card) })
+  }, [base, goal, lang, oldOnly, limitedOnly, starOnly, minRarity, pop10, budget, sort, asc, search])
   const shown = rows.slice(0, 120)
 
   return (

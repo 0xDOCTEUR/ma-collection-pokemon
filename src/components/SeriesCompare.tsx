@@ -1,8 +1,9 @@
+import { useMarketQuery } from '../search/market'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { useNarrow } from '../hooks/useNarrow'
 import { FRENCH_SETS } from '../utils/frenchSets'
-import { effectiveQuery, matchesQuery, useDebouncedValue } from '../search'
+import { effectiveQuery, matchesQuery } from '../search'
 import type { PsaHuntData } from '../utils/psaHunt'
 import { buildCurve, ERAS, type Curve, type SeriesIndexFile } from '../utils/seriesIndex'
 import { indexItems, KINDS, loadIndex, type Kind } from '../utils/seriesItems'
@@ -75,7 +76,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
   const [kind, setKind] = useState<Kind>('eras')
   const [period, setPeriod] = useState<Period>('52')
   const [store, setStore] = useState(readStore)
-  const [query, setQuery] = useState('')
+  const query = useMarketQuery()
   const [focus, setFocus] = useState<string | null>(null)
   const lang = useLangPref()
   const narrowScreen = useNarrow()
@@ -143,9 +144,13 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
     })
   }
 
-  const settledQuery = useDebouncedValue(query)
+  // Une recherche porte sur les séries : on quitte les ères ou les Pokémon pour les afficher.
+  useEffect(() => {
+    if (query.trim()) setKind('sets')
+  }, [query])
+
   const list = useMemo(() => {
-    const q = effectiveQuery(settledQuery.trim(), (next) =>
+    const q = effectiveQuery(query.trim(), (next) =>
       items.some((it) => curves.has(it.id) && matchesQuery(`${it.name} ${it.sub} ${it.id}`, next)),
     )
     const language = new Map((file?.sets ?? []).map((s) => [s.id, s.language]))
@@ -164,7 +169,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
         return { it, change: c.points.at(-1)![1], partial: c.partial, months }
       })
       .sort((a, b) => (kind === 'eras' ? 0 : b.change - a.change))
-  }, [items, curves, settledQuery, kind, lang, file])
+  }, [items, curves, query, kind, lang, file])
 
   return (
     <>
@@ -179,7 +184,6 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
               aria-pressed={kind === k}
               onClick={() => {
                 setKind(k)
-                setQuery('')
                 setFocus(null)
               }}
             >
@@ -279,15 +283,6 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
           <section className="cmp-panel">
             <div className="cmp-list-head">
               <strong>{KINDS.find((k) => k.id === kind)!.all}</strong>
-              {kind === 'sets' ? (
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Chercher une série"
-                  aria-label="Chercher une série"
-                />
-              ) : null}
               <span>{full ? '6 courbes maximum' : 'Touche pour ajouter ou retirer'}</span>
             </div>
             <ul className="cmp-list">

@@ -855,6 +855,7 @@ export function SeriesBrowser({
                               <>
                                 <b>{formatSeriesEuro(mine)}</b>
                                 <span> / {formatSeriesEuro(v.value)}</span>
+                                <small className="series-worth-legend">tes cartes / master set</small>
                               </>
                             ) : (
                               <>

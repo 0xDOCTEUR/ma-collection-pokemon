@@ -1,3 +1,7 @@
+import { filterCards } from '../search'
+import { MarketQueryContext, marketText } from '../search/market'
+import { SearchField } from './SearchField'
+import { TopSearch } from './TopSearch'
 import type { FrPriceLookup } from '../utils/frPrices'
 import { useEffect, useMemo, useState } from 'react'
 import { MarketBubbles } from './MarketBubbles'
@@ -97,6 +101,7 @@ export function Pepites({
   const [band, setBand] = useState<Band>('all')
   const [sort, setSort] = useState<Sort>('rise')
   const [setFilter, setSetFilter] = useState('')
+  const [search, setSearch] = useState('')
   const [mode, setMode] = useState<PepiteMode>(() => {
     try {
       const raw = localStorage.getItem('pokedoc-pepites-mode')
@@ -190,8 +195,19 @@ export function Pepites({
     </label>
   )
 
+  const found = filterCards(items, search, { text: (row) => marketText(row.card) })
+
   return (
+    <MarketQueryContext.Provider value={search}>
     <section className="pepites-page">
+      <TopSearch>
+        <SearchField
+          value={search}
+          onChange={setSearch}
+          placeholder="Carte, numéro ou série…"
+          aria-label="Chercher dans le marché"
+        />
+      </TopSearch>
       <header className="pepites-head"></header>
       {mode === 'opportunities' ? (
         <Opportunities
@@ -268,12 +284,12 @@ export function Pepites({
           {error ? <p className="state-msg">{error}</p> : null}
           {!file && !error ? <p className="state-msg">Chargement…</p> : null}
           {file && !hunt ? <p className="state-msg">Chargement du catalogue…</p> : null}
-          {file && hunt && items.length === 0 ? (
+          {file && hunt && found.length === 0 ? (
             <p className="state-msg">Aucune pépite dans cette tranche de prix pour l’instant.</p>
           ) : null}
 
           <div className="pepites-grid">
-            {items.map(({ card, eur, rise, baseEur }) => {
+            {found.map(({ card, eur, rise, baseEur }) => {
               const img = huntImageUrl(card, 'low')
               return (
                 <button
@@ -320,5 +336,6 @@ export function Pepites({
         </>
       )}
     </section>
+    </MarketQueryContext.Provider>
   )
 }

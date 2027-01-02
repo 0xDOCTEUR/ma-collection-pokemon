@@ -108,6 +108,7 @@ import { GradeGuide } from './components/GradeGuide'
 import './mobile.css'
 import './filters.css'
 import './seriesViews.css'
+import './tabs.css'
 import { layoutWidth } from './utils/layoutWidth'
 
 function money(n: number) {
@@ -1294,6 +1295,17 @@ export default function App() {
     [collections],
   )
 
+  /** Noms des cartes possédées (une fois par carte), pour les compteurs de l'onglet Pokémon. */
+  const ownedNames = useMemo(
+    () =>
+      trackedSets.flatMap((set) =>
+        (allCardsBySet[set.id] ?? [])
+          .filter((card) => getCount(set.id, card.id, 'normal') + getCount(set.id, card.id, 'reverse') > 0)
+          .map((card) => card.name),
+      ),
+    [trackedSets, allCardsBySet, getCount],
+  )
+
   const globalOwnedValue = useMemo(() => {
     let total = 0
     for (const set of trackedSets) {
@@ -2008,6 +2020,7 @@ export default function App() {
 
               {tab === 'pokemon' ? (
                 <PokemonBrowser
+                  ownedNames={ownedNames}
                   onOpenPokemon={(name) => {
                     searchPokemonEverywhere(name)
                     window.scrollTo({ top: 0 })

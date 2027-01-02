@@ -1,3 +1,5 @@
+import { filterCards } from '../search'
+import { marketText, useMarketQuery } from '../search/market'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { isRecentRelease, releaseDateOf } from './InvestPanel'
 import { matchesLangPref, useLangPref } from './LangPref'
@@ -142,6 +144,7 @@ function Method({ updated }: { updated: string }) {
 
 /** Opportunités : quand acheter, quoi éviter, et où en sont les cartes qu'on possède. */
 export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: Props) {
+  const search = useMarketQuery()
   const [file, setFile] = useState<OppFile | null>(null)
   const [frPrices, setFrPrices] = useState<FrPriceLookup | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -216,8 +219,9 @@ export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: P
 
   const items = useMemo(() => {
     const test = BANDS.find((b) => b.id === band)!.test
-    return rows.filter((r) => test(r.price) && (!setFilter || r.card.set.id === setFilter))
-  }, [rows, band, setFilter])
+    const list = rows.filter((r) => test(r.price) && (!setFilter || r.card.set.id === setFilter))
+    return filterCards(list, search, { text: (r) => marketText(r.card) })
+  }, [rows, band, setFilter, search])
 
   return (
     <>

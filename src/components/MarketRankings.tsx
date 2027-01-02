@@ -1,3 +1,5 @@
+import { filterCards } from '../search'
+import { marketText, useMarketQuery } from '../search/market'
 import { isStampedPrinting } from '../utils/psaHunt'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { robustPrice, type FrPriceRow } from '../utils/frPrices'
@@ -122,6 +124,7 @@ function useFrPrices(enabled: boolean): { file: FrPricesFile | null; missing: bo
  * les plus échangées ce mois) et les plus chères, par langue.
  */
 export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard, viewControl }: Props) {
+  const search = useMarketQuery()
   const pref = useLangPref()
   const [lang, setLang] = useState<Lang>(pref === 'all' ? 'fr' : pref)
   // Suit la langue choisie dans la barre.
@@ -147,7 +150,7 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard, viewC
       const key = `${row[2]}|${row[4]}`
       sameprice.set(key, (sameprice.get(key) ?? 0) + 1)
     }
-    return fr.file.cards
+    const list = fr.file.cards
       .filter((row) => !setFilter || fr.file!.sets[row[2]]?.id === setFilter)
       .filter((row) => (row[4] ?? 0) < 50 || (sameprice.get(`${row[2]}|${row[4]}`) ?? 0) < 3)
       .map((row) => ({
@@ -163,8 +166,8 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard, viewC
       }))
       .filter((row) => row.eur > 0)
       .sort((a, b) => b.eur - a.eur)
-      .slice(0, setFilter ? SET_LIMIT : LIMIT)
-  }, [frExpensive, fr.file, setFilter])
+    return filterCards(list, search, { text: (r) => `${r.name} ${r.number} ${r.set}` }).slice(0, setFilter ? SET_LIMIT : LIMIT)
+  }, [frExpensive, fr.file, setFilter, search])
   const tradedUnavailable = mode === 'wanted' && wantedSort === 'traded' && effectiveLang === 'fr'
 
   const rows = useMemo(() => {
@@ -193,8 +196,8 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard, viewC
       list.push({ card, value })
     }
     list.sort((a, b) => b.value - a.value)
-    return list.slice(0, setFilter ? SET_LIMIT : LIMIT)
-  }, [hunt, effectiveLang, mode, priceSort, wantedSort, activity, setFilter])
+    return filterCards(list, search, { text: (r) => marketText(r.card) }).slice(0, setFilter ? SET_LIMIT : LIMIT)
+  }, [search, hunt, effectiveLang, mode, priceSort, wantedSort, activity, setFilter])
 
   // Séries proposées dans le menu, pour la langue choisie.
   const setOptions = useMemo(() => {

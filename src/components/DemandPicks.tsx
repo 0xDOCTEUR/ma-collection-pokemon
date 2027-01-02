@@ -1,5 +1,6 @@
+import { useMarketQuery } from '../search/market'
 import { cardmarketEurFor, type FrPriceLookup } from '../utils/frPrices'
-import { effectiveQuery, matchesQuery, useDebouncedValue } from '../search'
+import { effectiveQuery, matchesQuery } from '../search'
 import { isStampedPrinting } from '../utils/psaHunt'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLangPref } from './LangPref'
@@ -134,6 +135,7 @@ function usePsa9(): Record<string, [number | null, number | null]> | null {
 }
 
 export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: Props) {
+  const search = useMarketQuery()
   const growth = usePopGrowth()
   const psa9Prices = usePsa9()
   const [safeIn9, setSafeIn9] = useState(false)
@@ -153,8 +155,6 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
   const [outOfPrint, setOutOfPrint] = useState(false)
   const [holoOnly, setHoloOnly] = useState(false)
   const [pop10, setPop10] = useState('all')
-  const [nameFilter, setNameFilter] = useState('')
-  const settledName = useDebouncedValue(nameFilter)
   const applyHunt = () => {
     setPopularOnly(true)
     setPromoOnly(true)
@@ -173,7 +173,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
     const priceBand = BANDS.find((x) => x.id === band)!
     const best = new Map<string, PsaHuntCard>()
     const nameText = (card: PsaHuntCard) => `${frenchCardName(card.name)} ${card.name}`
-    const typedName = effectiveQuery(settledName, (q) => hunt.cards.some((card) => matchesQuery(nameText(card), q)))
+    const typedName = effectiveQuery(search, (q) => hunt.cards.some((card) => matchesQuery(nameText(card), q)))
     for (const card of hunt.cards) {
       // Versions tamponnées : population minuscule, prix gonflé, illustration identique.
       if (isStampedPrinting(card.printing)) continue
@@ -253,7 +253,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
     )
     if (asc) list.reverse()
     return list
-  }, [hunt, band, lang, sort, setFilter, growth, psa9Prices, safeIn9, frPrices, asc, popularOnly, promoOnly, outOfPrint, holoOnly, pop10, settledName, current])
+  }, [hunt, band, lang, sort, setFilter, growth, psa9Prices, safeIn9, frPrices, asc, popularOnly, promoOnly, outOfPrint, holoOnly, pop10, search, current])
 
   const setOptions = useMemo(() => {
     const seen = new Map<string, string>()
@@ -364,10 +364,6 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
               <option key={x.id} value={x.id}>{x.label}</option>
             ))}
           </FilterSelect>
-        </label>
-        <label className="bubbles-select">
-          Pokémon
-          <input className="hunt-name" value={nameFilter} placeholder="ex. Pikachu" onChange={(e) => setNameFilter(e.target.value)} />
         </label>
       </div>
 

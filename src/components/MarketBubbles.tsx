@@ -1,3 +1,5 @@
+import { filterCards } from '../search'
+import { marketText, useMarketQuery } from '../search/market'
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS, resolveSetLogo } from '../utils/frenchSets'
@@ -150,6 +152,7 @@ interface Props {
 }
 
 export function MarketBubbles({ hunt, onOpenCard, viewControl }: Props) {
+  const search = useMarketQuery()
   const [file, setFile] = useState<BubbleFile | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [period, setPeriod] = useState<Period>(0)
@@ -217,12 +220,12 @@ export function MarketBubbles({ hunt, onOpenCard, viewControl }: Props) {
       out.push({ card, eur, change })
     }
     out.sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
-    const top = out.slice(0, count)
+    const top = filterCards(out, search, { text: (it) => marketText(it.card) }).slice(0, count)
     const seen = new Map<string, number>()
     for (const it of top) seen.set(it.card.name, (seen.get(it.card.name) ?? 0) + 1)
     for (const it of top) if ((seen.get(it.card.name) ?? 0) > 1) it.dup = true
     return top
-  }, [file, cardById, band, period, count, activeOnly, seriesFilter, lang])
+  }, [file, cardById, band, period, count, activeOnly, seriesFilter, lang, search])
 
   // Bulles par série : variation de la valeur totale des cartes suivies de la série
   // (comme un indice : les cartes chères pèsent plus).
@@ -260,8 +263,8 @@ export function MarketBubbles({ hunt, onOpenCard, viewControl }: Props) {
       })
     }
     out.sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
-    return out.slice(0, count)
-  }, [file, cardById, period, count, activeOnly, lang])
+    return filterCards(out, search, { text: (it) => it.series?.name ?? '' }).slice(0, count)
+  }, [file, cardById, period, count, activeOnly, lang, search])
 
   const shown = view === 'series' ? seriesItems : items
   const openItem = (item: Item) => {

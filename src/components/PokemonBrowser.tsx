@@ -1,6 +1,6 @@
 import { TopSearch } from './TopSearch'
 import { useMemo, useState } from 'react'
-import { GENERATION_OPTIONS, pokemonOptions } from '../utils/generations'
+import { cardHasSpecies, normalizeCardName, GENERATION_OPTIONS, pokemonOptions } from '../utils/generations'
 import { correctQuery, matchesQuery } from '../search'
 import { pokemonSpriteUrl } from '../utils/pokemonSprites'
 import { SearchField } from './SearchField'
@@ -12,11 +12,19 @@ import { SearchField } from './SearchField'
 
 interface Props {
   onOpenPokemon: (name: string) => void
+  /** Nom de chaque carte possédée. */
+  ownedNames?: string[]
 }
 
 const lastView: { generation: number | null; query: string } = { generation: 1, query: '' }
 
-export function PokemonBrowser({ onOpenPokemon }: Props) {
+/** Cartes possédées d'un Pokémon : noms français ou anglais (Nidoran ♀/♂ : anglais seulement). */
+function countOwned(p: { phrase: string; label: string }, names: string[]): number {
+  const french = p.phrase.startsWith('nidoran') ? p.phrase : normalizeCardName(p.label)
+  return names.filter((name) => cardHasSpecies(name, p.phrase) || cardHasSpecies(name, french)).length
+}
+
+export function PokemonBrowser({ onOpenPokemon, ownedNames = [] }: Props) {
   // Gardés en mémoire pour retrouver la même vue avec « Retour ».
   const [generation, setGenerationState] = useState<number | null>(lastView.generation)
   const [query, setQueryState] = useState(lastView.query)
@@ -62,6 +70,11 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
     }
     return []
   }, [generation, q])
+
+  const owned = useMemo(
+    () => new Map(list.map((p) => [p.phrase, countOwned(p, ownedNames)])),
+    [list, ownedNames],
+  )
 
   return (
     <section className="series-page">
@@ -116,6 +129,11 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
               />
             </span>
             <span className="poke-name">{p.label}</span>
+            {owned.get(p.phrase) ? (
+              <span className="poke-owned" title={`${owned.get(p.phrase)} carte(s) possédée(s)`}>
+                {owned.get(p.phrase)}
+              </span>
+            ) : null}
           </button>
         ))}
       </div>
