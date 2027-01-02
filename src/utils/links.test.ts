@@ -1,12 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PICKS, LINK_GROUPS, linkKey, linkUrl, mergeLinks, myLinkUrl, safeUrl, toTemplate } from './links'
+import { LINK_ACTIONS, actionName, actionUrl, mergeLinks, myLinkUrl, parseLinkQuery, safeUrl, toTemplate, visibleActions } from './links'
+
+const find = (name: string) => LINK_ACTIONS.find((a) => actionName(a) === name)!
+const names = (input: string) => visibleActions(parseLinkQuery(input), 'prix').map(actionName)
 
 describe('liens', () => {
   it('ouvre la recherche quand le site le permet, sinon l’accueil', () => {
-    const [ventes] = LINK_GROUPS[0].links
-    expect(linkUrl(ventes, 'mew 151')).toContain('mew%20151')
-    const sansRecherche = LINK_GROUPS[0].links.find((l) => !l.search)!
-    expect(linkUrl(sansRecherche, 'mew')).toBe(sansRecherche.home)
+    expect(actionUrl(find('eBay — Ventes réussies'), parseLinkQuery('mew 151'))).toContain('mew%20151')
+    const pop = find('PSA — Populations')
+    expect(actionUrl(pop, parseLinkQuery('mew'))).toBe(pop.home)
+  })
+  it('sépare le besoin de la carte', () => {
+    const parsed = parseLinkQuery('dracaufeu 199 vendus')
+    expect(parsed.card).toBe('dracaufeu 199')
+    expect(names('dracaufeu 199 vendus')).toEqual(['eBay — Ventes réussies', 'eBay — Ventes gradées'])
+    expect(names('psa pop')).toEqual(['PSA — Populations'])
+    expect(names('arnaque')).toContain('Pokescam — Vérifier une boutique')
+  })
+  it('garde une note avec la carte, sans répéter PSA', () => {
+    const parsed = parseLinkQuery('mew psa 10')
+    expect(parsed.needs).toEqual([])
+    expect(decodeURIComponent(actionUrl(find('eBay — Ventes gradées'), parsed))).toContain('_nkw=mew psa 10&')
+  })
+  it('ouvre directement un numéro de certificat', () => {
+    const parsed = parseLinkQuery('68065456')
+    expect(visibleActions(parsed, 'prix').every((a) => a.cert)).toBe(true)
+    expect(actionUrl(find('PSA — Vérifier un certificat'), parsed)).toBe('https://www.psacard.com/cert/68065456')
   })
   it('refuse les adresses qui ne sont pas web', () => {
     expect(safeUrl('javascript:alert(1)')).toBeNull()
@@ -24,13 +43,12 @@ describe('liens', () => {
     expect(myLinkUrl(link, 'mew 151')).toBe('https://pikachu-shop.fr/s?q=mew%20151&tri=1')
     expect(myLinkUrl(link, '')).toBe('https://pikachu-shop.fr')
   })
-  it('ne propose par défaut que des sites existants, sans doublon de clé', () => {
-    const keys = LINK_GROUPS.flatMap((g) => g.links.map((l) => linkKey(g, l)))
-    expect(new Set(keys).size).toBe(keys.length)
-    expect(DEFAULT_PICKS.filter((k) => !keys.includes(k))).toEqual([])
+  it('n’a ni action ni adresse en double', () => {
+    expect(new Set(LINK_ACTIONS.map(actionName)).size).toBe(LINK_ACTIONS.length)
+    expect(new Set(LINK_ACTIONS.map((a) => a.home)).size).toBe(LINK_ACTIONS.length)
   })
   it('cherche en anglais sur Cardmarket', () => {
-    const cm = LINK_GROUPS[0].links.find((l) => l.name === 'Cardmarket')!
-    expect(decodeURIComponent(linkUrl(cm, 'Léviator EX 114/122'))).toMatch(/Gyarados EX 114$/)
+    const url = actionUrl(find('Cardmarket — Cote et annonces'), parseLinkQuery('Léviator EX 114/122'))
+    expect(decodeURIComponent(url)).toMatch(/Gyarados EX 114$/)
   })
 })
