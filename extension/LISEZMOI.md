@@ -7,6 +7,10 @@
 
 Les annonces sont lues dans ton navigateur, avec tes connexions, seulement quand tu lances une recherche.
 
+## Mêmes colonnes sur les deux onglets (v0.19.0)
+
+`En vente` ajoute la colonne « Vendu (médiane) » des ventes eBay du même état / grade.
+
 ## Vue liste en accordéon (v0.18.0)
 
 Un seul tableau par état / grade, trié par médiane. Clic sur une ligne : ses annonces ; clic sur un en-tête : autre tri.

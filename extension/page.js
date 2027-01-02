@@ -705,19 +705,23 @@ function listView(groups, sorter) {
   const shown = groups.filter((g) => rowsOf(g).length)
   if (!shown.length) return `${toggle}<p class="empty">${listSold ? 'Aucune vente trouvée.' : 'Aucune annonce en vente.'}</p>`
 
-  const columns = listSold
-    ? [
-        ['count', 'Ventes', (g) => g.sold.length],
-        ['mean', 'Prix moyen', (g) => g.soldMean, r],
-        ['median', 'Médiane', (g) => g.soldMedian, r],
-        [null, 'Dernière vente', (g) => g.lastSold, (v) => (v ? `${r(v.price)} <small>${esc(BDX.ageLabel(v.date))}</small>` : '—')],
-      ]
-    : [
-        ['count', 'Annonces', (g) => g.ads.length],
-        ['min', 'Dès', (g) => g.min, r],
-        ['mean', 'Prix moyen', (g) => g.mean, r],
-        ['median', 'Médiane', (g) => g.median, r],
-      ]
+  // Les 5 premières colonnes sont identiques sur les deux onglets ; seule la dernière change.
+  const prices = (list) => list.map((a) => a.price).filter((p) => p > 0)
+  const columns = [
+    ['count', 'Nb', (g) => rowsOf(g).length],
+    ['min', 'Dès / Min', (g) => (prices(rowsOf(g)).length ? Math.min(...prices(rowsOf(g))) : null), r],
+    ['mean', 'Prix moyen', (g) => (listSold ? g.soldMean : g.mean), r],
+    ['median', 'Médiane', (g) => (listSold ? g.soldMedian : g.median), r],
+    listSold
+      ? [null, 'Dernière vente', (g) => g.lastSold, (v) => (v ? `${r(v.price)} <small>${esc(BDX.ageLabel(v.date))}</small>` : '—')]
+      : [
+          'sold',
+          'Vendu (médiane)',
+          (g) => g.soldMedian,
+          // Le nombre de ventes dit si la médiane est solide.
+          (v, g) => (v == null ? '—' : `${r(v)} <small>${g.sold.length} vente${g.sold.length > 1 ? 's' : ''}</small>`),
+        ],
+  ]
   const sortColumn = columns.find(([col]) => col === listSort.col) ?? columns.find(([col]) => col === 'median')
   // Les valeurs absentes restent en bas, quel que soit le sens.
   const sorted = shown.slice().sort((x, y) => {
@@ -738,7 +742,7 @@ function listView(groups, sorter) {
     .map((g) => {
       const key = `${listSold}|${g.key}`
       const open = listOpen.has(key)
-      const cells = columns.map(([col, , value, format]) => `<td class="c-${col ?? 'last'}">${format ? format(value(g)) : value(g)}</td>`).join('')
+      const cells = columns.map(([col, , value, format]) => `<td class="c-${col ?? 'last'}">${format ? format(value(g), g) : value(g)}</td>`).join('')
       const row = `<tr class="grp${open ? ' is-open' : ''}" data-grp="${esc(key)}">
         <th scope="row"><button type="button" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>${esc(g.key)}</button></th>${cells}</tr>`
       if (!open) return row

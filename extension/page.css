@@ -260,7 +260,9 @@ select option { background: #121925; color: var(--text); }
 .acc tr.grp td { color: var(--muted); font-size: 0.88rem; }
 .acc tr.grp td.c-median { color: var(--text); font: 800 1.05rem 'Outfit', sans-serif; }
 .acc tr.grp td { white-space: nowrap; }
-.acc td.c-last { white-space: normal; }
+.acc td.c-last, .acc td.c-sold { white-space: normal; }
+.acc td small { display: block; font: 400 0.72rem 'DM Sans', sans-serif; }
+.acc tr.grp td.c-sold { color: var(--gold); font-weight: 700; font-size: 0.95rem; }
 .acc td small { color: var(--faint); }
 .acc tbody tr:not(:last-child) > * { border-bottom: 1px solid var(--line); }
 .acc tbody tr:last-child > * { border-bottom: 0; }
@@ -289,3 +291,8 @@ select option { background: #121925; color: var(--text); }
   .ad { flex-wrap: wrap; }
   .ad-price { flex-basis: 100%; display: flex; align-items: center; gap: 8px; }
 }
+
+/* La barre de défilement ne décale pas les colonnes quand on change d’\onglet. */
+html { scrollbar-gutter: stable; }
+.acc tbody th button { border-radius: 6px; }
+.acc tbody th button:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; }
