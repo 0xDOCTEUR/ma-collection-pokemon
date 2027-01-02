@@ -21,7 +21,7 @@ import {
 import { englishCardName } from '../utils/generations'
 import './LinksPage.css'
 
-const LINKS_VERSION = '2.2'
+const LINKS_VERSION = '3.0'
 
 /** Nom traduit en anglais (PokéWallet cherche en anglais), numéros laissés tels quels. */
 function priceQuery(query: string) {
@@ -29,6 +29,25 @@ function priceQuery(query: string) {
   const numbers = words.filter((w) => /\d/.test(w))
   const name = words.filter((w) => !/\d/.test(w)).join(' ')
   return [name ? englishCardName(name) : '', ...numbers].filter(Boolean).join(' ')
+}
+
+/** Icône du site ; l'initiale reste visible si elle ne charge pas. Pour tes liens perso, aucune demande externe. */
+function SiteIcon({ name, url }: { name: string; url?: string }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <i className="links-icon" aria-hidden="true">
+      {name.charAt(0).toUpperCase()}
+      {url && !failed ? (
+        <img
+          src={`https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=64`}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      ) : null}
+    </i>
+  )
 }
 
 /** `panel` : version de l'extension quand la page est dans son panneau latéral. */
@@ -95,10 +114,15 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
   }
   const siteLink = (link: SiteLink) => (
     <a key={link.name} href={linkUrl(link, query)} target="_blank" rel="noreferrer" onClick={link.search ? undefined : copy}>
+      <SiteIcon name={link.name} url={link.home} />
       <span>
         <b>{link.name}</b>
         <small>{link.hint}</small>
-        {link.access ? <small className="links-access">{link.access}</small> : null}
+        {link.access ? (
+          <small className={/^(consultation )?libre|^gratuit|^sans compte|gratuits/i.test(link.access) ? 'links-access is-free' : 'links-access'}>
+            {link.access}
+          </small>
+        ) : null}
       </span>
       {query.trim() && link.search ? <em>recherche</em> : null}
     </a>
@@ -169,10 +193,17 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
 
   return (
     <section className={panel === undefined ? 'links-page' : 'links-page links-panel'}>
-      <span className="links-version">
+      <header className="links-head panel">
+        <div className="links-tools">
+          <button type="button" className="links-choose" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+            {choosing ? 'Terminé' : 'Choisir mes sites principaux'}
+          </button>
+          <span className="links-version">
         Liens v{LINKS_VERSION}
         {panel ? ` · ext. ${panel}` : ''}
       </span>
+        </div>
+        <p className="links-eyebrow">Liens</p>
       <h2>{panel === undefined ? 'Que cherches-tu ?' : 'BubbleSearch'}</h2>
       <p className="links-intro">Tape une carte, choisis ton besoin : les résultats s’ouvrent sur tes sites.</p>
       <form className="links-searchbar" onSubmit={search}>
@@ -199,11 +230,13 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
       </form>
       {needs.length ? (
         <div className="links-needs">
+          <div className="bubbles-seg" role="group" aria-label="Besoin">
           {needs.map((n) => (
-            <button key={n} type="button" className={n === current ? 'is-on' : ''} aria-pressed={n === current} onClick={() => setNeed(n)}>
+            <button key={n} type="button" className={n === current ? 'is-on' : undefined} aria-pressed={n === current} onClick={() => setNeed(n)}>
               {n}
             </button>
           ))}
+          </div>
           <small>S’ouvre sur : {targets.map((t) => t.name).join(', ')}</small>
         </div>
       ) : (
@@ -219,9 +252,7 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
           ))}
         </div>
       ) : null}
-      <button type="button" className="links-choose" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
-        {choosing ? 'Terminé' : 'Choisir mes sites principaux'}
-      </button>
+      </header>
       {choosing ? (
         <>
         <button
@@ -236,7 +267,7 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
         </button>
         <div className="links-grid">
           {LINK_GROUPS.map((g) => (
-            <fieldset key={g.id} className="links-card">
+            <fieldset key={g.id} className="links-card panel">
               <legend>{g.title}</legend>
               {g.links.map((link) => (
                 <label key={link.name}>
@@ -260,7 +291,7 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
 
       <div className="links-grid">
         {all.map((g) => (
-          <div key={g.id} className="links-card">
+          <div key={g.id} className="links-card panel">
             <h3>{g.title}</h3>
             {g.links.map(siteLink)}
             {g.more.length ? (
@@ -272,13 +303,14 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
           </div>
         ))}
         {groups.map((g) => (
-          <div key={`mine-${g}`} className="links-card links-mine">
+          <div key={`mine-${g}`} className="links-card links-mine panel">
             <h3>{g}</h3>
             {mine
               .filter((l) => l.group === g)
               .map((l) => (
                 <div key={l.url} className="links-row">
                   <a href={myLinkUrl(l, query)} target="_blank" rel="noreferrer">
+                    <SiteIcon name={l.name} />
                     <span>
                       <b>{l.name}</b>
                       <small>{new URL(l.url).hostname.replace(/^www\./, '')}</small>
@@ -301,7 +333,7 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
         ))}
       </div>
 
-      <div className="links-card links-add">
+      <div className="links-card links-add panel">
         <h3>Ajouter mes liens</h3>
         <p>
           Pour qu’un de tes sites réponde à la recherche : cherche « {SAMPLE_WORD} » dessus, puis colle ici l’adresse de la
