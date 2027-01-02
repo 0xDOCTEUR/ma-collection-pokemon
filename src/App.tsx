@@ -65,8 +65,7 @@ import { SETS, type AppTab } from './sets'
 import { PriceCheck } from './components/PriceCheck'
 import { allListingResults } from './components/ListingPrices'
 import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from './types'
-import { cardText, matchesQuery } from './search'
-import { correctSearchQuery } from './utils/generations'
+import { cardText, correctQuery, matchesQuery } from './search'
 import { Inventory } from './components/Inventory'
 import { InventoryPickBar } from './components/InventoryPickBar'
 import {
@@ -707,7 +706,7 @@ export default function App() {
       const byNumber = findHuntSetIds(visibleHuntSearchIndex, numberOnly, 200)
       if (byNumber.length) return { ids: byNumber, query: deferredQuery, corrected: null }
     }
-    const corrected = correctSearchQuery(deferredQuery)
+    const corrected = correctQuery(deferredQuery)
     if (!corrected) return none
     const fixedIds = findHuntSetIds(visibleHuntSearchIndex, corrected, 200)
     return fixedIds.length ? { ids: fixedIds, query: corrected, corrected } : none
@@ -1326,7 +1325,7 @@ export default function App() {
     let list = runFilter(baseQuery)
     let corrected: string | null = isAllSets ? globalSearch.corrected : null
     if (!isAllSets && list.length === 0 && deferredQuery.trim().length >= 3) {
-      const fixed = correctSearchQuery(deferredQuery)
+      const fixed = correctQuery(deferredQuery)
       if (fixed) {
         const retry = runFilter(fixed)
         if (retry.length) {

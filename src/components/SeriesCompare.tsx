@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { useNarrow } from '../hooks/useNarrow'
 import { FRENCH_SETS } from '../utils/frenchSets'
-import { matchesQuery, useDebouncedValue } from '../search'
+import { effectiveQuery, matchesQuery, useDebouncedValue } from '../search'
 import type { PsaHuntData } from '../utils/psaHunt'
 import { buildCurve, ERAS, type Curve, type SeriesIndexFile } from '../utils/seriesIndex'
 import { indexItems, KINDS, loadIndex, type Kind } from '../utils/seriesItems'
@@ -145,7 +145,9 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
 
   const settledQuery = useDebouncedValue(query)
   const list = useMemo(() => {
-    const q = settledQuery.trim()
+    const q = effectiveQuery(settledQuery.trim(), (next) =>
+      items.some((it) => curves.has(it.id) && matchesQuery(`${it.name} ${it.sub} ${it.id}`, next)),
+    )
     const language = new Map((file?.sets ?? []).map((s) => [s.id, s.language]))
     return items
       .filter((it) => {

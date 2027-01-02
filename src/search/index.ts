@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import { matchesSearchText } from '../utils/frenchNames'
 import { printedNumber } from '../utils/cardNumber'
+import { correctSearchQuery } from '../utils/generations'
 import type { HuntSearchEntry } from '../utils/huntSearchIndex'
 import type { PokemonCard } from '../types'
 import { rankCards } from './rank'
@@ -26,10 +27,28 @@ export interface SearchOptions extends ScopeOptions<HuntSearchEntry> {
   entries: HuntSearchEntry[]
   setNames?: Map<string, string>
   limit?: number
+  /** Faux pour ne jamais corriger les fautes de frappe. Vrai par défaut. */
+  fuzzy?: boolean
 }
 
 /** Vrai si le texte contient tous les mots de la saisie. */
 export const matchesQuery = matchesSearchText
+
+/**
+ * Correction des fautes de frappe sur les noms de Pokémon (1 faute dès 4 lettres, 2 dès 7).
+ * Renvoie null quand il n'y a rien à corriger.
+ */
+export const correctQuery = correctSearchQuery
+
+/**
+ * La saisie à utiliser : telle quelle si elle trouve quelque chose, sinon sa version corrigée
+ * si celle-ci trouve. La correction ne coûte donc rien aux recherches normales.
+ */
+export function effectiveQuery(query: string, hasMatch: (q: string) => boolean): string {
+  if (!query.trim() || hasMatch(query)) return query
+  const fixed = correctQuery(query)
+  return fixed && hasMatch(fixed) ? fixed : query
+}
 
 /** Texte cherchable d'une carte : le même pour toutes les grilles du site. */
 export function cardText(card: PokemonCard, setName = ''): string {
@@ -44,10 +63,16 @@ function inScope<T>(items: T[], { scope = 'all', isOwned }: ScopeOptions<T>): T[
 
 /** Les cartes les plus pertinentes d'abord (menus de suggestions). */
 export function searchCards(query: string, options: SearchOptions): HuntSearchEntry[] {
-  const { entries, setNames, limit = 8 } = options
-  if (options.scope !== 'collection') return rankCards(entries, query, setNames, limit)
-  // On classe tout le catalogue (index réutilisé) puis on garde les cartes possédées.
-  return inScope(rankCards(entries, query, setNames, Infinity), options).slice(0, limit)
+  const { entries, setNames, limit = 8, fuzzy = true } = options
+  const run = (q: string) =>
+    options.scope === 'collection'
+      ? // On classe tout le catalogue (index réutilisé) puis on garde les cartes possédées.
+        inScope(rankCards(entries, q, setNames, Infinity), options).slice(0, limit)
+      : rankCards(entries, q, setNames, limit)
+  const found = run(query)
+  if (found.length || !fuzzy) return found
+  const fixed = correctQuery(query)
+  return fixed ? run(fixed) : found
 }
 
 /** Filtre une liste en gardant son ordre (le tri choisi par l'utilisateur). */
@@ -58,7 +83,8 @@ export function filterCards<T>(
 ): T[] {
   const list = inScope(items, options)
   if (!query.trim()) return list
-  return list.filter((item) => matchesQuery(options.text(item), query))
+  const q = effectiveQuery(query, (next) => list.some((item) => matchesQuery(options.text(item), next)))
+  return list.filter((item) => matchesQuery(options.text(item), q))
 }
 
 /** La valeur, une fois la frappe posée (pour les champs qui ne sont pas un SearchField). */

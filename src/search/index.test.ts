@@ -29,3 +29,13 @@ describe('recherche partagée', () => {
     expect(filterCards(cards, '', { text, scope: 'collection', isOwned: () => false })).toEqual([])
   })
 })
+
+describe('fautes de frappe', () => {
+  it('ne corrige que lorsque la saisie ne trouve rien', () => {
+    expect(searchCards('draucaufeu 199', { entries: cards }).map((c) => c.cardId)).toEqual(['a'])
+    expect(searchCards('draucaufeu', { entries: cards, fuzzy: false })).toEqual([])
+    const text = (c: HuntSearchEntry) => `${c.name} ${c.number}`
+    expect(filterCards(cards, 'dracofeu', { text }).length).toBe(2)
+    expect(filterCards(cards, 'zzzzzz', { text })).toEqual([])
+  })
+})

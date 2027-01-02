@@ -1,5 +1,5 @@
 import { cardmarketEurFor, type FrPriceLookup } from '../utils/frPrices'
-import { matchesQuery, useDebouncedValue } from '../search'
+import { effectiveQuery, matchesQuery, useDebouncedValue } from '../search'
 import { isStampedPrinting } from '../utils/psaHunt'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLangPref } from './LangPref'
@@ -172,6 +172,8 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
     if (!hunt) return []
     const priceBand = BANDS.find((x) => x.id === band)!
     const best = new Map<string, PsaHuntCard>()
+    const nameText = (card: PsaHuntCard) => `${frenchCardName(card.name)} ${card.name}`
+    const typedName = effectiveQuery(settledName, (q) => hunt.cards.some((card) => matchesQuery(nameText(card), q)))
     for (const card of hunt.cards) {
       // Versions tamponnées : population minuscule, prix gonflé, illustration identique.
       if (isStampedPrinting(card.printing)) continue
@@ -180,7 +182,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
       if (setFilter && card.set.id !== setFilter) continue
       if (/reverse/i.test(card.printing)) continue
       if (popularOnly && !popularRe.test(card.name)) continue
-      if (settledName && !matchesQuery(`${frenchCardName(card.name)} ${card.name}`, settledName)) continue
+      if (typedName && !matchesQuery(nameText(card), typedName)) continue
       const promo = isPromo(card)
       if (promoOnly && !promo) continue
       if (outOfPrint && current.has(card.set.id)) continue

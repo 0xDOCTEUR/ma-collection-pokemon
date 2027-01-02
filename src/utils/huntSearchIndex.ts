@@ -1,5 +1,5 @@
 import { normalizeCardNumberKey, searchKey } from './frenchNames'
-import { matchesQuery, searchCards } from '../search'
+import { effectiveQuery, matchesQuery, searchCards } from '../search'
 import { frenchCardName } from './generations'
 import { catalogSetName, huntImageUrl, type PsaHuntData } from './psaHunt'
 import type { SearchSuggestItem } from '../components/SearchSuggest'
@@ -80,7 +80,7 @@ export function getHuntSearchIndex(
 
 /** Classement du moteur partagé ; à défaut, simple présence des mots (« caufeu »). */
 function findEntries(index: HuntSearchEntry[], query: string): HuntSearchEntry[] {
-  const ranked = searchCards(query, { entries: index, limit: Infinity })
+  const ranked = searchCards(query, { entries: index, limit: Infinity, fuzzy: false })
   return ranked.length ? ranked : index.filter((entry) => matchesQuery(entry.searchKey, query))
 }
 
@@ -99,7 +99,8 @@ export function buildPokemonSuggestionsFromIndex(
   if (q.length < 2 || index.length === 0) return []
   const seen = new Set<string>()
   const rows: SearchSuggestItem[] = []
-  for (const entry of findEntries(index, q)) {
+  const typed = effectiveQuery(q, (next) => findEntries(index, next).length > 0)
+  for (const entry of findEntries(index, typed)) {
     const key = `${entry.huntSetId}:${entry.number}:${entry.name}`
     if (seen.has(key)) continue
     seen.add(key)

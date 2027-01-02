@@ -1,7 +1,7 @@
 import { TopSearch } from './TopSearch'
 import { useMemo, useState } from 'react'
 import { GENERATION_OPTIONS, pokemonOptions } from '../utils/generations'
-import { matchesQuery } from '../search'
+import { correctQuery, matchesQuery } from '../search'
 import { pokemonSpriteUrl } from '../utils/pokemonSprites'
 import { SearchField } from './SearchField'
 
@@ -50,11 +50,15 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
     })
     if (!q) return unique
     // « Mew rgb » : si rien ne colle, on retire les derniers mots jusqu'à trouver le Pokémon.
-    const words = q.split(/\s+/)
-    for (let n = words.length; n >= 1; n--) {
-      const part = words.slice(0, n).join(' ')
-      const hits = unique.filter((p) => matchesQuery(`${p.label} ${p.phrase}`, part))
-      if (hits.length > 0) return hits
+    // Rien du tout : on recommence avec la faute de frappe corrigée.
+    for (const typed of [q, correctQuery(q)]) {
+      if (!typed) continue
+      const words = typed.split(/\s+/)
+      for (let n = words.length; n >= 1; n--) {
+        const part = words.slice(0, n).join(' ')
+        const hits = unique.filter((p) => matchesQuery(`${p.label} ${p.phrase}`, part))
+        if (hits.length > 0) return hits
+      }
     }
     return []
   }, [generation, q])

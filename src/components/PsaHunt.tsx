@@ -18,7 +18,7 @@ import {
   type PsaHuntCard,
   type PsaHuntData,
 } from '../utils/psaHunt'
-import { matchesQuery } from '../search'
+import { effectiveQuery, matchesQuery } from '../search'
 import {
   fetchTcgdexFrenchSet,
   normalizeCardNum,
@@ -344,6 +344,12 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
     const skipLimits = (browsingSet && !keepLimits) || ((focused || searching) && !keepLimits)
     const frenchView = language === 'fr'
 
+    const cardHay = (card: (typeof data.cards)[number]) =>
+      `${card.name} ${card.number} ${card.rarity} ${catalogSetSearch(card.set)}`
+    const typed = searching
+      ? effectiveQuery(query, (q) => data.cards.some((card) => matchesQuery(cardHay(card), q)))
+      : query
+
     const list = data.cards.filter((card) => {
       if (language === 'all' && card.set.language === 'fr') return false
       if (language !== 'all' && card.set.language !== language) return false
@@ -361,10 +367,7 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
       if (rarity && card.rarity !== rarity) return false
       if (
         searching &&
-        !matchesQuery(
-          `${card.name} ${card.number} ${card.rarity} ${catalogSetSearch(card.set)}`,
-          query,
-        )
+        !matchesQuery(cardHay(card), typed)
       ) {
         return false
       }

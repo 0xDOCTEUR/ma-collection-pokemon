@@ -28,7 +28,7 @@ import {
   type ScanMatch,
   type VisualSignature,
 } from '../utils/cardScan'
-import { matchesQuery } from '../search'
+import { effectiveQuery, matchesQuery } from '../search'
 import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
 import { deleteScanPhotos, loadScanPhoto, saveScanPhoto, shrinkPhoto } from '../utils/scanPhotos'
@@ -1792,12 +1792,10 @@ export function CardScan({
     let list = targets
     if (number) list = list.filter((target) => target.number === number)
     if (nameNeedle) {
-      list = list.filter((target) =>
-        matchesQuery(
-          `${frenchCardName(target.name)} ${target.name} ${target.setLabel}`,
-          manualName,
-        ),
-      )
+      const text = (target: (typeof targets)[number]) =>
+        `${frenchCardName(target.name)} ${target.name} ${target.setLabel}`
+      const typed = effectiveQuery(manualName, (q) => list.some((target) => matchesQuery(text(target), q)))
+      list = list.filter((target) => matchesQuery(text(target), typed))
     }
     if (total) {
       // Le total imprimé passe devant, sans exclure les autres (totaux parfois approximatifs).

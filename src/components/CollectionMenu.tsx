@@ -5,7 +5,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { matchesQuery, useDebouncedValue } from '../search'
+import { effectiveQuery, matchesQuery, useDebouncedValue } from '../search'
 import { buildPokemonSuggestions } from '../utils/pokemonSuggest'
 import { buildPokemonSuggestionsFromIndex, type HuntSearchEntry } from '../utils/huntSearchIndex'
 import { SERIES_ORDER, seriesLabel, type PsaHuntData } from '../utils/psaHunt'
@@ -94,7 +94,7 @@ export function CollectionMenu({
   }, [deferredQuery])
 
   const groupedSets = useMemo(() => {
-    const trimmed = deferredQuery.trim()
+    const trimmed = effectiveQuery(deferredQuery.trim(), (q) => sets.some((set) => matchesQuery(set.searchText, q)))
     const filtered = sets.filter((set) => {
       if (trimmed) return matchesQuery(set.searchText, trimmed)
       return lang === 'ja' ? set.language === 'ja' : set.language !== 'ja'
