@@ -111,7 +111,7 @@ em, i, cite, address, dfn { font-style: normal; }
 .btn.search-gold, .btn.search-gold:hover { background: #f5c542; border-color: #f5c542; color: #0f1419; font-weight: 700; }
 
 /* Cartes sans image : même dos neutre partout. */
-.inv-thumb.is-empty, .inv-result-noimg, .pregrade-autoid-noimg, .tile-media.is-broken { background: #111824 var(--card-placeholder) center / contain no-repeat; }
+.inv-thumb.is-empty, .inv-result-noimg, .pregrade-autoid-noimg { background: #111824 var(--card-placeholder) center / contain no-repeat; }
 .chip-toggle { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: var(--fs-small); cursor: pointer; }
 .chip-toggle.is-on { border-color: #f5c542; color: #f5c542; }
 .missing-images-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }

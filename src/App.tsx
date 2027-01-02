@@ -1328,7 +1328,7 @@ export default function App() {
     const baseQuery = isAllSets ? globalSearch.query : deferredQuery
     const runFilter = (searchText: string) => {
       const q = searchText.trim().toLowerCase()
-      return enriched.filter(({ card, normalStatus, reverseStatus }) => {
+      return enriched.filter(({ card, setName, normalStatus, reverseStatus }) => {
         const row = { card, normalStatus, reverseStatus }
         if (!inGoal(card, activeGoal)) return false
         if (filter === 'owned' && !ownedForGoal(row, activeGoal)) return false
@@ -1337,7 +1337,8 @@ export default function App() {
         if (rarity !== 'all' && card.rarity !== rarity) return false
         if (cardKind !== 'all' && cardTypeOf(card.name) !== cardKind) return false
         if (!q) return true
-        return matchesQuery(cardText(card), searchText)
+        // Le nom de la série compte aussi : « Dracaufeu Pokémon GO 10 ».
+        return matchesQuery(cardText(card, setName), searchText)
       })
     }
     let list = runFilter(baseQuery)

@@ -1,3 +1,4 @@
+import { CARD_PLACEHOLDER } from '../utils/imageFallback'
 import { bestPrice, getPrices } from '../prices'
 import { cardImageChain } from '../utils/cardImages'
 import { printedNumber } from '../utils/cardNumber'
@@ -332,9 +333,7 @@ function TileInner({
             }}
           />
         ) : (
-          <span className="tile-media-fallback" aria-hidden="true">
-            {card.name}
-          </span>
+          <img src={CARD_PLACEHOLDER} alt={card.name} width={245} height={342} />
         )}
         <span className="tile-detail-hint">Cote</span>
       </button>
