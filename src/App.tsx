@@ -109,6 +109,7 @@ import './mobile.css'
 import './filters.css'
 import './seriesViews.css'
 import './tabs.css'
+import './design-system.css'
 import { layoutWidth } from './utils/layoutWidth'
 
 function money(n: number) {
@@ -1780,7 +1781,14 @@ export default function App() {
     <LangProvider value="all">
       <NavLinksProvider value={navLinks}>
         <SearchSlotContext.Provider value={searchSlot}>
-          <div className="app">
+          <div
+            className="app"
+            data-veil={
+              ['pepites', 'bulles', 'estimation', 'listes', 'doublons', 'inventaire', 'controle', 'liens'].includes(tab)
+                ? ''
+                : undefined
+            }
+          >
             <div
               className={
                 isCollectionTab && (activeSet?.logo || activeSet?.chaseImage)
@@ -2174,7 +2182,7 @@ export default function App() {
               ) : tab === 'estimation' || tab === 'listes' || tab === 'doublons' || tab === 'inventaire' || tab === 'controle' ? (
                 <>
                   {/* Les listes d'achat font partie du Classeur : un seul onglet en bas. */}
-                  <div className="binder-switch bubbles-seg" role="group" aria-label="Collection">
+                  <div className="page-tabs" role="group" aria-label="Collection">
                     <button
                       type="button"
                       className={tab === 'estimation' ? 'is-on' : undefined}

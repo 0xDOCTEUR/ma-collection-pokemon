@@ -86,7 +86,8 @@ function setCardImage(dataUrl) {
   $('imgPreview').src = cardImage
   $('imgPreview').hidden = !cardImage
   $('imgClear').hidden = !cardImage
-  $('imgSearch').disabled = !cardImage
+  $('imgSearch').hidden = !cardImage
+  $('imgDrop').classList.toggle('has-img', !!cardImage)
 }
 const toDataUrl = (blob) =>
   new Promise((resolve, reject) => {
@@ -534,15 +535,15 @@ async function renderCardmarket(name, number) {
   box.dataset.ready = '1'
   const show = (html) => {
     if (mine !== cmTurn) return
-    box.innerHTML = `<b>Cardmarket</b> ${html}`
+    box.innerHTML = `<span class="cm-name">Cardmarket</span>${html}`
     box.hidden = !document.querySelector('.site[value="Cardmarket"]').checked
   }
   const search = `https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=${encodeURIComponent(name)}`
-  const open = (url) => ` · <a href="${esc(/^https:\/\//i.test(url || '') ? url : search)}" target="_blank" rel="noopener">ouvrir ↗</a>`
+  const open = (url) => `<a class="cm-open" href="${esc(/^https:\/\//i.test(url || '') ? url : search)}" target="_blank" rel="noopener">ouvrir ↗</a>`
   const key = ((await chrome.storage.local.get('pwKey')).pwKey || '').trim()
   if (!key) delete box.dataset.card
-  if (!key) return show(`<a href="cle.html" target="_blank">ajoute ta clé PokéWallet</a> pour voir le prix${open()}`)
-  show('recherche du prix…')
+  if (!key) return show(`<span class="cm-note"><a href="cle.html" target="_blank">ajoute ta clé PokéWallet</a> pour voir le prix</span>${open()}`)
+  show('<span class="cm-note">recherche du prix…</span>')
   try {
     const { searchCards, pricedRows, cardLabel } = await import('./prix.js')
     const p = new URLSearchParams(location.search)
@@ -560,16 +561,22 @@ async function renderCardmarket(name, number) {
         await chrome.storage.local.set({ lastSearch: { ...now, from: 'comparator', price: { status: 'ok', cards: found.cards.slice(0, 10) } } })
     }
     const card = found.cards[0]
-    if (!card) return show(`aucun prix trouvé${open()}`)
+    if (!card) return show(`<span class="cm-note">aucun prix trouvé</span>${open()}`)
     const row = pricedRows(card)[0]
     const money = (v) => (v > 0 ? euro(v) : '—')
+    const stat = (label, v) => `<span class="cm-stat"><small>${label}</small>${money(v)}</span>`
     show(
-      `<strong>${money(row.trend)}</strong> tendance · 7 j ${money(row.avg7)} · 30 j ${money(row.avg30)} · plus bas ${money(row.low)}` +
-        ` <small>(${esc(cardLabel(card))} — toutes langues et tous états, <a href="https://pokewallet.io" target="_blank" rel="noopener">Data by PokéWallet</a>)</small>${open(card.cardmarket.product_url)}`,
+      `<span class="cm-trend" title="Tendance">${money(row.trend)}</span>` +
+        stat('1 j', row.avg1) +
+        stat('7 j', row.avg7) +
+        stat('30 j', row.avg30) +
+        stat('Bas', row.low) +
+        `<span class="cm-src" title="${esc(cardLabel(card))} — toutes langues et tous états">${esc(cardLabel(card))} · <a href="https://pokewallet.io" target="_blank" rel="noopener">Data by PokéWallet</a></span>` +
+        open(card.cardmarket.product_url),
     )
   } catch (e) {
     delete box.dataset.card
-    show(`${esc(e.message || 'prix indisponible')}${open()}`)
+    show(`<span class="cm-note">${esc(e.message || 'prix indisponible')}</span>${open()}`)
   }
 }
 
@@ -604,8 +611,21 @@ function visibleAds(allStates = false) {
   )
 }
 
+function showSoldSeg(html) {
+  const seg = $('soldSeg')
+  seg.innerHTML = html || ''
+  seg.hidden = !html || !$('results').offsetParent
+}
+$('soldSeg').addEventListener('click', (e) => {
+  const mode = e.target.closest('[data-sold]')
+  if (!mode) return
+  listSold = !!mode.dataset.sold
+  render()
+})
+
 function render() {
   queueMicrotask(renderImage)
+  showSoldSeg('')
   renderValo()
   const ads = visibleAds()
   {
@@ -696,31 +716,25 @@ function listView(groups, sorter) {
   const r = (n) => (n == null ? '—' : euro(Math.round(n * 100) / 100))
   const rowsOf = (g) => (listSold ? g.sold.slice().sort((a, b) => (b.date ?? 0) - (a.date ?? 0)) : g.ads.slice().sort(sorter))
   const count = (sold) => groups.reduce((n, g) => n + (sold ? g.sold : g.ads).length, 0)
-  const toggle = `<div class="seg">${[
-    [false, 'En vente'],
-    [true, 'Vendues (eBay)'],
-  ]
-    .map(([sold, title]) => `<button type="button" data-sold="${sold ? 1 : ''}" aria-pressed="${sold === listSold}">${title} <small>${count(sold)}</small></button>`)
-    .join('')}</div>`
+  // « En vente / Vendues » : sur la ligne des onglets, une fois les résultats chargés.
+  showSoldSeg(
+    [
+      [false, 'En vente'],
+      [true, 'Vendues (eBay)'],
+    ]
+      .map(([sold, title]) => `<button type="button" data-sold="${sold ? 1 : ''}" aria-pressed="${sold === listSold}">${title} <small>${count(sold)}</small></button>`)
+      .join(''),
+  )
   const shown = groups.filter((g) => rowsOf(g).length)
-  if (!shown.length) return `${toggle}<p class="empty">${listSold ? 'Aucune vente trouvée.' : 'Aucune annonce en vente.'}</p>`
+  if (!shown.length) return `<p class="empty">${listSold ? 'Aucune vente trouvée.' : 'Aucune annonce en vente.'}</p>`
 
-  // Les 5 premières colonnes sont identiques sur les deux onglets ; seule la dernière change.
+  // Mêmes colonnes, dans le même ordre, sur « En vente » et « Vendues » : on compare d'un coup d'œil.
   const prices = (list) => list.map((a) => a.price).filter((p) => p > 0)
   const columns = [
     ['count', 'Nb', (g) => rowsOf(g).length],
     ['min', 'Dès / Min', (g) => (prices(rowsOf(g)).length ? Math.min(...prices(rowsOf(g))) : null), r],
     ['mean', 'Prix moyen', (g) => (listSold ? g.soldMean : g.mean), r],
     ['median', 'Médiane', (g) => (listSold ? g.soldMedian : g.median), r],
-    listSold
-      ? [null, 'Dernière vente', (g) => g.lastSold, (v) => (v ? `${r(v.price)} <small>${esc(BDX.ageLabel(v.date))}</small>` : '—')]
-      : [
-          'sold',
-          'Vendu (médiane)',
-          (g) => g.soldMedian,
-          // Le nombre de ventes dit si la médiane est solide.
-          (v, g) => (v == null ? '—' : `${r(v)} <small>${g.sold.length} vente${g.sold.length > 1 ? 's' : ''}</small>`),
-        ],
   ]
   const sortColumn = columns.find(([col]) => col === listSort.col) ?? columns.find(([col]) => col === 'median')
   // Les valeurs absentes restent en bas, quel que soit le sens.
@@ -755,8 +769,8 @@ function listView(groups, sorter) {
     })
     .join('')
 
-  return `${toggle}
-  <div class="acc"><table>
+  return `<div class="acc"><table>
+    <colgroup><col class="w-key" /><col /><col /><col /><col /></colgroup>
     <thead><tr><th>État / grade</th>${head}</tr></thead>
     <tbody>${body}</tbody>
   </table></div>
@@ -954,6 +968,7 @@ function showTab(which) {
   $('tabResults').classList.toggle('is-on', which === 'results')
   $('tabFavs').classList.toggle('is-on', which === 'favs')
   $('tabHist').classList.toggle('is-on', which === 'hist')
+  $('soldSeg').hidden = which !== 'results' || !$('soldSeg').innerHTML
   if (which === 'favs') renderFavs()
   if (which === 'hist') renderHist()
 }
@@ -978,6 +993,7 @@ const onAdSelect = (e) => {
 function updateCompare() {
   $('compareBtn').textContent = `Comparer (${selected.size})`
   $('compareBtn').disabled = selected.size < 2
+  $('compareBtn').hidden = selected.size === 0
 }
 $('compareBtn').addEventListener('click', () => openViewer([...selected]))
 $('viewerClose').addEventListener('click', () => ($('viewer').hidden = true))
@@ -1176,7 +1192,7 @@ function renderGroupChip() {
       renderGroupChip()
       render()
     })
-    document.querySelector('.toolbar').prepend(chip)
+    $('barLeft').append(chip)
   }
   chip.textContent = `Seulement : ${groupFilter} ✕`
 }
@@ -1196,3 +1212,24 @@ function renderGroupChip() {
   })
   show()
 })()
+
+// ---------- Ligne 2 : vue Liste / Photos et menu « Filtres » ----------
+function syncViewSeg() {
+  document.querySelectorAll('#viewSeg [data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === $('view').value)))
+}
+$('viewSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-view]')
+  if (!b || $('view').value === b.dataset.view) return
+  $('view').value = b.dataset.view
+  syncViewSeg()
+  $('view').dispatchEvent(new Event('change'))
+})
+syncViewSeg()
+// Un clic ailleurs ou Échap referme le menu « Filtres ».
+document.addEventListener('pointerdown', (e) => {
+  const menu = $('filtersMenu')
+  if (menu.open && !menu.contains(e.target)) menu.open = false
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('filtersMenu').open = false
+})

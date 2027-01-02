@@ -1,21 +1,25 @@
 /* Même habillage que l'onglet Collection : cartes `panel`, pastilles or, filets fins. */
 .links-page { display: flex; flex-direction: column; gap: 16px; padding-bottom: 32px; }
-.links-head { display: flex; flex-direction: column; gap: 0.75rem; padding: 1.1rem 1.25rem; }
+.links-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.links-head > div { display: grid; gap: 0.35rem; }
 .links-tools { display: flex; justify-content: flex-end; align-items: center; gap: 0.9rem; flex-wrap: wrap; margin-bottom: -0.6rem; }
 .links-version { font-size: var(--fs-tiny); color: var(--muted); }
 .links-eyebrow { margin: 0; color: var(--gold); font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.links-page h2 { margin: -0.5rem 0 0; font-size: var(--fs-page); }
+.links-page h2 { margin: 0; font-size: var(--fs-page); }
 .links-intro, .links-add p { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 
 .links-search, .links-add input:not([type='file']) {
-  background: rgba(8, 12, 18, 0.55); border: 1px solid var(--line); border-radius: 12px;
+  background: rgba(8, 12, 18, 0.55); border: 1px solid var(--border); border-radius: var(--r-ctl);
   color: var(--text); padding: 0.65rem 0.8rem; font: inherit; min-width: 0; outline: none;
 }
 .links-page .links-search:focus, .links-page .links-search:focus-visible, .links-add input:focus { border-color: var(--gold); outline: none; box-shadow: none; }
-.links-searchbar { display: flex; gap: 0.5rem; }
+.links-searchbar { display: flex; flex: 1; gap: 0.5rem; }
+.links-page .fbar { margin: 0; }
+.links-searchbar .links-search, .links-searchbar button { height: var(--ctl-h); box-sizing: border-box; }
+.links-searchbar .links-search { padding: 0 0.8rem; background: var(--card-bg); }
 .links-searchbar .links-search { flex: 1; }
 .links-searchbar button, .links-needs a, .links-add button, .links-folders button {
-  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 999px; color: var(--text);
+  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); border-radius: var(--r-ctl); color: var(--text);
   padding: 0.55rem 1.1rem; cursor: pointer; font: inherit; font-size: var(--fs-small); font-weight: 600; text-decoration: none;
 }
 .links-searchbar button[type='submit'] { background: #f5c542; border-color: #f5c542; color: #0f1419; font-weight: 700; }
@@ -28,14 +32,14 @@
 .links-card h3 { margin: 0 0 0.35rem; font-size: var(--fs-block); }
 
 .links-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.links-page .links-tabs button { padding: 0.45rem 0.95rem; border: 1px solid var(--line); border-radius: 999px; background: rgba(12, 17, 24, 0.8); color: var(--muted); font: inherit; font-size: var(--fs-small); font-weight: 600; cursor: pointer; }
+.links-page .links-tabs button { padding: 0.45rem 0.95rem; border: 1px solid var(--border); border-radius: var(--r-ctl); background: rgba(12, 17, 24, 0.8); color: var(--muted); font: inherit; font-size: var(--fs-small); font-weight: 600; cursor: pointer; }
 .links-page .links-tabs button.is-on { border-color: rgba(240, 194, 75, 0.45); background: rgba(240, 194, 75, 0.14); color: var(--gold); }
-.links-targets { margin-top: -8px; color: var(--muted); font-size: var(--fs-tiny); }
+.links-targets { margin-top: -10px; color: var(--muted); font-size: var(--fs-tiny); }
 
 .links-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 8px; }
 /* Grand écran : 3 colonnes (6 liens Prix = 2 rangées pleines, noms sur une ligne). */
 @media (min-width: 1200px) { .links-page:not(.links-panel) .links-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.links-list a { display: flex; align-items: center; gap: 0.7rem; min-width: 0; min-height: 48px; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(12, 17, 24, 0.85); color: var(--text); text-decoration: none; }
+.links-list a { display: flex; align-items: center; gap: 0.7rem; min-width: 0; min-height: 48px; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: var(--r-card); background: rgba(12, 17, 24, 0.85); color: var(--text); text-decoration: none; }
 .links-list a:hover { border-color: rgba(240, 194, 75, 0.45); }
 .links-list b { flex: 1; min-width: 0; font-size: var(--fs-small); overflow-wrap: anywhere; }
 .links-list em { font-style: normal; font-size: var(--fs-tiny); color: var(--gold); }
@@ -51,7 +55,7 @@
 
 /* Panneau de l'extension */
 .links-panel { padding: 0.6rem; min-height: 100dvh; box-sizing: border-box; gap: 10px; }
-.links-panel .links-head { padding: 0.9rem; }
+.links-panel .links-head { padding: 0.2rem 0.2rem 0; }
 .links-panel .links-searchbar { flex-wrap: wrap; }
 .links-panel .links-searchbar .links-search { flex: 1 1 100%; width: 100%; }
 .links-panel .links-searchbar button { flex: 1; }

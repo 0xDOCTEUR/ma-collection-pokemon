@@ -7,6 +7,10 @@
 
 Les annonces sont lues dans ton navigateur, avec tes connexions, seulement quand tu lances une recherche.
 
+## Design System BubbleDex (v0.20.0)
+
+Mêmes tokens que le site (`tokens.css`, voir `docs/design-system.md`) : cartes arrondies à 12 px, boutons et champs à 8 px, bordure fine unique, chiffres alignés. Barre en 2 lignes : recherche (l'appareil photo dans le champ lance la recherche par image Vinted), puis onglets à gauche et Liste / Photos, Filtres, Envoyer vers BubbleDex à droite. Les 4 plateformes, le tri et les critères avancés sont dans « Filtres ». Cardmarket tient sur une ligne. En vente et Vendues ont exactement les mêmes colonnes (Nb, Dès / Min, Prix moyen, Médiane). Recharger l'extension après la mise à jour.
+
 ## Mêmes colonnes sur les deux onglets (v0.19.0)
 
 `En vente` ajoute la colonne « Vendu (médiane) » des ventes eBay du même état / grade.

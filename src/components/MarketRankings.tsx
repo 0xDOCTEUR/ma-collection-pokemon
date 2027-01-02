@@ -16,6 +16,7 @@ import {
   type PsaHuntData,
 } from '../utils/psaHunt'
 import { FilterSelect } from './FilterSelect'
+import { FilterBar, FilterGroup } from './FilterBar'
 
 type Lang = 'en' | 'ja' | 'fr'
 type Mode = 'wanted' | 'expensive'
@@ -228,36 +229,44 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard, viewC
 
   return (
     <div className="rankings">
-      <div className="bubbles-controls">
+      <FilterBar
+        active={setFilter ? 1 : 0}
+        filters={
+          <>
+            {pref === 'all' ? (
+              <FilterGroup label="Langue">
+                <div className="bubbles-seg" role="group" aria-label="Langue">
+                  {langs.map((l) => (
+                    <button
+                      key={l.id}
+                      type="button"
+                      className={effectiveLang === l.id ? 'is-on' : undefined}
+                      onClick={() => {
+                        setLang(l.id)
+                        setSetFilter('')
+                      }}
+                    >
+                      {l.label}
+                    </button>
+                  ))}
+                </div>
+              </FilterGroup>
+            ) : null}
+            <label className="bubbles-select">
+              Série
+              <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+                <option value="">Toutes les séries (classement global)</option>
+                {setOptions.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </FilterSelect>
+            </label>
+          </>
+        }
+      >
         {viewControl}
-        {pref === 'all' ? (
-          <div className="bubbles-seg" role="group" aria-label="Langue">
-            {langs.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                className={effectiveLang === l.id ? 'is-on' : undefined}
-                onClick={() => {
-                  setLang(l.id)
-                  setSetFilter('')
-                }}
-              >
-                {l.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <label className="bubbles-select">
-          Série
-          <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
-            <option value="">Toutes les séries (classement global)</option>
-            {setOptions.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </FilterSelect>
-        </label>
         {frExpensive ? null : mode === 'expensive' ? (
           <div className="bubbles-seg" role="group" aria-label="Prix">
             <button
@@ -276,7 +285,7 @@ export function MarketRankings({ mode, hunt, onOpenCard, onOpenFrenchCard, viewC
             </button>
           </div>
         ) : null}
-      </div>
+      </FilterBar>
       {frExpensive && fr.missing ? (
         <p className="state-msg">Les prix français ne sont pas encore disponibles.</p>
       ) : null}

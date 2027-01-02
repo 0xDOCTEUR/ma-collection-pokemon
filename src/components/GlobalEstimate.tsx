@@ -33,6 +33,7 @@ import { buildCollectionTrendFromRarebox, loadRareboxSeriesForSlots } from '../u
 import type { PriceHistoryPoint } from '../types'
 import { PriceTrendChart } from './PriceTrendChart'
 import { FilterSelect } from './FilterSelect'
+import { FilterBar, FilterGroup } from './FilterBar'
 import { layoutWidth } from '../utils/layoutWidth'
 
 export interface OwnedSlot {
@@ -499,30 +500,35 @@ export function GlobalEstimate({
             {binderFullscreen && !narrow ? ' · flèches ← → pour tourner les pages' : ''}
           </p>
         </div>
-        <div className="binder-filters">
-          <label className="binder-filter">
-            <span className="sr-only">Rechercher</span>
-            <TopSearch>
-              <SearchField
-                value={query}
-                onChange={setQuery}
-                placeholder="Nom ou numéro d’une carte…"
-              />
-            </TopSearch>
-          </label>
-          <label className="binder-filter">
-            <span className="sr-only">Série</span>
-            <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
-              <option value="all">Toutes les séries</option>
-              {setsWithOwned.map((s) => (
-                <option key={s.setId} value={s.setId}>
-                  {s.setName}
-                </option>
-              ))}
-            </FilterSelect>
-          </label>
-          <label className="binder-filter">
-            <span className="sr-only">Trier</span>
+        <FilterBar
+          active={setFilter !== 'all' ? 1 : 0}
+          filters={
+            <FilterGroup label="Série">
+              <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)} aria-label="Série">
+                <option value="all">Toutes les séries</option>
+                {setsWithOwned.map((s) => (
+                  <option key={s.setId} value={s.setId}>
+                    {s.setName}
+                  </option>
+                ))}
+              </FilterSelect>
+            </FilterGroup>
+          }
+          end={
+            <button
+              type="button"
+              className="fbar-plain binder-fullscreen-btn"
+              onClick={() => setBinderFullscreen((open) => !open)}
+            >
+              {binderFullscreen ? (narrow ? 'Fermer' : 'Quitter le plein écran') : 'Plein écran'}
+            </button>
+          }
+        >
+          <TopSearch>
+            <SearchField value={query} onChange={setQuery} placeholder="Nom ou numéro d’une carte…" />
+          </TopSearch>
+          <label className="bubbles-select">
+            Trier
             <FilterSelect value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
               <option value="value-desc">Cote : la plus élevée</option>
               <option value="value-asc">Cote : la plus basse</option>
@@ -531,14 +537,7 @@ export function GlobalEstimate({
               <option value="number">Numéro</option>
             </FilterSelect>
           </label>
-          <button
-            type="button"
-            className="btn ghost binder-fullscreen-btn"
-            onClick={() => setBinderFullscreen((open) => !open)}
-          >
-            {binderFullscreen ? (narrow ? 'Fermer' : 'Quitter le plein écran') : 'Plein écran'}
-          </button>
-        </div>
+        </FilterBar>
       </div>
 
       {visibleSlots.length === 0 ? (

@@ -1,6 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './Inventory.css'
+import { FilterBar, FilterGroup } from './FilterBar'
+import { FilterSelect } from './FilterSelect'
 import { frCardValue, type FrCatalogEntry, type FrPriceLookup } from '../utils/frPrices'
 import {
   buildRows,
@@ -387,7 +389,20 @@ export function Inventory({
             ) : null}
           </div>
 
-          <div className="inv-controls">
+          <FilterBar
+            active={filter !== 'all' ? 1 : 0}
+            filters={
+              <FilterGroup label="Résultat">
+                <FilterSelect value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label="Filtrer">
+                  <option value="all">Toutes</option>
+                  <option value="up">En bénéfice</option>
+                  <option value="down">En perte</option>
+                  <option value="unvalued">Sans cote</option>
+                  <option value="sold">Vendues</option>
+                </FilterSelect>
+              </FilterGroup>
+            }
+          >
             <div className="bubbles-seg" role="group" aria-label="Affichage">
               {(
                 [
@@ -401,14 +416,7 @@ export function Inventory({
                 </button>
               ))}
             </div>
-            <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label="Filtrer">
-              <option value="all">Toutes</option>
-              <option value="up">En bénéfice</option>
-              <option value="down">En perte</option>
-              <option value="unvalued">Sans cote</option>
-              <option value="sold">Vendues</option>
-            </select>
-          </div>
+          </FilterBar>
 
           {view === 'series' ? (
             <SeriesView rows={rows.filter(keep)} />

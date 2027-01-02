@@ -63,7 +63,7 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0 0.9rem;
-  border-radius: 12px;
+  border-radius: var(--r-ctl);
   border: 1px solid var(--chip-border);
   background: var(--chip-bg);
   color: var(--chip-text);
@@ -119,9 +119,9 @@
 
 /* ===== Ma progression : une ligne par rareté ===== */
 .rarity-progress {
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: rgba(12, 16, 24, 0.96);
+  background: var(--card-bg);
   padding: 0.75rem 0.8rem 0.6rem;
 }
 
@@ -173,7 +173,7 @@
   gap: 0.7rem;
   padding: 0.5rem 0.5rem;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-ctl);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -368,7 +368,7 @@
   gap: 0.4rem;
   height: 2.25rem;
   padding: 0 0.8rem;
-  border-radius: 12px;
+  border-radius: var(--r-card);
   border: 1px solid var(--chip-border);
   background: var(--chip-bg);
   color: var(--chip-text);
@@ -599,8 +599,8 @@ label:has(> .ui-select .rarity-select-list) {
 }
 .grade-company-list button {
   padding: 0.3rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.03);
   color: var(--text);
   font: inherit;
@@ -645,8 +645,8 @@ label:has(> .ui-select .rarity-select-list) {
 .inv-grade-picker {
   flex: 1 1 100%;
   padding: 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
   background: rgba(255, 255, 255, 0.02);
 }
 @media (max-width: 520px) {

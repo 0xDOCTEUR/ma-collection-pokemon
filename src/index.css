@@ -112,19 +112,19 @@ em, i, cite, address, dfn { font-style: normal; }
 
 /* Cartes sans image : même dos neutre partout. */
 .inv-thumb.is-empty, .inv-result-noimg, .pregrade-autoid-noimg { background: #111824 var(--card-placeholder) center / contain no-repeat; }
-.chip-toggle { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: var(--fs-small); cursor: pointer; }
+.chip-toggle { padding: 6px 14px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: none; color: var(--muted); font: inherit; font-size: var(--fs-small); cursor: pointer; }
 .chip-toggle.is-on { border-color: #f5c542; color: #f5c542; }
 .missing-images-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-.missing-images-bar select { max-width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: #121925; color: var(--text); font: inherit; }
+.missing-images-bar select { max-width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: #121925; color: var(--text); font: inherit; }
 
 /* Contrôle : fond presque opaque, le texte se détache des bulles. */
-.price-check { padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: rgba(10, 14, 20, 0.94); }
+.price-check { padding: 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--card-bg); }
 .price-check-groups { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .price-check-gaps > summary { padding: 8px 0; color: var(--muted); cursor: pointer; font-weight: 600; }
 
 /* Marché : 4 familles en pilules, puis les vues de la famille. */
 .market-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-.market-tabs button { padding: 8px 18px; border: 1px solid var(--line); border-radius: 999px; background: rgba(12, 17, 24, 0.9); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.market-tabs button { padding: 8px 18px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: rgba(12, 17, 24, 0.9); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
 .market-tabs button.is-on { border-color: #f5c542; color: #f5c542; background: rgba(245, 197, 66, 0.14); }
 .market-views { flex-wrap: wrap; }
 
@@ -133,7 +133,7 @@ em, i, cite, address, dfn { font-style: normal; }
 .nav-foot .nav-tool:hover, .nav-foot .nav-tool.is-on { opacity: 1; }
 
 /* Achat : l'essentiel visible, le reste dans « Options ». */
-.inv-options { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
+.inv-options { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--r-card); padding: 0 12px; }
 .inv-options > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding: 11px 0; cursor: pointer; font-weight: 700; }
 .inv-options > summary small { color: var(--muted); font-weight: 400; font-size: var(--fs-tiny); }
 .inv-options > .inv-form { padding-bottom: 12px; }

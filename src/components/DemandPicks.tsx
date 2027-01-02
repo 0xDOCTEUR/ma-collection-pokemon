@@ -15,6 +15,7 @@ import {
   type PsaHuntData,
 } from '../utils/psaHunt'
 import { FilterSelect } from './FilterSelect'
+import { FilterBar, FilterGroup } from './FilterBar'
 
 interface Props {
   hunt: PsaHuntData | null
@@ -271,47 +272,88 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
 
   return (
     <div className="grading-picks">
-      <div className="bubbles-controls">
-        {viewControl}
-        <div className="bubbles-seg" role="group" aria-label="Prix en loose">
-          {BANDS.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              className={band === x.id ? 'is-on' : undefined}
-              onClick={() => setBand(x.id)}
-            >
-              {x.label}
+      <FilterBar
+        active={(band !== 'all' ? 1 : 0) + (setFilter ? 1 : 0) + (pop10 !== 'all' ? 1 : 0) + (safeIn9 ? 1 : 0) + (popularOnly ? 1 : 0) + (promoOnly ? 1 : 0) + (holoOnly ? 1 : 0) + (outOfPrint ? 1 : 0)}
+        filters={
+          <>
+            <FilterGroup label="Prix en loose">
+              <div className="bubbles-seg" role="group" aria-label="Prix en loose">
+                {BANDS.map((x) => (
+                  <button
+                    key={x.id}
+                    type="button"
+                    className={band === x.id ? 'is-on' : undefined}
+                    onClick={() => setBand(x.id)}
+                  >
+                    {x.label}
+                  </button>
+                ))}
+              </div>
+            </FilterGroup>
+            {pref === 'all' || pref === 'fr' ? (
+              <label className="bubbles-select">
+                Langue
+                <FilterSelect
+                  value={lang}
+                  onChange={(e) => {
+                    setLang(e.target.value as Lang)
+                    setSetFilter('')
+                  }}
+                >
+                  <option value="all">Anglais + japonais</option>
+                  <option value="en">Anglais</option>
+                  <option value="ja">Japonais</option>
+                </FilterSelect>
+              </label>
+            ) : null}
+            <label className="bubbles-select">
+              Série
+              <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+                <option value="">Toutes les séries</option>
+                {setOptions.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </FilterSelect>
+            </label>
+            <button type="button" className="hunt-preset" onClick={applyHunt} title="Pokémon recherchés, promos japonaises holo plus imprimées, pop PSA 10 ≤ 2 000, brut < 50 €">
+              ★ Mes critères de chasse
             </button>
-          ))}
-        </div>
-        {pref === 'all' || pref === 'fr' ? (
-          <label className="bubbles-select">
-            Langue
-            <FilterSelect
-              value={lang}
-              onChange={(e) => {
-                setLang(e.target.value as Lang)
-                setSetFilter('')
-              }}
-            >
-              <option value="all">Anglais + japonais</option>
-              <option value="en">Anglais</option>
-              <option value="ja">Japonais</option>
-            </FilterSelect>
-          </label>
-        ) : null}
-        <label className="bubbles-select">
-          Série
-          <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
-            <option value="">Toutes les séries</option>
-            {setOptions.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </FilterSelect>
-        </label>
+            <label className="bubbles-select">
+              Pop PSA 10
+              <FilterSelect value={pop10} onChange={(e) => setPop10(e.target.value)}>
+                {POP10.map((x) => (
+                  <option key={x.id} value={x.id}>{x.label}</option>
+                ))}
+              </FilterSelect>
+            </label>
+            <FilterGroup label="Critères">
+              <label className="bubbles-check">
+                <input type="checkbox" checked={safeIn9} onChange={(e) => setSafeIn9(e.target.checked)} />
+                Rentable même en PSA 9
+              </label>
+              <label className="bubbles-check">
+                <input type="checkbox" checked={popularOnly} onChange={(e) => setPopularOnly(e.target.checked)} />
+                Pokémon très recherchés
+              </label>
+              <label className="bubbles-check">
+                <input type="checkbox" checked={promoOnly} onChange={(e) => setPromoOnly(e.target.checked)} />
+                Promos
+              </label>
+              <label className="bubbles-check">
+                <input type="checkbox" checked={holoOnly} onChange={(e) => setHoloOnly(e.target.checked)} />
+                Holo
+              </label>
+              <label className="bubbles-check">
+                <input type="checkbox" checked={outOfPrint} onChange={(e) => setOutOfPrint(e.target.checked)} />
+                Plus imprimées
+              </label>
+            </FilterGroup>
+          </>
+        }
+      >
+        {viewControl}
         <label className="bubbles-select">
           Trier
           <FilterSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
@@ -332,40 +374,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
         >
           {asc ? '↑ Croissant' : '↓ Décroissant'}
         </button>
-        <label className="bubbles-check">
-          <input type="checkbox" checked={safeIn9} onChange={(e) => setSafeIn9(e.target.checked)} />
-          Rentable même en PSA 9
-        </label>
-      </div>
-      <div className="bubbles-controls hunt-criteria">
-        <button type="button" className="hunt-preset" onClick={applyHunt} title="Pokémon recherchés, promos japonaises holo plus imprimées, pop PSA 10 ≤ 2 000, brut < 50 €">
-          ★ Mes critères de chasse
-        </button>
-        <label className="bubbles-check">
-          <input type="checkbox" checked={popularOnly} onChange={(e) => setPopularOnly(e.target.checked)} />
-          Pokémon très recherchés
-        </label>
-        <label className="bubbles-check">
-          <input type="checkbox" checked={promoOnly} onChange={(e) => setPromoOnly(e.target.checked)} />
-          Promos
-        </label>
-        <label className="bubbles-check">
-          <input type="checkbox" checked={holoOnly} onChange={(e) => setHoloOnly(e.target.checked)} />
-          Holo
-        </label>
-        <label className="bubbles-check">
-          <input type="checkbox" checked={outOfPrint} onChange={(e) => setOutOfPrint(e.target.checked)} />
-          Plus imprimées
-        </label>
-        <label className="bubbles-select">
-          Pop PSA 10
-          <FilterSelect value={pop10} onChange={(e) => setPop10(e.target.value)}>
-            {POP10.map((x) => (
-              <option key={x.id} value={x.id}>{x.label}</option>
-            ))}
-          </FilterSelect>
-        </label>
-      </div>
+      </FilterBar>
 
       {!hunt ? <p className="state-msg">Chargement du catalogue…</p> : null}
       {hunt && rows.length === 0 ? (

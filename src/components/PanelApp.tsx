@@ -14,6 +14,7 @@ import {
 } from '../utils/links'
 import { SiteIcon } from './SiteIcon'
 import './PanelApp.css'
+import '../design-system.css'
 
 interface PriceRow {
   variant_type?: string

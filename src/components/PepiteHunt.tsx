@@ -16,6 +16,7 @@ import {
   type PsaHuntSet,
 } from '../utils/psaHunt'
 import { FilterSelect } from './FilterSelect'
+import { FilterBar, FilterGroup } from './FilterBar'
 
 /**
  * Chasse aux pépites : chaque carte reçoit un score selon les critères de Doc —
@@ -188,7 +189,62 @@ export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: P
 
   return (
     <div className="grading-picks pepite-hunt">
-      <div className="bubbles-controls">
+      <FilterBar
+        active={(lang !== 'all' ? 1 : 0) + (minRarity !== 3 ? 1 : 0) + (pop10 !== '2000' ? 1 : 0) + (budget !== '150' ? 1 : 0) + (oldOnly ? 1 : 0) + (limitedOnly ? 1 : 0) + (starOnly ? 1 : 0)}
+        filters={
+          <>
+            <label className="bubbles-select">
+              Langue
+              <FilterSelect value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+                <option value="all">Anglais + japonais</option>
+                <option value="en">Anglais</option>
+                <option value="ja">Japonais</option>
+              </FilterSelect>
+            </label>
+            <label className="bubbles-select">
+              Rareté minimum
+              <FilterSelect value={String(minRarity)} onChange={(e) => setMinRarity(Number(e.target.value))}>
+                <option value="0">Toutes</option>
+                <option value="3">Holo et plus</option>
+                <option value="5">EX / GX / V et plus</option>
+                <option value="6">Ultra / illustration rare et plus</option>
+                <option value="7">Secrète / hyper rare et plus</option>
+                <option value="8">Illustration spéciale, Étoile</option>
+              </FilterSelect>
+            </label>
+            <label className="bubbles-select">
+              Pop PSA 10
+              <FilterSelect value={pop10} onChange={(e) => setPop10(e.target.value)}>
+                {POP10.map((x) => (
+                  <option key={x.id} value={x.id}>{x.label}</option>
+                ))}
+              </FilterSelect>
+            </label>
+            <label className="bubbles-select">
+              {goal === 'graded' ? 'Prix PSA 10' : 'Prix brut'}
+              <FilterSelect value={budget} onChange={(e) => setBudget(e.target.value)}>
+                {BUDGET.map((x) => (
+                  <option key={x.id} value={x.id}>{x.label}</option>
+                ))}
+              </FilterSelect>
+            </label>
+            <FilterGroup label="Critères">
+              <label className="bubbles-check">
+                <input type="checkbox" checked={oldOnly} onChange={(e) => setOldOnly(e.target.checked)} />
+                Avant Épée et Bouclier
+              </label>
+              <label className="bubbles-check">
+                <input type="checkbox" checked={limitedOnly} onChange={(e) => setLimitedOnly(e.target.checked)} />
+                Promos, tirages limités, trophées
+              </label>
+              <label className="bubbles-check">
+                <input type="checkbox" checked={starOnly} onChange={(e) => setStarOnly(e.target.checked)} />
+                Pokémon cultes
+              </label>
+            </FilterGroup>
+          </>
+        }
+      >
         {viewControl}
         <div className="bubbles-seg" role="group" aria-label="Objectif">
           {([
@@ -211,41 +267,6 @@ export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: P
           ))}
         </div>
         <label className="bubbles-select">
-          Langue
-          <FilterSelect value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-            <option value="all">Anglais + japonais</option>
-            <option value="en">Anglais</option>
-            <option value="ja">Japonais</option>
-          </FilterSelect>
-        </label>
-        <label className="bubbles-select">
-          Rareté minimum
-          <FilterSelect value={String(minRarity)} onChange={(e) => setMinRarity(Number(e.target.value))}>
-            <option value="0">Toutes</option>
-            <option value="3">Holo et plus</option>
-            <option value="5">EX / GX / V et plus</option>
-            <option value="6">Ultra / illustration rare et plus</option>
-            <option value="7">Secrète / hyper rare et plus</option>
-            <option value="8">Illustration spéciale, Étoile</option>
-          </FilterSelect>
-        </label>
-        <label className="bubbles-select">
-          Pop PSA 10
-          <FilterSelect value={pop10} onChange={(e) => setPop10(e.target.value)}>
-            {POP10.map((x) => (
-              <option key={x.id} value={x.id}>{x.label}</option>
-            ))}
-          </FilterSelect>
-        </label>
-        <label className="bubbles-select">
-          {goal === 'graded' ? 'Prix PSA 10' : 'Prix brut'}
-          <FilterSelect value={budget} onChange={(e) => setBudget(e.target.value)}>
-            {BUDGET.map((x) => (
-              <option key={x.id} value={x.id}>{x.label}</option>
-            ))}
-          </FilterSelect>
-        </label>
-        <label className="bubbles-select">
           Trier
           <FilterSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="score">Score pépite</option>
@@ -258,21 +279,7 @@ export function PepiteHunt({ hunt, frPrices = null, onOpenCard, viewControl }: P
         <button type="button" className="hunt-order" onClick={() => setAsc((v) => !v)}>
           {asc ? '↑ Croissant' : '↓ Décroissant'}
         </button>
-      </div>
-      <div className="bubbles-controls hunt-criteria">
-        <label className="bubbles-check">
-          <input type="checkbox" checked={oldOnly} onChange={(e) => setOldOnly(e.target.checked)} />
-          Avant Épée et Bouclier
-        </label>
-        <label className="bubbles-check">
-          <input type="checkbox" checked={limitedOnly} onChange={(e) => setLimitedOnly(e.target.checked)} />
-          Promos, tirages limités, trophées
-        </label>
-        <label className="bubbles-check">
-          <input type="checkbox" checked={starOnly} onChange={(e) => setStarOnly(e.target.checked)} />
-          Pokémon cultes
-        </label>
-      </div>
+      </FilterBar>
 
       {!hunt ? <p className="state-msg">Chargement du catalogue…</p> : null}
       {hunt && !rows.length ? <p className="state-msg">Aucune carte avec ces critères.</p> : null}

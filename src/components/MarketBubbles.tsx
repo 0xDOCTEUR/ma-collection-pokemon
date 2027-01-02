@@ -15,6 +15,7 @@ import {
 import { BACKDROP_MIN_RADIUS, backdropChangeVisible } from '../utils/backdropBubbles'
 import { marketPeriodLabel } from '../utils/pricePeriod'
 import { FilterSelect } from './FilterSelect'
+import { FilterBar, FilterGroup } from './FilterBar'
 import { layoutZoom } from '../utils/layoutWidth'
 
 /**
@@ -307,7 +308,50 @@ export function MarketBubbles({ hunt, onOpenCard, viewControl }: Props) {
         </div>
       </header>
 
-      <div className="bubbles-controls" role="group" aria-label="Filtres">
+      <FilterBar
+        active={(band !== 'mid' ? 1 : 0) + (count !== 60 ? 1 : 0) + (activeOnly ? 0 : 1)}
+        filters={
+          <>
+            {view === 'cards' && !seriesFilter ? (
+              <FilterGroup label="Tranche de prix">
+                <div className="bubbles-seg" role="tablist" aria-label="Tranche de prix">
+                  {BANDS.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={band === b.id}
+                      className={band === b.id ? 'is-on' : undefined}
+                      onClick={() => setBand(b.id)}
+                    >
+                      {b.label}
+                    </button>
+                  ))}
+                </div>
+              </FilterGroup>
+            ) : null}
+            <FilterGroup label={view === 'series' ? 'Nombre de séries' : 'Nombre de cartes'}>
+              <FilterSelect aria-label="Nombre" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+            {COUNTS.map((n) => (
+              <option key={n} value={n}>
+                Top {n}
+              </option>
+            ))}
+          </FilterSelect>
+            </FilterGroup>
+            <FilterGroup label="Échanges">
+            <label className="bubbles-check">
+              <input
+                type="checkbox"
+                checked={activeOnly}
+                onChange={(e) => setActiveOnly(e.target.checked)}
+              />
+              Masquer les cartes peu échangées
+            </label>
+            </FilterGroup>
+          </>
+        }
+      >
         {viewControl}
         <div className="bubbles-seg" role="tablist" aria-label="Vue">
           <button
@@ -346,41 +390,7 @@ export function MarketBubbles({ hunt, onOpenCard, viewControl }: Props) {
             </button>
           ))}
         </div>
-        {view === 'cards' && !seriesFilter ? (
-          <div className="bubbles-seg" role="tablist" aria-label="Tranche de prix">
-            {BANDS.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                role="tab"
-                aria-selected={band === b.id}
-                className={band === b.id ? 'is-on' : undefined}
-                onClick={() => setBand(b.id)}
-              >
-                {b.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <label className="bubbles-select">
-          {view === 'series' ? 'Séries' : 'Cartes'}
-          <FilterSelect value={count} onChange={(e) => setCount(Number(e.target.value))}>
-            {COUNTS.map((n) => (
-              <option key={n} value={n}>
-                Top {n}
-              </option>
-            ))}
-          </FilterSelect>
-        </label>
-        <label className="bubbles-check">
-          <input
-            type="checkbox"
-            checked={activeOnly}
-            onChange={(e) => setActiveOnly(e.target.checked)}
-          />
-          Masquer les cartes peu échangées
-        </label>
-      </div>
+      </FilterBar>
 
       {view === 'cards' && seriesFilter ? (
         <p className="bubbles-filter">

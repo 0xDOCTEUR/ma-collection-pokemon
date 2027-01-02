@@ -8,6 +8,7 @@ import type { PsaHuntData } from '../utils/psaHunt'
 import { buildCurve, ERAS, type Curve, type SeriesIndexFile } from '../utils/seriesIndex'
 import { indexItems, KINDS, loadIndex, type Kind } from '../utils/seriesItems'
 import './SeriesCompare.css'
+import { FilterBar } from './FilterBar'
 import { layoutZoom } from '../utils/layoutWidth'
 
 type Period = '13' | '26' | '52' | 'all' | 'release'
@@ -173,7 +174,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
 
   return (
     <>
-      <div className="bubbles-controls">
+      <FilterBar>
         {viewControl}
         <div className="bubbles-seg" role="group" aria-label="Que comparer">
           {KINDS.map(({ id: k, label }) => (
@@ -215,7 +216,7 @@ export function SeriesCompare({ hunt, viewControl }: Props) {
             </button>
           ) : null}
         </div>
-      </div>
+      </FilterBar>
 
       {file === undefined ? <p className="state-msg">Chargement…</p> : null}
       {file === null ? (

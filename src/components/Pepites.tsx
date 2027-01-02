@@ -23,6 +23,7 @@ import {
   type PsaHuntData,
 } from '../utils/psaHunt'
 import { FilterSelect } from './FilterSelect'
+import { FilterBar, FilterGroup } from './FilterBar'
 
 /** [cardId, prix €, hausse %, jours tenus sur 21, mouvements de prix 30 j, prix de référence €] */
 type PepiteRow = [string, number, number, number, number, number]
@@ -279,31 +280,38 @@ export function Pepites({
         <>
           <header className="pepites-head"></header>
 
-          <div className="bubbles-controls">
+          <FilterBar
+            active={(band !== BANDS[0].id ? 1 : 0) + (setFilter ? 1 : 0)}
+            filters={
+              <>
+                <FilterGroup label="Prix">
+                  <div className="bubbles-seg" role="group" aria-label="Prix">
+                    {BANDS.map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        className={band === b.id ? 'is-on' : undefined}
+                        onClick={() => setBand(b.id)}
+                      >
+                        {b.label}
+                      </button>
+                    ))}
+                  </div>
+                </FilterGroup>
+                <FilterGroup label="Série">
+                  <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)} aria-label="Série">
+                    <option value="">Toutes les séries</option>
+                    {setOptions.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </FilterSelect>
+                </FilterGroup>
+              </>
+            }
+          >
             {viewControl}
-            <div className="bubbles-seg" role="group" aria-label="Prix">
-              {BANDS.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  className={band === b.id ? 'is-on' : undefined}
-                  onClick={() => setBand(b.id)}
-                >
-                  {b.label}
-                </button>
-              ))}
-            </div>
-            <label className="bubbles-select">
-              Série
-              <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
-                <option value="">Toutes les séries</option>
-                {setOptions.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </FilterSelect>
-            </label>
             <label className="bubbles-select">
               Trier
               <FilterSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
@@ -314,7 +322,7 @@ export function Pepites({
                 ))}
               </FilterSelect>
             </label>
-          </div>
+          </FilterBar>
 
           {error ? <p className="state-msg">{error}</p> : null}
           {!file && !error ? <p className="state-msg">Chargement…</p> : null}

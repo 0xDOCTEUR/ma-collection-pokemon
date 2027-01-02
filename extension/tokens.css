@@ -1,0 +1,59 @@
+/* =====================================================================
+   BubbleDex — Design System : tokens communs (copie de src/design-system.css)
+   À garder identique au site. Documentation : docs/design-system.md
+   ===================================================================== */
+:root {
+  color-scheme: dark;
+
+  /* Couleurs de l'identité BubbleDex */
+  --ink: #0c1118;
+  --ink-2: #141c27;
+  --text: #f4f1ec;
+  --muted: #b4becb;
+  --faint: #8792a3;
+  --red: #e63946;
+  --red-deep: #9d1c28;
+  --gold: #f0c24b;
+  --mint: #3dd6c6;
+  --up: #22c55e;
+  --down: #ff8a95;
+
+  /* Rayons : cartes / blocs, puis boutons, champs et badges. */
+  --r-card: 12px;
+  --r-ctl: 8px;
+
+  /* Surface des cartes : un seul fond, une seule bordure fine. */
+  --card-bg: rgba(12, 16, 24, 0.96);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  /* Champs et boutons neutres. */
+  --ctl-h: 2.5rem;
+  --ctl-bg: rgba(255, 255, 255, 0.04);
+  --ctl-bg-hover: rgba(255, 255, 255, 0.08);
+
+  /* Accents. */
+  --accent: var(--gold);
+  --accent-soft: rgba(240, 194, 75, 0.12);
+  --accent-line: rgba(240, 194, 75, 0.45);
+
+  /* Texte. */
+  --fs-page: 1.45rem;
+  --fs-block: 0.95rem;
+  --fs-body: 0.88rem;
+  --fs-small: 0.78rem;
+  --fs-tiny: 0.68rem;
+
+  /* Anciens noms, alignés sur les tokens. */
+  --panel: var(--card-bg);
+  --chip: var(--card-bg);
+  --line: var(--border);
+  --line-2: var(--border-strong);
+  --radius: var(--r-card);
+  --shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+}
+
+/* Chiffres alignés partout (prix, 1 j / 7 j / 30 j, Bas…). */
+body {
+  font-variant-numeric: tabular-nums;
+}

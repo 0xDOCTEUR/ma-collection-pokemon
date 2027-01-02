@@ -35,7 +35,7 @@
 }
 
 .shared-data-close {
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   background: transparent;
   color: inherit;
   border-radius: 999px;
@@ -48,7 +48,7 @@
   display: grid;
   gap: 10px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border);
 }
 
 .shared-data-tiles {
@@ -61,8 +61,8 @@
   display: grid;
   gap: 2px;
   padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
 }
 
 .shared-data-tiles b {
@@ -110,8 +110,8 @@
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
 }
 
 .shared-data-main,
@@ -138,8 +138,8 @@
   display: inline-block;
   margin-left: 6px;
   padding: 1px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--border);
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--muted);

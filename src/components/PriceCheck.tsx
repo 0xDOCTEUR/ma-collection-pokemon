@@ -6,6 +6,7 @@ import type { PsaHuntData } from '../utils/psaHunt'
 import { FRENCH_SETS, fetchTcgdexFrenchSet } from '../utils/frenchSets'
 import { isSpecialProductSet } from '../utils/specialProducts'
 import { MissingImages } from './MissingImages'
+import { FilterBar, FilterGroup } from './FilterBar'
 import { listingResultsByKey, marketPrices, type ListingResult } from './ListingPrices'
 
 type Issue = { level: 'warn' | 'info'; text: string }
@@ -206,67 +207,88 @@ export function PriceCheck({
   const shown = showAll ? rows : withIssues
   return (
     <section className="price-check">
-      <button type="button" className={images ? 'chip-toggle is-on' : 'chip-toggle'} aria-pressed={images} onClick={() => setImages(!images)}>
-        Images manquantes
-      </button>
-      {images ? <MissingImages cardsBySet={cardsBySet} sets={sets} hunt={hunt} onOpen={onOpen} /> : null}
-      <h2>Contrôle des séries</h2>
-      {!setIssues ? (
-        <p className="pop-note">Vérification… {progress}/{sets.length} séries</p>
+      <FilterBar
+        active={(groups.length !== 1 || groups[0] !== 'fr' ? 1 : 0) + (showAll ? 1 : 0)}
+        filters={
+          <>
+            <FilterGroup label="Séries affichées">
+              {GROUPS.map(([id, title]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={groups.includes(id) ? 'chip-toggle is-on' : 'chip-toggle'}
+                  aria-pressed={groups.includes(id)}
+                  onClick={() => setGroups((g) => (g.includes(id) ? g.filter((x) => x !== id) : [...g, id]))}
+                >
+                  {title}
+                  {setIssues ? <small> {grouped.filter((x) => x.group === id && (x.notes.length || x.cards.length)).length}</small> : null}
+                </button>
+              ))}
+            </FilterGroup>
+            <FilterGroup label="Prix d’annonces">
+              <label className="bubbles-check">
+                <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Afficher aussi celles sans problème
+              </label>
+            </FilterGroup>
+          </>
+        }
+      >
+        <div className="bubbles-seg" role="group" aria-label="Contrôle">
+          <button type="button" className={!images ? 'is-on' : undefined} onClick={() => setImages(false)}>
+            Séries et prix
+          </button>
+          <button type="button" className={images ? 'is-on' : undefined} onClick={() => setImages(true)}>
+            Images manquantes
+          </button>
+        </div>
+      </FilterBar>
+      {images ? (
+        <MissingImages cardsBySet={cardsBySet} sets={sets} hunt={hunt} onOpen={onOpen} />
       ) : (
         <>
-          <div className="price-check-groups" role="group" aria-label="Séries affichées">
-            {GROUPS.map(([id, title]) => (
-              <button
-                key={id}
-                type="button"
-                className={groups.includes(id) ? 'chip-toggle is-on' : 'chip-toggle'}
-                aria-pressed={groups.includes(id)}
-                onClick={() => setGroups((g) => (g.includes(id) ? g.filter((x) => x !== id) : [...g, id]))}
-              >
-                {title} <small>{grouped.filter((x) => x.group === id && (x.notes.length || x.cards.length)).length}</small>
-              </button>
+        <h2>Contrôle des séries</h2>
+        {!setIssues ? (
+          <p className="pop-note">Vérification… {progress}/{sets.length} séries</p>
+        ) : (
+          <>
+            <h3>Bugs à corriger ({bugs.length})</h3>
+            {bugs.length ? setList(bugs) : <p className="pop-note">Aucun bug dans les séries affichées.</p>}
+            {gaps.length ? (
+              <details className="price-check-gaps">
+                <summary>Données manquantes, pas des bugs ({gaps.length})</summary>
+                {setList(gaps)}
+              </details>
+            ) : null}
+          </>
+        )}
+        <h2>Contrôle des prix d'annonces</h2>
+        <p className="pop-note">
+          {rows.length} carte{rows.length > 1 ? 's' : ''} cherchée{rows.length > 1 ? 's' : ''} ·{' '}
+          <b>{withIssues.length}</b> à regarder. Seules tes cartes déjà passées dans « Annonces » sont vérifiées.
+        </p>
+        {!shown.length ? (
+          <p className="pop-note">{rows.length ? 'Rien à signaler 👍' : 'Lance « Annonces » sur quelques cartes, puis reviens ici.'}</p>
+        ) : (
+          <ul className="price-check-list">
+            {shown.map((r) => (
+              <li key={r.key}>
+                <button type="button" disabled={!r.card} onClick={() => r.card && onOpen(r.card)}>
+                  <b>{r.card?.name ?? r.result.name}</b> <span className="muted">{r.result.number}</span>
+                  {r.issues.length ? (
+                    <ul>
+                      {r.issues.map((i) => (
+                        <li key={i.text} className={`is-${i.level}`}>{i.text}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <small className="muted"> · rien à signaler</small>
+                  )}
+                </button>
+              </li>
             ))}
-          </div>
-          <h3>Bugs à corriger ({bugs.length})</h3>
-          {bugs.length ? setList(bugs) : <p className="pop-note">Aucun bug dans les séries affichées.</p>}
-          {gaps.length ? (
-            <details className="price-check-gaps">
-              <summary>Données manquantes, pas des bugs ({gaps.length})</summary>
-              {setList(gaps)}
-            </details>
-          ) : null}
+          </ul>
+        )}
         </>
-      )}
-      <h2>Contrôle des prix d'annonces</h2>
-      <p className="pop-note">
-        {rows.length} carte{rows.length > 1 ? 's' : ''} cherchée{rows.length > 1 ? 's' : ''} ·{' '}
-        <b>{withIssues.length}</b> à regarder. Seules tes cartes déjà passées dans « Annonces » sont vérifiées.
-      </p>
-      <label className="price-check-all">
-        <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Afficher aussi celles sans problème
-      </label>
-      {!shown.length ? (
-        <p className="pop-note">{rows.length ? 'Rien à signaler 👍' : 'Lance « Annonces » sur quelques cartes, puis reviens ici.'}</p>
-      ) : (
-        <ul className="price-check-list">
-          {shown.map((r) => (
-            <li key={r.key}>
-              <button type="button" disabled={!r.card} onClick={() => r.card && onOpen(r.card)}>
-                <b>{r.card?.name ?? r.result.name}</b> <span className="muted">{r.result.number}</span>
-                {r.issues.length ? (
-                  <ul>
-                    {r.issues.map((i) => (
-                      <li key={i.text} className={`is-${i.level}`}>{i.text}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <small className="muted"> · rien à signaler</small>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
       )}
     </section>
   )

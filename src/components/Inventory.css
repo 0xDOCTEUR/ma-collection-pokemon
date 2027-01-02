@@ -31,10 +31,10 @@
 }
 
 .inv-btn {
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.05);
   color: var(--text);
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   padding: 8px 14px;
   font-size: var(--fs-small);
   font-weight: 600;
@@ -66,7 +66,7 @@
 
 .inv-empty {
   border: 1px dashed var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--r-card);
   padding: 20px;
   color: var(--muted);
   font-size: var(--fs-body);
@@ -77,8 +77,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
   padding: 14px 16px;
   font-size: var(--fs-body);
   color: var(--muted);
@@ -104,7 +104,7 @@
   margin-top: 8px;
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
-  border-radius: var(--radius);
+  border-radius: var(--r-card);
   background: color-mix(in srgb, var(--gold) 8%, transparent);
   font-size: var(--fs-body);
   color: var(--muted);
@@ -144,7 +144,7 @@
   position: relative;
   width: 34px;
   height: 20px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--line);
   transition: background 0.15s;
 }
@@ -190,9 +190,9 @@
 }
 
 .inv-tile {
-  background: var(--ink-2);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
   padding: 12px 14px;
   display: grid;
   gap: 2px;
@@ -236,8 +236,8 @@
 .inv-form select {
   background: var(--ink-2);
   color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
   padding: 7px 10px;
   font-size: var(--fs-small);
 }
@@ -248,9 +248,9 @@
 }
 
 .inv-purchase {
-  background: var(--ink-2);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
   overflow: hidden;
 }
 
@@ -275,9 +275,9 @@ button.inv-item {
 }
 
 .inv-list > .inv-item {
-  background: var(--ink-2);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
 }
 
 .inv-list > .inv-item:has(> .inv-desc:first-child) {
@@ -329,7 +329,7 @@ button.inv-item {
 }
 
 .inv-purchase-body {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
   padding: 6px 0 12px;
   display: grid;
   gap: 2px;
@@ -376,9 +376,9 @@ button.inv-item {
   width: min(760px, 100%);
   max-height: calc(100vh - 32px);
   overflow: auto;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
   box-shadow: var(--shadow);
   padding: 18px;
   display: grid;
@@ -437,8 +437,8 @@ button.inv-item {
 .inv-paste {
   background: var(--ink-2);
   color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
   padding: 7px 10px;
   font: inherit;
   font-size: var(--fs-small);
@@ -462,8 +462,8 @@ button.inv-item {
 }
 
 .inv-edit-item {
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
   padding: 10px;
 }
 
@@ -538,8 +538,8 @@ button.inv-item {
   gap: 10px;
   align-items: center;
   background: var(--ink-2);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
   padding: 5px 8px;
   color: inherit;
   text-align: left;
@@ -606,7 +606,7 @@ button.inv-item {
 
 .inv-bulk {
   border: 1px solid rgba(240, 194, 75, 0.35);
-  border-radius: 12px;
+  border-radius: var(--r-card);
   padding: 12px;
   display: grid;
   gap: 10px;
@@ -622,8 +622,8 @@ button.inv-item {
 .inv-bulk-set select {
   background: var(--ink-2);
   color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
   padding: 7px 10px;
   max-width: 260px;
 }
@@ -641,9 +641,9 @@ button.inv-item {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: var(--panel);
+  background: var(--card-bg);
   border: 1px solid rgba(240, 194, 75, 0.55);
-  border-radius: 16px;
+  border-radius: var(--r-card);
   box-shadow: var(--shadow);
 }
 
@@ -684,7 +684,7 @@ button.inv-item {
 
 .inv-pick-cta {
   border: 1px dashed rgba(240, 194, 75, 0.55);
-  border-radius: 12px;
+  border-radius: var(--r-ctl);
   padding: 10px 12px;
   display: flex;
   flex-wrap: wrap;
@@ -731,8 +731,8 @@ button.inv-item {
 .inv-cond select {
   background: var(--ink-2);
   color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
   padding: 6px 8px;
   font-size: var(--fs-small);
 }
@@ -794,9 +794,9 @@ button.inv-item-open:hover strong {
   display: grid;
   gap: 10px;
   padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border);
   border-left-width: 3px;
-  border-radius: 12px;
+  border-radius: var(--r-card);
   background: rgba(255, 255, 255, 0.02);
   font-size: 0.85rem;
   color: var(--muted, #aab);
@@ -950,8 +950,8 @@ button.inv-item-open:hover strong {
   justify-items: center;
   gap: 2px;
   padding: 4px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--border);
   background: none;
   color: var(--muted);
   font: inherit;

@@ -27,6 +27,7 @@ import {
   type PsaHuntData,
 } from '../utils/psaHunt'
 import { FilterSelect } from './FilterSelect'
+import { FilterBar, FilterGroup } from './FilterBar'
 
 type Side = 'buy' | 'mine' | 'avoid'
 type Band = 'all' | 'low' | 'mid' | 'high'
@@ -225,7 +226,38 @@ export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: P
 
   return (
     <>
-      <div className="bubbles-controls">
+      <FilterBar
+        active={(band !== 'all' ? 1 : 0) + (setFilter ? 1 : 0)}
+        filters={
+          <>
+            <FilterGroup label="Prix">
+              <div className="bubbles-seg" role="group" aria-label="Prix">
+                {BANDS.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    className={band === b.id ? 'is-on' : undefined}
+                    aria-pressed={band === b.id}
+                    onClick={() => setBand(b.id)}
+                  >
+                    {b.label}
+                  </button>
+                ))}
+              </div>
+            </FilterGroup>
+            <FilterGroup label="Série">
+              <FilterSelect aria-label="Série" value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
+            <option value="">Toutes les séries</option>
+            {setOptions.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </FilterSelect>
+            </FilterGroup>
+          </>
+        }
+      >
         {viewControl}
         <div className="bubbles-seg" role="group" aria-label="Type d’opportunité">
           {SIDES.map((s) => (
@@ -243,31 +275,7 @@ export function Opportunities({ hunt, onOpenCard, viewControl, ownedCardIds }: P
             </button>
           ))}
         </div>
-        <div className="bubbles-seg" role="group" aria-label="Prix">
-          {BANDS.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              className={band === b.id ? 'is-on' : undefined}
-              aria-pressed={band === b.id}
-              onClick={() => setBand(b.id)}
-            >
-              {b.label}
-            </button>
-          ))}
-        </div>
-        <label className="bubbles-select">
-          Série
-          <FilterSelect value={setFilter} onChange={(e) => setSetFilter(e.target.value)}>
-            <option value="">Toutes les séries</option>
-            {setOptions.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </FilterSelect>
-        </label>
-      </div>
+      </FilterBar>
 
       {error ? <p className="state-msg">{error}</p> : null}
       {!error && (!file || !hunt) ? <p className="state-msg">Chargement…</p> : null}

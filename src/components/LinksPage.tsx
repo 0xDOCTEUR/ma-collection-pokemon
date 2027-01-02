@@ -22,6 +22,7 @@ import {
 } from '../utils/links'
 import { SiteIcon } from './SiteIcon'
 import './LinksPage.css'
+import { FilterBar } from './FilterBar'
 
 const LINKS_VERSION = '4.2'
 
@@ -174,38 +175,17 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
 
   return (
     <section className={panel === undefined ? 'links-page' : 'links-page links-panel'}>
-      <header className="links-head panel">
-        <div className="links-tools">
-          <span className="links-version">
-            Liens v{LINKS_VERSION}
-            {panel ? ` · ext. ${panel}` : ''}
-          </span>
+      <header className="links-head">
+        <div>
+          <p className="links-eyebrow">Liens</p>
+          <h2>{panel === undefined ? 'Que cherches-tu ?' : 'BubbleSearch'}</h2>
+          <p className="links-intro">Tape une carte, un besoin (vendu, pop, certif, jp…) ou les deux.</p>
         </div>
-        <p className="links-eyebrow">Liens</p>
-      <h2>{panel === undefined ? 'Que cherches-tu ?' : 'BubbleSearch'}</h2>
-      <p className="links-intro">Tape une carte, un besoin (vendu, pop, certif, jp…) ou les deux.</p>
-      <form className="links-searchbar" onSubmit={search}>
-        <input
-          className="links-search"
-          type="search"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            setBlocked(false)
-          }}
-          placeholder="Ex. : Léviator EX 114/122 vendu"
-          aria-label="Carte ou besoin"
-          autoFocus={panel !== undefined || window.matchMedia('(min-width: 800px)').matches}
-        />
-        <button type="submit" disabled={!targets.length}>
-          Rechercher
-        </button>
-        {canPrice ? (
-          <button type="button" className="links-price" disabled={!parsed.card} onClick={askPrice}>
-            Prix
-          </button>
-        ) : null}
-      </form>
+        <span className="links-version">
+          Liens v{LINKS_VERSION}
+          {panel ? ` · ext. ${panel}` : ''}
+        </span>
+      </header>
       <div className="links-tabs" role="group" aria-label="Catégorie">
         {[...CATEGORIES, { id: 'mine' as const, title: 'Mes liens' }].map((c) => {
           const on = !filtering && c.id === tab
@@ -216,6 +196,30 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
           )
         })}
       </div>
+      <FilterBar>
+        <form className="links-searchbar" onSubmit={search}>
+          <input
+            className="links-search"
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setBlocked(false)
+            }}
+            placeholder="Ex. : Léviator EX 114/122 vendu"
+            aria-label="Carte ou besoin"
+            autoFocus={panel !== undefined || window.matchMedia('(min-width: 800px)').matches}
+          />
+          <button type="submit" disabled={!targets.length}>
+            Rechercher
+          </button>
+          {canPrice ? (
+            <button type="button" className="links-price" disabled={!parsed.card} onClick={askPrice}>
+              Prix
+            </button>
+          ) : null}
+        </form>
+      </FilterBar>
       {targets.length ? <small className="links-targets">« Rechercher » ouvre : {targets.map((t) => t.name).join(', ')}</small> : null}
       {blocked ? (
         <div className="links-needs" role="status">
@@ -227,7 +231,6 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
           ))}
         </div>
       ) : null}
-      </header>
       {copied ? (
         <p className="links-intro" role="status">
           « {copied} » copiée : Ctrl+V sur les sites sans recherche directe.

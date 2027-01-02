@@ -35,7 +35,7 @@
   }
   .app .bg-music-panel {
     margin-right: -3.2rem;
-    background: #0c1018;
+    background: var(--card-bg);
   }
   .app .bg-music-btn {
     width: 2.5rem;
@@ -98,8 +98,8 @@
   .page-panel > .state-msg,
   .pepites-page > .state-msg {
     padding: 0.6rem 0.8rem;
-    border-radius: 12px;
-    background: rgba(12, 16, 24, 0.96);
+    border-radius: var(--r-card);
+    background: var(--card-bg);
   }
   .pepites-page .bubbles-controls .bubbles-select {
     flex: 1 1 100%;
@@ -233,8 +233,8 @@
     min-height: 3.4rem;
     margin: 0.6rem 0 0.5rem;
     padding: 0.3rem 6.2rem 0.3rem 0.8rem;
-    border-radius: 14px;
-    background: rgba(12, 16, 24, 0.96);
+    border-radius: var(--r-card);
+    background: var(--card-bg);
     font-size: 1rem;
     line-height: 1.3;
   }
@@ -267,7 +267,7 @@
   /* ---------- Aperçu des cartes phares : une rangée à faire glisser ---------- */
   .set-preview {
     pointer-events: auto;
-    background: #0c1018;
+    background: var(--card-bg);
   }
   .set-preview-grid {
     display: flex;
@@ -319,8 +319,8 @@
   }
   .result-count {
     padding: 0.45rem 0.7rem;
-    border-radius: 10px;
-    background: rgba(12, 16, 24, 0.96);
+    border-radius: var(--r-card);
+    background: var(--card-bg);
     font-size: 0.86rem;
   }
   .controls-row {
@@ -337,7 +337,7 @@
     align-items: center;
     min-height: 2.6rem;
     border: 1px solid var(--chip-border);
-    border-radius: 12px;
+    border-radius: var(--r-ctl);
     background: rgba(12, 16, 24, 0.96);
     color: var(--muted);
   }
@@ -457,7 +457,7 @@
     width: 48px;
     align-self: center;
     margin-left: 0.4rem;
-    border-radius: 6px;
+    border-radius: var(--r-ctl);
   }
   .grid.grid-list .tile-media img,
   .grid.grid-list .tile-media-fallback {
@@ -582,8 +582,8 @@
   /* Le texte du bas se lit mal sur les bulles du fond. */
   .pepites-foot {
     padding: 0.7rem 0.85rem;
-    border-radius: 12px;
-    background: rgba(12, 16, 24, 0.96);
+    border-radius: var(--r-card);
+    background: var(--card-bg);
   }
 
   /* ---------- Cartes à faire grader ---------- */
@@ -661,8 +661,8 @@
     gap: 0.6rem;
     padding: 0.6rem 0.4rem 0.6rem 0.9rem;
     border: 1px solid rgba(240, 194, 75, 0.45);
-    border-radius: 14px;
-    background: #0c1018;
+    border-radius: var(--r-card);
+    background: var(--card-bg);
     color: #f4f1ec;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
   }
@@ -676,7 +676,7 @@
     flex: none;
     min-height: 2.6rem;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--r-ctl);
     background: transparent;
     color: var(--muted);
     font: inherit;

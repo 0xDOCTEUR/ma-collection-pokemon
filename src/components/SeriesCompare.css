@@ -1,9 +1,9 @@
 .cmp-panel {
   margin-top: 12px;
   padding: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: var(--radius);
-  background: rgba(12, 16, 24, 0.96);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card-bg);
   color: #f4f1ec;
 }
 .cmp-panel ul {
@@ -34,8 +34,8 @@
   gap: 8px;
   min-height: 36px;
   padding: 0 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -62,7 +62,7 @@
 .cmp-chart svg {
   display: block;
   touch-action: pan-y;
-  border-radius: 8px;
+  border-radius: var(--r-ctl);
 }
 .cmp-chart svg:focus-visible {
   outline: 2px solid var(--gold);
@@ -89,9 +89,9 @@
   top: 8px;
   max-width: min(260px, 60%);
   padding: 10px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
-  background: #0c1018;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card-bg);
   font-size: 0.84rem;
   pointer-events: none;
 }
@@ -132,8 +132,8 @@
   max-width: 340px;
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
   background: rgba(8, 12, 18, 0.7);
   color: inherit;
   font: inherit;
@@ -150,8 +150,8 @@
   width: 100%;
   min-height: 48px;
   padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
   background: transparent;
   color: inherit;
   font: inherit;

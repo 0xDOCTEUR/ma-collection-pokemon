@@ -5,89 +5,122 @@
   <title>BubbleSearch · Comparateur</title>
   <link rel="icon" type="image/svg+xml" href="logo.svg" />
   <link rel="icon" type="image/png" sizes="48x48" href="icon48.png" />
+  <link rel="stylesheet" href="tokens.css" />
   <link rel="stylesheet" href="page.css" />
 </head>
 <body>
   <header class="top">
-    <h1><img src="logo.svg" alt="" class="logo" /><span class="word">BubbleSearch</span> <span class="sub">Comparateur</span></h1>
-    <div id="version" class="version"></div>
-    <form id="search">
-      <input id="name" placeholder="Nom de la carte (ex. M Dracaufeu EX)" required />
+    <div class="brand">
+      <h1><img src="logo.svg" alt="" class="logo" /><span class="word">BubbleSearch</span> <span class="sub">Comparateur</span></h1>
+      <div id="version" class="version"></div>
+    </div>
+
+    <!-- Ligne 1 : la recherche (nom + numéro + image Vinted dans le champ) -->
+    <form id="search" class="bar bar-search">
+      <div class="field" id="imgDrop">
+        <input id="name" placeholder="Nom de la carte (ex. M Dracaufeu EX)" required />
+        <img id="imgPreview" class="field-thumb" alt="Image de la carte" hidden />
+        <button type="button" id="imgSearch" class="field-btn is-accent" hidden title="Chercher par image sur Vinted">Vinted</button>
+        <button type="button" id="imgClear" class="field-btn" hidden title="Retirer l'image" aria-label="Retirer l'image">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <label class="field-btn cam" title="Recherche par image sur Vinted (ou Ctrl+V, ou glisser une image)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>
+          <span class="sr-only">Image de la carte</span>
+          <input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp" hidden />
+        </label>
+      </div>
       <input id="number" placeholder="Numéro (ex. 101/108)" />
       <button type="submit" class="primary">Chercher</button>
     </form>
-    <div class="imgsearch" id="imgDrop">
-      <img id="imgPreview" alt="" hidden />
-      <label class="imgpick">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>
-        <span>Image de la carte</span>
-        <input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp" hidden />
-      </label>
-      <button type="button" id="imgSearch" disabled>Chercher par image sur Vinted</button>
-      <button type="button" id="imgClear" hidden>Retirer</button>
-      <small>Tu peux aussi coller (Ctrl+V) ou glisser une image.</small>
-    </div>
-    <div class="toolbar">
-      <span class="sites">
-        <label class="site-chip"><input type="checkbox" class="site" value="Vinted" checked /> Vinted</label>
-        <label class="site-chip"><input type="checkbox" class="site" value="Leboncoin" checked /> Leboncoin</label>
-        <label class="site-chip"><input type="checkbox" class="site" value="eBay" checked /> eBay</label>
-        <label class="site-chip"><input type="checkbox" class="site" value="Cardmarket" checked /> Cardmarket</label>
-      </span>
-      <span class="sep"></span>
-      <select id="view" title="Vue">
-        <option value="photos">Vue photos</option>
-        <option value="list">Vue liste (par état / grade)</option>
-      </select>
-      <select id="sort" title="Tri">
-        <option value="deal">Meilleures affaires</option>
-        <option value="price">Prix croissant</option>
-        <option value="recent">Plus récentes</option>
-      </select>
-      <button type="button" id="compareBtn" disabled>Comparer (0)</button>
-      <details class="more">
-        <summary>Filtres</summary>
-        <div class="filters">
-          <label>Langue
-            <select id="lang">
-              <option value="fr" selected>Françaises</option>
-              <option value="en">Anglaises</option>
-              <option value="ja">Japonaises</option>
-              <option value="all">Toutes</option>
-            </select>
-          </label>
-          <label>Annonces de moins de
-            <select id="maxAge">
-              <option value="0">toutes</option>
-              <option value="90">3 mois</option>
-              <option value="180">6 mois</option>
-              <option value="365">1 an</option>
-              <option value="730" selected>2 ans</option>
-            </select>
-          </label>
-          <label><input type="checkbox" id="exactOnly" checked /> Numéro confirmé seulement</label>
-          <label><input type="checkbox" id="hideUndated" /> Masquer les dates inconnues</label>
-          <label><input type="checkbox" id="showLots" /> Afficher les lots</label>
-          <label><input type="checkbox" id="showLoose" /> Tout afficher (même les autres cartes)</label>
-          <label class="valo-key">Clé API ValoTCG
-            <input id="valoKey" type="password" placeholder="Colle ta clé ici" autocomplete="off" />
-            <small id="valoKeyState"></small>
-          </label>
+
+    <!-- Ligne 2 : onglets à gauche, affichage et filtres à droite -->
+    <div class="bar bar-tools">
+      <div class="bar-left" id="barLeft">
+        <nav class="tabs seg" aria-label="Onglets">
+          <button type="button" id="tabResults" class="tab is-on">Résultats</button>
+          <button type="button" id="tabFavs" class="tab">Favoris (0)</button>
+          <button type="button" id="tabHist" class="tab">Historique</button>
+        </nav>
+        <div id="soldSeg" class="seg" hidden></div>
+      </div>
+      <div class="bar-right">
+        <div class="seg" id="viewSeg" role="group" aria-label="Vue">
+          <button type="button" data-view="list" aria-pressed="false">Liste</button>
+          <button type="button" data-view="photos" aria-pressed="true">Photos</button>
         </div>
-      </details>
-      <button type="button" id="sendSite" disabled title="Ajoute ces moyennes à la fiche de la carte sur BubbleDex">Envoyer vers BubbleDex</button>
+        <select id="view" hidden>
+          <option value="photos">Photos</option>
+          <option value="list">Liste</option>
+        </select>
+        <button type="button" id="compareBtn" disabled hidden>Comparer (0)</button>
+        <details class="more" id="filtersMenu">
+          <summary>Filtres</summary>
+          <div class="filters">
+            <div class="fgroup">
+              <span class="flabel">Plateformes</span>
+              <div class="sites">
+                <label class="site-chip"><input type="checkbox" class="site" value="Vinted" checked /> Vinted</label>
+                <label class="site-chip"><input type="checkbox" class="site" value="Leboncoin" checked /> Leboncoin</label>
+                <label class="site-chip"><input type="checkbox" class="site" value="eBay" checked /> eBay</label>
+                <label class="site-chip"><input type="checkbox" class="site" value="Cardmarket" checked /> Cardmarket</label>
+              </div>
+            </div>
+            <div class="fgroup">
+              <span class="flabel">Tri</span>
+              <select id="sort" title="Tri">
+                <option value="deal">Meilleures affaires</option>
+                <option value="price">Prix croissant</option>
+                <option value="recent">Plus récentes</option>
+              </select>
+            </div>
+            <div class="fgroup fgroup-2">
+              <label><span class="flabel">Langue</span>
+                <select id="lang">
+                  <option value="fr" selected>Françaises</option>
+                  <option value="en">Anglaises</option>
+                  <option value="ja">Japonaises</option>
+                  <option value="all">Toutes</option>
+                </select>
+              </label>
+              <label><span class="flabel">Annonces de moins de</span>
+                <select id="maxAge">
+                  <option value="0">toutes</option>
+                  <option value="90">3 mois</option>
+                  <option value="180">6 mois</option>
+                  <option value="365">1 an</option>
+                  <option value="730" selected>2 ans</option>
+                </select>
+              </label>
+            </div>
+            <div class="fgroup">
+              <span class="flabel">Critères avancés</span>
+              <div class="chips">
+                <label class="site-chip"><input type="checkbox" id="exactOnly" checked /> Numéro confirmé seulement</label>
+                <label class="site-chip"><input type="checkbox" id="hideUndated" /> Masquer les dates inconnues</label>
+                <label class="site-chip"><input type="checkbox" id="showLots" /> Afficher les lots</label>
+                <label class="site-chip"><input type="checkbox" id="showLoose" /> Tout afficher (même les autres cartes)</label>
+              </div>
+            </div>
+            <label class="fgroup valo-key"><span class="flabel">Clé API ValoTCG</span>
+              <input id="valoKey" type="password" placeholder="Colle ta clé ici" autocomplete="off" />
+              <small id="valoKeyState"></small>
+            </label>
+          </div>
+        </details>
+        <button type="button" id="sendSite" class="ghost" disabled title="Ajoute ces moyennes à la fiche de la carte sur BubbleDex">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h12M13 7l5 5-5 5"/></svg>
+          Envoyer vers BubbleDex
+        </button>
+      </div>
     </div>
+
+    <div id="cm" class="cm-line" hidden></div>
+    <div id="valo" class="valo-box" hidden></div>
     <div id="status" class="status"></div>
     <div id="summary" class="status"></div>
-    <div id="valo" class="valo-box" hidden></div>
-    <div id="cm" class="valo-box" hidden></div>
     <div id="links" class="links"></div>
   </header>
-  <nav class="tabs">
-    <button type="button" id="tabResults" class="tab is-on">Résultats</button>
-    <button type="button" id="tabFavs" class="tab">Favoris (0)</button>
-    <button type="button" id="tabHist" class="tab">Historique</button>
-  </nav>
   <main id="results"></main>
   <main id="imgResults" hidden></main>
   <main id="favs" hidden></main>
