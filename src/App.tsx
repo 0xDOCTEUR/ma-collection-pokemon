@@ -1930,6 +1930,19 @@ export default function App() {
                   <span className="tab-label">Spotify</span>
                 </button>
                 <CloudSync owned={ownedTotal} />
+                {/* Outil réservé à Doc : n'apparaît que là où l'extension a déjà rapporté des annonces. */}
+                {allListingResults().length ? (
+                  <button
+                    type="button"
+                    className={tab === 'controle' ? 'tab nav-foot-btn nav-tool is-on' : 'tab nav-foot-btn nav-tool'}
+                    onClick={() => setTab('controle')}
+                    title="Contrôle des séries et des prix"
+                    aria-label="Contrôle"
+                  >
+                    <NavIcon name="check" />
+                    <span className="tab-label">Contrôle</span>
+                  </button>
+                ) : null}
               </div>
               <button
                 type="button"
@@ -2188,18 +2201,8 @@ export default function App() {
                       className={tab === 'inventaire' ? 'is-on' : undefined}
                       onClick={() => setTab('inventaire')}
                     >
-                      Mon inventaire
+                      Inventaire
                     </button>
-                    {/* Réservé à Doc : n'apparaît que là où l'extension a déjà rapporté des annonces. */}
-                    {allListingResults().length ? (
-                      <button
-                        type="button"
-                        className={tab === 'controle' ? 'is-on' : undefined}
-                        onClick={() => setTab('controle')}
-                      >
-                        Contrôle
-                      </button>
-                    ) : null}
                   </div>
                   {tab === 'controle' && allListingResults().length ? (
                     <PriceCheck

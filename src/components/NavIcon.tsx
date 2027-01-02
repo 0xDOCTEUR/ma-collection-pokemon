@@ -15,6 +15,7 @@ type IconName =
   | 'music'
   | 'collapse'
   | 'expand'
+  | 'check'
 
 const PATHS: Record<IconName, string> = {
   collection: 'M4 5h6v14H4zM14 5h6v14h-6zM7 9h0M17 9h0',
@@ -35,6 +36,7 @@ const PATHS: Record<IconName, string> = {
   notes: 'M6 2h12v20H6zM6 7.5h12M8.5 4.75h4M14.5 4.75h1M8.5 10h7v9.5h-7zM10.5 13.5h3',
   collapse: 'M15 6l-6 6 6 6',
   expand: 'M9 6l6 6-6 6',
+  check: 'M5 4h14v16H5zM9 12l2 2 4-4',
 }
 
 /** Petites icônes au trait pour le menu (visibles seules quand il est replié). */

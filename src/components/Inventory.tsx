@@ -859,6 +859,7 @@ function PurchaseDialog({
             ×
           </button>
         </header>
+        <h4>Infos de base</h4>
         <div className="inv-form">
           <label>
             <span>N°</span>
@@ -902,26 +903,37 @@ function PurchaseDialog({
             <input value={p.seller} onChange={(e) => set('seller', e.target.value)} />
           </label>
           <MoneyField label="Prix payé" value={p.price} onChange={(v) => set('price', v)} />
-          <MoneyField label="Frais de port" value={p.shipping} onChange={(v) => set('shipping', v)} />
-          <MoneyField label="Frais plateforme" value={p.fees} onChange={(v) => set('fees', v)} />
-          <FeeHelper p={p} onApply={(patch) => setP((x) => ({ ...x, ...patch }))} />
-          <label className="is-wide">
-            <span>Nom de l’achat (facultatif)</span>
-            <input
-              value={p.title ?? ''}
-              placeholder={purchaseTitle({ ...p, title: undefined }, (it) => itemTitle(it))}
-              onChange={(e) => set('title', e.target.value || undefined)}
-            />
-          </label>
-          <label className="is-wide">
-            <span>Lien de l’annonce</span>
-            <input value={p.link ?? ''} onChange={(e) => set('link', e.target.value)} />
-          </label>
           <label className="inv-check">
             <input type="checkbox" checked={p.received !== false} onChange={(e) => set('received', e.target.checked)} />
             <span>Reçu</span>
           </label>
         </div>
+        <details className="inv-options">
+          <summary>
+            Options
+            <small>
+              port {euro(p.shipping)} · frais {euro(p.fees)}
+              {p.link ? ' · lien ajouté' : ''}
+            </small>
+          </summary>
+          <div className="inv-form">
+            <MoneyField label="Frais de port" value={p.shipping} onChange={(v) => set('shipping', v)} />
+            <MoneyField label="Frais plateforme" value={p.fees} onChange={(v) => set('fees', v)} />
+            <FeeHelper p={p} onApply={(patch) => setP((x) => ({ ...x, ...patch }))} />
+            <label className="is-wide">
+              <span>Nom de l’achat (facultatif)</span>
+              <input
+                value={p.title ?? ''}
+                placeholder={purchaseTitle({ ...p, title: undefined }, (it) => itemTitle(it))}
+                onChange={(e) => set('title', e.target.value || undefined)}
+              />
+            </label>
+            <label className="is-wide">
+              <span>Lien de l’annonce</span>
+              <input value={p.link ?? ''} onChange={(e) => set('link', e.target.value)} />
+            </label>
+          </div>
+        </details>
         <p className="inv-total">
           Coût total : <strong>{euro(purchaseTotal(p))}</strong>
         </p>

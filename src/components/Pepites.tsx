@@ -3,7 +3,7 @@ import { MarketQueryContext, marketText } from '../search/market'
 import { SearchField } from './SearchField'
 import { TopSearch } from './TopSearch'
 import type { FrPriceLookup } from '../utils/frPrices'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { MarketBubbles } from './MarketBubbles'
 import { matchesLangPref, useLangPref } from './LangPref'
 import { FRENCH_SETS } from '../utils/frenchSets'
@@ -45,17 +45,37 @@ interface Props {
 
 type PepiteMode =
   'hunt' | 'opportunities' | 'compare' | 'bubbles' | 'rise' | 'demand' | 'gemrate' | 'wanted' | 'expensive'
-const MODES: Array<{ id: PepiteMode; label: string }> = [
-  { id: 'hunt', label: 'Chasse aux pépites' },
-  { id: 'opportunities', label: 'Opportunités' },
-  { id: 'compare', label: 'Vintage, blocs et séries' },
-  { id: 'bubbles', label: 'Bulles (variations de prix)' },
-  { id: 'rise', label: 'Hausses qui tiennent' },
-  { id: 'demand', label: 'Cartes à faire grader' },
-  { id: 'gemrate', label: 'Taux de PSA 10' },
-  { id: 'wanted', label: 'Plus recherchées' },
-  { id: 'expensive', label: 'Plus chères' },
+/** 4 familles en haut, leurs vues juste à côté : plus de grand menu déroulant. */
+const GROUPS: Array<{ id: string; label: string; views: Array<{ id: PepiteMode; label: string }> }> = [
+  {
+    id: 'trends',
+    label: 'Tendances',
+    views: [
+      { id: 'rise', label: 'Hausses qui tiennent' },
+      { id: 'bubbles', label: 'Bulles' },
+      { id: 'wanted', label: 'Plus recherchées' },
+      { id: 'expensive', label: 'Plus chères' },
+    ],
+  },
+  {
+    id: 'deals',
+    label: 'Opportunités',
+    views: [
+      { id: 'hunt', label: 'Chasse aux pépites' },
+      { id: 'opportunities', label: 'Opportunités' },
+    ],
+  },
+  {
+    id: 'grading',
+    label: 'Gradation',
+    views: [
+      { id: 'demand', label: 'Cartes à faire grader' },
+      { id: 'gemrate', label: 'Taux de PSA 10' },
+    ],
+  },
+  { id: 'vintage', label: 'Vintage', views: [{ id: 'compare', label: 'Vintage, blocs et séries' }] },
 ]
+const MODES = GROUPS.flatMap((g) => g.views)
 
 type Band = 'all' | 'low' | 'mid' | 'high'
 type Sort = 'rise' | 'price'
@@ -182,18 +202,20 @@ export function Pepites({
       .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
   }, [file, cardById])
 
-  const viewControl = (
-    <label className="pepites-view">
-      <span className="sr-only">Vue du marché</span>
-      <FilterSelect value={mode} onChange={(e) => switchMode(e.target.value as PepiteMode)}>
-        {MODES.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.label}
-          </option>
+  const group = GROUPS.find((g) => g.views.some((v) => v.id === mode)) ?? GROUPS[0]
+  // Revenir sur une famille rouvre la dernière vue qu'on y regardait.
+  const lastView = useRef<Record<string, PepiteMode>>({})
+  lastView.current[group.id] = mode
+  const viewControl =
+    group.views.length > 1 ? (
+      <div className="bubbles-seg market-views" role="group" aria-label="Vue">
+        {group.views.map((v) => (
+          <button key={v.id} type="button" className={v.id === mode ? 'is-on' : undefined} onClick={() => switchMode(v.id)}>
+            {v.label}
+          </button>
         ))}
-      </FilterSelect>
-    </label>
-  )
+      </div>
+    ) : null
 
   const found = filterCards(items, search, { text: (row) => marketText(row.card) })
 
@@ -209,6 +231,19 @@ export function Pepites({
         />
       </TopSearch>
       <header className="pepites-head"></header>
+      <nav className="market-tabs" aria-label="Marché">
+        {GROUPS.map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            className={g === group ? 'is-on' : undefined}
+            aria-current={g === group ? 'page' : undefined}
+            onClick={() => switchMode(lastView.current[g.id] ?? g.views[0].id)}
+          >
+            {g.label}
+          </button>
+        ))}
+      </nav>
       {mode === 'opportunities' ? (
         <Opportunities
           hunt={hunt}

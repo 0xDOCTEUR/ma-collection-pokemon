@@ -121,3 +121,19 @@ em, i, cite, address, dfn { font-style: normal; }
 .price-check { padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: rgba(10, 14, 20, 0.94); }
 .price-check-groups { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .price-check-gaps > summary { padding: 8px 0; color: var(--muted); cursor: pointer; font-weight: 600; }
+
+/* Marché : 4 familles en pilules, puis les vues de la famille. */
+.market-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.market-tabs button { padding: 8px 18px; border: 1px solid var(--line); border-radius: 999px; background: rgba(12, 17, 24, 0.9); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.market-tabs button.is-on { border-color: #f5c542; color: #f5c542; background: rgba(245, 197, 66, 0.14); }
+.market-views { flex-wrap: wrap; }
+
+/* Outil discret en bas de la barre latérale. */
+.nav-foot .nav-tool { opacity: 0.6; }
+.nav-foot .nav-tool:hover, .nav-foot .nav-tool.is-on { opacity: 1; }
+
+/* Achat : l'essentiel visible, le reste dans « Options ». */
+.inv-options { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
+.inv-options > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding: 11px 0; cursor: pointer; font-weight: 700; }
+.inv-options > summary small { color: var(--muted); font-weight: 400; font-size: var(--fs-tiny); }
+.inv-options > .inv-form { padding-bottom: 12px; }
