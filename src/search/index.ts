@@ -8,6 +8,8 @@ import { useEffect, useState } from 'react'
 import { matchesSearchText } from '../utils/frenchNames'
 import { printedNumber } from '../utils/cardNumber'
 import { correctSearchQuery } from '../utils/generations'
+
+export { addSearchVocabulary } from '../utils/generations'
 import type { HuntSearchEntry } from '../utils/huntSearchIndex'
 import type { PokemonCard } from '../types'
 import { rankCards } from './rank'
@@ -35,7 +37,7 @@ export interface SearchOptions extends ScopeOptions<HuntSearchEntry> {
 export const matchesQuery = matchesSearchText
 
 /**
- * Correction des fautes de frappe sur les noms de Pokémon (1 faute dès 4 lettres, 2 dès 7).
+ * Correction des fautes de frappe (Pokémon, séries, dresseurs, cartes chargées) (1 faute dès 4 lettres, 2 dès 7).
  * Renvoie null quand il n'y a rien à corriger.
  */
 export const correctQuery = correctSearchQuery

@@ -1,3 +1,4 @@
+import { FRENCH_SETS } from './frenchSets'
 import { FRENCH_NAMES, searchKey } from './frenchNames'
 
 /** Nom anglais normalisé du Pokémon, rangé par génération. */
@@ -337,24 +338,36 @@ function editDistance(a: string, b: string, max: number): number {
   return prev[b.length]!
 }
 
-let VOCAB: string[] | null = null
+let VOCAB: Set<string> | null = null
+/** Noms reçus du catalogue, découpés seulement quand une correction est nécessaire. */
+const PENDING: string[][] = []
 
-/** Noms de Pokémon connus (français et anglais), un mot chacun. */
-function vocabulary(): string[] {
-  if (VOCAB) return VOCAB
-  const words = new Set<string>()
-  for (const [fr, en] of Object.entries(FRENCH_NAMES)) {
-    for (const name of [fr, en]) {
-      const key = searchKey(name)
-      if (key && !key.includes(' ')) words.add(key)
+/** Ajoute des noms (séries, dresseurs, cartes) aux mots que la correction sait retrouver. */
+export function addSearchVocabulary(names: string[]): void {
+  if (names.length) PENDING.push(names)
+}
+
+function addWords(words: Set<string>, text: string) {
+  for (const word of searchKey(text).split(' ')) {
+    if (word.length >= 4 && !/\d/.test(word)) words.add(word)
+  }
+}
+
+/** Les noms de Pokémon d'abord (préférés à égalité), puis séries, dresseurs et cartes. */
+function vocabulary(): Set<string> {
+  if (!VOCAB) {
+    const words = new Set<string>()
+    for (const [fr, en] of Object.entries(FRENCH_NAMES)) {
+      addWords(words, fr)
+      addWords(words, en)
     }
+    // Noms identiques en français et en anglais (Pikachu, Mewtwo…).
+    for (const item of SPECIES) addWords(words, item.phrase)
+    for (const name of Object.values(TRAINER_EXACT_FR)) addWords(words, name)
+    for (const set of Object.values(FRENCH_SETS)) addWords(words, set.name)
+    VOCAB = words
   }
-  // Noms identiques en français et en anglais (Pikachu, Mewtwo…).
-  for (const item of SPECIES) {
-    const key = searchKey(item.phrase)
-    if (key && !key.includes(' ')) words.add(key)
-  }
-  VOCAB = [...words]
+  for (const names of PENDING.splice(0)) for (const name of names) addWords(VOCAB, name)
   return VOCAB
 }
 
@@ -369,20 +382,25 @@ export function correctSearchQuery(query: string): string | null {
   let changed = false
   const out = tokens.map((token) => {
     if (token.length < 4 || /\d/.test(token)) return token
-    if (vocab.some((word) => word === token || word.startsWith(token))) return token
+    if (vocab.has(token)) return token
     const max = token.length >= 7 ? 2 : 1
     let best: string | null = null
-    let bestDist = max + 1
+    let bestScore = Infinity
     for (const word of vocab) {
-      // Un nom tapé en entier ou seulement son début (« dracau » pour « dracaufeu »).
-      const target = word.length > token.length + max ? word.slice(0, token.length) : word
+      // Début d'un nom connu (« dracau ») : rien à corriger.
+      if (word.startsWith(token)) return token
+      // Un nom entier l'emporte, à distance égale, sur le début d'un nom plus long.
+      const partial = word.length > token.length + max
+      const target = partial ? word.slice(0, token.length) : word
       const d = editDistance(token, target, max)
-      if (d < bestDist || (d === bestDist && best && word.length < best.length)) {
+      if (d > max) continue
+      const score = d * 2 + (partial ? 1 : 0)
+      if (score < bestScore) {
         best = word
-        bestDist = d
+        bestScore = score
       }
     }
-    if (best && bestDist <= max) {
+    if (best) {
       changed = true
       return best
     }

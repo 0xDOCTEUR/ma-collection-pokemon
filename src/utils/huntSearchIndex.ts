@@ -1,6 +1,6 @@
 import { normalizeCardNumberKey, searchKey } from './frenchNames'
 import { effectiveQuery, matchesQuery, searchCards } from '../search'
-import { frenchCardName } from './generations'
+import { addSearchVocabulary, frenchCardName } from './generations'
 import { catalogSetName, huntImageUrl, type PsaHuntData } from './psaHunt'
 import type { SearchSuggestItem } from '../components/SearchSuggest'
 
@@ -60,6 +60,7 @@ export function buildHuntSearchIndex(
     byKey.set(dedupe, entry)
     rows.push(entry)
   }
+  addSearchVocabulary(rows.flatMap((row) => [row.name, row.englishName ?? '', row.setName]))
   return rows
 }
 

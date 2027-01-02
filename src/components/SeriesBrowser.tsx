@@ -4,7 +4,7 @@ import type { SetValue } from '../utils/frPrices'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { waitForImages } from '../utils/preloadImages'
 import { searchKey } from '../utils/frenchNames'
-import { matchesQuery, searchCards } from '../search'
+import { addSearchVocabulary, effectiveQuery, matchesQuery, searchCards } from '../search'
 import { SERIES_ORDER, seriesLabel } from '../utils/psaHunt'
 import type { CollectionSetInfo } from '../utils/collectionSets'
 import { SearchField } from './SearchField'
@@ -315,7 +315,7 @@ export function SeriesBrowser({
   }
 
   const groups = useMemo(() => {
-    const q = query.trim()
+    const q = effectiveQuery(query.trim(), (next) => sets.some((set) => setMatchesQuery(set, next)))
     const filtered = sets.filter((set) => {
       if (!showSpecialProducts && isSpecialProductSet(set)) return false
       // Un numéro de carte (« 169 ») cherche des cartes, pas des séries de 169 cartes.
@@ -419,10 +419,15 @@ export function SeriesBrowser({
   }, [q, huntSearchIndex])
   // Suggestions sous la recherche : noms complets avec leur type (GX, VMAX, Méga, ex…),
   // ceux qui commencent par le texte tapé d'abord ; un numéro donne les cartes de ce numéro.
+  useEffect(() => {
+    addSearchVocabulary(sets.flatMap((set) => [set.name, set.searchText]))
+  }, [sets])
+
   const setSuggestions = useMemo(() => {
     if (q.length < 2) return [] as CollectionSetInfo[]
+    const typed = effectiveQuery(q, (next) => sets.some((set) => setMatchesQuery(set, next)))
     return sets
-      .filter((set) => !isSpecialProductSet(set) && setMatchesQuery(set, q))
+      .filter((set) => !isSpecialProductSet(set) && setMatchesQuery(set, typed))
       .filter((set) =>
         suggestLang === 'all'
           ? true
@@ -431,7 +436,7 @@ export function SeriesBrowser({
             : set.language === suggestLang,
       )
       // La série dont le nom commence par la saisie passe devant, puis celle qui la contient.
-      .sort((a, b) => nameRank(a.name, q) - nameRank(b.name, q))
+      .sort((a, b) => nameRank(a.name, typed) - nameRank(b.name, typed))
       .slice(0, 3)
   }, [q, sets, suggestLang])
   const setById = useMemo(() => new Map(sets.map((set) => [set.id, set])), [sets])

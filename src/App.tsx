@@ -65,7 +65,7 @@ import { SETS, type AppTab } from './sets'
 import { PriceCheck } from './components/PriceCheck'
 import { allListingResults } from './components/ListingPrices'
 import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from './types'
-import { cardText, correctQuery, matchesQuery } from './search'
+import { addSearchVocabulary, cardText, correctQuery, matchesQuery } from './search'
 import { Inventory } from './components/Inventory'
 import { InventoryPickBar } from './components/InventoryPickBar'
 import {
@@ -855,6 +855,12 @@ export default function App() {
 
   // Cotes des cartes chargées dans le site, pour l'inventaire quand le fichier des prix FR
   // n'a pas la carte (anciennes séries comme Évolutions).
+  // Les noms français (séries, dresseurs) alimentent la correction des fautes de frappe.
+  useEffect(() => {
+    addSearchVocabulary(trackedSets.map((set) => set.name))
+    addSearchVocabulary(Object.values(allCardsBySet).flatMap((cards) => (cards ?? []).map((c) => c.name)))
+  }, [trackedSets, allCardsBySet])
+
   const inventoryCardValue = useMemo(() => {
     const map = new Map<string, number>()
     const key = (set: string, num: string, variant: string) =>

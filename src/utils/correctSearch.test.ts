@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { correctSearchQuery } from './generations'
+import { addSearchVocabulary, correctSearchQuery } from './generations'
 
 describe('correctSearchQuery', () => {
   it('corrige une faute de frappe sur un nom de Pokémon', () => {
@@ -11,5 +11,13 @@ describe('correctSearchQuery', () => {
     expect(correctSearchQuery('dracaufeu')).toBeNull()
     expect(correctSearchQuery('dracau')).toBeNull()
     expect(correctSearchQuery('199')).toBeNull()
+  })
+})
+
+describe('séries et dresseurs', () => {
+  it('corrige aussi les noms ajoutés au vocabulaire', () => {
+    addSearchVocabulary(['Évolutions à Paldea', 'Mashynn'])
+    expect(correctSearchQuery('evolutons')).toBe('evolutions')
+    expect(correctSearchQuery('mashyhn paldae')).toBe('mashynn paldea')
   })
 })
