@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { PokemonCard } from '../types'
+import { loadValoSet, type ValoFile } from '../prices/valotcg'
 import { buyLinksForCard, cardBuyQuery, encodeQuery } from '../utils/marketplace'
 
 export interface FrListing {
@@ -22,30 +23,12 @@ export interface FrMarketPrices {
   usEur: number | null
   observedAt: string | null
 }
-interface ValoFile {
-  fetchedAt: string
-  cards: Record<string, { name: string; variants: Record<string, FrMarketPrices> }>
-}
-
-const cache = new Map<string, Promise<ValoFile | null>>()
-
-function loadSet(setId: string): Promise<ValoFile | null> {
-  let req = cache.get(setId)
-  if (!req) {
-    req = fetch(`${import.meta.env.BASE_URL}data/valotcg/${setId}.json`)
-      .then((r) => (r.ok ? (r.json() as Promise<ValoFile>) : null))
-      .catch(() => null)
-    cache.set(setId, req)
-  }
-  return req
-}
-
 /** Prix du marché français d'une carte (ValoTCG), s'ils existent pour sa série. */
 export function useFrenchMarket(card: PokemonCard): FrMarketPrices | null {
   const [file, setFile] = useState<{ setId: string; data: ValoFile | null } | null>(null)
   useEffect(() => {
     let alive = true
-    loadSet(card.setId).then((data) => alive && setFile({ setId: card.setId, data }))
+    loadValoSet(card.setId).then((data) => alive && setFile({ setId: card.setId, data }))
     return () => {
       alive = false
     }

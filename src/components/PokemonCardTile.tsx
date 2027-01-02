@@ -1,9 +1,9 @@
-import { listingNmPrice } from './ListingPrices'
+import { bestPrice, getPrices } from '../prices'
 import { cardImageChain } from '../utils/cardImages'
 import { printedNumber } from '../utils/cardNumber'
 import type { ReactElement, ReactNode } from 'react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { formatPrice } from '../api/pokemon'
+import { formatPrice, formatPrices } from '../api/pokemon'
 import type { CardStatus, CardVariant, PokemonCard } from '../types'
 import { gradedKey, gradedLabel, useGraded } from '../utils/graded'
 import { RarityIcon } from './RaritySelect'
@@ -170,10 +170,16 @@ function nextFallback(img: HTMLImageElement, card: PokemonCard): boolean {
   return true
 }
 
-/** Prix affiché sur la vignette : prix France (annonces récupérées) sinon la cote. */
+/** Prix affiché sur la vignette : le plus fiable parmi les sources (voir src/prices). */
 function tilePrice(card: PokemonCard): string {
-  const m = listingNmPrice(card)
-  return m ? `${m.sold ? '' : '≈ '}${Math.round(m.eur).toLocaleString('fr-FR')} €` : formatPrice(card, 'normal')
+  const best = bestPrice(getPrices(card))
+  if (!best) return formatPrice(card, 'normal')
+  if (best.source.startsWith('annonces')) {
+    const approx = best.source === 'annonces-demandes' ? '≈ ' : ''
+    return `${approx}${Math.round(best.price).toLocaleString('fr-FR')} €`
+  }
+  const eur = best.currency === 'EUR'
+  return formatPrices({ eur: eur ? best.price : null, usd: eur ? null : best.price, source: null, updatedAt: null })
 }
 
 export function CheckIcon() {
