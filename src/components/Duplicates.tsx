@@ -125,11 +125,11 @@ export function Duplicates({ sets, cardsBySet, getCount, onOpenCard }: Props) {
           {wantSet ? (
             <>
               <label className="duplicates-want">
-                <span className="sr-only">Série recherchée</span>
+                <span>Il me manque</span>
                 <FilterSelect value={wantSet.id} onChange={(e) => setWantSetId(e.target.value)}>
                   {ownedSets.map((set) => (
                     <option key={set.id} value={set.id}>
-                      Il me manque : {set.name}
+                      {set.name}
                     </option>
                   ))}
                 </FilterSelect>
@@ -137,7 +137,7 @@ export function Duplicates({ sets, cardsBySet, getCount, onOpenCard }: Props) {
               <button type="button" className="btn ghost" onClick={() => copy('want')}>
                 {copied === 'want' ? 'Copié ✓' : `Copier mes ${missing.length} manquantes`}
               </button>
-              <button type="button" className="btn primary" onClick={() => copy('trade')}>
+              <button type="button" className="btn primary duplicates-trade" onClick={() => copy('trade')}>
                 {copied === 'trade' ? 'Annonce copiée ✓' : 'Copier l’annonce d’échange'}
               </button>
             </>

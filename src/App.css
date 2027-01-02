@@ -12955,6 +12955,23 @@ input.site-search-input {
 
 .duplicates-head {
   padding: 1rem 1.1rem;
+  /* Le flou du panneau enferme le menu déroulant : tout l'en-tête passe au-dessus des cartes. */
+  position: relative;
+  z-index: 5;
+}
+
+.duplicates-want {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.btn.primary.duplicates-trade {
+  background: #f5c542;
+  color: #0c1118;
+  box-shadow: 0 10px 28px rgba(245, 197, 66, 0.25);
 }
 
 /* Mes séries (bande) : rien ne dépasse de la tuile. */
