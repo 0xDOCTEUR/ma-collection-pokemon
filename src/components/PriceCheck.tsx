@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { euroValue, formatEuro } from '../api/pokemon'
 import type { PokemonCard } from '../types'
-import { buildCatalogSetCards, type CollectionSetInfo } from '../utils/collectionSets'
+import { PROMO_LIKE, SPECIAL_PRODUCT, buildCatalogSetCards, type CollectionSetInfo } from '../utils/collectionSets'
 import type { PsaHuntData } from '../utils/psaHunt'
+import { FRENCH_SETS } from '../utils/frenchSets'
+import { isSpecialProductSet } from '../utils/specialProducts'
 import { MissingImages } from './MissingImages'
 import { listingResultsByKey, marketPrices, type ListingResult } from './ListingPrices'
 
@@ -46,6 +48,21 @@ function checkResult(r: ListingResult, card: PokemonCard | null): Issue[] {
 
 type SetIssue = { set: CollectionSetInfo; notes: string[]; info: string[]; cards: { card: PokemonCard; why: string }[] }
 
+type Group = 'fr' | 'en' | 'ja' | 'autres'
+const GROUPS: [Group, string][] = [['fr', 'FR'], ['en', 'EN'], ['ja', 'JP'], ['autres', 'Autres']]
+const SECONDARY = /competition|contest|school|gem pack|aura seeker|chinese|trainer kit|kit du dresseur/i
+
+/** « Autres » : promos, coffrets, decks, concours, séries chinoises. Sinon la langue, comme l'onglet Séries. */
+export function setGroup(set: CollectionSetInfo, originalName = ''): Group {
+  const names = `${set.name} ${originalName}`
+  if (!set.featured && (isSpecialProductSet(set) || PROMO_LIKE.test(names) || SPECIAL_PRODUCT.test(names) || SECONDARY.test(names)))
+    return 'autres'
+  if (set.language === 'ja') return 'ja'
+  return set.language === 'fr' || FRENCH_SETS[set.id] ? 'fr' : 'en'
+}
+
+const duplicates = (x: SetIssue) => (x.notes.some((n) => n.includes('en double')) ? 1 : 0)
+
 const numOf = (n: string) => (/^\d+$/.test(n) ? Number(n) : null)
 
 /** Vérifie une série avec les seules données du site : images, cotes, numéros. */
@@ -73,7 +90,7 @@ export function checkSet(set: CollectionSetInfo, cards: PokemonCard[]): SetIssue
     const v = Math.max(euroValue(c, 'normal'), c.hasReverse ? euroValue(c, 'reverse') : 0)
     if (!v) noPrice += 1
   }
-  if (noPrice && noPrice >= cards.length * 0.3) notes.push(`${noPrice} cartes sur ${cards.length} sans aucune cote`)
+  if (noPrice && noPrice >= cards.length * 0.3) info.push(`${noPrice} carte${noPrice > 1 ? 's' : ''} sur ${cards.length} sans cote`)
   if (set.cardCount && Math.abs(set.cardCount - cards.length) > Math.max(3, set.cardCount * 0.1))
     notes.push(`${cards.length} cartes affichées pour ${set.cardCount} attendues`)
   return notes.length || bad.length || info.length ? { set, notes, info, cards: bad } : null
@@ -95,6 +112,7 @@ export function PriceCheck({
 }) {
   const [showAll, setShowAll] = useState(false)
   const [images, setImages] = useState(false)
+  const [groups, setGroups] = useState<Group[]>(['fr'])
   // Vérification de toutes les séries, par paquets pour ne pas figer la page.
   const [setIssues, setSetIssues] = useState<SetIssue[] | null>(null)
   const [progress, setProgress] = useState(0)
@@ -132,6 +150,45 @@ export function PriceCheck({
       .sort((a, b) => b.issues.filter((i) => i.level === 'warn').length - a.issues.filter((i) => i.level === 'warn').length || b.result.at - a.result.at)
   }, [cardsBySet])
   const withIssues = rows.filter((r) => r.issues.length)
+  const original = useMemo(() => new Map((hunt?.sets ?? []).map((s) => [s.id, s.name])), [hunt])
+  const grouped = (setIssues ?? []).map((x) => ({ ...x, group: setGroup(x.set, original.get(x.set.id)) }))
+  const filtered = grouped.filter((x) => groups.includes(x.group))
+  // Les doublons d'abord, puis les séries avec le plus de cartes à corriger.
+  const bugs = filtered
+    .filter((x) => x.notes.length || x.cards.length)
+    .sort((a, b) => duplicates(b) - duplicates(a) || b.cards.length - a.cards.length || b.notes.length - a.notes.length)
+  const gaps = filtered.filter((x) => !x.notes.length && !x.cards.length)
+  const setList = (list: SetIssue[]) => (
+    <ul className="price-check-list">
+      {list.map((x) => (
+        <li key={x.set.id}>
+          <details>
+            <summary>
+              <b>{x.set.name}</b>{' '}
+              <span className="muted">{x.set.language === 'ja' ? 'JP' : x.set.language === 'en' ? 'EN' : 'FR'}</span>
+              <ul>
+                {x.notes.map((n) => (
+                  <li key={n} className="is-warn">{n}</li>
+                ))}
+                {x.cards.length ? <li className="is-warn">{x.cards.length} carte{x.cards.length > 1 ? 's' : ''} à corriger</li> : null}
+                {x.info.map((n) => (
+                  <li key={n} className="is-info">{n}</li>
+                ))}
+              </ul>
+            </summary>
+            <div className="price-check-cards">
+              <button type="button" className="link-btn" onClick={() => onOpenSet(x.set.id)}>Ouvrir la série ↗</button>
+              {x.cards.slice(0, 40).map(({ card, why }) => (
+                <button type="button" key={card.id} className="link-btn" onClick={() => onOpen(card)}>
+                  {card.name} {card.number} · {why}
+                </button>
+              ))}
+            </div>
+          </details>
+        </li>
+      ))}
+    </ul>
+  )
   const shown = showAll ? rows : withIssues
   return (
     <section className="price-check">
@@ -144,43 +201,27 @@ export function PriceCheck({
         <p className="pop-note">Vérification… {progress}/{sets.length} séries</p>
       ) : (
         <>
-          <p className="pop-note">
-            {sets.length} séries vérifiées · <b>{setIssues.filter((x) => x.notes.length || x.cards.length).length}</b> avec une erreur
-            (en orange) · {setIssues.filter((x) => x.info.length).length} incomplètes (en gris). Touche une série pour le détail.
-          </p>
-          {setIssues.length ? (
-            <ul className="price-check-list">
-              {setIssues.map((x) => (
-                <li key={x.set.id}>
-                  <details>
-                    <summary>
-                      <b>{x.set.name}</b>{' '}
-                      <span className="muted">{x.set.language === 'ja' ? 'JP' : x.set.language === 'en' ? 'EN' : 'FR'}</span>
-                      <ul>
-                        {x.notes.map((n) => (
-                          <li key={n} className="is-warn">{n}</li>
-                        ))}
-                        {x.info.map((n) => (
-                          <li key={n} className="is-info">{n}</li>
-                        ))}
-                        {x.cards.length ? <li className="is-warn">{x.cards.length} carte{x.cards.length > 1 ? 's' : ''} à corriger</li> : null}
-                      </ul>
-                    </summary>
-                    <div className="price-check-cards">
-                      <button type="button" className="link-btn" onClick={() => onOpenSet(x.set.id)}>Ouvrir la série ↗</button>
-                      {x.cards.slice(0, 40).map(({ card, why }) => (
-                        <button type="button" key={card.id} className="link-btn" onClick={() => onOpen(card)}>
-                          {card.name} {card.number} · {why}
-                        </button>
-                      ))}
-                    </div>
-                  </details>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="pop-note">Rien à signaler 👍</p>
-          )}
+          <div className="price-check-groups" role="group" aria-label="Séries affichées">
+            {GROUPS.map(([id, title]) => (
+              <button
+                key={id}
+                type="button"
+                className={groups.includes(id) ? 'chip-toggle is-on' : 'chip-toggle'}
+                aria-pressed={groups.includes(id)}
+                onClick={() => setGroups((g) => (g.includes(id) ? g.filter((x) => x !== id) : [...g, id]))}
+              >
+                {title} <small>{grouped.filter((x) => x.group === id && (x.notes.length || x.cards.length)).length}</small>
+              </button>
+            ))}
+          </div>
+          <h3>Bugs à corriger ({bugs.length})</h3>
+          {bugs.length ? setList(bugs) : <p className="pop-note">Aucun bug dans les séries affichées.</p>}
+          {gaps.length ? (
+            <details className="price-check-gaps">
+              <summary>Données manquantes, pas des bugs ({gaps.length})</summary>
+              {setList(gaps)}
+            </details>
+          ) : null}
         </>
       )}
       <h2>Contrôle des prix d'annonces</h2>

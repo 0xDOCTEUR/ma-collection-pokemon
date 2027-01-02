@@ -263,8 +263,8 @@ function isReversePrinting(printing: string): boolean {
   return /reverse/i.test(printing)
 }
 
-const PROMO_LIKE = /promo|battle road|vending machine|miscellaneous|prize pack|blister|battle academy|trick or trade/i
-const SPECIAL_PRODUCT = /deck|starter|box|kit|gift|bundle|campaign|tournament|family pokemon|how i became|special/i
+export const PROMO_LIKE = /promo|battle road|vending machine|miscellaneous|prize pack|blister|battle academy|trick or trade/i
+export const SPECIAL_PRODUCT = /deck|starter|box|kit|gift|bundle|campaign|tournament|family pokemon|how i became|special/i
 
 /**
  * Construit les cartes `PokemonCard[]` d’une série issue du catalogue `psa-hunt.json`

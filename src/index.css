@@ -116,3 +116,8 @@ em, i, cite, address, dfn { font-style: normal; }
 .chip-toggle.is-on { border-color: #f5c542; color: #f5c542; }
 .missing-images-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .missing-images-bar select { max-width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: #121925; color: var(--text); font: inherit; }
+
+/* Contrôle : fond presque opaque, le texte se détache des bulles. */
+.price-check { padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: rgba(10, 14, 20, 0.94); }
+.price-check-groups { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.price-check-gaps > summary { padding: 8px 0; color: var(--muted); cursor: pointer; font-weight: 600; }
