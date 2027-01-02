@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PokemonCard } from '../types'
 import { cardImageChain } from '../utils/cardImages'
-import { buildCatalogSetCards, type CollectionSetInfo } from '../utils/collectionSets'
+import type { CollectionSetInfo } from '../utils/collectionSets'
 import { FRENCH_SETS, fetchTcgdexFrenchSet, normalizeCardNum } from '../utils/frenchSets'
+import { siteCards } from './PriceCheck'
 import { imageCandidates } from '../utils/imageFallback'
 import type { PsaHuntData } from '../utils/psaHunt'
 
@@ -54,11 +55,15 @@ export function MissingImages({
 
   const check = async () => {
     const mine = ++turn.current
-    const todo = list
-      .filter((s) => scope === 'all' || s.id === scope)
-      .flatMap((set) =>
-        (cardsBySet[set.id] ?? (hunt && !set.featured ? buildCatalogSetCards(set.id, hunt) : [])).map((card) => ({ set, card })),
+    setRun({ done: 0, total: 0, busy: true })
+    const todo = (
+      await Promise.all(
+        list
+          .filter((s) => scope === 'all' || s.id === scope)
+          .map(async (set) => (await siteCards(set, cardsBySet, hunt)).map((card) => ({ set, card }))),
       )
+    ).flat()
+    if (mine !== turn.current) return
     const out: Found[] = []
     setFound([])
     let next = 0

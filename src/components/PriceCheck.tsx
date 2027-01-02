@@ -3,7 +3,7 @@ import { euroValue, formatEuro } from '../api/pokemon'
 import type { PokemonCard } from '../types'
 import { PROMO_LIKE, SPECIAL_PRODUCT, buildCatalogSetCards, type CollectionSetInfo } from '../utils/collectionSets'
 import type { PsaHuntData } from '../utils/psaHunt'
-import { FRENCH_SETS } from '../utils/frenchSets'
+import { FRENCH_SETS, fetchTcgdexFrenchSet } from '../utils/frenchSets'
 import { isSpecialProductSet } from '../utils/specialProducts'
 import { MissingImages } from './MissingImages'
 import { listingResultsByKey, marketPrices, type ListingResult } from './ListingPrices'
@@ -65,6 +65,19 @@ const duplicates = (x: SetIssue) => (x.notes.some((n) => n.includes('en double')
 
 const numOf = (n: string) => (/^\d+$/.test(n) ? Number(n) : null)
 
+/** Les cartes telles que la série s'affiche : le catalogue complété par la liste française TCGdex. */
+export async function siteCards(
+  set: CollectionSetInfo,
+  cardsBySet: Record<string, PokemonCard[] | undefined>,
+  hunt: PsaHuntData | null,
+): Promise<PokemonCard[]> {
+  if (hunt && !set.featured) {
+    const fr = FRENCH_SETS[set.id] ? await fetchTcgdexFrenchSet(set.id) : null
+    if (fr) return buildCatalogSetCards(set.id, hunt, fr)
+  }
+  return cardsBySet[set.id] ?? (hunt && !set.featured ? buildCatalogSetCards(set.id, hunt) : [])
+}
+
 /** Vérifie une série avec les seules données du site : images, cotes, numéros. */
 export function checkSet(set: CollectionSetInfo, cards: PokemonCard[]): SetIssue | null {
   const notes: string[] = []
@@ -91,8 +104,12 @@ export function checkSet(set: CollectionSetInfo, cards: PokemonCard[]): SetIssue
     if (!v) noPrice += 1
   }
   if (noPrice && noPrice >= cards.length * 0.3) info.push(`${noPrice} carte${noPrice > 1 ? 's' : ''} sur ${cards.length} sans cote`)
-  if (set.cardCount && Math.abs(set.cardCount - cards.length) > Math.max(3, set.cardCount * 0.1))
-    notes.push(`${cards.length} cartes affichées pour ${set.cardCount} attendues`)
+  // Trop de cartes : un bug. Pas assez : la source ne les a pas encore.
+  // En trop (hors cartes ajoutées par la liste française) : un bug. En moins : la source ne les a pas.
+  const tolerance = Math.max(3, (set.cardCount ?? 0) * 0.1)
+  const fromCatalog = cards.filter((c) => !c.id.startsWith('fr-')).length
+  if (set.cardCount && fromCatalog - set.cardCount > tolerance) notes.push(`${fromCatalog} cartes affichées pour ${set.cardCount} attendues`)
+  else if (set.cardCount && set.cardCount - cards.length > tolerance) info.push(`${cards.length} cartes affichées pour ${set.cardCount} attendues`)
   return notes.length || bad.length || info.length ? { set, notes, info, cards: bad } : null
 }
 
@@ -118,24 +135,21 @@ export function PriceCheck({
   const [progress, setProgress] = useState(0)
   useEffect(() => {
     let stop = false
-    const out: SetIssue[] = []
-    let i = 0
-    const step = () => {
-      if (stop) return
-      const end = Math.min(sets.length, i + 15)
-      for (; i < end; i += 1) {
-        const set = sets[i]
-        const cards = cardsBySet[set.id] ?? (hunt && !set.featured ? buildCatalogSetCards(set.id, hunt) : [])
-        const issue = checkSet(set, cards)
-        if (issue) out.push(issue)
+    const run = async () => {
+      const out: SetIssue[] = []
+      for (let i = 0; i < sets.length && !stop; i += 10) {
+        const batch = await Promise.all(
+          sets.slice(i, i + 10).map(async (set) => checkSet(set, await siteCards(set, cardsBySet, hunt))),
+        )
+        for (const issue of batch) if (issue) out.push(issue)
+        if (!stop) setProgress(Math.min(sets.length, i + 10))
       }
-      setProgress(i)
-      if (i < sets.length) setTimeout(step, 0)
-      else setSetIssues(out.sort((a, b) => b.notes.length + b.cards.length - (a.notes.length + a.cards.length)))
+      if (!stop) setSetIssues(out.sort((a, b) => b.notes.length + b.cards.length - (a.notes.length + a.cards.length)))
     }
-    setTimeout(step, 50)
+    const timer = setTimeout(() => void run(), 50)
     return () => {
       stop = true
+      clearTimeout(timer)
     }
   }, [sets, cardsBySet, hunt])
   const rows = useMemo<Row[]>(() => {
