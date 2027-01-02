@@ -812,7 +812,6 @@ function GradedPricesTable({
   const [detailed, setDetailed] = useState(false)
   const [openRow, setOpenRow] = useState<string | null>(null)
   const company = picked && companies.includes(picked) ? picked : best
-  if (!list.length) return <p className="pop-note">Pas encore de prix pour les versions gradées.</p>
   const withListing = detailed && Boolean(listing.result)
   const shownRows = list.filter((r) => r.company === company)
   /** Prix affiché en mode simple : vente française, sinon estimation, sinon cote US. */
@@ -884,8 +883,10 @@ function GradedPricesTable({
     if (p?.eur) gradesOut[`PSA ${r.note}`] = { eur: Math.round(p.eur * 100) / 100, estimate: !!p.estimate }
   })
   useEffect(() => {
-    if (publishKey) publishSheetPrices(publishKey, { grades: gradesOut })
+    if (publishKey && list.length) publishSheetPrices(publishKey, { grades: gradesOut })
   })
+  // Après tous les hooks : un retour plus haut faisait planter la fiche quand les prix arrivaient.
+  if (!list.length) return <p className="pop-note">Pas encore de prix pour les versions gradées.</p>
   return (
     <>
       {companies.length > 1 ? (

@@ -38,6 +38,7 @@ import { PriceTrendChart } from './PriceTrendChart'
 import { toFrGraded, useFrGraded } from '../utils/frGraded'
 import { frenchCardId, useFrSales } from '../utils/frSales'
 import { InvestPanel } from './InvestPanel'
+import { SiteIcon } from './SiteIcon'
 import { AdvicePrices } from './AdvicePrices'
 import { CardImageLightbox } from './CardImageLightbox'
 import {
@@ -110,6 +111,13 @@ interface Props {
     sameRarityCount: number
   } | null
 }
+
+const SHOPS = [
+  { id: 'ebay', label: 'eBay', home: 'https://www.ebay.fr' },
+  { id: 'cardmarket', label: 'Cardmarket', home: 'https://www.cardmarket.com' },
+  { id: 'vinted', label: 'Vinted', home: 'https://www.vinted.fr' },
+  { id: 'leboncoin', label: 'LBC', home: 'https://www.leboncoin.fr' },
+] as const
 
 export function CardDetailSheet({
   hunt = null,
@@ -611,23 +619,20 @@ export function CardDetailSheet({
                   fr={fr}
                   cardmarketUrl={cardmarketLink(card)}
                 />
-                <div className="buy-bar">
-                  <span className="buy-label">Acheter</span>
-                  {buyLinks.map((link) => (
-                    <a
-                      key={link.id}
-                      className={`buy-pill is-${link.id}`}
-                      href={link.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={cardBuyQuery(card, link.id)}
-                    >
-                      {link.label} ↗
-                    </a>
-                  ))}
+                {/* Les mêmes 4 puces que le panneau BubbleSearch : le seul endroit pour acheter. */}
+                <div className="sheet-shops" aria-label="Acheter cette carte">
+                  {SHOPS.map((shop) => {
+                    const link = buyLinks.find((l) => l.id === shop.id)
+                    return link ? (
+                      <a key={shop.id} href={link.url} target="_blank" rel="noreferrer" title={cardBuyQuery(card, link.id)}>
+                        <SiteIcon name={shop.label} url={shop.home} />
+                        {shop.label}
+                      </a>
+                    ) : null
+                  })}
                 </div>
                 <details className="advice-block grading-more">
-                  <summary>Plus de détails</summary>
+                  <summary>Ventes eBay et cote Cardmarket</summary>
                 {fr?.ebayFr?.median != null ? (
                   <p className="sheet-line">
                     <a href={ebaySoldLink(card)} target="_blank" rel="noopener noreferrer">
@@ -646,7 +651,7 @@ export function CardDetailSheet({
                     <span>les plus récentes en premier</span>
                   </p>
                 )}
-                  <h4>Autres cotes</h4>
+                  <h4>Cote Cardmarket</h4>
                   <table className="pop-table advice-table">
                     <tbody>
                       {card.hasReverse && (
@@ -673,10 +678,13 @@ export function CardDetailSheet({
                           <td>{formatEuro(stats.low)}</td>
                         </tr>
                       )}
-                      <tr>
-                        <td>TCGPlayer (USA)</td>
-                        <td>{formatTcgPrice(card, 'normal')}</td>
-                      </tr>
+                      {/* Prix américain : seulement en dernier recours, quand la carte n'a aucun prix en euros. */}
+                      {!soldInFrance?.median && liveCardmarket == null && !euroValue(card, 'normal') ? (
+                        <tr>
+                          <td>TCGPlayer (USA)</td>
+                          <td>{formatTcgPrice(card, 'normal')}</td>
+                        </tr>
+                      ) : null}
                     </tbody>
                   </table>
                 <p className="sheet-sources">

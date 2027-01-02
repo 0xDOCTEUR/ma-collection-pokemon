@@ -294,7 +294,8 @@ export function ListingButton({ state }: { state: ListingPricesState }) {
       disabled={waiting}
       title="Cherche les annonces Vinted, Leboncoin et eBay de cette carte (une trentaine de secondes)"
     >
-      {waiting ? 'Recherche…' : result ? `↻ Annonces · ${ago(result.at)}` : '🔎 Chercher les annonces'}
+      {waiting ? 'Recherche…' : 'Chercher les annonces'}
+      {!waiting && result ? <small>dernière recherche {ago(result.at)}</small> : null}
     </button>
   )
 }

@@ -203,124 +203,107 @@ export function InvestPanel({
     [card, catalogRef, releaseDate, setCards, psa10Pop, psaTotal],
   )
 
+  // Moment : les ventes françaises si on en a assez, sinon les règles du marché.
+  const timing = moment ?? {
+    cls: tooRecent || opp?.verdict === 'avoid' ? 'avoid' : (opp?.verdict ?? 'none'),
+    verdict:
+      opp === undefined
+        ? 'Chargement…'
+        : opp === null
+          ? tooRecent
+            ? owned
+              ? 'À risque'
+              : 'Éviter'
+            : 'Non suivie'
+          : owned && opp.verdict !== 'buy'
+            ? ownedLabel(opp)
+            : VERDICT_LABEL[opp.verdict],
+    reasons: [
+      ...(opp === null
+        ? [
+            tooRecent
+              ? 'Série sortie il y a moins de 3 mois : la baisse suit souvent'
+              : rawEur != null && rawEur >= 20
+                ? 'Pas assez d’historique de prix pour juger le moment (moins de 6 mois de ventes suivies)'
+                : rawEur != null
+                  ? 'Moins de 20 € : les frais mangent le gain'
+                  : 'Pas assez d’historique de prix',
+          ]
+        : []),
+      ...(opp?.reasons ?? []),
+      ...(opp?.goodPrice != null && opp.riseNeeded != null
+        ? [`Bon prix : ${euro(opp.goodPrice)} ou moins. À la cote, il faut +${Math.round(opp.riseNeeded * 100)} % pour couvrir les frais`]
+        : []),
+      ...(opp
+        ? [
+            `Prix : ${GRADE_TEXT[opp.grade]}${opp.eu?.source === 'cardmarket' ? ` lissée, ${euro(opp.eu.value)}` : ''}${opp.eu?.sales ? ` (${opp.eu.sales} en ${opp.eu.days} jours)` : ''}`,
+          ]
+        : []),
+    ],
+  }
+  // Les couleurs des blocs connaissent « sell » et « wait ».
+  const tone = (cls: string) => (cls === 'avoid' ? 'sell' : cls === 'watch' ? 'wait' : cls)
+
   return (
     <div className="invest-panel">
-      {fromListing ? (
-        <section className={`invest-block is-${fromListing.cls}`}>
+      <div className="invest-cards">
+        <section className={`invest-block is-${tone(timing.cls)}`}>
           <header>
-            <span>Annonces du moment</span>
-            <b>{fromListing.verdict}</b>
+            <span>Signal marché</span>
+            <b>{timing.verdict}</b>
           </header>
-          <ul>
-            {fromListing.reasons.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
+          {fromListing ? (
+            <p className={`invest-sub is-${tone(fromListing.cls)}`}>
+              Annonces du moment <b>{fromListing.verdict}</b>
+            </p>
+          ) : null}
+          {(fromListing?.reasons[0] ?? timing.reasons[0]) ? <p>{fromListing?.reasons[0] ?? timing.reasons[0]}</p> : null}
+          <details>
+            <summary>Voir le détail</summary>
+            <ul>
+              {[...timing.reasons, ...(fromListing?.reasons ?? [])].map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+            <p>Le moment suit des règles testées sur trois ans de prix, jugées sur les ventes en France.</p>
+          </details>
         </section>
-      ) : null}
-      {moment ? (
-        <section className={`invest-block is-${moment.cls}`}>
+
+        <section className={`invest-block is-${potential.verdict}`}>
           <header>
-            <span>Le bon moment ?</span>
-            <b>{moment.verdict}</b>
+            <span>Potentiel & gradation</span>
+            <b>{potential.label}</b>
           </header>
-          <ul>
-            {moment.reasons.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-      <section
-        className={`invest-block is-${tooRecent || opp?.verdict === 'avoid' ? 'sell' : opp?.verdict === 'watch' ? 'wait' : (opp?.verdict ?? 'none')}`}
-      >
-        <header>
-          <span>Moment</span>
-          <b>
-            {opp === undefined
-              ? 'Chargement…'
-              : opp === null
-                ? tooRecent
-                  ? owned
-                    ? 'À risque'
-                    : 'Éviter'
-                  : 'Non suivie'
-                : owned && opp.verdict !== 'buy'
-                  ? ownedLabel(opp)
-                  : VERDICT_LABEL[opp.verdict]}
-          </b>
-        </header>
-        <ul>
-          {opp === null ? (
-            <li>
-              {tooRecent
-                ? 'Série sortie il y a moins de 3 mois : la baisse suit souvent'
-                : rawEur != null && rawEur >= 20
-                  ? 'Pas assez d’historique de prix pour juger le moment (moins de 6 mois de ventes suivies)'
-                  : rawEur != null
-                    ? 'Moins de 20 € : les frais mangent le gain'
-                    : 'Pas assez d’historique de prix'}
-            </li>
-          ) : null}
-          {opp?.reasons.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-          {opp?.goodPrice != null && opp.riseNeeded != null ? (
-            <li>
-              Bon prix : {euro(opp.goodPrice)} ou moins. À la cote, il faut +
-              {Math.round(opp.riseNeeded * 100)} % pour couvrir les frais
-            </li>
-          ) : null}
-        </ul>
-        {opp ? (
-          <p className="invest-confidence">
-            Prix : {GRADE_TEXT[opp.grade]}
-            {opp.eu?.source === 'cardmarket' ? ` lissée, ${euro(opp.eu.value)}` : ''}
-            {opp.eu?.sales ? ` (${opp.eu.sales} en ${opp.eu.days} jours)` : ''}
+          <p className={`invest-sub is-format-${format.verdict}`}>
+            Format conseillé <b>{format.label}</b>
           </p>
-        ) : null}
-      </section>
-      )}
-
-      <section className={`invest-block is-${potential.verdict}`}>
-        <header>
-          <span>Potentiel</span>
-          <b>{potential.label}</b>
-        </header>
-        <div className="invest-proscons">
-          <ul className="pros">
-            {potential.pros.length ? potential.pros.map((r) => <li key={r}>{r}</li>) : <li className="muted">Rien de marquant</li>}
-          </ul>
-          <ul className="cons">
-            {potential.cons.length ? potential.cons.map((r) => <li key={r}>{r}</li>) : <li className="muted">Rien de marquant</li>}
-          </ul>
-        </div>
-        <ul>
-          {potential.packsPerCard ? (
-            <li>
-              Tirage : 1 booster sur ~{potential.packsPerCard.toLocaleString('fr-FR')}
-              {potential.packsMeasured ? ' (relevé TCGplayer)' : ' (moyenne des séries récentes)'}
-            </li>
-          ) : null}
-        </ul>
-      </section>
-
-      <section className={`invest-block is-format-${format.verdict}`}>
-        <header>
-          <span>Format (avis)</span>
-          <b>{format.label}</b>
-        </header>
-        <ul>
-          {format.reasons.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
-      </section>
-
-      <p className="invest-note">
-        Le moment suit des règles testées sur trois ans de prix, jugées sur les ventes en France. Le
-        potentiel et le format sont des avis, non testés. Ce n’est pas un conseil financier.
-      </p>
+          {format.reasons[0] ? <p>{format.reasons[0]}</p> : null}
+          <details>
+            <summary>Voir le détail</summary>
+            <div className="invest-proscons">
+              <ul className="pros">
+                {potential.pros.length ? potential.pros.map((r) => <li key={r}>{r}</li>) : <li className="muted">Rien de marquant</li>}
+              </ul>
+              <ul className="cons">
+                {potential.cons.length ? potential.cons.map((r) => <li key={r}>{r}</li>) : <li className="muted">Rien de marquant</li>}
+              </ul>
+            </div>
+            <ul>
+              {potential.packsPerCard ? (
+                <li>
+                  Tirage : 1 booster sur ~{potential.packsPerCard.toLocaleString('fr-FR')}
+                  {potential.packsMeasured ? ' (relevé TCGplayer)' : ' (moyenne des séries récentes)'}
+                </li>
+              ) : null}
+              {format.reasons.slice(1).map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+            <p>Le potentiel et le format sont des avis, non testés.</p>
+          </details>
+        </section>
+      </div>
+      <p className="invest-note">Des repères, pas un conseil financier.</p>
     </div>
   )
 }

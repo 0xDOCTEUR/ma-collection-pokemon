@@ -122,20 +122,7 @@ export function PriceSummary({
               <strong>{formatEuro(ebayFr.median)}</strong>
               <small>{ebayFr.sales ?? '?'} ventes eBay ↗</small>
             </a>
-          ) : (
-            // Pas de ventes relevées pour cette carte : lien direct vers les dernières ventes.
-            <a
-              className="price-chip"
-              href={ebayUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Ventes eBay conclues en France, les plus récentes d'abord"
-            >
-              <span>Vendue en FR</span>
-              <strong>eBay</strong>
-              <small>dernières ventes ↗</small>
-            </a>
-          )}
+          ) : null}
           {psa10 != null ? (
             <div className="price-chip is-psa">
               <span>PSA 10</span>
