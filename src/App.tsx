@@ -109,6 +109,7 @@ import './App.css'
 import { GradeGuide } from './components/GradeGuide'
 import './mobile.css'
 import './filters.css'
+import './seriesViews.css'
 import { layoutWidth } from './utils/layoutWidth'
 
 function money(n: number) {

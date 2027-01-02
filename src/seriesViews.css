@@ -1,0 +1,278 @@
+/* Les trois affichages des cartes (Grandes, Petites, Liste). Chargé en dernier. */
+
+/* Fond en retrait dès qu'une grille de cartes est à l'écran. */
+.app:has(.grid .tile) .atmosphere .set-page-logo,
+.app:has(.grid .tile) .atmosphere .set-page-chase {
+  opacity: 0.16;
+  filter: blur(5px) brightness(0.7);
+}
+
+.app:has(.grid .tile) .market-bubble-backdrop {
+  opacity: 0.28 !important;
+}
+
+.app .density-toggle {
+  margin-left: auto;
+}
+
+/* Grandes : les commandes restent au pied de la carte. */
+.app .grid:not(.grid-list) .tile {
+  display: flex;
+  flex-direction: column;
+}
+
+.app .grid:not(.grid-list) .tile-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.app .grid:not(.grid-list) .variant-block {
+  margin-top: auto;
+}
+
+.app .tile .tile-pop span {
+  display: inline;
+}
+
+.app .tile .tile-pop {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Petites : nom sur une ligne, numéro dessous, rareté réduite à ses étoiles. */
+.app .grid.grid-compact .tile-name {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.app .grid.grid-compact .tile-name-text,
+.app .grid.grid-compact .tile-name-num {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app .grid.grid-compact .tile-meta-text {
+  display: none;
+}
+
+/* Liste : une ligne compacte en colonnes alignées. */
+@media (min-width: 981px) {
+  .app .grid.grid-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .app .grid.grid-list .tile {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 160px) 80px 276px;
+    grid-template-rows: auto auto;
+    align-content: center;
+    align-items: center;
+    column-gap: 14px;
+    min-height: 60px;
+    padding: 3px 12px 3px 4px;
+  }
+
+  .app .grid.grid-list .tile-body,
+  .app .grid.grid-list .tile-copy {
+    display: contents;
+  }
+
+  .app .grid.grid-list .tile-top,
+  .app .grid.grid-list .variant-title,
+  .app .grid.grid-list .tile-detail-hint {
+    display: none;
+  }
+
+  .app .grid.grid-list .tile-media {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: 38px;
+    height: 53px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .app .grid.grid-list .tile-media img,
+  .app .grid.grid-list .tile-media-fallback {
+    width: 38px;
+    height: 53px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 4px;
+    object-fit: contain;
+    font-size: 0;
+  }
+
+  .app .grid.grid-list .tile-name {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.95rem;
+  }
+
+  .app .grid.grid-list .tile-name:has(+ .tile-set-label) {
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .app .grid.grid-list .tile-set-label {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    justify-self: start;
+    margin: 0;
+  }
+
+  .app .grid.grid-list .tile-meta-row {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    margin: 0;
+  }
+
+  .app .grid.grid-list .tile-meta {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app .grid.grid-list .tile-pop {
+    display: block !important;
+    grid-column: 4;
+    grid-row: 1 / 3;
+    margin: 0;
+  }
+
+  .app .grid.grid-list .tile-price-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    grid-column: 5;
+    grid-row: 1 / 3;
+    margin: 0;
+  }
+
+  .app .grid.grid-list .variant-block {
+    grid-column: 6;
+    grid-row: 1 / 3;
+    flex: none;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+
+  .app .grid.grid-list .tile-actions.is-v2 {
+    width: 100%;
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .app .grid.grid-list .tile-own-row,
+  .app .grid.grid-list .tile-extra-row {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 6px;
+    width: auto;
+    margin: 0;
+  }
+
+  .app .grid.grid-list .tile-own-slot {
+    flex: 0 0 96px;
+    width: 96px;
+  }
+
+  .app .grid.grid-list .tile-own {
+    width: 100%;
+    height: 32px;
+    min-height: 32px;
+  }
+
+  .app .grid.grid-list .tile-extra-slot {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .app .grid.grid-list .tile-extra-row .add-list-trigger,
+  .app .grid.grid-list .tile-grade-pill {
+    height: 32px;
+    min-height: 32px;
+  }
+
+  .app .grid.grid-list .tile-grade-pill:not(.is-graded) {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .app .grid.grid-list .tile-grade-pill:not(.is-graded) span {
+    display: none;
+  }
+}
+
+@media (min-width: 981px) {
+  /* Le numéro reste entier : seul un nom trop long est coupé. */
+  .app .grid.grid-list .tile-name {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .app .grid.grid-list .tile-name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app .grid.grid-list .tile-name-num {
+    flex: none;
+  }
+
+  .app .grid.grid-list .tile-actions.is-v2 .tile-own-row {
+    margin-left: auto !important;
+  }
+
+  .app .grid.grid-list .tile-extra-row,
+  .app .grid.grid-list .tile-extra-slot.is-grade,
+  .app .grid.grid-list .tile-grade-pill {
+    flex: 0 0 auto !important;
+    width: auto;
+  }
+
+  .app .grid.grid-list .tile-grade-pill:not(.is-graded) {
+    width: 32px;
+  }
+}
+
+/* Écran moyen : la rareté se limite à ses étoiles pour laisser la place aux noms. */
+@media (min-width: 981px) and (max-width: 1400px) {
+  .app .grid.grid-list .tile {
+    grid-template-columns: 38px minmax(0, 1fr) 40px minmax(0, 160px) 80px 276px;
+  }
+
+  .app .grid.grid-list .tile-meta-text {
+    display: none;
+  }
+}

@@ -59,25 +59,22 @@ function PopulationLine({ printings }: { printings: PsaPrinting[] | null }) {
   }
   const french = frenchPrinting(printings)
   const thin = !hasEnoughGrades(primary)
-  const version = versionName(primary.label)
-  const frenchVersion = french ? versionName(french.label) : null
+  const primaryIsFrench = isFrenchPrinting(primary.label)
   const frenchCount = printings.filter((row) => isFrenchPrinting(row.label)).length
-  const englishLabel = isFrenchPrinting(primary.label) ? 'français' : 'anglais'
+  // Les versions précises passent en info-bulle pour garder une seule ligne sur la vignette.
+  const details = [
+    versionName(primary.label),
+    french && !primaryIsFrench ? versionName(french.label) : null,
+    thin ? 'peu notée' : null,
+    frenchCount > 1 ? 'autres versions dans la fiche' : null,
+  ].filter(Boolean)
   return (
-    <>
-      <p className={thin ? 'tile-pop is-thin' : 'tile-pop'}>
-        PSA 10 {englishLabel} : {formatCount(primary.psa10)}
-        {version ? <span> · {version}</span> : null}
-        {thin ? <span> · peu notée</span> : null}
-      </p>
-      {french && !isFrenchPrinting(primary.label) && (
-        <p className="tile-pop is-fr">
-          PSA 10 français : {formatCount(french.psa10)}
-          {frenchVersion ? <span> · {frenchVersion}</span> : null}
-          {frenchCount > 1 ? <span> · autres versions dans la fiche</span> : null}
-        </p>
-      )}
-    </>
+    <p className={thin ? 'tile-pop is-thin' : 'tile-pop'} title={details.join(' · ') || undefined}>
+      PSA 10 : {formatCount(primary.psa10)} {primaryIsFrench ? 'FR' : 'EN'}
+      {french && !primaryIsFrench ? (
+        <span className="tile-pop-fr"> · {formatCount(french.psa10)} FR</span>
+      ) : null}
+    </p>
   )
 }
 
@@ -342,7 +339,8 @@ function TileInner({
             <span className="tile-price tile-price-inline">{tilePrice(card)}</span>
           </div>
           <h3 className="tile-name" title={`${card.name} ${printedNumber(card)}`}>
-            {card.name} <span className="tile-name-num">{printedNumber(card)}</span>
+            <span className="tile-name-text">{card.name}</span>{' '}
+            <span className="tile-name-num">{printedNumber(card)}</span>
           </h3>
           {setLabel &&
             (onOpenSet ? (
@@ -355,9 +353,9 @@ function TileInner({
           {/* Toujours la même case rareté : un nom long ou une ligne vide ne décale pas les boutons. */}
           <div className="tile-meta-row">
             {card.rarity && !/^(autres?|other|none)$/i.test(card.rarity.trim()) ? (
-              <p className="tile-meta">
+              <p className="tile-meta" title={card.rarity}>
                 <RarityIcon rarity={card.rarity} />
-                {card.rarity}
+                <span className="tile-meta-text">{card.rarity}</span>
               </p>
             ) : null}
           </div>
