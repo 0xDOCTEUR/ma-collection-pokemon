@@ -1,5 +1,5 @@
 // Panneau latéral : prix de référence en haut, page « Liens » de BubbleDex en dessous.
-import { searchCards } from './prix.js'
+import { cardLabel, pricedRows, searchCards } from './prix.js'
 
 const SITE = 'https://0xdocteur.github.io'
 const $ = (id) => document.getElementById(id)
@@ -86,10 +86,11 @@ function render({ cards, left }) {
   const body = el('div')
   const show = (card) => {
     body.replaceChildren()
-    for (const p of card.cardmarket.prices) {
+    for (const p of pricedRows(card)) {
       const head = el('div', '', 'head')
-      head.append(el('strong', euro(p.trend)), el('span', `tendance · ${p.variant_type === 'holo' ? 'holo' : 'normale'}`))
+      head.append(el('strong', euro(p.trend)), el('span', `tendance · ${p.variant_type === 'holo' ? 'holo' : 'normale'}`, 'pill'))
       const grid = el('dl')
+      body.append(el('span', 'Prix Cardmarket', 'kicker'))
       for (const [label, value] of [['1 jour', p.avg1], ['7 jours', p.avg7], ['30 jours', p.avg30], ['Plus bas', p.low]]) {
         const cell = el('div')
         cell.append(el('dt', label), el('dd', euro(value)))
@@ -101,14 +102,13 @@ function render({ cards, left }) {
     }
     body.append(el('p', 'Toutes langues et tous états confondus.', 'note'), link('Voir la fiche Cardmarket', card.cardmarket.product_url))
   }
-  const label = (c) => [c.card_info?.name, c.card_info?.card_number, c.card_info?.set_name].filter(Boolean).join(' · ')
   let title
   if (cards.length > 1) {
     title = el('select')
     title.setAttribute('aria-label', 'Carte affichée')
-    cards.forEach((c, i) => title.append(new Option(label(c), String(i))))
+    cards.forEach((c, i) => title.append(new Option(cardLabel(c), String(i))))
     title.addEventListener('change', () => show(cards[Number(title.value)]))
-  } else title = el('b', label(cards[0]))
+  } else title = el('b', cardLabel(cards[0]))
   const foot = el('p', '', 'note')
   foot.append(link('Data by PokéWallet', 'https://pokewallet.io'))
   if (left != null) foot.append(` · ${left} recherches restantes aujourd’hui`)

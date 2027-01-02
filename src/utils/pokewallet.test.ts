@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error module JavaScript de l'extension, sans types
-import { parseQuery, pickCards, sameNumber, searchCards } from '../../extension/prix.js'
+import { cardLabel, parseQuery, pricedRows, pickCards, sameNumber, searchCards } from '../../extension/prix.js'
 import { englishCardName } from './generations'
 
 const card = (name: string, number: string, set = 'Evolutions') => ({
@@ -22,6 +22,10 @@ describe('prix PokéWallet', () => {
     const list = [card('Blastoise ex', '2/20', 'Autre'), card('Blastoise ex', '9/165', '151'), card('Pikachu', '1/1')]
     const out = pickCards(list, parseQuery('blastoise ex 151'))
     expect(out.map((c: ReturnType<typeof card>) => c.card_info.set_name)).toEqual(['151', 'Autre'])
+  })
+  it('ignore les versions sans montant et ne répète pas le numéro', () => {
+    expect(pricedRows({ cardmarket: { prices: [{ variant_type: 'holo' }, { variant_type: 'normal', trend: 3 }] } })).toHaveLength(1)
+    expect(cardLabel(card('Charizard ex - 199/165', '199/165', '151'))).toBe('Charizard ex · 199/165 · 151')
   })
   it('traduit le nom français', () => {
     expect(englishCardName('Léviator EX')).toBe('gyarados ex')

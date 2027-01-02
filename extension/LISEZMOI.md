@@ -7,6 +7,10 @@
 
 Les annonces sont lues dans ton navigateur, avec tes connexions, seulement quand tu lances une recherche.
 
+## Style BubbleDex (v0.13.0)
+
+Panneau aux couleurs du site, bloc « holo » vide masqué, numéro de carte affiché une seule fois.
+
 ## Prix de référence (v0.12.0)
 
 Dans le panneau : colle une clé gratuite de pokewallet.io, puis « Prix » ou « Rechercher ». La tendance Cardmarket s'affiche en haut (toutes langues et tous états). La clé reste dans l'extension.

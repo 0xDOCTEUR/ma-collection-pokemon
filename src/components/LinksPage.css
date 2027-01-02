@@ -45,3 +45,12 @@ fieldset.links-card { margin: 0; min-width: 0; }
 .links-card details summary { cursor: pointer; color: var(--muted); font-size: var(--fs-small); padding: 0.35rem 0.2rem; }
 .links-card details[open] { display: flex; flex-direction: column; gap: 0.35rem; }
 .links-card details a { margin-top: 0.35rem; }
+
+/* Panneau de l'extension : champ sur toute la largeur, pastilles rondes, titre comme le site. */
+.links-panel h2 { font-family: 'Outfit', 'DM Sans', sans-serif; font-weight: 800; letter-spacing: -0.03em; align-self: flex-start; background: linear-gradient(120deg, #fff 10%, var(--gold) 55%, var(--red) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.links-panel .links-searchbar { flex-wrap: wrap; }
+.links-panel .links-searchbar .links-search { flex: 1 1 100%; width: 100%; border-radius: 14px; }
+.links-panel .links-searchbar button { flex: 1; border-radius: 14px; }
+.links-panel .links-needs button, .links-panel .links-choose { border-radius: 999px; }
+.links-panel .links-needs button.is-on { background: var(--gold); border-color: transparent; color: var(--ink); font-weight: 700; }
+.links-panel .links-card { background: linear-gradient(180deg, var(--ink-2), var(--ink)); }

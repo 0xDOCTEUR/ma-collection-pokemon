@@ -55,7 +55,7 @@ function toggleFav(id) {
   renderFavs()
 }
 function updateFavTab() {
-  $('tabFavs').textContent = `★ Favoris (${favs.length})`
+  $('tabFavs').textContent = `Favoris (${favs.length})`
 }
 const favBtn = (a) =>
   `<button type="button" class="fav${isFav(a.id) ? ' is-on' : ''}" data-fav="${esc(a.id)}" title="${isFav(a.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${isFav(a.id) ? '★' : '☆'}</button>`

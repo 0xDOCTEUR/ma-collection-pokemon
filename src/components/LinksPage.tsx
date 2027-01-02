@@ -21,7 +21,7 @@ import {
 import { englishCardName } from '../utils/generations'
 import './LinksPage.css'
 
-const LINKS_VERSION = '2.1'
+const LINKS_VERSION = '2.2'
 
 /** Nom traduit en anglais (PokéWallet cherche en anglais), numéros laissés tels quels. */
 function priceQuery(query: string) {

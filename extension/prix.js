@@ -34,11 +34,24 @@ const sameName = (card, name) => {
 
 /** Cartes qui correspondent et ont un prix Cardmarket, les plus probables en premier. */
 export function pickCards(results, { name, number, hints }) {
-  let cards = (results || []).filter((r) => r?.card_info?.product_type !== 'sealed' && r?.cardmarket?.prices?.length)
+  let cards = (results || []).filter((r) => r?.card_info?.product_type !== 'sealed' && pricedRows(r).length)
   if (number) cards = cards.filter((r) => sameNumber(r.card_info?.card_number, number))
   if (name) cards = cards.filter((r) => sameName(r.card_info?.name, name))
   const score = (r) => hints.filter((h) => ` ${fold(`${r.card_info?.set_name} ${r.card_info?.set_code} ${r.card_info?.card_number}`)} `.includes(` ${h} `)).length
   return cards.sort((a, b) => score(b) - score(a)).slice(0, 12)
+}
+
+/** Les versions (normale, holo) qui ont au moins un montant. */
+export const pricedRows = (card) =>
+  (card?.cardmarket?.prices || []).filter((p) => [p.trend, p.avg1, p.avg7, p.avg30, p.low].some((v) => typeof v === 'number' && v > 0))
+
+/** Nom, numéro, série : sans répéter le numéro quand PokéWallet l'a déjà mis dans le nom. */
+export function cardLabel(card) {
+  const info = card?.card_info || {}
+  const number = String(info.card_number || '')
+  let name = String(info.name || '')
+  if (number) name = name.replace(` - ${number}`, '').trim()
+  return [name, number, info.set_name].filter(Boolean).join(' · ')
 }
 
 /** Cherche par numéro (plus précis), puis par nom si le numéro ne donne rien. */
