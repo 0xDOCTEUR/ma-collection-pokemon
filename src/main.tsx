@@ -7,10 +7,13 @@ import App from './App.tsx'
 import { recordVisit } from './utils/visits'
 import { LinksPage } from './components/LinksPage'
 import { PanelApp } from './components/PanelApp'
+import { installImageFallback } from './utils/imageFallback'
 
 // « ?panneau=<version> » : la page Liens seule, affichée dans le panneau latéral de l'extension.
 const panel = new URLSearchParams(window.location.search).get('panneau')
 if (panel === null) recordVisit()
+
+installImageFallback()
 
 // Extension 0.15 et plus : panneau compact. Les plus anciennes gardent la page Liens.
 const compact = !!panel && panel.localeCompare('0.15.0', undefined, { numeric: true }) >= 0

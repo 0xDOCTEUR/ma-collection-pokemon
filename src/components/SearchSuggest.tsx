@@ -1,3 +1,5 @@
+import { CARD_PLACEHOLDER } from '../utils/imageFallback'
+
 export interface SearchSuggestItem {
   key: string
   name: string
@@ -6,6 +8,8 @@ export interface SearchSuggestItem {
   /** Texte à envoyer à la recherche globale (ex. « Lugia Brillant SM82 »). */
   searchText: string
   image?: string
+  /** Source de secours si l'image principale et l'anglaise échouent. */
+  fallback?: string
 }
 
 interface Props {
@@ -34,11 +38,14 @@ export function SearchSuggest({ items, activeIndex, onHover, onPick }: Props) {
               }}
               onClick={() => onPick(item)}
             >
-              {item.image ? (
-                <img src={item.image} alt="" width={36} height={50} loading="lazy" />
-              ) : (
-                <span className="search-suggest-fallback" aria-hidden="true" />
-              )}
+              <img
+                src={item.image || item.fallback || CARD_PLACEHOLDER}
+                data-fallback={item.image ? item.fallback : undefined}
+                alt=""
+                width={36}
+                height={50}
+                loading="lazy"
+              />
               <span className="search-suggest-copy">
                 <strong>{item.name}</strong>
                 <small>

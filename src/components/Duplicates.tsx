@@ -1,3 +1,4 @@
+import { CARD_PLACEHOLDER } from '../utils/imageFallback'
 import { useMemo, useState } from 'react'
 import { euroValue, formatPrice } from '../api/pokemon'
 import { printedNumber } from '../utils/cardNumber'
@@ -153,7 +154,7 @@ export function Duplicates({ sets, cardsBySet, getCount, onOpenCard }: Props) {
             onClick={() => onOpenCard(r.setId, r.card)}
           >
             <span className="duplicate-media">
-              {r.card.imageSmall ? <img src={r.card.imageSmall} alt="" loading="lazy" /> : null}
+              <img src={r.card.imageSmall || CARD_PLACEHOLDER} alt="" loading="lazy" />
               <span className="duplicate-badge">×{r.copies - 1}</span>
             </span>
             <span className="duplicate-name">

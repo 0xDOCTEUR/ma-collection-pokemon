@@ -1,3 +1,4 @@
+import { CARD_PLACEHOLDER } from './imageFallback'
 import FX from '../data/fx.json'
 import { FRENCH_SETS, frenchCardImageUrl, frenchSetName } from './frenchSets'
 import { printingLabel } from './population'
@@ -777,7 +778,7 @@ export function onCardImageError(img: HTMLImageElement, extraFallback?: string |
     img.src = extraFallback
     return
   }
-  img.style.visibility = 'hidden'
+  img.src = CARD_PLACEHOLDER
 }
 
 let TCGDEX_TO_HUNT: Map<string, string> | null = null

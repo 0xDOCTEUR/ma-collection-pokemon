@@ -3,6 +3,7 @@ import { euroValue, formatEuro } from '../api/pokemon'
 import type { PokemonCard } from '../types'
 import { buildCatalogSetCards, type CollectionSetInfo } from '../utils/collectionSets'
 import type { PsaHuntData } from '../utils/psaHunt'
+import { MissingImages } from './MissingImages'
 import { listingResultsByKey, marketPrices, type ListingResult } from './ListingPrices'
 
 type Issue = { level: 'warn' | 'info'; text: string }
@@ -93,6 +94,7 @@ export function PriceCheck({
   onOpenSet: (setId: string) => void
 }) {
   const [showAll, setShowAll] = useState(false)
+  const [images, setImages] = useState(false)
   // Vérification de toutes les séries, par paquets pour ne pas figer la page.
   const [setIssues, setSetIssues] = useState<SetIssue[] | null>(null)
   const [progress, setProgress] = useState(0)
@@ -133,6 +135,10 @@ export function PriceCheck({
   const shown = showAll ? rows : withIssues
   return (
     <section className="price-check">
+      <button type="button" className={images ? 'chip-toggle is-on' : 'chip-toggle'} aria-pressed={images} onClick={() => setImages(!images)}>
+        Images manquantes
+      </button>
+      {images ? <MissingImages cardsBySet={cardsBySet} sets={sets} hunt={hunt} onOpen={onOpen} /> : null}
       <h2>Contrôle des séries</h2>
       {!setIssues ? (
         <p className="pop-note">Vérification… {progress}/{sets.length} séries</p>

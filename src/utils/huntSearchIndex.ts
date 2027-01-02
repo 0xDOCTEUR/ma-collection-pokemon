@@ -1,7 +1,7 @@
 import { normalizeCardNumberKey, searchKey } from './frenchNames'
 import { effectiveQuery, matchesQuery, searchCards } from '../search'
 import { addSearchVocabulary, frenchCardName } from './generations'
-import { catalogSetName, huntImageUrl, type PsaHuntData } from './psaHunt'
+import { catalogSetName, huntFallbackImageUrl, huntImageUrl, type PsaHuntData } from './psaHunt'
 import type { SearchSuggestItem } from '../components/SearchSuggest'
 
 export interface HuntSearchEntry {
@@ -17,6 +17,7 @@ export interface HuntSearchEntry {
   /** Texte déjà normalisé pour la recherche. */
   searchKey: string
   image?: string
+  fallback?: string
   language?: string
   /** Prix brut TCGplayer (USD) de chaque impression (« » normale, Master Ball…), pour l'aperçu. */
   prices?: { printing: string; usd: number }[]
@@ -54,6 +55,7 @@ export function buildHuntSearchIndex(
       setName,
       searchKey: searchKey(hay),
       image: huntImageUrl(row, 'low') ?? undefined,
+      fallback: huntFallbackImageUrl(row) ?? undefined,
       language: row.set.language,
       prices: row.rawUsd ? [{ printing: row.printing, usd: row.rawUsd }] : undefined,
     }
@@ -112,6 +114,7 @@ export function buildPokemonSuggestionsFromIndex(
       setName: entry.setName,
       searchText: `${entry.name} ${entry.number}`.replace(/\s+/g, ' ').trim(),
       image: entry.image,
+      fallback: entry.fallback,
     })
     if (rows.length >= limit) break
   }

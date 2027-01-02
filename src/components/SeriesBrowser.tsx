@@ -1,3 +1,4 @@
+import { CARD_PLACEHOLDER } from '../utils/imageFallback'
 import './SeriesBrowser.css'
 import { TopSearch } from './TopSearch'
 import type { SetValue } from '../utils/frPrices'
@@ -614,7 +615,7 @@ export function SeriesBrowser({
                         onClick={() => choose(index)}
                       >
                         <span className="search-suggest-img">
-                          {card.image ? <img src={card.image} alt="" loading="lazy" /> : null}
+                          <img src={card.image || CARD_PLACEHOLDER} alt="" loading="lazy" />
                         </span>
                         <span className="search-suggest-name">{card.name}</span>
                         <small>
