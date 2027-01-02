@@ -8,7 +8,7 @@ export const CARD_PLACEHOLDER = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 245 342" width="245" height="342"><rect width="245" height="342" rx="14" fill="#111824"/><rect x="9" y="9" width="227" height="324" rx="10" fill="none" stroke="#f5c542" stroke-opacity=".45" stroke-width="2"/><g fill="none" stroke="#f5c542" stroke-width="5"><circle cx="122" cy="150" r="38"/><circle cx="136" cy="135" r="7"/><circle cx="163" cy="112" r="8"/></g><text x="122" y="232" fill="#f5c542" fill-opacity=".8" font-family="sans-serif" font-size="17" text-anchor="middle">Image indisponible</text></svg>',
 )}`
 
-/** Séries dont les images pokemontcg.io portent un autre identifiant (vérifiées une à une). */
+/** Séries signalées sans image : dernier essai chez pokemontcg.io, sous son propre identifiant. */
 const PTCG_SETS: Record<string, string> = { 'swsh10.5': 'pgo', det1: 'det1' }
 
 const CARD_HOSTS = /assets\.tcgdex\.net|images\.pokemontcg\.io|images\.scrydex\.com|api\.cardprice\.com|tcgplayer/i
