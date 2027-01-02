@@ -398,9 +398,21 @@ export function buildCatalogSetCards(
   if (frenchCards?.size) {
     const present = new Set(cards.map((c) => normalizeCardNum(c.number)))
     const printed = Math.max(totalCount, ...cards.map((c) => c.printedTotal ?? 0))
+    // Certaines séries (Collection classique, McDonald's…) sont numérotées autrement par
+    // TCGdex, sans image : la même carte revenait en double, vide. On la reconnaît à son nom.
+    const key = (name: string) => name.normalize('NFD').replace(/[^a-z0-9]/gi, '').toLowerCase()
+    const unclaimed = new Map<string, number>()
+    const frNumbers = new Set(frenchCards.keys())
+    for (const c of cards)
+      if (!frNumbers.has(normalizeCardNum(c.number))) unclaimed.set(key(c.name), (unclaimed.get(key(c.name)) ?? 0) + 1)
     for (const [num, info] of frenchCards) {
       if (present.has(num)) continue
       present.add(num)
+      const same = unclaimed.get(key(info.name)) ?? 0
+      if (!info.imageSmall && same) {
+        unclaimed.set(key(info.name), same - 1)
+        continue
+      }
       cards.push({
         id: `fr-${info.id}`,
         setId,
