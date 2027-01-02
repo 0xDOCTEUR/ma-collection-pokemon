@@ -7,6 +7,10 @@
 
 Les annonces sont lues dans ton navigateur, avec tes connexions, seulement quand tu lances une recherche.
 
+## Recherche gardée et vue liste (v0.17.0)
+
+La dernière recherche (nom, numéro, prix PokéWallet) reste affichée dans le panneau et le comparateur. La vue liste sépare « En vente » et « Vendues (eBay) » et montre 5 lignes par état ou grade, avec « Voir tout ».
+
 ## Panneau compact (v0.16.0)
 
 Une recherche et deux onglets (Prix, Liens), sans défilement. « Comparer les annonces » ouvre le comparateur sur la carte tapée. Le filtre Cardmarket du comparateur affiche le prix Cardmarket fourni par PokéWallet (les pages Cardmarket ne sont pas lues).

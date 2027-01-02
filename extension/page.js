@@ -425,6 +425,8 @@ async function search(name, number) {
 }
 async function searchInner(name, number) {
   lastName = name
+  rememberSearch(name, number)
+  listOpen.clear()
   void renderCardmarket(name, number)
   wanted = BDX.parseNumber(number)
   // Gradées : souvent titrées « M Florizarre EX PSA 9 » sans le numéro, d'où des recherches à part.
@@ -506,6 +508,19 @@ function setStatus(html) {
   $('status').innerHTML = html
 }
 
+// ---------- Dernière recherche, partagée avec le panneau latéral ----------
+const sameCard = (s, name, number) =>
+  !!s && `${s.name}|${s.number || ''}`.toLowerCase() === `${name}|${number || ''}`.toLowerCase()
+const readLast = async () => (await chrome.storage.local.get('lastSearch')).lastSearch
+let remembering = Promise.resolve()
+function rememberSearch(name, number) {
+  remembering = readLast().then((s) => {
+    if (sameCard(s, name, number)) return
+    const query = `${name} ${number || ''}`.trim()
+    return chrome.storage.local.set({ lastSearch: { query, name, number: number || '', from: 'comparator', at: Date.now() } })
+  })
+}
+
 // ---------- Cardmarket ----------
 // Pas de lecture des pages Cardmarket (protégées contre les robots) : le prix vient de PokéWallet.
 let cmTurn = 0
@@ -530,10 +545,19 @@ async function renderCardmarket(name, number) {
   try {
     const { searchCards, pricedRows, cardLabel } = await import('./prix.js')
     const p = new URLSearchParams(location.search)
-    // Nom anglais fourni par le panneau ; sinon le nom tapé, puis le numéro seul s'il est complet.
-    const known = p.get('name') === name ? p.get('cmName') : ''
-    let found = await searchCards(`${known || name} ${number || ''}`, key)
-    if (!found.cards.length && String(number).includes('/')) found = await searchCards(number, key)
+    await remembering
+    const saved = await readLast()
+    // Prix déjà trouvé pour cette carte (panneau ou comparateur) : aucune nouvelle requête.
+    let found = sameCard(saved, name, number) && saved.price?.cards?.length ? saved.price : null
+    if (!found) {
+      // Nom anglais fourni par le panneau ; sinon le nom tapé, puis le numéro seul s'il est complet.
+      const known = p.get('name') === name ? p.get('cmName') : ''
+      found = await searchCards(`${known || name} ${number || ''}`, key)
+      if (!found.cards.length && String(number).includes('/')) found = await searchCards(number, key)
+      const now = await readLast()
+      if (found.cards.length && sameCard(now, name, number))
+        await chrome.storage.local.set({ lastSearch: { ...now, from: 'comparator', price: { status: 'ok', cards: found.cards.slice(0, 10) } } })
+    }
     const card = found.cards[0]
     if (!card) return show(`aucun prix trouvé${open()}`)
     const row = pricedRows(card)[0]
@@ -638,26 +662,47 @@ function render() {
     .join('')
 }
 
-/** Vue liste : par état / grade, prix moyens hors prix extrêmes, puis chaque annonce sur une ligne. */
+/** Vue liste : par état / grade, annonces en vente OU ventes conclues, 5 par section. */
+const LIST_SIZE = 5
+let listSold = false
+const listOpen = new Set()
 function listView(groups, sorter) {
   const r = (n) => (n == null ? '—' : euro(Math.round(n * 100) / 100))
+  const rowsOf = (g) => (listSold ? g.sold.slice().sort((a, b) => (b.date ?? 0) - (a.date ?? 0)) : g.ads.slice().sort(sorter))
+  const shown = groups.filter((g) => rowsOf(g).length)
+  const count = (sold) => groups.reduce((n, g) => n + (sold ? g.sold : g.ads).length, 0)
+  const toggle = `<div class="seg">${[
+    [false, 'En vente'],
+    [true, 'Vendues (eBay)'],
+  ]
+    .map(([sold, title]) => `<button type="button" data-sold="${sold ? 1 : ''}" aria-pressed="${sold === listSold}">${title} <small>${count(sold)}</small></button>`)
+    .join('')}</div>`
+  if (!shown.length) return `${toggle}<p class="empty">${listSold ? 'Aucune vente trouvée.' : 'Aucune annonce en vente.'}</p>`
+  const head = listSold
+    ? '<th>État / grade</th><th>Ventes</th><th>Vendu (moy.)</th><th>Dernière vente</th>'
+    : '<th>État / grade</th><th>Annonces</th><th>Dès</th><th>Prix moyen</th><th>Médiane</th>'
   const summary = `
   <table class="sum">
-    <thead><tr><th>État / grade</th><th>Annonces</th><th>Dès</th><th>Prix moyen</th><th>Médiane</th><th>Écartés (extrêmes)</th><th>Vendu eBay (moy.)</th><th>Ventes eBay</th></tr></thead>
-    <tbody>${groups
-      .map(
-        (g) => `<tr><td><b>${esc(g.key)}</b></td><td>${g.count}</td><td>${r(g.min)}</td><td><b>${r(g.mean)}</b></td><td>${r(g.median)}</td><td>${g.excluded || ''}</td><td><b>${r(g.soldMean)}</b></td><td>${g.soldCount || ''}${g.lastSold ? ` <small>(dernière : ${r(g.lastSold.price)}, ${esc(BDX.ageLabel(g.lastSold.date))})</small>` : ''}</td></tr>`,
+    <thead><tr>${head}</tr></thead>
+    <tbody>${shown
+      .map((g) =>
+        listSold
+          ? `<tr><td><b>${esc(g.key)}</b></td><td>${g.sold.length}</td><td><b>${r(g.soldMean)}</b></td><td>${g.lastSold ? `${r(g.lastSold.price)} <small>${esc(BDX.ageLabel(g.lastSold.date))}</small>` : '—'}</td></tr>`
+          : `<tr><td><b>${esc(g.key)}</b></td><td>${g.ads.length}</td><td>${r(g.min)}</td><td><b>${r(g.mean)}</b></td><td>${r(g.median)}</td></tr>`,
       )
       .join('')}</tbody>
   </table>
-  <p class="empty">Prix moyen et médiane calculés sans les prix extrêmes (trop bas ou exorbitants). « Vendu eBay » = prix réellement payés.</p>`
-  const rows = groups
-    .map(
-      (g) => `
+  <p class="empty">${listSold ? 'Prix réellement payés.' : 'Moyennes sans les prix extrêmes.'}</p>`
+  const sections = shown
+    .map((g) => {
+      const all = rowsOf(g)
+      const key = `${listSold}|${g.key}`
+      const open = listOpen.has(key)
+      return `
     <h2 class="lh">${esc(g.key)}</h2>
     <table class="list">
       <thead><tr><th>Prix</th><th>Écart</th><th>Site</th><th>Annonce</th><th>Langue</th><th>Date</th><th></th></tr></thead>
-      <tbody>${[...g.ads.slice().sort(sorter), ...g.sold.slice().sort((a, b) => (b.date ?? 0) - (a.date ?? 0))]
+      <tbody>${(open ? all : all.slice(0, LIST_SIZE))
         .map(
           (a) => `<tr class="${a.sold ? 'is-sold' : ''}${seenClass(a)}" data-id="${esc(a.id)}">
           <td><b>${euro(a.price)}</b></td>
@@ -670,11 +715,23 @@ function listView(groups, sorter) {
         </tr>`,
         )
         .join('')}</tbody>
-    </table>`,
-    )
+    </table>
+    ${all.length > LIST_SIZE ? `<button type="button" class="more-rows" data-more="${esc(key)}">${open ? 'Réduire' : `Voir tout (${all.length})`}</button>` : ''}`
+    })
     .join('')
-  return summary + rows
+  return toggle + summary + sections
 }
+
+$('results').addEventListener('click', (e) => {
+  const mode = e.target.closest('[data-sold]')
+  const more = e.target.closest('[data-more]')
+  if (mode) listSold = !!mode.dataset.sold
+  else if (more) {
+    const key = more.dataset.more
+    if (!listOpen.delete(key)) listOpen.add(key)
+  } else return
+  render()
+})
 
 function card(a) {
   const deal =
@@ -893,6 +950,12 @@ document.addEventListener('keydown', (e) => {
   if (!last) {
     // Ouvert à la main : on affiche tout de suite la dernière recherche (même lancée depuis le site).
     const h = ((await chrome.storage.local.get('hist')).hist || [])[0]
+    // Recherche plus récente faite dans le panneau : c'est elle qu'on garde affichée.
+    const s = await readLast()
+    if (s?.name && (!h || s.at > h.at)) {
+      if (!(await showFromHistory({ name: s.name, number: s.number }, 7 * 86400000))) renderLinks(s.name, s.number || '')
+      return
+    }
     if (h && (await showFromHistory(h, 7 * 86400000))) return
     last = (await chrome.storage?.local.get('last'))?.last
   }

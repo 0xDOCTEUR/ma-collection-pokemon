@@ -70,6 +70,14 @@ export function PanelApp({ version }: { version: string }) {
       if (e.source !== window.parent || !e.origin.startsWith('chrome-extension://')) return
       if (e.data?.source !== 'bubblesearch') return
       if (e.data.type === 'key') setHasKey(!!e.data.hasKey)
+      // Dernière recherche gardée par l'extension (réouverture, ou recherche faite dans le comparateur).
+      if (e.data.type === 'restore') {
+        setQuery(String(e.data.query || ''))
+        setPrice((e.data.price as PriceState) || null)
+        setIndex(0)
+        setVariant(0)
+        setTab('prix')
+      }
       if (e.data.type === 'price') {
         setPrice(e.data as PriceState)
         setIndex(0)
@@ -87,7 +95,8 @@ export function PanelApp({ version }: { version: string }) {
     if (!parsed.card) return setTab('liens')
     setTab('prix')
     setPrice({ status: 'loading' })
-    toExtension({ price: priceQuery(parsed.card) })
+    const { name, number } = splitCard(parsed.card)
+    toExtension({ price: priceQuery(parsed.card), search: { query, name, number } })
   }
 
   const compare = () => {

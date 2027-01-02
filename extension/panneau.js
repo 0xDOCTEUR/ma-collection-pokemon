@@ -31,8 +31,13 @@ const cache = new Map()
 let lastQuery = ''
 let turn = 0
 
-async function price(query) {
+// Dernière recherche gardée (partagée avec le comparateur) jusqu'à la suivante.
+const remember = (entry) => chrome.storage.local.set({ lastSearch: { ...entry, from: 'panel', at: Date.now() } })
+const restore = (s) => s?.query && send({ type: 'restore', query: s.query, price: s.price || null })
+
+async function price(query, search) {
   lastQuery = query
+  if (search) await remember(search)
   const mine = ++turn
   const key = await readKey()
   if (!key) return send({ type: 'price', status: 'nokey' })
@@ -43,13 +48,20 @@ async function price(query) {
       hit = { at: Date.now(), ...(await searchCards(query, key)) }
       cache.set(query.toLowerCase(), hit)
     }
-    if (mine === turn) send({ type: 'price', status: 'ok', cards: hit.cards, left: hit.left })
+    if (mine !== turn) return
+    send({ type: 'price', status: 'ok', cards: hit.cards, left: hit.left })
+    if (search) await remember({ ...search, price: { status: 'ok', cards: hit.cards.slice(0, 10) } })
   } catch (e) {
     if (mine === turn) send({ type: 'price', status: 'error', message: e.message || 'Recherche du prix impossible.' })
   }
 }
 
 chrome.storage.onChanged.addListener((changes) => {
+  // Nouvelle recherche faite dans le comparateur : le panneau l'affiche aussi.
+  if (changes.lastSearch?.newValue?.from === 'comparator') {
+    turn += 1
+    restore(changes.lastSearch.newValue)
+  }
   if (!changes.pwKey) return
   cache.clear()
   void sendKeyState()
@@ -58,14 +70,21 @@ chrome.storage.onChanged.addListener((changes) => {
 
 window.addEventListener('message', (e) => {
   if (e.origin !== SITE || e.source !== frame.contentWindow || e.data?.source !== 'bubbledex-panel') return
-  if (e.data.ready) void sendKeyState()
+  if (e.data.ready) {
+    void sendKeyState()
+    void chrome.storage.local.get('lastSearch').then(({ lastSearch }) => restore(lastSearch))
+  }
   if (e.data.openKey) void chrome.runtime.openOptionsPage()
   const c = e.data.compare
   if (c && typeof c.name === 'string' && c.name.trim()) {
     const text = (v) => String(v || '').slice(0, 120)
     void chrome.runtime.sendMessage({ type: 'siteOpen', name: text(c.name), number: text(c.number), lang: c.lang === 'ja' ? 'ja' : 'fr', cmName: text(c.cmName) })
   }
-  if (typeof e.data.price === 'string') void price(e.data.price.slice(0, 120))
+  if (typeof e.data.price === 'string') {
+    const s = e.data.search
+    const text = (v) => String(v || '').slice(0, 120)
+    void price(e.data.price.slice(0, 120), s && { query: text(s.query), name: text(s.name), number: text(s.number) })
+  }
   const urls = (Array.isArray(e.data.urls) ? e.data.urls : []).filter((u) => /^https?:\/\//i.test(u)).slice(0, 12)
   urls.forEach((url, i) => chrome.tabs.create({ url, active: i === 0 }))
 })

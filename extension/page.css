@@ -237,3 +237,10 @@ select option { background: #121925; color: var(--text); }
 .imgpick:hover { text-decoration: underline; }
 #imgResults { margin-top: 1rem; }
 #imgResults.off-tab { display: none; }
+
+/* Vue liste : En vente / Vendues, et « Voir tout ». */
+.seg { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 99px; }
+.seg button { padding: 6px 16px; border: 0; border-radius: 99px; background: none; box-shadow: none; }
+.seg button[aria-pressed='true'] { background: #f5c542; color: #0f1419; font-weight: 700; }
+.seg small { opacity: 0.7; }
+.more-rows { display: block; margin: -10px auto 26px; }
