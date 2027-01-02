@@ -28,7 +28,7 @@ html:has(.panelapp), html:has(.panelapp) body { overflow: hidden; scrollbar-gutt
 .pa-card dl div { min-width: 0; padding: 4px 6px; border: 1px solid var(--line); border-radius: 10px; }
 .pa-card dt { color: var(--muted); font-size: var(--fs-tiny); }
 .pa-card dd { margin: 0; font-weight: 700; font-size: var(--fs-tiny); white-space: nowrap; }
-.pa-foot { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: var(--fs-tiny); }
+.pa-foot { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding-bottom: 6px; font-size: var(--fs-tiny); line-height: 1.5; }
 .pa-foot a { color: var(--muted); }
 .pa-foot a:first-child { color: #f5c542; }
 
@@ -43,3 +43,4 @@ html:has(.panelapp), html:has(.panelapp) body { overflow: hidden; scrollbar-gutt
 .pa-chips a:hover, .pa-shortcuts a:hover { border-color: #f5c542; }
 .pa-chips span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pa-chips .links-icon { flex-basis: 18px; width: 18px; height: 18px; }
+.pa-chips a:last-child:nth-child(odd) { grid-column: 1 / -1; }

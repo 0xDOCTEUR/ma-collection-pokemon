@@ -18,8 +18,9 @@
   background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 999px; color: var(--text);
   padding: 0.55rem 1.1rem; cursor: pointer; font: inherit; font-size: var(--fs-small); font-weight: 600; text-decoration: none;
 }
-.links-searchbar button[type='submit'] { background: var(--gold); border-color: var(--gold); color: #1a1406; font-weight: 700; }
-.links-searchbar button:disabled { opacity: 0.45; cursor: default; }
+.links-searchbar button[type='submit'] { background: #f5c542; border-color: #f5c542; color: #0f1419; font-weight: 700; }
+.links-searchbar button:disabled { cursor: default; }
+.links-searchbar button:disabled:not([type='submit']) { opacity: 0.45; }
 .links-needs { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .links-needs small { color: var(--muted); font-size: var(--fs-small); width: 100%; }
 

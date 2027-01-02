@@ -103,7 +103,10 @@ export function PanelApp({ version }: { version: string }) {
   const row = rows[variant] ?? rows[0]
   const url = card?.cardmarket?.product_url ?? ''
 
-  const actions = parsed.needs.length || parsed.cert ? visibleActions(parsed, 'prix') : LINK_ACTIONS
+  // Sans les classeurs (accessoires) : la grille du panneau reste régulière.
+  const actions = (parsed.needs.length || parsed.cert ? visibleActions(parsed, 'prix') : LINK_ACTIONS).filter(
+    (a) => a.short !== 'Classeurs',
+  )
   const shownMine = mine
     .filter((l) =>
       parsed.needs.length

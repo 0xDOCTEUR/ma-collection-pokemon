@@ -2607,7 +2607,7 @@ export function CardScan({
                   </label>
                   <button
                     type="button"
-                    className="btn ghost"
+                    className="btn search-gold"
                     disabled={manualBusy}
                     onClick={() => void applyManual()}
                   >

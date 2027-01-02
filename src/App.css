@@ -11753,7 +11753,7 @@ input.site-search-input:focus {
 /* Le texte d'exemple est pâle et finit par « … » : on comprend que le champ est vide, prêt à recevoir du texte. */
 input.site-search-input::placeholder {
   color: rgba(244, 241, 236, 0.38);
-  font-style: italic;
+  font-style: normal;
 }
 
 /* Bouton Retour : rond, même contour que la recherche, flèche dessinée bien centrée. */
@@ -16705,7 +16705,7 @@ a.price-chip:hover {
 .grading-more[open] > summary { margin-bottom: 10px; }
 .grading-more h4 { margin: 10px 0 6px; font-size: 0.9rem; }
 .graded-prices tr.is-new-company td { border-top: 2px solid rgba(255, 255, 255, 0.12); }
-.graded-prices td.is-estimate, .graded-prices .is-estimate { opacity: 0.75; font-style: italic; }
+.graded-prices td.is-estimate, .graded-prices .is-estimate { opacity: 0.75; }
 .graded-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 /* Tableaux de prix : simples par défaut, lignes de même hauteur. */
 .advice-table.is-simple td, .advice-table.is-detailed td { height: 3.2em; vertical-align: middle; white-space: nowrap; }
