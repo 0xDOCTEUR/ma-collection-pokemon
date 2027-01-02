@@ -3,7 +3,8 @@ import { TopSearch } from './TopSearch'
 import type { SetValue } from '../utils/frPrices'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { waitForImages } from '../utils/preloadImages'
-import { matchesSearchText } from '../utils/frenchNames'
+import { matchesSearchText, searchKey } from '../utils/frenchNames'
+import { rankCards } from '../utils/cardSearch'
 import { SERIES_ORDER, seriesLabel } from '../utils/psaHunt'
 import type { CollectionSetInfo } from '../utils/collectionSets'
 import { SearchField } from './SearchField'
@@ -33,6 +34,8 @@ interface Props {
   activeSetId: string | null
   onPick: (setId: string | 'all') => void
   onSearchPokemon: (name: string) => void
+  /** Ouvre la série avec la recherche réglée sur la carte choisie. */
+  onOpenCard: (setId: string, number: string) => void
   huntSearchIndex?: HuntSearchEntry[]
   /** Faux tant que le catalogue n’est pas là : évite d’afficher 2 séries puis toutes. */
   catalogReady?: boolean
@@ -72,6 +75,12 @@ function releaseOf(set: CollectionSetInfo): string | undefined {
 function codeNumber(set: CollectionSetInfo): number | null {
   const m = codeOf(set)?.match(/(\d+(?:\.\d+)?)$/)
   return m ? Number(m[1]) : null
+}
+
+/** 0 : le nom commence par la saisie ; 1 : il la contient ; 2 : trouvée autrement (bloc, code). */
+function nameRank(name: string, query: string): number {
+  const at = searchKey(name).indexOf(searchKey(query))
+  return at === 0 ? 0 : at > 0 ? 1 : 2
 }
 
 /**
@@ -278,6 +287,7 @@ export function SeriesBrowser({
   activeSetId,
   onPick,
   onSearchPokemon,
+  onOpenCard,
   huntSearchIndex,
   catalogReady = true,
   showSpecialProducts = false,
@@ -420,72 +430,48 @@ export function SeriesBrowser({
             ? set.language === 'fr' || Boolean(FRENCH_SETS[set.id])
             : set.language === suggestLang,
       )
+      // La série dont le nom commence par la saisie passe devant, puis celle qui la contient.
+      .sort((a, b) => nameRank(a.name, q) - nameRank(b.name, q))
       .slice(0, 3)
   }, [q, sets, suggestLang])
-  const suggestions = useMemo(() => {
-    if (q.length < 2 || !huntSearchIndex)
-      return [] as { label: string; sub?: string; search: string; image?: string }[]
-    const norm = (v: string) =>
-      v
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-    const nq = norm(q)
-    // Cartes françaises uniquement : séries sorties en France (pas les exclusivités japonaises).
-    const index =
-      suggestLang === 'all'
-        ? huntSearchIndex
-        : huntSearchIndex.filter((e) =>
-            suggestLang === 'ja'
-              ? e.language === 'ja'
-              : suggestLang === 'en'
-                ? e.language !== 'ja'
-                : e.language !== 'ja' && Boolean(FRENCH_SETS[e.collectionSetId]),
-          )
-    const rows = buildPokemonSuggestionsFromIndex(index, q, 120)
-    // Numéro de carte : « 169 », ou code promo lettres + chiffres (« SWSH052 », « SVP 85 »).
-    const numKey = (v: string) =>
-      v
-        .toLowerCase()
-        .replace(/\s+/g, '')
-        .split('/')[0]
-        .replace(/^([a-z]*)0*(\d)/, '$1$2')
-    const isNumber = /^[a-z]{0,6}\s?\d+$/i.test(q.trim())
-    const out: { label: string; sub?: string; search: string; image?: string }[] = []
-    const seen = new Set<string>()
-    for (const item of rows) {
-      const name = frenchCardName(item.name)
-        .split(/\s*[[(]/)[0]
-        .replace(/\s+/g, ' ')
-        .trim()
-      if (name.length < 2) continue
-      if (isNumber) {
-        if (numKey(String(item.number ?? '')) !== numKey(q)) continue
-        const key = `${name}|${item.setName}`
-        if (seen.has(key)) continue
-        seen.add(key)
-        out.push({
-          label: `${name} #${item.number}`,
-          sub: item.setName,
-          search: name,
-          image: item.image,
-        })
-      } else {
-        const key = norm(name)
-        if (seen.has(key)) continue
-        seen.add(key)
-        out.push({ label: name, search: name, image: item.image })
-      }
+  const setById = useMemo(() => new Map(sets.map((set) => [set.id, set])), [sets])
+  const setNames = useMemo(() => new Map(sets.map((set) => [set.id, set.name])), [sets])
+  // Cartes proposées : tous les mots doivent correspondre, dans la langue choisie.
+  const cardIndexes = useMemo(() => {
+    const all = (huntSearchIndex ?? []).filter((e) => setById.has(e.collectionSetId))
+    return {
+      all,
+      ja: all.filter((e) => e.language === 'ja'),
+      en: all.filter((e) => e.language !== 'ja'),
+      // Sorties en France (le 151 porte un identifiant différent d'un catalogue à l'autre).
+      fr: all.filter(
+        (e) =>
+          e.language !== 'ja' &&
+          Boolean(FRENCH_SETS[e.huntSetId] || FRENCH_SETS[e.collectionSetId] || setById.get(e.collectionSetId)?.language === 'fr'),
+      ),
     }
-    if (!isNumber) {
-      out.sort((a, b) => {
-        const pa = norm(a.label).startsWith(nq) ? 0 : 1
-        const pb = norm(b.label).startsWith(nq) ? 0 : 1
-        return pa - pb || a.label.length - b.label.length
-      })
-    }
-    return out.slice(0, 8)
-  }, [q, huntSearchIndex, suggestLang])
+  }, [huntSearchIndex, setById])
+  const cardSuggestions = useMemo(
+    () => rankCards(cardIndexes[suggestLang], q, setNames, 8),
+    [cardIndexes, suggestLang, q, setNames],
+  )
+  // Navigation au clavier : les séries, puis les cartes. -1 = aucune (Entrée cherche partout).
+  const [active, setActive] = useState(-1)
+  useEffect(() => setActive(-1), [q, suggestLang])
+  useEffect(() => {
+    document.querySelector('.search-suggest-list button.is-active')?.scrollIntoView({ block: 'nearest' })
+  }, [active])
+  const picks = [
+    ...setSuggestions.map((set) => () => {
+      lastView.pickedId = set.id
+      onPick(set.id)
+    }),
+    ...cardSuggestions.map((card) => () => onOpenCard(card.collectionSetId, card.number)),
+  ]
+  const choose = (index: number) => {
+    setSuggestOpen(false)
+    picks[index]?.()
+  }
 
   useEffect(() => {
     if (!catalogReady || logosReady) return
@@ -543,6 +529,19 @@ export function SeriesBrowser({
               onKeyDown={(e) => {
                 // Entrée : tous les résultats (cartes de toutes les séries).
                 const value = (e.target as HTMLInputElement).value.trim()
+                if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && picks.length) {
+                  e.preventDefault()
+                  setSuggestOpen(true)
+                  const step = e.key === 'ArrowDown' ? 1 : -1
+                  setActive((i) => (i < 0 && step < 0 ? picks.length - 1 : (i + step + picks.length) % picks.length))
+                  return
+                }
+                if (e.key === 'Escape') return setSuggestOpen(false)
+                // `value === q` : la liste affichée correspond bien au texte tapé.
+                if (e.key === 'Enter' && suggestOpen && active >= 0 && value === q) {
+                  e.preventDefault()
+                  return choose(active)
+                }
                 if (e.key === 'Enter' && value.length >= 2) {
                   setSuggestOpen(false)
                   onSearchPokemon(value)
@@ -571,23 +570,21 @@ export function SeriesBrowser({
                       {label}
                     </button>
                   ))}
-                  {suggestions.length === 0 && setSuggestions.length === 0 ? (
+                  {cardSuggestions.length === 0 && setSuggestions.length === 0 ? (
                     <small>Aucun résultat</small>
                   ) : null}
                 </li>
-                {setSuggestions.map((set) => (
+                {setSuggestions.length ? <li className="search-suggest-group">Séries</li> : null}
+                {setSuggestions.map((set, i) => (
                   <li key={'set-' + set.id}>
                     <button
                       type="button"
                       role="option"
-                      aria-selected={false}
-                      className="is-set"
+                      aria-selected={active === i}
+                      className={active === i ? 'is-set is-active' : 'is-set'}
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        setSuggestOpen(false)
-                        lastView.pickedId = set.id
-                        onPick(set.id)
-                      }}
+                      onMouseEnter={() => setActive(i)}
+                      onClick={() => choose(i)}
                     >
                       <span className="search-suggest-img is-logo">
                         {set.logo ? <img src={set.logo} alt="" loading="lazy" /> : null}
@@ -597,6 +594,31 @@ export function SeriesBrowser({
                     </button>
                   </li>
                 ))}
+                {cardSuggestions.length ? <li className="search-suggest-group">Cartes</li> : null}
+                {cardSuggestions.map((card, i) => {
+                  const index = setSuggestions.length + i
+                  return (
+                    <li key={`${card.huntSetId}:${card.cardId}:${card.name}`}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={active === index}
+                        className={active === index ? 'is-active' : undefined}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onMouseEnter={() => setActive(index)}
+                        onClick={() => choose(index)}
+                      >
+                        <span className="search-suggest-img">
+                          {card.image ? <img src={card.image} alt="" loading="lazy" /> : null}
+                        </span>
+                        <span className="search-suggest-name">{card.name}</span>
+                        <small>
+                          {setById.get(card.collectionSetId)?.name ?? card.setName} · {card.number}
+                        </small>
+                      </button>
+                    </li>
+                  )
+                })}
                 {q.length >= 2 ? (
                   <li className="search-suggest-all">
                     <button
@@ -611,30 +633,6 @@ export function SeriesBrowser({
                     </button>
                   </li>
                 ) : null}
-                {suggestions.map((sug) => (
-                  <li key={sug.label + (sug.sub ?? '')}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={false}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        setSuggestOpen(false)
-                        onSearchPokemon(sug.search)
-                      }}
-                    >
-                      {sug.image ? (
-                        <span className="search-suggest-img">
-                          <img src={sug.image} alt="" loading="lazy" />
-                        </span>
-                      ) : (
-                        <span className="search-suggest-img" />
-                      )}
-                      <span className="search-suggest-name">{sug.label}</span>
-                      <small>{sug.sub ?? 'Toutes les cartes →'}</small>
-                    </button>
-                  </li>
-                ))}
               </ul>
             ) : null}
           </div>

@@ -183,7 +183,7 @@ export function LotSearch({ cardsBySet, getStatus }: Props) {
                 }`
                 return (
                   <li key={`${entry.card.id}-${entry.variant}`}>
-                    <img src={entry.card.imageSmall} alt="" width={48} height={67} />
+                    <img loading="lazy" src={entry.card.imageSmall} alt="" width={48} height={67} />
                     <div>
                       <strong>
                         #{entry.card.number} — {label}

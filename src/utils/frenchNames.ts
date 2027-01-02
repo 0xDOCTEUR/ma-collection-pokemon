@@ -925,6 +925,8 @@ function prepareHay(haystack: string): PreparedHay {
 interface PreparedQuery {
   needles: Array<{ n: string; compact: string }>
   tokens: string[]
+  /** Chaque mot et sa traduction anglaise. */
+  alternatives: Record<string, string[]>
 }
 
 let lastQuery: { query: string; prepared: PreparedQuery } | null = null
@@ -935,7 +937,11 @@ function prepareQuery(query: string): PreparedQuery {
     .map((needle) => searchKey(needle))
     .filter(Boolean)
     .map((n) => ({ n, compact: n.replace(/ /g, '') }))
-  const prepared = { needles, tokens: searchKey(query).split(' ').filter(Boolean) }
+  const tokens = searchKey(query).split(' ').filter(Boolean)
+  const alternatives = Object.fromEntries(
+    tokens.map((t) => [t, FRENCH_NAMES[t] ? [t, searchKey(FRENCH_NAMES[t]!)] : [t]]),
+  )
+  const prepared = { needles, tokens, alternatives }
   lastQuery = { query, prepared }
   return prepared
 }
@@ -969,24 +975,28 @@ export function searchNeedles(query: string): string[] {
   return [...needles]
 }
 
-/** Vrai si le texte (nom, numéro, série…) correspond à la recherche tapée. */
+/** Vrai si le texte (nom, numéro, série…) contient TOUS les mots tapés. */
 export function matchesSearchText(haystack: string, query: string): boolean {
   const q = prepareQuery(query)
-  if (q.needles.length === 0) return searchNeedles(query).length === 0
+  if (q.tokens.length === 0) return searchNeedles(query).length === 0
   const { hay, compact, numberKeys } = prepareHay(haystack)
   if (!hay) return false
-  if (
-    q.needles.some(({ n, compact: nCompact }) => {
-      if (hay.includes(n)) return true
-      if (nCompact && compact.includes(nCompact)) return true
-      return tokenMatchesHay(n, hay, numberKeys)
-    })
-  ) {
-    return true
+  const words = hay.split(' ')
+  // Un nombre désigne un numéro entier : « 4 » trouve 004 (ou SM4), jamais 14 ni 104.
+  const hasNumber = (t: string) => {
+    const want = normalizeCardNumberKey(t)
+    return words.includes(t) || numberKeys.some((k) => k === want || k.replace(/^[a-z]+/, '') === want)
   }
-  // « Lugia Brillant SM82 » doit coller même si le texte source a
-  // « Lugia Brillant Shining Lugia SM82 » (mots présents, pas forcément collés).
-  if (q.tokens.length === 0) return false
-  return q.tokens.every((token) => tokenMatchesHay(token, hay, numberKeys))
+  // La requête entière, collée ou traduite (« m dracaufeu » → « m charizard »).
+  if (!/^[\d ]+$/.test(q.tokens.join(' ')) && q.tokens.every((t) => !/^\d+$/.test(t))) {
+    if (q.needles.some(({ n, compact: c }) => hay.includes(n) || (c.length > 2 && compact.includes(c)))) {
+      if (q.tokens.length === 1) return true
+    }
+  }
+  return q.tokens.every((token) =>
+    /^\d+$/.test(token)
+      ? hasNumber(token)
+      : q.alternatives[token]!.some((alt) => tokenMatchesHay(alt, hay, numberKeys)),
+  )
 }
 

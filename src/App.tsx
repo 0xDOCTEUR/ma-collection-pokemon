@@ -2032,6 +2032,14 @@ export default function App() {
                   }}
                   huntSearchIndex={visibleHuntSearchIndex}
                   showSpecialProducts={showSpecialProducts}
+                  onOpenCard={(setId, number) => {
+                    setQuery(number)
+                    setFilter('all')
+                    setRarity('all')
+                    setSelectedSetId(setId)
+                    setTab('collection')
+                    window.scrollTo({ top: 0 })
+                  }}
                   onSearchPokemon={(name) => {
                     searchPokemonEverywhere(name)
                     window.scrollTo({ top: 0 })

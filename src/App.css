@@ -14941,6 +14941,11 @@ input.site-search-input:focus {
   justify-content: flex-start;
   padding: 0.4rem 0.6rem;
 }
+.search-suggest-list .search-suggest-img { height: 56px; }
+.search-suggest-list .search-suggest-img img { max-height: 100%; object-fit: contain; }
+.search-suggest-group { padding: 0.5rem 0.75rem 0.2rem; color: var(--gold); font-size: var(--fs-tiny); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.search-suggest-list button.is-active { background: rgba(240, 194, 75, 0.14); box-shadow: inset 2px 0 0 var(--gold); }
+
 .search-suggest-img {
   flex: none;
   width: 72px;
