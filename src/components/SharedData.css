@@ -6,7 +6,7 @@
   display: grid;
   align-content: start;
   gap: 14px;
-  padding: 18px max(16px, calc((100vw - 760px) / 2)) 90px;
+  padding: 18px max(16px, calc((100% - 760px) / 2)) 90px;
   background: #0d131b;
   color: #f4f1ec;
 }

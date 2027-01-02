@@ -7268,7 +7268,7 @@ button.tile-set-label.is-link:hover {
 .market-bubble-backdrop {
   position: fixed;
   inset: 0;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   z-index: -1;
   pointer-events: none;
@@ -7885,8 +7885,8 @@ button.rank-row {
 @media (min-width: 780px) and (pointer: fine) {
   .app {
     --nav-w: 236px;
-    width: min(1200px, calc(100vw - var(--nav-w) - 3rem));
-    margin-left: calc(var(--nav-w) + max(1.25rem, (100vw - var(--nav-w) - 1200px) / 2));
+    width: min(1200px, calc(100% - var(--nav-w) - 3rem));
+    margin-left: calc(var(--nav-w) + max(1.25rem, (100% - var(--nav-w) - 1200px) / 2));
     margin-right: 0;
     transition: margin-left 0.2s ease;
   }

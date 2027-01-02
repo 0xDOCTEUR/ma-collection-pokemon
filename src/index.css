@@ -57,6 +57,18 @@ body {
 }
 
 button,
+/* Panneau latéral de Chrome : la fenêtre rétrécit en s'animant. Aucune barre horizontale ne doit
+   apparaître, et la place de la barre verticale est réservée pour que rien ne saute.
+   `clip` sur body : contrairement à `hidden`, il ne casse pas les éléments collants. */
+html {
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+body {
+  overflow-x: clip;
+}
+
 input,
 textarea {
   font: inherit;
