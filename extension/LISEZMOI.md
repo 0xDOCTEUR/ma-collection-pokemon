@@ -7,6 +7,10 @@
 
 Les annonces sont lues dans ton navigateur, avec tes connexions, seulement quand tu lances une recherche.
 
+## Vue liste en accordéon (v0.18.0)
+
+Un seul tableau par état / grade, trié par médiane. Clic sur une ligne : ses annonces ; clic sur un en-tête : autre tri.
+
 ## Recherche gardée et vue liste (v0.17.0)
 
 La dernière recherche (nom, numéro, prix PokéWallet) reste affichée dans le panneau et le comparateur. La vue liste sépare « En vente » et « Vendues (eBay) » et montre 5 lignes par état ou grade, avec « Voir tout ».

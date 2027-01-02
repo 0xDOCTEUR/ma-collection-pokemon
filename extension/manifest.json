@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BubbleSearch",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Recherche de cartes Pokémon : les bons sites dans le panneau latéral et les annonces comparées.",
   "permissions": [
     "storage",

@@ -22,7 +22,7 @@ function markSeen(id) {
   try {
     chrome.storage.local.set({ seen, lastSeen })
   } catch {}
-  document.querySelectorAll('.card.is-last, tr.is-last').forEach((el) => el.classList.remove('is-last'))
+  document.querySelectorAll('.card.is-last, .ad.is-last').forEach((el) => el.classList.remove('is-last'))
   render()
   if (!$('favs').hidden) renderFavs()
 }
@@ -427,6 +427,7 @@ async function searchInner(name, number) {
   lastName = name
   rememberSearch(name, number)
   listOpen.clear()
+  listAll.clear()
   void renderCardmarket(name, number)
   wanted = BDX.parseNumber(number)
   // Gradées : souvent titrées « M Florizarre EX PSA 9 » sans le numéro, d'où des recherches à part.
@@ -662,14 +663,38 @@ function render() {
     .join('')
 }
 
-/** Vue liste : par état / grade, annonces en vente OU ventes conclues, 5 par section. */
+/** Vue liste : un seul tableau en accordéon, une ligne par état / grade ; 5 annonces par ligne dépliée. */
 const LIST_SIZE = 5
 let listSold = false
-const listOpen = new Set()
+let listSort = { col: 'median', dir: -1 }
+const listOpen = new Set() // lignes dépliées
+const listAll = new Set() // lignes dépliées en « Voir tout »
+
+const PLATFORMS = { eBay: ['eBay', 'ebay'], Vinted: ['Vinted', 'vinted'], Leboncoin: ['LBC', 'lbc'], Cardmarket: ['Cardmarket', 'cm'] }
+const platform = (source) => {
+  const [name, cls] = PLATFORMS[source.startsWith('eBay') ? 'eBay' : source] || [source, '']
+  return `<span class="pf ${cls}">${esc(name)}</span>`
+}
+
+function adRow(a) {
+  const gap =
+    a.vsMedian == null
+      ? ''
+      : `<span class="badge ${a.vsMedian <= -0.2 ? 'good' : a.vsMedian >= 0.25 ? 'bad' : ''}" title="Écart avec la médiane">${a.vsMedian >= 0 ? '+' : ''}${Math.round(a.vsMedian * 100)} %</span>`
+  return `
+  <li class="ad${a.sold ? ' is-sold' : ''}${seenClass(a)}" data-id="${esc(a.id)}">
+    <div class="ad-price"><b>${euro(a.price)}</b>${gap}</div>
+    <div class="ad-main">
+      <div class="ad-title">${esc(a.title)}</div>
+      <div class="ad-meta">${platform(a.source)}<span>${esc(a.lang)}</span><span>${esc(BDX.ageLabel(a.date))}</span>${a.match !== 'exact' ? '<b class="warn">numéro à vérifier</b>' : ''}${seenTag(a)}</div>
+    </div>
+    <div class="ad-actions">${a.sold ? '' : favBtn(a)}<a href="${esc(a.url)}" target="_blank" rel="noopener" data-visit="${esc(a.id)}">voir ↗</a></div>
+  </li>`
+}
+
 function listView(groups, sorter) {
   const r = (n) => (n == null ? '—' : euro(Math.round(n * 100) / 100))
   const rowsOf = (g) => (listSold ? g.sold.slice().sort((a, b) => (b.date ?? 0) - (a.date ?? 0)) : g.ads.slice().sort(sorter))
-  const shown = groups.filter((g) => rowsOf(g).length)
   const count = (sold) => groups.reduce((n, g) => n + (sold ? g.sold : g.ads).length, 0)
   const toggle = `<div class="seg">${[
     [false, 'En vente'],
@@ -677,60 +702,86 @@ function listView(groups, sorter) {
   ]
     .map(([sold, title]) => `<button type="button" data-sold="${sold ? 1 : ''}" aria-pressed="${sold === listSold}">${title} <small>${count(sold)}</small></button>`)
     .join('')}</div>`
+  const shown = groups.filter((g) => rowsOf(g).length)
   if (!shown.length) return `${toggle}<p class="empty">${listSold ? 'Aucune vente trouvée.' : 'Aucune annonce en vente.'}</p>`
-  const head = listSold
-    ? '<th>État / grade</th><th>Ventes</th><th>Vendu (moy.)</th><th>Dernière vente</th>'
-    : '<th>État / grade</th><th>Annonces</th><th>Dès</th><th>Prix moyen</th><th>Médiane</th>'
-  const summary = `
-  <table class="sum">
-    <thead><tr>${head}</tr></thead>
-    <tbody>${shown
-      .map((g) =>
-        listSold
-          ? `<tr><td><b>${esc(g.key)}</b></td><td>${g.sold.length}</td><td><b>${r(g.soldMean)}</b></td><td>${g.lastSold ? `${r(g.lastSold.price)} <small>${esc(BDX.ageLabel(g.lastSold.date))}</small>` : '—'}</td></tr>`
-          : `<tr><td><b>${esc(g.key)}</b></td><td>${g.ads.length}</td><td>${r(g.min)}</td><td><b>${r(g.mean)}</b></td><td>${r(g.median)}</td></tr>`,
-      )
-      .join('')}</tbody>
-  </table>
-  <p class="empty">${listSold ? 'Prix réellement payés.' : 'Moyennes sans les prix extrêmes.'}</p>`
-  const sections = shown
-    .map((g) => {
-      const all = rowsOf(g)
-      const key = `${listSold}|${g.key}`
-      const open = listOpen.has(key)
-      return `
-    <h2 class="lh">${esc(g.key)}</h2>
-    <table class="list">
-      <thead><tr><th>Prix</th><th>Écart</th><th>Site</th><th>Annonce</th><th>Langue</th><th>Date</th><th></th></tr></thead>
-      <tbody>${(open ? all : all.slice(0, LIST_SIZE))
-        .map(
-          (a) => `<tr class="${a.sold ? 'is-sold' : ''}${seenClass(a)}" data-id="${esc(a.id)}">
-          <td><b>${euro(a.price)}</b></td>
-          <td>${a.vsMedian == null ? '' : `<span class="badge ${a.vsMedian <= -0.2 ? 'good' : a.vsMedian >= 0.25 ? 'bad' : ''}">${a.vsMedian >= 0 ? '+' : ''}${Math.round(a.vsMedian * 100)} %</span>`}</td>
-          <td>${esc(a.source)}</td>
-          <td>${esc(a.title)}${a.match !== 'exact' ? ' <b class="warn">· numéro à vérifier</b>' : ''}</td>
-          <td>${esc(a.lang)}</td>
-          <td>${esc(BDX.ageLabel(a.date))}</td>
-          <td><a href="${esc(a.url)}" target="_blank" rel="noopener" data-visit="${esc(a.id)}">voir ↗</a> ${a.sold ? '' : favBtn(a)} ${seenTag(a)}</td>
-        </tr>`,
-        )
-        .join('')}</tbody>
-    </table>
-    ${all.length > LIST_SIZE ? `<button type="button" class="more-rows" data-more="${esc(key)}">${open ? 'Réduire' : `Voir tout (${all.length})`}</button>` : ''}`
+
+  const columns = listSold
+    ? [
+        ['count', 'Ventes', (g) => g.sold.length],
+        ['mean', 'Prix moyen', (g) => g.soldMean, r],
+        ['median', 'Médiane', (g) => g.soldMedian, r],
+        [null, 'Dernière vente', (g) => g.lastSold, (v) => (v ? `${r(v.price)} <small>${esc(BDX.ageLabel(v.date))}</small>` : '—')],
+      ]
+    : [
+        ['count', 'Annonces', (g) => g.ads.length],
+        ['min', 'Dès', (g) => g.min, r],
+        ['mean', 'Prix moyen', (g) => g.mean, r],
+        ['median', 'Médiane', (g) => g.median, r],
+      ]
+  const sortColumn = columns.find(([col]) => col === listSort.col) ?? columns.find(([col]) => col === 'median')
+  // Les valeurs absentes restent en bas, quel que soit le sens.
+  const sorted = shown.slice().sort((x, y) => {
+    const a = sortColumn[2](x)
+    const b = sortColumn[2](y)
+    return a == null || b == null ? (a == null) - (b == null) : (a - b) * listSort.dir
+  })
+
+  const head = columns
+    .map(([col, title]) => {
+      if (!col) return `<th class="c-last">${title}</th>`
+      const on = col === sortColumn[0]
+      return `<th class="c-${col}${on ? ' is-sorted' : ''}"${on ? ` aria-sort="${listSort.dir < 0 ? 'descending' : 'ascending'}"` : ''}><button type="button" data-col="${col}">${title}<i>${on ? (listSort.dir < 0 ? '↓' : '↑') : ''}</i></button></th>`
     })
     .join('')
-  return toggle + summary + sections
+
+  const body = sorted
+    .map((g) => {
+      const key = `${listSold}|${g.key}`
+      const open = listOpen.has(key)
+      const cells = columns.map(([col, , value, format]) => `<td class="c-${col ?? 'last'}">${format ? format(value(g)) : value(g)}</td>`).join('')
+      const row = `<tr class="grp${open ? ' is-open' : ''}" data-grp="${esc(key)}">
+        <th scope="row"><button type="button" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i>${esc(g.key)}</button></th>${cells}</tr>`
+      if (!open) return row
+      const all = rowsOf(g)
+      const full = listAll.has(key)
+      return `${row}<tr class="detail"><td colspan="${columns.length + 1}">
+        <ul class="ads">${(full ? all : all.slice(0, LIST_SIZE)).map(adRow).join('')}</ul>
+        ${all.length > LIST_SIZE ? `<button type="button" class="more-rows" data-more="${esc(key)}">${full ? 'Réduire' : `Voir tout (${all.length})`}</button>` : ''}
+      </td></tr>`
+    })
+    .join('')
+
+  return `${toggle}
+  <div class="acc"><table>
+    <thead><tr><th>État / grade</th>${head}</tr></thead>
+    <tbody>${body}</tbody>
+  </table></div>
+  <p class="empty">${listSold ? 'Prix réellement payés, hors valeurs extrêmes.' : 'Moyennes et médianes sans les prix extrêmes.'} Clique sur une ligne pour voir ses annonces.</p>`
+}
+
+const toggleIn = (set, key) => {
+  if (!set.delete(key)) set.add(key)
 }
 
 $('results').addEventListener('click', (e) => {
   const mode = e.target.closest('[data-sold]')
+  const col = e.target.closest('[data-col]')
   const more = e.target.closest('[data-more]')
+  const grp = e.target.closest('[data-grp]')
+  let focus = ''
   if (mode) listSold = !!mode.dataset.sold
-  else if (more) {
-    const key = more.dataset.more
-    if (!listOpen.delete(key)) listOpen.add(key)
+  else if (col) {
+    const name = col.dataset.col
+    // Même colonne : on inverse. Nouvelle colonne : décroissant, sauf « Dès » (le moins cher d'abord).
+    listSort = { col: name, dir: listSort.col === name ? -listSort.dir : name === 'min' ? 1 : -1 }
+    focus = `[data-col="${name}"]`
+  } else if (more) toggleIn(listAll, more.dataset.more)
+  else if (grp) {
+    toggleIn(listOpen, grp.dataset.grp)
+    focus = `[data-grp="${CSS.escape(grp.dataset.grp)}"] button`
   } else return
   render()
+  if (focus) $('results').querySelector(focus)?.focus()
 })
 
 function card(a) {
