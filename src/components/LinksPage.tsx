@@ -5,6 +5,7 @@ import {
   actionUrl,
   isPrefilled,
   parseLinkQuery,
+  priceQuery,
   visibleActions,
   mergeLinks,
   myLinkUrl,
@@ -19,8 +20,7 @@ import {
   type LinkAction,
   type MyLink,
 } from '../utils/links'
-import { englishCardName } from '../utils/generations'
-import { PanelPrice } from './PanelPrice'
+import { SiteIcon } from './SiteIcon'
 import './LinksPage.css'
 
 const LINKS_VERSION = '4.0'
@@ -35,33 +35,6 @@ function readTab(): TabId {
   } catch {
     return 'prix'
   }
-}
-
-/** Nom traduit en anglais (PokéWallet cherche en anglais), numéros laissés tels quels. */
-function priceQuery(query: string) {
-  const words = query.trim().split(/\s+/)
-  const numbers = words.filter((w) => /\d/.test(w))
-  const name = words.filter((w) => !/\d/.test(w)).join(' ')
-  return [name ? englishCardName(name) : '', ...numbers].filter(Boolean).join(' ')
-}
-
-/** Icône du site ; l'initiale reste visible si elle ne charge pas. Pour tes liens perso, aucune demande externe. */
-function SiteIcon({ name, url }: { name: string; url?: string }) {
-  const [failed, setFailed] = useState(false)
-  return (
-    <i className="links-icon" aria-hidden="true">
-      {name.charAt(0).toUpperCase()}
-      {url && !failed ? (
-        <img
-          src={`https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=64`}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-        />
-      ) : null}
-    </i>
-  )
 }
 
 /** `panel` : version de l'extension quand la page est dans son panneau latéral. */
@@ -118,8 +91,6 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
   // Les sites sans recherche directe : la carte est copiée, il reste à la coller.
   // Le prix s'affiche dans le panneau à partir de l'extension 0.12.
   const canPrice = !!panel && panel.localeCompare('0.12.0', undefined, { numeric: true }) >= 0
-  // À partir de la 0.15, l'extension n'affiche plus rien : le bloc du prix vient d'ici.
-  const drawsPrice = !!panel && panel.localeCompare('0.15.0', undefined, { numeric: true }) >= 0
   const askPrice = () => {
     if (canPrice && parsed.card) window.parent.postMessage({ source: 'bubbledex-panel', price: priceQuery(parsed.card) }, '*')
   }
@@ -257,7 +228,6 @@ export function LinksPage({ panel }: { panel?: string } = {}) {
         </div>
       ) : null}
       </header>
-      {drawsPrice ? <PanelPrice /> : null}
       {copied ? (
         <p className="links-intro" role="status">
           « {copied} » copiée : Ctrl+V sur les sites sans recherche directe.

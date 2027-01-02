@@ -16,6 +16,8 @@ export type CategoryId = (typeof CATEGORIES)[number]['id']
 export interface LinkAction {
   site: string
   action: string
+  /** Nom en puce, dans le panneau latéral. */
+  short: string
   cats: CategoryId[]
   /** Mots qui font ressortir l'action dans la recherche (sans accents, au singulier). */
   tags: string[]
@@ -44,35 +46,35 @@ export interface MyLink {
 export const MY_LINKS_KEY = 'bubbledex-links-v1'
 
 export const LINK_ACTIONS: LinkAction[] = [
-  { site: 'eBay', action: 'Ventes réussies', cats: ['prix'], tags: ['ebay', 'prix', 'cote', 'vendu', 'vente'], main: true, home: 'https://www.ebay.fr/sch/i.html?_nkw=carte+pokemon&LH_Sold=1&LH_Complete=1', search: 'https://www.ebay.fr/sch/i.html?_nkw={query}&LH_Sold=1&LH_Complete=1' },
-  { site: 'Cardmarket', action: 'Cote et annonces', cats: ['prix', 'acheter'], tags: ['cardmarket', 'prix', 'cote', 'acheter', 'achat', 'annonce'], main: true, english: true, home: 'https://www.cardmarket.com/fr/Pokemon', search: 'https://www.cardmarket.com/fr/Pokemon/Products/Search?category=-1&searchMode=v2&searchString={query}' },
-  { site: 'eBay', action: 'Ventes gradées', cats: ['prix', 'gradation'], tags: ['ebay', 'psa', 'grade', 'vendu', 'vente', 'prix'], main: true, graded: true, home: 'https://www.ebay.fr/sch/i.html?_nkw=carte+pokemon+PSA&LH_Sold=1&LH_Complete=1', search: 'https://www.ebay.fr/sch/i.html?_nkw={query}&LH_Sold=1&LH_Complete=1' },
-  { site: 'PriceCharting', action: 'Brutes, gradées, japonaises', cats: ['prix', 'japon'], tags: ['pricecharting', 'prix', 'cote', 'jp', 'japon', 'japonais', 'japonaise', 'grade'], main: true, english: true, home: 'https://www.pricecharting.com/category/pokemon-cards', search: 'https://www.pricecharting.com/search-products?type=prices&q={query}' },
-  { site: 'Market VF', action: 'Cotes françaises', cats: ['prix'], tags: ['marketvf', 'prix', 'cote', 'fr', 'francais'], home: 'https://maptcg.com/market' },
+  { site: 'eBay', action: 'Ventes réussies', short: 'eBay vendus', cats: ['prix'], tags: ['ebay', 'prix', 'cote', 'vendu', 'vente'], main: true, home: 'https://www.ebay.fr/sch/i.html?_nkw=carte+pokemon&LH_Sold=1&LH_Complete=1', search: 'https://www.ebay.fr/sch/i.html?_nkw={query}&LH_Sold=1&LH_Complete=1' },
+  { site: 'Cardmarket', action: 'Cote et annonces', short: 'Cardmarket', cats: ['prix', 'acheter'], tags: ['cardmarket', 'prix', 'cote', 'acheter', 'achat', 'annonce'], main: true, english: true, home: 'https://www.cardmarket.com/fr/Pokemon', search: 'https://www.cardmarket.com/fr/Pokemon/Products/Search?category=-1&searchMode=v2&searchString={query}' },
+  { site: 'eBay', action: 'Ventes gradées', short: 'eBay PSA vendus', cats: ['prix', 'gradation'], tags: ['ebay', 'psa', 'grade', 'vendu', 'vente', 'prix'], main: true, graded: true, home: 'https://www.ebay.fr/sch/i.html?_nkw=carte+pokemon+PSA&LH_Sold=1&LH_Complete=1', search: 'https://www.ebay.fr/sch/i.html?_nkw={query}&LH_Sold=1&LH_Complete=1' },
+  { site: 'PriceCharting', action: 'Brutes, gradées, japonaises', short: 'PriceCharting', cats: ['prix', 'japon'], tags: ['pricecharting', 'prix', 'cote', 'jp', 'japon', 'japonais', 'japonaise', 'grade'], main: true, english: true, home: 'https://www.pricecharting.com/category/pokemon-cards', search: 'https://www.pricecharting.com/search-products?type=prices&q={query}' },
+  { site: 'Market VF', action: 'Cotes françaises', short: 'Market VF', cats: ['prix'], tags: ['marketvf', 'prix', 'cote', 'fr', 'francais'], home: 'https://maptcg.com/market' },
 
-  { site: 'Vinted', action: 'Annonces', cats: ['acheter'], tags: ['vinted', 'acheter', 'achat', 'annonce'], main: true, home: 'https://www.vinted.fr/catalog?catalog[]=4874', search: 'https://www.vinted.fr/catalog?search_text={query}&catalog[]=4874' },
-  { site: 'Leboncoin', action: 'Annonces', cats: ['acheter'], tags: ['leboncoin', 'lbc', 'acheter', 'achat', 'annonce'], main: true, home: 'https://www.leboncoin.fr/recherche?category=40&text=pokemon', search: 'https://www.leboncoin.fr/recherche?category=40&text={query}' },
-  { site: 'eBay', action: 'Achat immédiat', cats: ['acheter'], tags: ['ebay', 'acheter', 'achat', 'annonce'], main: true, home: 'https://www.ebay.fr/sch/i.html?_nkw=carte+pokemon&_sop=15&LH_BIN=1', search: 'https://www.ebay.fr/sch/i.html?_nkw={query}&_sop=15&LH_BIN=1' },
-  { site: 'GCC', action: 'Cartes gradées', cats: ['acheter'], tags: ['gcc', 'acheter', 'achat', 'grade'], home: 'https://gradedcardcenter.com/' },
+  { site: 'Vinted', action: 'Annonces', short: 'Vinted', cats: ['acheter'], tags: ['vinted', 'acheter', 'achat', 'annonce'], main: true, home: 'https://www.vinted.fr/catalog?catalog[]=4874', search: 'https://www.vinted.fr/catalog?search_text={query}&catalog[]=4874' },
+  { site: 'Leboncoin', action: 'Annonces', short: 'Leboncoin', cats: ['acheter'], tags: ['leboncoin', 'lbc', 'acheter', 'achat', 'annonce'], main: true, home: 'https://www.leboncoin.fr/recherche?category=40&text=pokemon', search: 'https://www.leboncoin.fr/recherche?category=40&text={query}' },
+  { site: 'eBay', action: 'Achat immédiat', short: 'eBay achat', cats: ['acheter'], tags: ['ebay', 'acheter', 'achat', 'annonce'], main: true, home: 'https://www.ebay.fr/sch/i.html?_nkw=carte+pokemon&_sop=15&LH_BIN=1', search: 'https://www.ebay.fr/sch/i.html?_nkw={query}&_sop=15&LH_BIN=1' },
+  { site: 'GCC', action: 'Cartes gradées', short: 'GCC gradées', cats: ['acheter'], tags: ['gcc', 'acheter', 'achat', 'grade'], home: 'https://gradedcardcenter.com/' },
 
-  { site: 'PSA', action: 'Populations', cats: ['gradation'], tags: ['psa', 'pop', 'population'], noIcon: true, home: 'https://www.psacard.com/pop' },
-  { site: 'GemRate', action: 'Populations et taux de 10', cats: ['gradation'], tags: ['gemrate', 'pop', 'population', 'taux', 'grade'], home: 'https://www.gemrate.com/' },
-  { site: 'Mint Your Card', action: 'Avis avant gradation', cats: ['gradation'], tags: ['mint', 'gradation', 'grader', 'avis'], home: 'https://app.mint-your-card.com/app' },
-  { site: 'GCC', action: 'Envoyer à PSA', cats: ['gradation'], tags: ['gcc', 'psa', 'gradation', 'grader', 'envoi'], home: 'https://gradedcardcenter.com/grade' },
+  { site: 'PSA', action: 'Populations', short: 'PSA pop', cats: ['gradation'], tags: ['psa', 'pop', 'population'], noIcon: true, home: 'https://www.psacard.com/pop' },
+  { site: 'GemRate', action: 'Populations et taux de 10', short: 'GemRate', cats: ['gradation'], tags: ['gemrate', 'pop', 'population', 'taux', 'grade'], home: 'https://www.gemrate.com/' },
+  { site: 'Mint Your Card', action: 'Avis avant gradation', short: 'Mint Your Card', cats: ['gradation'], tags: ['mint', 'gradation', 'grader', 'avis'], home: 'https://app.mint-your-card.com/app' },
+  { site: 'GCC', action: 'Envoyer à PSA', short: 'Envoi PSA', cats: ['gradation'], tags: ['gcc', 'psa', 'gradation', 'grader', 'envoi'], home: 'https://gradedcardcenter.com/grade' },
 
-  { site: 'PSA', action: 'Vérifier un certificat', cats: ['verifier', 'gradation'], tags: ['psa', 'certif', 'certificat', 'cert', 'verifier', 'arnaque'], cert: true, noIcon: true, home: 'https://www.psacard.com/cert', search: 'https://www.psacard.com/cert/{query}' },
-  { site: 'CGC', action: 'Vérifier un certificat', cats: ['verifier', 'gradation'], tags: ['cgc', 'certif', 'certificat', 'cert', 'verifier', 'arnaque'], cert: true, home: 'https://www.cgccards.com/certlookup/', search: 'https://www.cgccards.com/certlookup/{query}/' },
-  { site: 'Pokescam', action: 'Vérifier une boutique', cats: ['verifier'], tags: ['pokescam', 'arnaque', 'verifier', 'boutique'], home: 'https://pokescam.com/verifier/' },
+  { site: 'PSA', action: 'Vérifier un certificat', short: 'PSA certif', cats: ['verifier', 'gradation'], tags: ['psa', 'certif', 'certificat', 'cert', 'verifier', 'arnaque'], cert: true, noIcon: true, home: 'https://www.psacard.com/cert', search: 'https://www.psacard.com/cert/{query}' },
+  { site: 'CGC', action: 'Vérifier un certificat', short: 'CGC certif', cats: ['verifier', 'gradation'], tags: ['cgc', 'certif', 'certificat', 'cert', 'verifier', 'arnaque'], cert: true, home: 'https://www.cgccards.com/certlookup/', search: 'https://www.cgccards.com/certlookup/{query}/' },
+  { site: 'Pokescam', action: 'Vérifier une boutique', short: 'Pokescam', cats: ['verifier'], tags: ['pokescam', 'arnaque', 'verifier', 'boutique'], home: 'https://pokescam.com/verifier/' },
 
-  { site: 'Pokémon Card Japon', action: 'Base officielle', cats: ['japon'], tags: ['jp', 'japon', 'japonais', 'japonaise', 'officiel', 'identifier'], home: 'https://www.pokemon-card.com/card-search/' },
+  { site: 'Pokémon Card Japon', action: 'Base officielle', short: 'Base Japon', cats: ['japon'], tags: ['jp', 'japon', 'japonais', 'japonaise', 'officiel', 'identifier'], home: 'https://www.pokemon-card.com/card-search/' },
 
-  { site: 'PepitaCards', action: 'Indice et tendances', cats: ['actu', 'prix'], tags: ['pepitacards', 'marche', 'tendance', 'indice'], home: 'https://www.pepitacards.com/marche-pokemon' },
-  { site: 'UniversTCG', action: 'Actualité en français', cats: ['actu'], tags: ['universtcg', 'actu', 'news', 'sortie'], home: 'https://universtcg.fr/category/actualite/' },
-  { site: 'PokeBeach', action: 'Prochaines extensions', cats: ['actu'], tags: ['pokebeach', 'actu', 'news', 'sortie', 'extension'], home: 'https://www.pokebeach.com/' },
+  { site: 'PepitaCards', action: 'Indice et tendances', short: 'PepitaCards', cats: ['actu', 'prix'], tags: ['pepitacards', 'marche', 'tendance', 'indice'], home: 'https://www.pepitacards.com/marche-pokemon' },
+  { site: 'UniversTCG', action: 'Actualité en français', short: 'UniversTCG', cats: ['actu'], tags: ['universtcg', 'actu', 'news', 'sortie'], home: 'https://universtcg.fr/category/actualite/' },
+  { site: 'PokeBeach', action: 'Prochaines extensions', short: 'PokeBeach', cats: ['actu'], tags: ['pokebeach', 'actu', 'news', 'sortie', 'extension'], home: 'https://www.pokebeach.com/' },
 
-  { site: 'Poképédia', action: 'Identifier une carte', cats: ['outils'], tags: ['pokepedia', 'identifier', 'numero', 'serie', 'illustrateur'], home: 'https://www.pokepedia.fr/', search: 'https://www.pokepedia.fr/index.php?search={query}' },
-  { site: 'Pokécardex', action: 'Séries en images', cats: ['outils'], tags: ['pokecardex', 'collection', 'serie', 'identifier'], home: 'https://www.pokecardex.com/' },
-  { site: 'Amazon', action: 'Classeurs et protections', cats: ['outils'], tags: ['amazon', 'materiel', 'classeur', 'protection'], home: 'https://www.amazon.fr/s?k=classeur+cartes+pokemon' },
+  { site: 'Poképédia', action: 'Identifier une carte', short: 'Poképédia', cats: ['outils'], tags: ['pokepedia', 'identifier', 'numero', 'serie', 'illustrateur'], home: 'https://www.pokepedia.fr/', search: 'https://www.pokepedia.fr/index.php?search={query}' },
+  { site: 'Pokécardex', action: 'Séries en images', short: 'Pokécardex', cats: ['outils'], tags: ['pokecardex', 'collection', 'serie', 'identifier'], home: 'https://www.pokecardex.com/' },
+  { site: 'Amazon', action: 'Classeurs et protections', short: 'Classeurs', cats: ['outils'], tags: ['amazon', 'materiel', 'classeur', 'protection'], home: 'https://www.amazon.fr/s?k=classeur+cartes+pokemon' },
 ]
 
 export const actionName = (a: LinkAction) => `${a.site} — ${a.action}`
@@ -116,6 +118,28 @@ export function parseLinkQuery(input: string): ParsedQuery {
   const card = [...words, ...grades].join(' ')
   const cert = /^\d{7,10}$/.test(card) ? card : null
   return { card: cert ? '' : card, needs, cert }
+}
+
+/** Nom anglais (PokéWallet cherche en anglais), numéros laissés tels quels. */
+export function priceQuery(query: string): string {
+  const words = query.trim().split(/\s+/)
+  const numbers = words.filter((w) => /\d/.test(w))
+  const name = words.filter((w) => !/\d/.test(w)).join(' ')
+  return [name ? englishCardName(name) : '', ...numbers].filter(Boolean).join(' ')
+}
+
+/** Nom, numéro et langue pour le comparateur, qui les demande séparément. */
+export function splitCard(card: string): { name: string; number: string; lang: 'fr' | 'ja' } {
+  let words = card.trim().split(/\s+/).filter(Boolean)
+  const japanese = /^(jp|jap|japon|japonais|japonaise)$/i
+  const lang = words.some((w) => japanese.test(w)) ? 'ja' : 'fr'
+  words = words.filter((w) => !japanese.test(w))
+  let at = words.findIndex((w) => /^[a-z]{0,4}\d{1,3}\/[a-z-]{0,4}\d{0,3}[a-z-]{0,2}$|^(xy|sm|swsh|svp|tg|gg)\d{1,3}$/i.test(w))
+  // « dracaufeu 199 » : un nombre en dernier est le numéro (« 151 » est le nom d'une série).
+  const last = words.length - 1
+  if (at < 0 && last > 0 && /^\d{1,3}$/.test(words[last]) && words[last] !== '151') at = last
+  const number = at >= 0 ? words[at] : ''
+  return { name: words.filter((_, i) => i !== at).join(' '), number, lang }
 }
 
 /** Actions affichées : par besoin tapé (toutes catégories), sinon celles de l'onglet choisi. */

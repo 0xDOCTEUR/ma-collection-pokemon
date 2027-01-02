@@ -425,6 +425,7 @@ async function search(name, number) {
 }
 async function searchInner(name, number) {
   lastName = name
+  void renderCardmarket(name, number)
   wanted = BDX.parseNumber(number)
   // Gradées : souvent titrées « M Florizarre EX PSA 9 » sans le numéro, d'où des recherches à part.
   const lang = $('lang').value
@@ -505,7 +506,50 @@ function setStatus(html) {
   $('status').innerHTML = html
 }
 
+// ---------- Cardmarket ----------
+// Pas de lecture des pages Cardmarket (protégées contre les robots) : le prix vient de PokéWallet.
+let cmTurn = 0
+async function renderCardmarket(name, number) {
+  const box = $('cm')
+  // Lancé dès le début de la recherche : ne pas redemander le même prix à la fin.
+  if (box.dataset.card === `${name}|${number}`) return
+  box.dataset.card = `${name}|${number}`
+  const mine = ++cmTurn
+  box.dataset.ready = '1'
+  const show = (html) => {
+    if (mine !== cmTurn) return
+    box.innerHTML = `<b>Cardmarket</b> ${html}`
+    box.hidden = !document.querySelector('.site[value="Cardmarket"]').checked
+  }
+  const search = `https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=${encodeURIComponent(name)}`
+  const open = (url) => ` · <a href="${esc(/^https:\/\//i.test(url || '') ? url : search)}" target="_blank" rel="noopener">ouvrir ↗</a>`
+  const key = ((await chrome.storage.local.get('pwKey')).pwKey || '').trim()
+  if (!key) delete box.dataset.card
+  if (!key) return show(`<a href="cle.html" target="_blank">ajoute ta clé PokéWallet</a> pour voir le prix${open()}`)
+  show('recherche du prix…')
+  try {
+    const { searchCards, pricedRows, cardLabel } = await import('./prix.js')
+    const p = new URLSearchParams(location.search)
+    // Nom anglais fourni par le panneau ; sinon le nom tapé, puis le numéro seul s'il est complet.
+    const known = p.get('name') === name ? p.get('cmName') : ''
+    let found = await searchCards(`${known || name} ${number || ''}`, key)
+    if (!found.cards.length && String(number).includes('/')) found = await searchCards(number, key)
+    const card = found.cards[0]
+    if (!card) return show(`aucun prix trouvé${open()}`)
+    const row = pricedRows(card)[0]
+    const money = (v) => (v > 0 ? euro(v) : '—')
+    show(
+      `<strong>${money(row.trend)}</strong> tendance · 7 j ${money(row.avg7)} · 30 j ${money(row.avg30)} · plus bas ${money(row.low)}` +
+        ` <small>(${esc(cardLabel(card))} — toutes langues et tous états, <a href="https://pokewallet.io" target="_blank" rel="noopener">Data by PokéWallet</a>)</small>${open(card.cardmarket.product_url)}`,
+    )
+  } catch (e) {
+    delete box.dataset.card
+    show(`${esc(e.message || 'prix indisponible')}${open()}`)
+  }
+}
+
 function renderLinks(name, number) {
+  void renderCardmarket(name, number)
   const q = encodeURIComponent(`${name} ${number || ''}`.trim())
   const links = [
     ['eBay (ventes conclues)', `https://www.ebay.fr/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1`],
@@ -938,7 +982,12 @@ document.addEventListener('auxclick', (e) => {
   if (a) markSeen(a.dataset.visit)
 }, true)
 
-document.querySelectorAll('.site').forEach((c) => c.addEventListener('change', render))
+document.querySelectorAll('.site').forEach((c) =>
+  c.addEventListener('change', () => {
+    if (c.value === 'Cardmarket') $('cm').hidden = !c.checked || !$('cm').dataset.ready
+    else render()
+  }),
+)
 
 // ---------- Renvoi des moyennes au site BubbleDex (quand la recherche vient du site) ----------
 function buildResult() {

@@ -432,7 +432,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       hiddenTab(chrome.runtime.getURL(`page.html?${q}`))
       reply({ ok: true })
     } else if (msg.type === 'siteOpen') {
-      const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', reprint: msg.reprint ? '1' : '', img: msg.image || '', group: msg.group || '' })
+      const q = new URLSearchParams({ name: msg.name || '', altName: msg.altName || '', number: msg.number || '', lang: msg.lang || 'fr', reprint: msg.reprint ? '1' : '', img: msg.image || '', group: msg.group || '', cmName: msg.cmName || '' })
       await openComparator(chrome.runtime.getURL(`page.html?${q}`))
       reply({ ok: true })
     } else if (msg.type === 'siteSync') {

@@ -7,6 +7,10 @@
 
 Les annonces sont lues dans ton navigateur, avec tes connexions, seulement quand tu lances une recherche.
 
+## Panneau compact (v0.16.0)
+
+Une recherche et deux onglets (Prix, Liens), sans défilement. « Comparer les annonces » ouvre le comparateur sur la carte tapée. Le filtre Cardmarket du comparateur affiche le prix Cardmarket fourni par PokéWallet (les pages Cardmarket ne sont pas lues).
+
 ## Panneau mis à jour avec le site (v0.15.0)
 
 Le panneau est une coquille : tout son affichage (liens et prix) vient de BubbleDex et suit les mises à jour du site. La clé PokéWallet se saisit dans une page de l’extension (« Clé PokéWallet » en haut du panneau) et ne passe jamais par le site. Il ne faut recharger l’extension que si ses propres fichiers changent (comparateur, lecture des annonces, onglet sur BubbleDex).

@@ -60,6 +60,11 @@ window.addEventListener('message', (e) => {
   if (e.origin !== SITE || e.source !== frame.contentWindow || e.data?.source !== 'bubbledex-panel') return
   if (e.data.ready) void sendKeyState()
   if (e.data.openKey) void chrome.runtime.openOptionsPage()
+  const c = e.data.compare
+  if (c && typeof c.name === 'string' && c.name.trim()) {
+    const text = (v) => String(v || '').slice(0, 120)
+    void chrome.runtime.sendMessage({ type: 'siteOpen', name: text(c.name), number: text(c.number), lang: c.lang === 'ja' ? 'ja' : 'fr', cmName: text(c.cmName) })
+  }
   if (typeof e.data.price === 'string') void price(e.data.price.slice(0, 120))
   const urls = (Array.isArray(e.data.urls) ? e.data.urls : []).filter((u) => /^https?:\/\//i.test(u)).slice(0, 12)
   urls.forEach((url, i) => chrome.tabs.create({ url, active: i === 0 }))

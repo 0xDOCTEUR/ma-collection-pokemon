@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LINK_ACTIONS, actionName, actionUrl, mergeLinks, myLinkUrl, parseLinkQuery, safeUrl, toTemplate, visibleActions } from './links'
+import { LINK_ACTIONS, actionName, actionUrl, mergeLinks, myLinkUrl, parseLinkQuery, splitCard, safeUrl, toTemplate, visibleActions } from './links'
 
 const find = (name: string) => LINK_ACTIONS.find((a) => actionName(a) === name)!
 const names = (input: string) => visibleActions(parseLinkQuery(input), 'prix').map(actionName)
@@ -50,5 +50,10 @@ describe('liens', () => {
   it('cherche en anglais sur Cardmarket', () => {
     const url = actionUrl(find('Cardmarket — Cote et annonces'), parseLinkQuery('Léviator EX 114/122'))
     expect(decodeURIComponent(url)).toMatch(/Gyarados EX 114$/)
+  })
+  it('sépare nom, numéro et langue pour le comparateur', () => {
+    expect(splitCard('Léviator EX 114/122')).toEqual({ name: 'Léviator EX', number: '114/122', lang: 'fr' })
+    expect(splitCard('dracaufeu 199')).toEqual({ name: 'dracaufeu', number: '199', lang: 'fr' })
+    expect(splitCard('mew 151')).toEqual({ name: 'mew 151', number: '', lang: 'fr' })
   })
 })
