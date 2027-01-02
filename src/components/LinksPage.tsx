@@ -23,7 +23,7 @@ import {
 import { SiteIcon } from './SiteIcon'
 import './LinksPage.css'
 
-const LINKS_VERSION = '4.1'
+const LINKS_VERSION = '4.2'
 
 const CATEGORY_KEY = 'bubbledex-links-cat'
 type TabId = CategoryId | 'mine'

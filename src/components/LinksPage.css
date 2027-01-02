@@ -33,6 +33,8 @@
 .links-targets { margin-top: -8px; color: var(--muted); font-size: var(--fs-tiny); }
 
 .links-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 8px; }
+/* Grand écran : 3 colonnes (6 liens Prix = 2 rangées pleines, noms sur une ligne). */
+@media (min-width: 1200px) { .links-page:not(.links-panel) .links-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .links-list a { display: flex; align-items: center; gap: 0.7rem; min-width: 0; min-height: 48px; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(12, 17, 24, 0.85); color: var(--text); text-decoration: none; }
 .links-list a:hover { border-color: rgba(240, 194, 75, 0.45); }
 .links-list b { flex: 1; min-width: 0; font-size: var(--fs-small); overflow-wrap: anywhere; }
