@@ -10,9 +10,10 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--ink); color: var(--text); font: .82rem/1.45 'DM Sans', system-ui, sans-serif; }
   body { display: flex; flex-direction: column; }
-  iframe { border: 0; width: 100%; flex: 1; min-height: 45%; display: block; }
+  iframe { border: 0; width: 100%; flex: 1 1 0; min-height: 0; margin-top: 8px; display: block; }
+  #keyBox { flex: none; }
   #keyBox, #price { margin: 8px 10px 0; padding: 10px 14px; background: linear-gradient(180deg, var(--ink-2), var(--ink)); border: 1px solid var(--line); border-radius: 18px; }
-  #price { overflow: auto; max-height: 52%; box-shadow: 0 14px 34px rgba(0,0,0,.35); }
+  #price { flex: 0 1 auto; min-height: 0; overflow: auto; max-height: 52%; box-shadow: 0 14px 34px rgba(0,0,0,.35); }
   #price[hidden] { display: none; }
   p { margin: 4px 0; }
   a { color: var(--gold); text-decoration: none; }

@@ -14,9 +14,33 @@ async function retryTabs(fn) {
   }
 }
 
-// Bouton « Liens » posé sur BubbleDex : ouvre le panneau latéral (Chrome exige un clic).
+// Onglet « BubbleSearch » posé sur BubbleDex : ouvre le panneau latéral, ou le referme s'il est
+// ouvert. Chaque panneau ouvert garde une liaison ici, ce qui dit dans quelles fenêtres il l'est.
+const panels = new Map()
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'panel') return
+  let windowId = null
+  port.onMessage.addListener((msg) => {
+    if (typeof msg?.windowId !== 'number') return
+    windowId = msg.windowId
+    panels.set(windowId, port)
+  })
+  port.onDisconnect.addListener(() => {
+    if (panels.get(windowId) === port) panels.delete(windowId)
+  })
+})
+
 chrome.runtime.onMessage.addListener((msg, sender) => {
-  if (msg?.type === 'openPanel' && sender.tab) chrome.sidePanel.open({ windowId: sender.tab.windowId })
+  if (msg?.type !== 'togglePanel' || !sender.tab) return
+  const port = panels.get(sender.tab.windowId)
+  if (port) {
+    panels.delete(sender.tab.windowId)
+    port.postMessage({ type: 'close' })
+  } else {
+    // Sans attente avant cet appel : Chrome exige qu'il suive directement le clic.
+    chrome.sidePanel.open({ windowId: sender.tab.windowId })
+  }
 })
 
 // Clic sur l'icône : ouvre la page du comparateur.

@@ -3,6 +3,19 @@ import { cardLabel, pricedRows, searchCards } from './prix.js'
 
 const SITE = 'https://0xdocteur.github.io'
 const $ = (id) => document.getElementById(id)
+// Liaison avec l'extension : elle sait ainsi que le panneau est ouvert et peut demander sa fermeture.
+async function linkToExtension() {
+  const { id: windowId } = await chrome.windows.getCurrent()
+  const port = chrome.runtime.connect({ name: 'panel' })
+  port.postMessage({ windowId })
+  port.onMessage.addListener((msg) => msg?.type === 'close' && window.close())
+  // Chrome coupe la liaison quand l'extension se met en veille : on la rétablit.
+  port.onDisconnect.addListener(() => {
+    if (chrome.runtime?.id) void linkToExtension()
+  })
+}
+void linkToExtension()
+
 const frame = $('liens')
 frame.src = `${SITE}/ma-collection-pokemon/?panneau=${chrome.runtime.getManifest().version}`
 

@@ -7,6 +7,10 @@
 
 Les annonces sont lues dans ton navigateur, avec tes connexions, seulement quand tu lances une recherche.
 
+## Onglet ouvrir / fermer (v0.14.0)
+
+L’onglet rouge « BubbleSearch » posé sur BubbleDex ouvre le panneau latéral, puis le referme au clic suivant. Après la mise à jour de l’extension, recharger aussi la page BubbleDex.
+
 ## Style BubbleDex (v0.13.0)
 
 Panneau aux couleurs du site, bloc « holo » vide masqué, numéro de carte affiché une seule fois.
