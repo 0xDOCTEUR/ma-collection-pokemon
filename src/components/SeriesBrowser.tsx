@@ -3,8 +3,8 @@ import { TopSearch } from './TopSearch'
 import type { SetValue } from '../utils/frPrices'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { waitForImages } from '../utils/preloadImages'
-import { matchesSearchText, searchKey } from '../utils/frenchNames'
-import { rankCards } from '../utils/cardSearch'
+import { searchKey } from '../utils/frenchNames'
+import { matchesQuery, searchCards } from '../search'
 import { SERIES_ORDER, seriesLabel } from '../utils/psaHunt'
 import type { CollectionSetInfo } from '../utils/collectionSets'
 import { SearchField } from './SearchField'
@@ -98,7 +98,7 @@ function setMatchesQuery(set: CollectionSetInfo, q: string): boolean {
     const name = `${set.name} ${set.shortName}`.replace(/ᵉ/g, 'e')
     return new RegExp(`(^|\\D)${q}(e|\\b|\\D)`).test(name)
   }
-  return matchesSearchText(set.searchText, q)
+  return matchesQuery(set.searchText, q)
 }
 
 function sortBlocByCode(items: CollectionSetInfo[]): CollectionSetInfo[] {
@@ -452,7 +452,7 @@ export function SeriesBrowser({
     }
   }, [huntSearchIndex, setById])
   const cardSuggestions = useMemo(
-    () => rankCards(cardIndexes[suggestLang], q, setNames, 8),
+    () => searchCards(q, { entries: cardIndexes[suggestLang], setNames, limit: 8 }),
     [cardIndexes, suggestLang, q, setNames],
   )
   // Navigation au clavier : les séries, puis les cartes. -1 = aucune (Entrée cherche partout).

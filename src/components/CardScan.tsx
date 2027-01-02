@@ -28,7 +28,7 @@ import {
   type ScanMatch,
   type VisualSignature,
 } from '../utils/cardScan'
-import { matchesSearchText } from '../utils/frenchNames'
+import { matchesQuery } from '../search'
 import { frenchCardName } from '../utils/generations'
 import type { ScanTarget } from '../utils/scanTargets'
 import { deleteScanPhotos, loadScanPhoto, saveScanPhoto, shrinkPhoto } from '../utils/scanPhotos'
@@ -1793,7 +1793,7 @@ export function CardScan({
     if (number) list = list.filter((target) => target.number === number)
     if (nameNeedle) {
       list = list.filter((target) =>
-        matchesSearchText(
+        matchesQuery(
           `${frenchCardName(target.name)} ${target.name} ${target.setLabel}`,
           manualName,
         ),

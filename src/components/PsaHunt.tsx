@@ -18,7 +18,7 @@ import {
   type PsaHuntCard,
   type PsaHuntData,
 } from '../utils/psaHunt'
-import { matchesSearchText } from '../utils/frenchNames'
+import { matchesQuery } from '../search'
 import {
   fetchTcgdexFrenchSet,
   normalizeCardNum,
@@ -361,7 +361,7 @@ export function PsaHunt({ onOpenCard }: { onOpenCard: (card: PsaHuntCard) => voi
       if (rarity && card.rarity !== rarity) return false
       if (
         searching &&
-        !matchesSearchText(
+        !matchesQuery(
           `${card.name} ${card.number} ${card.rarity} ${catalogSetSearch(card.set)}`,
           query,
         )

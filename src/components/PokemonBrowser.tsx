@@ -1,7 +1,7 @@
 import { TopSearch } from './TopSearch'
 import { useMemo, useState } from 'react'
 import { GENERATION_OPTIONS, pokemonOptions } from '../utils/generations'
-import { matchesSearchText } from '../utils/frenchNames'
+import { matchesQuery } from '../search'
 import { pokemonSpriteUrl } from '../utils/pokemonSprites'
 import { SearchField } from './SearchField'
 
@@ -53,7 +53,7 @@ export function PokemonBrowser({ onOpenPokemon }: Props) {
     const words = q.split(/\s+/)
     for (let n = words.length; n >= 1; n--) {
       const part = words.slice(0, n).join(' ')
-      const hits = unique.filter((p) => matchesSearchText(`${p.label} ${p.phrase}`, part))
+      const hits = unique.filter((p) => matchesQuery(`${p.label} ${p.phrase}`, part))
       if (hits.length > 0) return hits
     }
     return []

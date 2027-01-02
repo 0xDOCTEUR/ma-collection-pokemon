@@ -1,12 +1,11 @@
 import {
-  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { matchesSearchText } from '../utils/frenchNames'
+import { matchesQuery, useDebouncedValue } from '../search'
 import { buildPokemonSuggestions } from '../utils/pokemonSuggest'
 import { buildPokemonSuggestionsFromIndex, type HuntSearchEntry } from '../utils/huntSearchIndex'
 import { SERIES_ORDER, seriesLabel, type PsaHuntData } from '../utils/psaHunt'
@@ -45,7 +44,7 @@ export function CollectionMenu({
 }: Props) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const deferredQuery = useDeferredValue(query)
+  const deferredQuery = useDebouncedValue(query)
   const [lang, setLang] = useState<LangFilter>('intl')
   const [suggestIndex, setSuggestIndex] = useState(0)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -97,7 +96,7 @@ export function CollectionMenu({
   const groupedSets = useMemo(() => {
     const trimmed = deferredQuery.trim()
     const filtered = sets.filter((set) => {
-      if (trimmed) return matchesSearchText(set.searchText, trimmed)
+      if (trimmed) return matchesQuery(set.searchText, trimmed)
       return lang === 'ja' ? set.language === 'ja' : set.language !== 'ja'
     })
 

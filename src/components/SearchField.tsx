@@ -1,4 +1,5 @@
 import { startTransition, useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
+import { SEARCH_DEBOUNCE_MS } from '../search'
 
 interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> {
   value: string
@@ -11,7 +12,7 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'o
  * Champ de recherche qui affiche chaque lettre tout de suite : la page (lourde)
  * n'est recalculée qu'une fois la frappe posée, en tâche de fond.
  */
-export function SearchField({ value, onChange, delay = 150, ...rest }: Props) {
+export function SearchField({ value, onChange, delay = SEARCH_DEBOUNCE_MS, ...rest }: Props) {
   const [text, setText] = useState(value)
   const timer = useRef<number | null>(null)
   const sent = useRef(value)

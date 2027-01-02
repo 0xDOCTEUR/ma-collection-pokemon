@@ -1,4 +1,5 @@
 import { TopSearch } from './TopSearch'
+import { cardText, filterCards } from '../search'
 import { ScrollRow } from './ScrollRow'
 import {
   useEffect,
@@ -336,15 +337,11 @@ export function GlobalEstimate({
   const setsWithOwned = useMemo(() => breakdowns.filter((b) => b.ownedCount > 0), [breakdowns])
 
   const visibleSlots = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = query.trim()
     let rows = ownedSlots
     if (setFilter !== 'all') rows = rows.filter((s) => s.setId === setFilter)
-    if (q) {
-      rows = rows.filter((s) => {
-        const hay = `${s.card.name} ${s.card.number} ${s.setName}`.toLowerCase()
-        return hay.includes(q)
-      })
-    }
+    // Ces lignes sont déjà la collection : même recherche que partout ailleurs.
+    rows = filterCards(rows, q, { text: (s) => cardText(s.card, s.setName) })
     const sorted = [...rows]
     sorted.sort((a, b) => {
       if (sort === 'value-desc') {

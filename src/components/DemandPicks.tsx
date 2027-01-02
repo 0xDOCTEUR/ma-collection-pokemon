@@ -1,4 +1,5 @@
 import { cardmarketEurFor, type FrPriceLookup } from '../utils/frPrices'
+import { matchesQuery, useDebouncedValue } from '../search'
 import { isStampedPrinting } from '../utils/psaHunt'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLangPref } from './LangPref'
@@ -153,6 +154,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
   const [holoOnly, setHoloOnly] = useState(false)
   const [pop10, setPop10] = useState('all')
   const [nameFilter, setNameFilter] = useState('')
+  const settledName = useDebouncedValue(nameFilter)
   const applyHunt = () => {
     setPopularOnly(true)
     setPromoOnly(true)
@@ -178,10 +180,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
       if (setFilter && card.set.id !== setFilter) continue
       if (/reverse/i.test(card.printing)) continue
       if (popularOnly && !popularRe.test(card.name)) continue
-      if (nameFilter) {
-        const q = nameFilter.toLowerCase()
-        if (!card.name.toLowerCase().includes(q) && !frenchCardName(card.name).toLowerCase().includes(q)) continue
-      }
+      if (settledName && !matchesQuery(`${frenchCardName(card.name)} ${card.name}`, settledName)) continue
       const promo = isPromo(card)
       if (promoOnly && !promo) continue
       if (outOfPrint && current.has(card.set.id)) continue
@@ -252,7 +251,7 @@ export function DemandPicks({ hunt, frPrices = null, onOpenCard, viewControl }: 
     )
     if (asc) list.reverse()
     return list
-  }, [hunt, band, lang, sort, setFilter, growth, psa9Prices, safeIn9, frPrices, asc, popularOnly, promoOnly, outOfPrint, holoOnly, pop10, nameFilter, current])
+  }, [hunt, band, lang, sort, setFilter, growth, psa9Prices, safeIn9, frPrices, asc, popularOnly, promoOnly, outOfPrint, holoOnly, pop10, settledName, current])
 
   const setOptions = useMemo(() => {
     const seen = new Map<string, string>()

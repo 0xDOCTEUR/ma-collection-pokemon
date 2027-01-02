@@ -1,5 +1,5 @@
-import { searchKey, searchNeedles, normalizeCardNumberKey } from './frenchNames'
-import type { HuntSearchEntry } from './huntSearchIndex'
+import { searchKey, searchNeedles, normalizeCardNumberKey } from '../utils/frenchNames'
+import type { HuntSearchEntry } from '../utils/huntSearchIndex'
 
 interface Row {
   entry: HuntSearchEntry
@@ -12,18 +12,19 @@ interface Row {
 }
 
 /** Index construit une seule fois par catalogue (gardé tant que le tableau existe). */
-const INDEXES = new WeakMap<HuntSearchEntry[], Row[]>()
+const INDEXES = new WeakMap<HuntSearchEntry[], { rows: Row[]; names: Map<string, string> }>()
 
 function indexOf(entries: HuntSearchEntry[], setNames: Map<string, string>): Row[] {
-  let rows = INDEXES.get(entries)
-  if (!rows) {
-    rows = entries.map((entry) => {
+  const known = INDEXES.get(entries)
+  // Reconstruit seulement si des noms de séries différents sont fournis.
+  if (known && (!setNames.size || known.names === setNames)) return known.rows
+  const rows = entries.map((entry) => {
       const name = searchKey(entry.name)
       const set = ` ${searchKey(`${entry.setName} ${setNames.get(entry.collectionSetId) ?? ''}`)} `
-      return { entry, name, set, hay: ` ${name} ${searchKey(entry.englishName ?? '')}${set}`, number: entry.numberKey }
-    })
-    INDEXES.set(entries, rows)
-  }
+      const extra = entry.searchKey ? ` ${entry.searchKey} ` : ' '
+      return { entry, name, set, hay: ` ${name} ${searchKey(entry.englishName ?? '')}${set}${extra}`, number: entry.numberKey }
+  })
+  INDEXES.set(entries, { rows, names: setNames })
   return rows
 }
 

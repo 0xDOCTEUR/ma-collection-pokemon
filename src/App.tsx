@@ -59,14 +59,13 @@ import {
 import { preloadImages } from './utils/preloadImages'
 import { buildScanTargets, type ScanTarget } from './utils/scanTargets'
 import { useNarrow } from './hooks/useNarrow'
-import { printedNumber } from './utils/cardNumber'
 import { useCollection } from './hooks/useCollection'
 import { parseListItemKey, useCustomLists } from './hooks/useCustomLists'
 import { SETS, type AppTab } from './sets'
 import { PriceCheck } from './components/PriceCheck'
 import { allListingResults } from './components/ListingPrices'
 import type { CardStatus, CardVariant, FilterStatus, PokemonCard, SortKey } from './types'
-import { matchesSearchText } from './utils/frenchNames'
+import { cardText, matchesQuery } from './search'
 import { correctSearchQuery } from './utils/generations'
 import { Inventory } from './components/Inventory'
 import { InventoryPickBar } from './components/InventoryPickBar'
@@ -1201,10 +1200,7 @@ export default function App() {
         if (!showSpecialProducts && isSpecialProductSet(set)) continue
         for (const card of allCardsBySet[set.id] ?? []) {
           if (
-            !matchesSearchText(
-              `${card.name} ${card.searchAlias ?? ''}${/^[RGB]$/i.test(card.number) ? ' RGB' : ''} ${card.number} ${card.number}/${card.printedTotal} ${printedNumber(card)} ${card.rarity} ${set.name}`,
-              globalSearch.query,
-            )
+            !matchesQuery(cardText(card, set.name), globalSearch.query)
           ) {
             continue
           }
@@ -1324,10 +1320,7 @@ export default function App() {
         if (rarity !== 'all' && card.rarity !== rarity) return false
         if (cardKind !== 'all' && cardTypeOf(card.name) !== cardKind) return false
         if (!q) return true
-        return matchesSearchText(
-          `${card.name} ${card.searchAlias ?? ''}${/^[RGB]$/i.test(card.number) ? ' RGB' : ''} ${card.number} ${card.number}/${card.printedTotal} ${printedNumber(card)} ${card.rarity}`,
-          searchText,
-        )
+        return matchesQuery(cardText(card), searchText)
       })
     }
     let list = runFilter(baseQuery)

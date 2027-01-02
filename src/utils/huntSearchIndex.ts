@@ -1,4 +1,5 @@
-import { matchesSearchText, normalizeCardNumberKey, searchKey } from './frenchNames'
+import { normalizeCardNumberKey, searchKey } from './frenchNames'
+import { matchesQuery, searchCards } from '../search'
 import { frenchCardName } from './generations'
 import { catalogSetName, huntImageUrl, type PsaHuntData } from './psaHunt'
 import type { SearchSuggestItem } from '../components/SearchSuggest'
@@ -77,44 +78,16 @@ export function getHuntSearchIndex(
   return rows
 }
 
-function entryMatchesQuery(entry: HuntSearchEntry, query: string): boolean {
-  const compact = searchKey(query).replace(/ /g, '')
-  if (/^[a-z]*\d+$/i.test(compact)) {
-    const want = normalizeCardNumberKey(compact)
-    if (entry.numberKey === want) return true
-    // « 082 » trouve aussi SM82 / TG82…
-    if (/^\d+$/.test(want) && entry.numberKey.endsWith(want)) return true
-  }
-  return matchesSearchText(entry.searchKey, query)
-}
-
-function scoreEntry(entry: HuntSearchEntry, query: string): number {
-  const q = searchKey(query)
-  const qNum = normalizeCardNumberKey(q.replace(/\s+/g, ''))
-  let score = 0
-  if (entry.numberKey === qNum || entry.numberKey === normalizeCardNumberKey(q)) score += 80
-  if (entry.searchKey.startsWith(q)) score += 40
-  if (entry.searchKey.includes(` ${q}`) || entry.searchKey.includes(q)) score += 20
-  // Pénalise les lots / produits divers souvent peu utiles.
-  if (/misc|product|collection|lot/i.test(entry.setName)) score -= 25
-  if (/promo/i.test(entry.setName)) score += 5
-  return score
+/** Classement du moteur partagé ; à défaut, simple présence des mots (« caufeu »). */
+function findEntries(index: HuntSearchEntry[], query: string): HuntSearchEntry[] {
+  const ranked = searchCards(query, { entries: index, limit: Infinity })
+  return ranked.length ? ranked : index.filter((entry) => matchesQuery(entry.searchKey, query))
 }
 
 export function findHuntSetIds(index: HuntSearchEntry[], query: string, limit = 40): string[] {
   const q = query.trim()
   if (q.length < 2 || index.length === 0) return []
-  const bestBySet = new Map<string, number>()
-  for (const entry of index) {
-    if (!entryMatchesQuery(entry, q)) continue
-    const score = scoreEntry(entry, q)
-    const prev = bestBySet.get(entry.collectionSetId) ?? -Infinity
-    if (score > prev) bestBySet.set(entry.collectionSetId, score)
-  }
-  return [...bestBySet.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([id]) => id)
+  return [...new Set(findEntries(index, q).map((entry) => entry.collectionSetId))].slice(0, limit)
 }
 
 export function buildPokemonSuggestionsFromIndex(
@@ -124,30 +97,9 @@ export function buildPokemonSuggestionsFromIndex(
 ): SearchSuggestItem[] {
   const q = query.trim()
   if (q.length < 2 || index.length === 0) return []
-  const scored: Array<{ entry: HuntSearchEntry; score: number }> = []
-  // « dracaufeu 199 » ou « dracaufeu 199/165 » : nom + numéro, la carte exacte d'abord.
-  const numTok = q.match(/(?:^|\s)([a-z]{0,5}\d{1,4})(?:\s*\/\s*\d{1,4})?(?=\s|$)/i)
-  const namePart = numTok ? q.replace(numTok[0], ' ').trim() : ''
-  if (numTok && namePart.length >= 2) {
-    const want = normalizeCardNumberKey(numTok[1]!)
-    for (const entry of index) {
-      if (!matchesSearchText(entry.searchKey, namePart)) continue
-      const exact = entry.numberKey === want
-      const loose = /^\d+$/.test(want) && entry.numberKey.replace(/^0+/, '').endsWith(want.replace(/^0+/, ''))
-      if (!exact && !loose) continue
-      scored.push({ entry, score: scoreEntry(entry, namePart) + (exact ? 100 : 60) })
-    }
-  }
-  if (scored.length === 0) {
-    for (const entry of index) {
-      if (!entryMatchesQuery(entry, q)) continue
-      scored.push({ entry, score: scoreEntry(entry, q) })
-    }
-  }
-  scored.sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name, 'fr'))
   const seen = new Set<string>()
   const rows: SearchSuggestItem[] = []
-  for (const { entry } of scored) {
+  for (const entry of findEntries(index, q)) {
     const key = `${entry.huntSetId}:${entry.number}:${entry.name}`
     if (seen.has(key)) continue
     seen.add(key)

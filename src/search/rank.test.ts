@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { rankCards } from './cardSearch'
-import { matchesSearchText } from './frenchNames'
-import type { HuntSearchEntry } from './huntSearchIndex'
+import { rankCards } from './rank'
+import { matchesSearchText } from '../utils/frenchNames'
+import type { HuntSearchEntry } from '../utils/huntSearchIndex'
 
 const card = (name: string, number: string, setName = '151', englishName = name): HuntSearchEntry => ({
   collectionSetId: setName, huntSetId: setName, cardId: `${name}-${number}`, name, englishName, number,
